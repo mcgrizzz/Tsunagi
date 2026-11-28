@@ -170,14 +170,13 @@ card change). So this run turned every other add-on off and kept Anki
 minimized, for all three APIs alike.
 
 `bench_switch.py` minimizes Anki as soon as it answers, before its window has
-ever been shown. In that state each request that goes through Anki's main
-thread waits about 10 ms more (`/v1/health`: a median of 12.5 ms, against
-1.6 ms once the window has been shown and then minimized). It hits every
-request through Anki's main thread, so the mining session took 525 ms through
-the Tsunagi API against 328 ms on 2026-11-26, and 1,246 ms through the Shim
-against 1,026; AnkiConnect's took 7,178 ms against 7,076. Shown once and then
-minimized, the same Anki took 306 ms for the Tsunagi API's mining session
-(2026-11-28). Why it happens is being investigated. Tsunagi 0.7.8 also made
+ever been shown. In that state a request that goes through Anki's main thread
+often waits about 10 ms more (`/v1/health`: a median of 10 ms, against 1.7 ms
+once the window has been shown and then minimized), and the requests that
+follow a write are slower than on 2026-11-26 in every window state tried
+since. So the mining session took 525 ms through the Tsunagi API against
+328 ms on 2026-11-26, and 1,246 ms through the Shim against 1,026;
+AnkiConnect's took 7,178 ms against 7,076. Why is being investigated. Tsunagi 0.7.8 also made
 review history faster; its times here aren't comparable with 2026-11-26's,
 which included the benchmark's own reshaping of the rows.
 

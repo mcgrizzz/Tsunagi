@@ -5,7 +5,7 @@
    "tsunagi": "0.7.8",
    "anki": "26.09.4",
    "ankiconnect": "AnkiWeb, 22 Nov 2026",
-   "conditions": "Other add-ons off, Anki minimized as it started, before its window was ever shown: that adds about 10 ms to each request through Anki's main thread, for every API. Timed again on 28 Nov in the same conditions: note_type_fields, reading 20 note types instead of all 113; the change poll and both review histories, with the answers reshaped for the comparison after the clock stops.",
+   "conditions": "Other add-ons off, Anki minimized as it started, before its window was ever shown; in that state requests through Anki's main thread are slower, for every API (being investigated). Timed again on 28 Nov in the same conditions: note_type_fields, reading 20 note types instead of all 113; the change poll and both review histories, with the answers reshaped for the comparison after the clock stops.",
    "collection": {
     "notes": 5410,
     "cards": 5410,
