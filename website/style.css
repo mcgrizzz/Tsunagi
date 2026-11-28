@@ -52,6 +52,7 @@ code { font: .88em var(--mono); background: color-mix(in srgb, var(--muted) 13%,
 /* Header */
 .top { padding: 26px 0 6px; }
 .top-row { display: flex; gap: 16px; justify-content: space-between; align-items: flex-start; }
+.top-actions { display: flex; gap: 8px; flex: none; }
 .eyebrow { margin: 0 0 6px; font-size: 14px; color: var(--muted); }
 .eyebrow a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px; }
 .eyebrow a:hover { color: var(--accent); text-decoration-color: currentColor; }
@@ -188,7 +189,7 @@ pre.json .k { color: var(--accent); }
 @media (max-width: 480px) {
   .cards, .hub { grid-template-columns: minmax(0, 1fr); }
   .top-row { flex-direction: column-reverse; align-items: stretch; }
-  .top-row .btn { align-self: flex-end; }
+  .top-row .top-actions { align-self: flex-end; }
   input[type="search"] { min-width: 0; width: 100%; }
   .tl { padding-left: 46px; }
   .tl .dot { width: 34px; height: 34px; }
