@@ -31,7 +31,8 @@
   .wl .play { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; font: inherit; font-size: 13px; padding: 2px 11px 2px 9px; cursor: pointer; }
   .wl .play:hover { border-color: var(--accent); }
   .wl svg .fill { rx: 5; }
-  .wl svg .fill.done { fill: var(--good); }
+  .wl svg .fill.done, .wl svg .segfill.done { fill: var(--good); }
+  .wl svg .segfill { rx: 1.5; }
   .wl svg .ok { fill: var(--good); font-weight: 600; }
   .wl svg .no { fill: var(--bad); font-weight: 600; }
   .wl svg .end { fill: var(--muted); font-size: 11px; }
@@ -137,7 +138,7 @@
   const geo = label => Math.exp(compared(label).reduce((a, w) => a + Math.log(gain(w, label)), 0) / compared(label).length);
   const failedSeconds = r => parseFloat(r.failed.match(/([\d.]+) s/)?.[1] ?? "120");
   const card = ([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`;
-  const eachOn = () => each && measure !== "bytes" && !log;
+  const eachOn = () => each && measure === "time" && !log;
 
   function header() {
     const W = run.workloads, session = W.find(w => w.name === "mine_session");
@@ -177,7 +178,7 @@
     const text = {
       time: eachOn() ? "Each block is one request of the middle run, where it happened; the gaps are the tool's own time between requests."
         : "Each dot is one timed run and the bar is the middle one. Each workload has its own scale, up to its slowest run.",
-      requests: "How many requests each API needed for the same work." + (eachOn() ? " Each segment is one request." : ""),
+      requests: "How many requests each API needed for the same work.",
       bytes: "How much Anki sent back, all requests together.",
     }[measure];
     const scale = log ? " On the log scale each line is ten times the one before, so a tiny bar and a huge one both show." : "";
@@ -270,19 +271,6 @@
         bindTip(bar, `<b>${esc(label)}</b>${measure === "requests" ? reqs(v) : `${fmt.bytes(v)} answered`}`);
         svg.append(bar);
         row.bar = bar;
-        if (measure === "requests" && eachOn()) {
-          // Dividers between requests, where they fit; each segment names its request when the run logged them.
-          const step = (x(v) - G.left) / v;
-          const parts = s("g");
-          for (let k = 0; k < v; k++) {
-            const q = r.log?.[k];
-            const part = s("rect", { class: step >= 3 ? "req" : null, x: G.left + k * step, y: y - 7, width: step, height: 14, fill: "transparent" });
-            bindTip(part, `<b>${esc(label)}, request ${k + 1} of ${v}</b>${q ? `${esc(q.what)}: ${fmt.ms(q.end_ms - q.start_ms)}` : "this run didn't record each request"}`);
-            parts.append(part);
-          }
-          svg.append(parts);
-          row.parts = parts;
-        }
         row.idle = () => { row.value.setAttribute("class", "val"); row.value.textContent = measure === "requests" ? reqs(v) : fmt.bytes(v); row.note.textContent = ""; };
       }
       svg.append(row.value);
@@ -303,24 +291,29 @@
   // "47× faster than real time", for a race played at that pace.
   const paceText = p => (Math.abs(Math.log(p)) < 0.05 ? "real time" : p > 1 ? `${fmt.x(p)} faster than real time` : `${fmt.x(1 / p)} slower than real time`);
 
-  // Play one workload: in Time, bars fill to the median at the chosen pace; in Requests, a ball bounces once per request.
+  // Play one workload: in Time, bars fill to the median at the chosen pace, or request by request when each
+  // request is shown; in Requests, a ball bounces once per request.
   function play(box, w, view) {
     const fills = [], balls = [];
     view.rows.forEach(row => {
-      if (measure === "time") {
+      if (measure === "time" && eachOn() && row.r.log) {
+        row.segs = row.r.log.map(q => s("rect", { class: "segfill", x: view.x(q.start_ms), y: row.y - 6, width: 0, height: 12, fill: row.color }));
+        row.k = 0;   // the first request not yet filled
+        row.segs.forEach(f => view.svg.insertBefore(f, row.value));
+        fills.push(null);
+      } else if (measure === "time") {
         const f = s("rect", { class: "fill", x: G.left, y: row.y - 5, width: 0, height: 10, fill: row.color });
         view.svg.insertBefore(f, row.value);
         fills.push(f);
       } else {
         if (row.bar) row.bar.setAttribute("opacity", ".12");
-        if (row.parts) row.parts.remove();
         const ball = s("circle", { cx: G.left, cy: row.y, r: 6, fill: row.color, stroke: "var(--surface)", "stroke-width": 2 });
         view.svg.append(ball);
         balls.push(ball);
         row.times = row.r.failed ? [] : requestTimes(row.r);
       }
     });
-    const ends = view.rows.map(row => (row.r.failed ? failedSeconds(row.r) * 1000 : measure === "time" ? row.r.median_ms : row.times.at(-1)[1]));
+    const ends = view.rows.map(row => (row.r.failed ? failedSeconds(row.r) * 1000 : row.segs ? row.r.log.at(-1).end_ms : measure === "time" ? row.r.median_ms : row.times.at(-1)[1]));
     const T = Math.max(...ends), pace = speed === "fit" ? T / FIT : speed;
     box.classList.add("playing");
     box.querySelector(".pace").textContent = reducedMotion() ? "" : `Playing at ${paceText(pace)}`;
@@ -334,7 +327,18 @@
       const e = reducedMotion() ? T : (now - t0) * pace;
       view.rows.forEach((row, i) => {
         const done = e >= ends[i];
-        if (measure === "time") {
+        if (row.segs) {
+          const log = row.r.log, x = view.x;
+          while (row.k < log.length && e >= log[row.k].end_ms) {
+            row.segs[row.k].setAttribute("width", Math.max(1, x(log[row.k].end_ms) - x(log[row.k].start_ms)));
+            row.k++;
+          }
+          if (row.k < log.length) row.segs[row.k].setAttribute("width", Math.max(0, x(Math.min(e, log[row.k].end_ms)) - x(log[row.k].start_ms)));
+          if (done && !row.finished) { row.finished = true; row.segs.forEach(f => f.setAttribute("class", "segfill done")); }
+          row.value.setAttribute("class", done ? "ok" : "val");
+          row.value.textContent = done ? `✓ ${fmt.ms(ends[i])}` : fmt.ms(e);
+          row.note.textContent = done ? reqs(log.length) : `${row.k} of ${reqs(log.length)}`;
+        } else if (measure === "time") {
           const width = row.r.failed ? (G.W - G.right - G.left) * Math.min(1, e / ends[i]) : view.x(Math.min(e, ends[i])) - G.left;
           fills[i].setAttribute("width", Math.max(0, width));
           if (done) fills[i].setAttribute("class", row.r.failed ? "fill" : "fill done");
@@ -403,10 +407,10 @@
   function draw() {
     players.forEach(p => p.stop()); players.clear();
     G = layout();
-    const off = measure === "bytes" || log;
+    const off = measure !== "time" || log;
     $("each").disabled = off;
     $("each").checked = each && !off;
-    $("each").parentElement.title = off ? (log ? "Not on the log scale" : "Not for answer size") : "";
+    $("each").parentElement.title = off ? (measure !== "time" ? "Only in Time" : "Not on the log scale: a block's width would no longer be its duration") : "";
     help();
     syncAll();
     all = false;
