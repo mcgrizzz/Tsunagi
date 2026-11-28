@@ -133,6 +133,16 @@ def placeholders(value, names):
 # Each returns a normalized result. `setup`/`cleanup` are never timed.
 # --------------------------------------------------------------------------
 
+class Read:
+    """What a workload read, and how to put it in the form the APIs' answers are
+    compared in. The runner does that after the clock stops: no tool sorts or
+    reshapes an answer for our comparison. What the tool itself does with an
+    answer (Yomine's vocab, asbplayer's cache) stays in the timed part."""
+
+    def __init__(self, answer, comparable):
+        self.answer, self.comparable = answer, comparable
+
+
 class Workload:
     name = ""
     source = ""
@@ -431,10 +441,10 @@ class ChangePoll(Workload):
     query = f'(edited:1 OR rated:1) -{BENCH_SEARCH}'
 
     async def ankiconnect(self, c, ctx, trial):
-        return sorted(await c.action("findCards", query=self.query))
+        return Read(await c.action("findCards", query=self.query), sorted)
 
     async def tsunagi(self, c, ctx, trial):
-        return sorted((await c.rest("GET", "/v1/cards", search=self.query, select="id", shape="scalar"))["items"])
+        return Read((await c.rest("GET", "/v1/cards", search=self.query, select="id", shape="scalar"))["items"], sorted)
 
 
 class NoteTypeFields(Workload):
@@ -571,13 +581,13 @@ class ReviewHistory(Workload):
     deck = "Kaishi 1.5k"
 
     async def ankiconnect(self, c, ctx, trial):
-        rows = await c.action("cardReviews", deck=self.deck, startID=0)
         # cardReviews tuples: id, card, usn, ease, ivl, last ivl, factor, time, type.
-        return sorted([r[1], r[0], r[3], r[4], r[5], r[6], r[7], r[8]] for r in rows)
+        return Read(await c.action("cardReviews", deck=self.deck, startID=0),
+                    lambda rows: sorted([r[1], r[0], r[3], r[4], r[5], r[6], r[7], r[8]] for r in rows))
 
     async def tsunagi(self, c, ctx, trial):
         search = f'"deck:{self.deck}" -"deck:{self.deck}::*"'
-        return review_rows((await c.rest("GET", "/v1/reviews", search=search, select=REVIEW_FIELDS))["items"])
+        return Read((await c.rest("GET", "/v1/reviews", search=search, select=REVIEW_FIELDS))["items"], review_rows)
 
 
 class ReviewHistoryAll(Workload):
@@ -587,12 +597,12 @@ class ReviewHistoryAll(Workload):
 
     async def ankiconnect(self, c, ctx, trial):
         cards = await c.action("findCards", query="deck:*")
-        by_card = await c.action("getReviewsOfCards", cards=cards)
-        return sorted([int(cid), r["id"], r["ease"], r["ivl"], r["lastIvl"], r["factor"], r["time"], r["type"]]
-                      for cid, reviews in by_card.items() for r in reviews)
+        return Read(await c.action("getReviewsOfCards", cards=cards),
+                    lambda by_card: sorted([int(cid), r["id"], r["ease"], r["ivl"], r["lastIvl"], r["factor"], r["time"], r["type"]]
+                                           for cid, reviews in by_card.items() for r in reviews))
 
     async def tsunagi(self, c, ctx, trial):
-        return review_rows((await c.rest("GET", "/v1/reviews", search="deck:*", select=REVIEW_FIELDS))["items"])
+        return Read((await c.rest("GET", "/v1/reviews", search="deck:*", select=REVIEW_FIELDS))["items"], review_rows)
 
 
 class SyncNotesBatch(Workload):
@@ -800,6 +810,8 @@ async def run(args, report):
                 result = await getattr(workload, impl)(c, ctx, trial)
                 elapsed = (time.perf_counter() - started) * 1000
                 c.started = None
+                if isinstance(result, Read):
+                    result = result.comparable(result.answer)
                 requests, size = c.requests, c.response_bytes
                 if workload.writes:
                     result = await workload.verify(c, ctx, trial)
