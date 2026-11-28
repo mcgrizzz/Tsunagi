@@ -21,6 +21,7 @@ from typing import (
     Type,
     Union,
     get_args,
+    get_origin,
 )
 
 from fastapi import APIRouter, Body, HTTPException, Path, Query
@@ -96,6 +97,19 @@ class RowReader(NamedTuple):
 
 # Filled by create_resource_routes, by resource_plural.
 ROW_READERS: Dict[str, RowReader] = {}
+
+
+def _floatless(tp: Any) -> bool:
+    """Whether a value of this type can't hold a float: an int, str or bool, a
+    list or Optional of them, or a model whose every field is one."""
+    if tp in (int, str, bool):
+        return True
+    if get_origin(tp) in (list, Union):
+        return all(_floatless(arg) for arg in get_args(tp) if arg is not type(None))
+    if isinstance(tp, type) and issubclass(tp, BaseModel):
+        return tp.__config__.extra != "allow" and all(
+            _floatless(f.outer_type_) for f in tp.__fields__.values())
+    return False
 
 
 def _stats(start_time: float) -> dict:
@@ -822,10 +836,10 @@ def create_resource_routes(
     # Anki's deck presets keep keys this API doesn't list; their names aren't checked.
     fields = None if row_model.__config__.extra == "allow" else frozenset(row_model.__fields__)
 
-    # Rows whose every field is a plain int, str or bool can't hold a NaN, so
-    # their pages may use the faster encoder (render_query_page).
-    floatless = row_model.__config__.extra != "allow" and all(
-        f.outer_type_ in (int, str, bool) for f in row_model.__fields__.values())
+    # Rows that can't hold a float can't hold a NaN, so their pages may use the
+    # faster encoder (render_query_page). Lists and nested models count too:
+    # note rows' fields and tags sent the 78 MB mined-words page to json (6.165).
+    floatless = _floatless(row_model)
 
     def query_response(page):
         # The shared query engine already validated and projected this

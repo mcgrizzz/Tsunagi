@@ -91,7 +91,10 @@ class TestReads:
         seeded.get("/v1/cards", params={"select": "id,due,queue"})
         assert calls == []                      # no note loaded for a cheap select
 
-        seeded.get("/v1/cards", params={"select": "id,note_type_name"})
+        seeded.get("/v1/cards", params={"select": "id,deck_name,note_type_name"})
+        assert calls == []                      # names come from SQL (6.165)
+
+        seeded.get("/v1/cards", params={"select": "id,fields"})
         assert len(calls) == 3                  # one per card, only when asked
 
     def test_bare_listing_includes_rendered_fields(self, seeded):
