@@ -32,6 +32,7 @@ key in the add-on's saved configuration for reference.
 | Operation timeout | `op_timeout_seconds` | 15 s | How long a request waits for a busy Anki before answering 503. |
 | Max upload size | `media_max_bytes` | 64 MiB | For each media file, however it's sent. |
 | Download timeout | `media_fetch_timeout_seconds` | 30 s | For media downloaded from a URL. |
+| Skip redrawing Anki while it's out of sight | `defer_unseen_redraws` | on | While Anki is minimized or behind other windows, a change an app makes marks the deck list out of date instead of redrawing it; Anki redraws it when you come back. Anki redraws after every change while it counts itself focused, and an Anki started in the background or minimized right after start still does: a mining session took about 600 ms that way, 300 without. Off: Anki's own behaviour. |
 
 <details>
 <summary>More about the server settings</summary>

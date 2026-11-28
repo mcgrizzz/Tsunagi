@@ -2,46 +2,82 @@
 which the add-on's teardown runs, so a reload leaves nothing behind."""
 from __future__ import annotations
 
+import sys
 from typing import Any, Callable
 
 
+def unseen(mw: Any) -> bool:
+    """Whether Anki's main window can't be what the user is looking at: it is
+    minimized, or on Windows another window has the foreground. Qt's own focus
+    can't tell: it keeps the focus it gave the window at start until Windows
+    deactivates the window, which never happens if it never had the foreground."""
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            user32 = ctypes.windll.user32
+            window = int(mw.winId())
+            return bool(user32.IsIconic(window)) or user32.GetForegroundWindow() != window
+        except Exception:
+            pass
+    return bool(mw.isMinimized())
+
+
 def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
-    """Don't redraw a minimized Anki's screen after every change.
+    """Don't redraw Anki's screen after every change while nobody looks at it.
 
     After each change, Anki redraws its current screen (the deck list) when its
     main window has the keyboard focus (`AnkiQt.on_operation_did_execute`:
-    `current_window() == self`). Qt keeps the focus it gives the window at start
-    until Windows deactivates it, so an Anki started minimized (a shortcut set to
-    Run: Minimized) counts as focused while minimized, and every write pays for
-    a redraw nobody sees: the mining benchmark took 614 ms that way against 295
-    with Anki unfocused (backlog 6.161). While minimized, the screen is only
-    marked out of date; when the window is restored, Anki's own focus handler
-    redraws what is."""
+    `current_window() == self`); otherwise it marks the screen out of date and
+    redraws it on focus. Qt keeps the focus it gives the window at start until
+    Windows deactivates it, so an Anki that started in the background (at
+    login, or from a shortcut set to Run: Minimized, which Anki opens maximized
+    behind the other windows) or was minimized straight after start counts as
+    focused, and every write pays for a redraw: the mining benchmark took
+    589-633 ms that way against 295 (backlog 6.161). While the window is unseen
+    (`unseen`), the screen is only marked out of date; once it is seen again,
+    Anki's own focus handler redraws what is. Qt may not report that (it
+    believes the window had the focus all along), so while a redraw is owed, a
+    timer looks every half second, besides the window-state change. The
+    `defer_unseen_redraws` setting (on by default, read live) turns it off."""
     import aqt.main
-    from aqt.qt import QEvent, QObject
+    from aqt.qt import QEvent, QObject, QTimer
 
     original = aqt.main.current_window
+    owed = QTimer(mw)
+    owed.setInterval(500)
 
     def current_window() -> Any:
         window = original()
-        return None if window is mw and mw.isMinimized() else window
+        from .settings import settings
+        if window is mw and settings.get("defer_unseen_redraws", True) and unseen(mw):
+            owed.start()   # a redraw is owed once the window is seen again
+            return None
+        return window
+
+    def maybe_redraw() -> None:
+        if owed.isActive() and not unseen(mw):
+            owed.stop()
+            on_focus = getattr(mw, "on_focus_did_change", None)
+            if on_focus is not None:
+                on_focus(mw, None)   # redraws only a screen marked out of date
 
     class Restored(QObject):
         def eventFilter(self, obj: Any, event: Any) -> bool:
-            if event.type() == QEvent.Type.WindowStateChange and not mw.isMinimized():
-                on_focus = getattr(mw, "on_focus_did_change", None)
-                if on_focus is not None:
-                    on_focus(mw, None)   # redraws only a screen marked out of date
+            if event.type() == QEvent.Type.WindowStateChange:
+                maybe_redraw()
             return False
 
     restored = Restored(mw)
+    owed.timeout.connect(maybe_redraw)
     aqt.main.current_window = current_window
     mw.installEventFilter(restored)
 
     def undo() -> None:
         if aqt.main.current_window is current_window:
             aqt.main.current_window = original
+        owed.stop()
         mw.removeEventFilter(restored)
         restored.deleteLater()
+        owed.deleteLater()
 
     return undo

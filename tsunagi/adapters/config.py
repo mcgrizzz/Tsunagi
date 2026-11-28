@@ -34,6 +34,10 @@ DEFAULTS = {
     "op_timeout_seconds": 15,
     "media_max_bytes": 67108864,          # 64 MiB
     "media_fetch_timeout_seconds": 30,
+    # While Anki's window is minimized or behind other windows, a change marks
+    # the deck list out of date instead of redrawing it (adapters/anki_fixes.py).
+    # Read live.
+    "defer_unseen_redraws": True,
     # Switches about the server rather than a caller; what callers may do is
     # set by roles. Read live, so toggling takes effect without a restart.
     "gates": {

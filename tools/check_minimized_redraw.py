@@ -4,7 +4,8 @@ Anki redraws its screen after a change while its main window has the keyboard
 focus, and Qt keeps that focus while the window is minimized when Windows never
 deactivated it (Anki started minimized). Tsunagi's workaround
 (`adapters/anki_fixes.py`) makes a minimized Anki only mark the deck list out
-of date, and redraw it once the window is restored."""
+of date, and redraw it once the window is restored; with the setting
+`defer_unseen_redraws` off, Anki redraws as it does without Tsunagi."""
 
 # isort: off
 # kiso_dev.harness sets Qt up for offscreen use before aqt loads, so it comes first.
@@ -25,6 +26,7 @@ from aqt.qt import Qt
 def check(app, shots, base):
     mw = aqt.mw
     server = sys.modules[addon().__name__ + ".tsunagi.app"]
+    settings = sys.modules[addon().__name__ + ".tsunagi.adapters.settings"].settings
     url = server.server_url()
     assert url, "the server didn't start at profile open"
     port = int(url.rsplit(":", 1)[1])
@@ -84,6 +86,16 @@ def check(app, shots, base):
     until(app, lambda: redraws, 10, "restoring the window didn't redraw the out-of-date deck list")
     assert len(redraws) == 1, f"{len(redraws)} redraws on restore"
     print("PASS: restoring the window redraws the deck list once", flush=True)
+
+    # The setting off: Anki as it is, redrawing after a change while minimized.
+    settings.update(defer_unseen_redraws=False)
+    mw.setWindowState(Qt.WindowState.WindowMinimized)
+    until(app, mw.isMinimized, 10, "the window never minimized")
+    redraws.clear()
+    add_note("tsunagi-redraw-off")
+    until(app, lambda: redraws, 10, "with defer_unseen_redraws off, a change while minimized didn't redraw")
+    settings.update(defer_unseen_redraws=True)
+    print("PASS: with the setting off, a change while minimized redraws, as in Anki", flush=True)
 
 
 if __name__ == "__main__":

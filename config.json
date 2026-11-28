@@ -14,6 +14,7 @@
     "op_timeout_seconds": 15,
     "media_max_bytes": 67108864,
     "media_fetch_timeout_seconds": 30,
+    "defer_unseen_redraws": true,
     "gates": {
         "anki_page_scripts": false
     },

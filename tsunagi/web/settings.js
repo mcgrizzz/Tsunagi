@@ -348,7 +348,12 @@ const PAGE = {
         row("Other host names", input(field("allowed_hosts")),
           "Names this computer is reached by through a proxy on it, such as Tailscale Serve (pc.tailnet.ts.net). " +
           "One per line, without http:// or a port. Requests through a proxy count as other devices.", "allowed_hosts"),
-        S.ankiconnect.installed && ankiConnectRow()),
+        S.ankiconnect.installed && ankiConnectRow(),
+        h("div", { class: "check" }, input(field("defer_unseen_redraws")),
+          h("label", { for: "defer_unseen_redraws" }, h("b", {}, "Skip redrawing Anki while it's out of sight"),
+            h("span", { class: "help inline" }, " While Anki is minimized or behind other windows, a change an app makes " +
+              "marks the deck list out of date instead of redrawing it, and Anki redraws it when you come back. " +
+              "Off: Anki redraws after every change, as it does without Tsunagi.")))),
       h("section", { class: "card" },
         h("h2", {}, "Limits and logging"),
         h("div", { class: "grid4" }, S.fields.filter((f) => f.section === "Advanced").map((f) =>

@@ -68,6 +68,9 @@ FIELDS: Tuple[Field, ...] = (
     Field("media_fetch_timeout_seconds", "Advanced", "int", "Download timeout (seconds)",
           minimum=1, maximum=600,
           tooltip="Timeout when fetching media from a URL. Applies immediately."),
+    Field("defer_unseen_redraws", "Anki", "bool", "Skip redrawing Anki while it's out of sight",
+          tooltip="While Anki is minimized or behind other windows, an app's change marks the deck "
+                  "list out of date instead of redrawing it. Applies immediately."),
 )
 
 RESTART_KEYS = frozenset(f.key for f in FIELDS if f.restart)
