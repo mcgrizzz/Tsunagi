@@ -1,0 +1,22 @@
+{
+ "anki_mcp_server": "https://github.com/ankimcp/anki-mcp-server/blob/13b4b08b/assets/source/favicon-owl.svg",
+ "asbplayer": "https://github.com/asbplayer/asbplayer/blob/bb8b2660/extension/public/icon/icon128.png",
+ "easydict": "https://github.com/tisfeng/Easydict/blob/9a40d9d2/Easydict/App/Assets.xcassets/white-black-icon.appiconset/icon_128x128.png",
+ "game_sentence_miner": "https://github.com/bpwhelan/GameSentenceMiner/blob/bb62e5b7/assets/gsm.png",
+ "goldendict_ng": "https://github.com/xiaoyifang/goldendict-ng/blob/da2ad289/icons/icon.svg",
+ "jiten": "https://github.com/Sirush/Jiten/blob/d62ae140/Jiten.Web/public/favicon.svg",
+ "jl": "https://github.com/rampaa/JL/blob/b6ce75c4/JL.Windows/icon.ico",
+ "linguacafe": "https://github.com/simjanos-dev/LinguaCafe/blob/c1ea298c/public/icon.png",
+ "logseq_anki_sync": "https://github.com/debanjandhar12/logseq-anki-sync/blob/e353a5ef/icon.png",
+ "lunatranslator": "https://image.lunatranslator.org/luna.ico",
+ "lute": "https://github.com/LuteOrg/lute-v3/blob/933d0840/lute/static/img/apple-touch-icon-114x114.png",
+ "manatan": "https://github.com/KolbyML/Manatan/blob/569e850c/docs/assets/screenshots/readme/logo.png",
+ "memento": "https://github.com/ripose-jp/Memento/blob/27b786b7/windows/logo.ico",
+ "mokuro_reader": "https://github.com/Gnathonic/mokuro-reader/blob/1b0f755c/static/icons/icon-128x128.png",
+ "odh": "https://github.com/ninja33/ODH/blob/8ed596c4/src/img/icon128.png",
+ "raycast_anki": "https://github.com/raycast/extensions/blob/97f8181c/extensions/anki/assets/extension-icon.png",
+ "saladict": "https://github.com/crimx/ext-saladict/blob/1673df15/assets/icon-128.png",
+ "tabbi": "https://github.com/ethanwchen/tabbi/blob/0c26aac2/site/img/apple-touch-icon.png",
+ "yomine": "https://github.com/mcgrizzz/Yomine/blob/73badd80/assets/icon.png",
+ "yomitan": "https://github.com/yomidevs/yomitan/blob/64b4eba7/ext/images/yomitan-icon.svg"
+}

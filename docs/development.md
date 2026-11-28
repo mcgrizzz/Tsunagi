@@ -202,7 +202,10 @@ The [Release workflow](../.github/workflows/release.yml):
   (`tools/build_site.py`), and the local reference page, read-only, over the
   release's API description. The workflow also runs when `main` changes what
   the site shows, and weekly, to refresh the tested tools' comparison with
-  their latest code (`tools/check_clients.py`). Run it by hand with a tag to
+  their latest code and their GitHub stars (`tools/check_clients.py`). A
+  tested tool's logo goes in `website/icons/<folder>.svg` or `.png` (64 px),
+  with where it came from in `website/icons/sources.json`; a tool without one
+  shows its name alone. Run it by hand with a tag to
   publish an earlier release's reference. To see it locally:
   `python tools/build_site.py --out site`, then
   `python tools/build_api_reference.py --version 0.7.8 --out site/reference`

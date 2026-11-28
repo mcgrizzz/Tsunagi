@@ -144,6 +144,8 @@ def tools(groups):
             # Its latest code against the commit read, when checked since that read.
             "compared": compared(c, check["checked"], check["tools"][folder]) if folder in check["tools"] else None,
             "stars": check["tools"].get(folder, {}).get("stars"),
+            # Its logo, when one was picked: website/icons/<folder>.svg or .png (sources.json says where from).
+            "icon": next((f"icons/{folder}.{ext}" for ext in ("svg", "png") if (SITE / "icons" / f"{folder}.{ext}").exists()), None),
             "actions": [{"name": name, "requests": len(shapes), "group": groups.get(name, {}).get("group", "Other"),
                          "code": code_link(c, sites, name)}
                         for name, (shapes, _reads) in sorted(module.SENDS.items())],

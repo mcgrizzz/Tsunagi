@@ -14,7 +14,8 @@
   .group h3 { margin: 0 0 2px; font-size: 15px; }
   .group h3 small { font-weight: 400; color: var(--muted); font-size: 13.5px; margin-left: 6px; }
   .tool { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
-  .tool .who { min-width: 0; }
+  .tool .who { min-width: 0; padding-left: 28px; position: relative; }
+  .tool .icon { position: absolute; left: 0; top: 2px; width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
   .tool .name { font-weight: 600; color: var(--accent); }
   .tool .stars { font-size: 13px; color: var(--muted); margin-left: 8px; font-variant-numeric: tabular-nums; }
   .tool .about { display: block; font-size: 14px; color: var(--muted); }
@@ -185,7 +186,8 @@
     const toggle = h("button", { class: "more", type: "button", "aria-expanded": "false", "aria-controls": id,
       onclick: () => { el.dataset.auto = ""; open(el, more.hidden); } }, "What it sends");
     const el = h("article", { class: "tool", id: `tool-${t.id}` },
-      h("div", { class: "who" }, h("a", { class: "name", href: t.repo }, t.name),
+      h("div", { class: "who" }, t.icon ? h("img", { class: "icon", src: t.icon, alt: "", width: 20, height: 20 }) : h("span", { class: "icon" }),
+        h("a", { class: "name", href: t.repo }, t.name),
         t.stars != null ? h("span", { class: "stars", title: `${fmt.int(t.stars)} stars on GitHub` }, `★ ${short(t.stars)}`) : null,
         h("span", { class: "about" }, t.about)),
       h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }),
