@@ -339,8 +339,10 @@ until AnkiConnect answers; `bench_switch.py tsunagi` switches back. Both turn
 every other add-on off: add-ons that draw on the deck list redraw after each
 card change while Anki has focus, and every request waits for them (Study Time
 Stats added about half a second per card change on the test profile). They
-also minimize Anki once it answers: the window's state alone moved
-`mine_session` between 330 and 630 ms, so every API is measured minimized.
+also minimize Anki once it answers and leave it unfocused: while Anki's window
+has the focus, it redraws the deck list after every card change, and Qt counts
+a window minimized straight after start as focused (the mining session took
+514 ms that way against 354 unfocused).
 `bench_switch.py restore --profile "YOUR USUAL PROFILE"` puts all add-ons back
 as they were and starts Anki on that profile.
 `--workloads` runs a subset, `--repeats` sets the number of timed runs, and
