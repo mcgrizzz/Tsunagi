@@ -45,6 +45,17 @@
   .wl svg .tick { font-size: 10.5px; }
   .wl .pace { font-size: 13px; color: var(--muted); }
   .controls label:has(input:disabled) { opacity: .5; }
+  /* The controls stay in view while the workloads scroll under them. */
+  .stick { position: sticky; top: 0; z-index: 5; background: var(--surface); margin: 0 -18px; padding: 2px 18px 10px; border-bottom: 1px solid var(--line); }
+  .stick .controls { margin: 8px 0; }
+  @media (max-width: 560px) {
+    /* On a phone the bar keeps only the buttons: each row names its API, and the buttons say what they do. */
+    .stick { padding-bottom: 4px; }
+    .stick .controls { gap: 6px 8px; margin: 6px 0; }
+    .stick .ctl > .muted, .stick .keys { display: none; }
+    .stick .seg button { font-size: 13px; padding: 4px 8px; }
+    .stick .btn { font-size: 13px; padding: 5px 10px; }
+  }
   .ctl { display: inline-flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .run { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 18px; margin: 10px 0 0; }
   .run div { min-width: 0; }
@@ -93,6 +104,7 @@
       <h2>Every workload</h2>
       <p class="hint" id="help"></p>
     </div>
+    <div class="stick">
     <div class="controls">
       <span class="ctl"><span class="muted">Show</span><div class="seg" id="measure" role="group" aria-label="Measure"></div></span>
       <span class="ctl"><span class="muted">Scale</span><div class="seg" id="scale" role="group" aria-label="Scale"></div></span>
@@ -103,6 +115,7 @@
       <span class="ctl"><span class="muted">Play at</span><div class="seg" id="speed" role="group" aria-label="Speed"></div></span>
     </div>
     <div class="keys" id="keys"></div>
+    </div>
     <div id="workloads"></div>
   </section>
 
