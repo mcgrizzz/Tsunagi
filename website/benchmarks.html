@@ -43,7 +43,6 @@
   .wl svg .decade { stroke: var(--line); stroke-dasharray: 2 3; }
   .wl svg .tick { font-size: 10.5px; }
   .wl .pace { font-size: 13px; color: var(--muted); }
-  .seg .n { color: var(--muted); font-weight: 400; }
   .controls label:has(input:disabled) { opacity: .5; }
   .ctl { display: inline-flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
   .run { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px 18px; margin: 10px 0 0; }
@@ -96,11 +95,7 @@
     <div class="controls">
       <span class="ctl"><span class="muted">Show</span><div class="seg" id="measure" role="group" aria-label="Measure"></div></span>
       <span class="ctl"><span class="muted">Scale</span><div class="seg" id="scale" role="group" aria-label="Scale"></div></span>
-      <span class="ctl"><span class="muted">Order</span><div class="seg" id="order" role="group" aria-label="Order"></div></span>
       <label><input type="checkbox" id="each"> Show each request</label>
-    </div>
-    <div class="controls">
-      <span class="ctl"><span class="muted">Tool</span><div class="seg" id="tools" role="group" aria-label="Tool"></div></span>
     </div>
     <div class="controls">
       <button class="btn primary" id="play-all" type="button">▶ Play all</button>
@@ -130,13 +125,12 @@
   const METRIC = { time: r => r.median_ms, requests: r => r.requests, bytes: r => r.response_bytes };
   const FIT = 5000;   // "5 s each": every race takes this long, its pace kept within it
   const { runs } = await load("benchmarks");
-  let run = runs[0], measure = "time", order = "gain", speed = "fit", log = false, tool = "all";
-  let each = false;
+  let run = runs[0], measure = "time", speed = 1, log = false;
+  let each = false, all = false;   // all: Play all is running
   const players = new Set();   // running animations, stopped when the view changes
   let G;                       // the charts' geometry, at the width they're drawn
 
   const reqs = n => `${fmt.int(n)} request${n === 1 ? "" : "s"}`;
-  const toolsOf = w => w.source.split(":")[0].split(" / ").map(t => t.trim());
   // How many times better than AnkiConnect, in time unless another measure is named; null when either didn't answer.
   const gain = (w, label, m = "time") => (w.results.AnkiConnect.failed || w.results[label].failed ? null : METRIC[m](w.results.AnkiConnect) / METRIC[m](w.results[label]));
   const compared = label => run.workloads.filter(w => gain(w, label) != null);
@@ -150,7 +144,7 @@
     const failedAC = W.filter(w => w.results.AnkiConnect.failed);
     const slowerTs = compared("Tsunagi API").filter(w => gain(w, "Tsunagi API") < 1).length;
     const runsN = W[0].results["Tsunagi API"].trials_ms.length;
-    const best = compared("Tsunagi API").reduce((a, w) => (gain(w, "Tsunagi API") > gain(a, "Tsunagi API") ? w : a));
+    const best = compared("Tsunagi API").filter(w => !w.scales_with).reduce((a, w) => (gain(w, "Tsunagi API") > gain(a, "Tsunagi API") ? w : a));
     $("stats").innerHTML = [
       ["Mining session, Tsunagi API", fmt.x(gain(session, "Tsunagi API")), `${fmt.ms(session.results["Tsunagi API"].median_ms)} vs ${fmt.ms(session.results.AnkiConnect.median_ms)} through AnkiConnect`, true],
       ["Same tools, through the shim", fmt.x(geo("AnkiConnect Shim")), `faster than AnkiConnect, typically (geometric mean of ${compared("AnkiConnect Shim").length})` +
@@ -381,7 +375,8 @@
   function workload(w) {
     const [said, worse] = verdict(w);
     const scale = w.scales_with && run.collection?.[w.scales_with] != null
-      ? ` Its requests grow with the collection: one per ${SCALE[w.scales_with]}, and this collection has ${fmt.int(run.collection[w.scales_with])}.` : "";
+      ? ` Its requests grow with the collection: one per ${SCALE[w.scales_with]}, and this collection has ${fmt.int(run.collection[w.scales_with])}.` +
+        (w.scales_with === "note_types" ? " That's far more than most; later runs time it with 20." : "") : "";
     const view = strip(w);
     const box = h("div", { class: "wl" },
       h("div", { class: "wl-head" }, h("b", {}, w.name), h("span", { class: `gain${worse ? " slower" : ""}` }, said)),
@@ -400,7 +395,8 @@
   }
 
   function syncAll() {
-    $("play-all").textContent = players.size ? "■ Stop all" : "▶ Play all";
+    if (!players.size) all = false;
+    $("play-all").textContent = all ? "■ Stop all" : "▶ Play all";
     $("play-all").disabled = measure === "bytes";
   }
 
@@ -413,38 +409,28 @@
     $("each").parentElement.title = off ? (log ? "Not on the log scale" : "Not for answer size") : "";
     help();
     syncAll();
-    const rows = run.workloads.filter(w => tool === "all" || toolsOf(w).includes(tool));
-    if (order === "gain") rows.sort((a, b) => (gain(b, "Tsunagi API", measure) ?? Infinity) - (gain(a, "Tsunagi API", measure) ?? Infinity));
+    all = false;
+    const rows = [...run.workloads];
+    rows.sort((a, b) => (gain(b, "Tsunagi API", measure) ?? Infinity) - (gain(a, "Tsunagi API", measure) ?? Infinity));
     $("workloads").replaceChildren(...rows.map(workload));
   }
 
-  // The tools in this run, most workloads first.
-  function toolPicker() {
-    const count = {};
-    run.workloads.forEach(w => toolsOf(w).forEach(t => { count[t] = (count[t] || 0) + 1; }));
-    if (tool !== "all" && !count[tool]) tool = "all";
-    const names = Object.keys(count).sort((a, b) => count[b] - count[a] || a.localeCompare(b));
-    seg($("tools"), [["all", "All"], ...names.map(t => [t, [`${t} `, h("span", { class: "n" }, String(count[t]))]])], tool, v => { tool = v; draw(); });
-  }
-
   $("keys").innerHTML = API.map(([l, c]) => `<span><i style="background:${c}"></i>${l}</span>`).join("");
-  seg($("runs"), runs.map(r => [r.measured, `${fmt.date(r.measured)} · Tsunagi ${r.tsunagi}`]), run.measured, v => { run = runs.find(r => r.measured === v); header(); toolPicker(); draw(); });
+  seg($("runs"), runs.map(r => [r.measured, `${fmt.date(r.measured)} · Tsunagi ${r.tsunagi}`]), run.measured, v => { run = runs.find(r => r.measured === v); header(); draw(); });
   seg($("measure"), [["time", "Time"], ["requests", "Requests"], ["bytes", "Answer size"]], measure, v => { measure = v; draw(); });
   seg($("scale"), [[false, "Linear"], [true, "Log"]], log, v => { log = v; draw(); });
-  seg($("order"), [["gain", "Biggest gain first"], ["list", "As measured"]], order, v => { order = v; draw(); });
-  seg($("speed"), [["fit", "5 s each"], [1, "Real time"], [0.1, "10× slower"]], speed, v => { speed = v; });
+  seg($("speed"), [[1, "Real time"], [0.1, "10× slower"], ["fit", "5 s each"]], speed, v => { speed = v; });
   $("each").addEventListener("change", e => { each = e.target.checked; draw(); });
   $("play-all").addEventListener("click", () => {
-    const stopping = players.size > 0;
+    const stopping = all;
     draw();
-    if (!stopping) [...$("workloads").children].forEach(box => box.start());
+    if (!stopping) { all = true; [...$("workloads").children].forEach(box => box.start()); }
   });
   let resizing;
   new ResizeObserver(() => {
     if (G && Math.round($("workloads").clientWidth) !== G.W) { clearTimeout(resizing); resizing = setTimeout(draw, 150); }
   }).observe($("workloads"));
   header();
-  toolPicker();
   draw();
 })();
 </script>

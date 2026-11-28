@@ -43,6 +43,7 @@ MODEL = "Kiku"
 TERM_FIELD = "Expression"
 BENCH_SEARCH = f'"deck:{DECK}"'
 TIMEOUT = 120   # seconds per request; --timeout changes it
+NOTE_TYPES = 20   # how many note types note_type_fields reads: a typical collection's
 
 
 class Client:
@@ -438,15 +439,23 @@ class ChangePoll(Workload):
 
 class NoteTypeFields(Workload):
     name = "note_type_fields"
-    source = "Obsidian_to_Anki: setup reads every note type's field names, one request each"
-    scales_with = "note_types"
+    source = (f"Obsidian_to_Anki: setup reads every note type's field names, one request each; "
+              f"timed as a collection with {NOTE_TYPES} note types would be")
+    # One request per note type, so the collection's own count (113 on the
+    # benchmark profile, far more than most) would decide the result. The first
+    # NOTE_TYPES by name stand for every note type; the Tsunagi API asks for
+    # them by name, which a real app reading them all wouldn't need.
+
+    async def setup(self, c, ctx, trial):
+        ctx["note_types"] = sorted(await c.action("modelNames"))[:NOTE_TYPES]
 
     async def ankiconnect(self, c, ctx, trial):
-        names = await c.action("modelNames")
-        return {name: await c.action("modelFieldNames", modelName=name) for name in names}
+        await c.action("modelNames")
+        return {name: await c.action("modelFieldNames", modelName=name) for name in ctx["note_types"]}
 
     async def tsunagi(self, c, ctx, trial):
-        models = (await c.rest("GET", "/v1/note-types", select="name,fields[].name"))["items"]
+        where = f"name in {json.dumps(ctx['note_types'], ensure_ascii=False)}"
+        models = (await c.rest("GET", "/v1/note-types", where=where, select="name,fields[].name"))["items"]
         return {m["name"]: m["fields"] for m in models}
 
 
