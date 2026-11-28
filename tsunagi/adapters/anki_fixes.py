@@ -10,8 +10,11 @@ def unseen(mw: Any) -> bool:
     """Whether Anki's main window can't be what the user is looking at: it is
     minimized, or on Windows another window has the foreground. Qt's own focus
     can't tell: it keeps the focus it gave the window at start until Windows
-    deactivates the window, which never happens if it never had the foreground."""
-    if sys.platform == "win32":
+    deactivates the window, which never happens if it never had the foreground.
+    Windows is asked only on Qt's native Windows platform: elsewhere (offscreen,
+    as in the checks) the window id is no window handle."""
+    from aqt.qt import QGuiApplication
+    if sys.platform == "win32" and QGuiApplication.platformName() == "windows":
         try:
             import ctypes
             user32 = ctypes.windll.user32
