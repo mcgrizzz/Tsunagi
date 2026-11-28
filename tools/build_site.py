@@ -164,11 +164,13 @@ def compared(c, date, r):
 
 def summary(groups, tool_rows, release_rows):
     version = re.search(r'ADDON_VERSION = "(.+)"', VERSION.read_text(encoding="utf-8")).group(1)
+    oldest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["min_point_version"]   # 260800: Anki 26.08
     statuses = [a["status"] for a in groups.values()]
     bench = json.loads((SITE / "data/benchmarks.json").read_text(encoding="utf-8"))
     session = next(w for w in bench["runs"][0]["workloads"] if w["name"] == "mine_session")   # the newest run
     return {
         "version": version,
+        "anki": f"{oldest // 10000}.{oldest // 100 % 100:02d}",
         "released": release_rows[0]["date"] if release_rows else None,
         "releases": len(release_rows),
         "parity": {"actions": len(statuses), "implemented": statuses.count("implemented")},

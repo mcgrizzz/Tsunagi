@@ -51,7 +51,7 @@
       else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
       else el.setAttribute(k, v === true ? "" : v);
     }
-    kids.flat().forEach(c => c != null && c !== false && el.append(c));
+    kids.flat(Infinity).forEach(c => c != null && c !== false && el.append(c));   // lists of lists too, never "[object …]"
     return el;
   }
   const h = (tag, attrs, ...kids) => build(document.createElement(tag), attrs, kids);

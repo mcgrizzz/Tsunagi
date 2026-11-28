@@ -18,8 +18,14 @@
   .item a { font-size: 14px; }
   .empty { color: var(--muted); font-size: 14px; }
   .spark { display: flex; align-items: flex-end; gap: 3px; height: 54px; margin-top: 10px; }
-  .spark i { flex: 1; background: var(--seq-2); border-radius: 3px 3px 0 0; min-height: 3px; }
-  .spark i.hl { background: var(--accent); }
+  .spark a { flex: 1; height: 100%; display: flex; align-items: flex-end; }
+  .spark a i { flex: 1; background: var(--seq-2); border-radius: 3px 3px 0 0; }
+  .spark a:hover i, .spark a:focus-visible i { background: var(--accent); }
+  .spark a.none i { background: none; border-bottom: 2px solid var(--line); border-radius: 0; }
+  .spark-ends { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); margin: 4px 0 6px; }
+  .timeline li.shown .body { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .timeline li { scroll-margin-top: 16px; }
+  .ask { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
   @media (max-width: 860px) { .road { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
@@ -43,14 +49,16 @@
   <section class="panel">
     <div class="panel-head"><h2>Roadmap</h2></div>
     <div class="road" id="road"></div>
+    <p class="ask">Want something that isn't here, such as a client for your language? <a href="https://github.com/mcgrizzz/Tsunagi/issues/new">Open an issue</a> and say what you'd use it for.</p>
   </section>
 
   <section class="panel">
     <div class="panel-head">
       <h2>Releases</h2>
-      <p class="hint">Each bar is a release, by how many changes its notes list. Open one for the details.</p>
+      <p class="hint">Each bar is a release, oldest to newest, as tall as the list of changes in its notes. Click one to read them.</p>
     </div>
-    <div class="spark" id="spark" aria-hidden="true"></div>
+    <div class="spark" id="spark"></div>
+    <div class="spark-ends" id="spark-ends"></div>
     <ol class="timeline" id="releases"></ol>
   </section>
 </main>
@@ -62,46 +70,71 @@
 (async () => {
   const { load, esc, prose, fmt, h, bindTip } = window.UI;
   const $ = id => document.getElementById(id);
-  const [{ items }, releases] = await Promise.all([load("roadmap"), load("releases")]);
+  const [{ items }, releases, sum] = await Promise.all([load("roadmap"), load("releases"), load("summary")]);
   const changes = r => r.sections.reduce((n, sec) => n + sec.items.length, 0);
   const first = releases.at(-1), latest = releases[0];
+  const FEED = "https://github.com/mcgrizzz/Tsunagi/releases.atom";
 
   $("stats").innerHTML = [
     ["Latest release", esc(latest.tag), fmt.date(latest.date), true],
     ["Releases", releases.length, `since ${fmt.date(first.date)}`],
-    ["Changes listed", releases.reduce((n, r) => n + changes(r), 0), "in the release notes"],
-    ["Being built now", items.filter(i => i.state === "now").length, items.filter(i => i.state === "now").map(i => esc(i.title)).join(", ")],
+    ["Works with", `Anki ${esc(sum.anki)}+`, "Anki updates it from AnkiWeb, like any add-on"],
+    ["Follow releases", `<a href="${FEED}">Subscribe</a>`, `to the releases feed, or on <a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a>: Watch → Custom → Releases`],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
+  const released = Object.fromEntries(releases.map(r => [r.tag, r]));
   const STATES = [["now", "Building now", "var(--warn)"], ["next", "Next", "var(--accent)"], ["done", "Recently done", "var(--good)"]];
   $("road").replaceChildren(...STATES.map(([state, title, color]) => {
     const mine = items.filter(i => i.state === state);
     return h("div", {}, h("h3", {}, title, h("span", { class: `tag ${state}` }, String(mine.length))),
-      mine.length ? mine.map(i => h("div", { class: "item", style: { "--dc": color } },
-        h("b", {}, i.title, i.release ? h("span", { class: "muted", style: { "font-weight": 400 } }, ` in ${i.release}`) : null),
-        h("p", { html: prose(i.about) }),
-        i.link ? h("a", { href: i.link }, "Read more") : null)) : h("p", { class: "empty" }, "Nothing here right now."));
+      mine.length ? mine.map(i => {
+        // Something shipped links to its release below, with that release's date.
+        const r = i.release && released[i.release];
+        return h("div", { class: "item", style: { "--dc": color } },
+          h("b", {}, i.title, i.release ? h("span", { class: "muted", style: { "font-weight": 400 } }, ` in ${i.release}${r ? `, ${fmt.date(r.date)}` : ""}`) : null),
+          h("p", { html: prose(i.about) }),
+          r ? h("a", { href: `#${r.tag}`, onclick: ev => { ev.preventDefault(); show(r.tag); } }, "Its release notes")
+            : i.link ? h("a", { href: i.link }, "Read more") : null);
+      }) : h("p", { class: "empty" }, "Nothing here right now."));
   }));
 
+  // Oldest to newest, each bar a link to its release; a release whose notes list nothing shows as a line.
   const most = Math.max(...releases.map(changes), 1);
   $("spark").replaceChildren(...releases.slice().reverse().map(r => {
-    const bar = h("i", { style: { height: `${Math.max(6, 100 * changes(r) / most)}%` } });
-    bindTip(bar, `<b>${esc(r.tag)}</b>${fmt.date(r.date)} · ${changes(r)} changes listed`);
+    const n = changes(r);
+    const bar = h("a", { href: `#${r.tag}`, class: n ? null : "none", "aria-label": `${r.tag}, ${fmt.date(r.date)}`, onclick: ev => { ev.preventDefault(); show(r.tag); } },
+      h("i", { style: { height: n ? `${Math.max(8, 100 * n / most)}%` : "0" } }));
+    bindTip(bar, `<b>${esc(r.tag)}</b>${fmt.date(r.date)} · ${n ? `${n} changes listed` : "no notes"}`);
     return bar;
   }));
+  $("spark-ends").replaceChildren(h("span", {}, `${first.tag}, ${fmt.date(first.date)}`), h("span", {}, `${latest.tag}, ${fmt.date(latest.date)}`));
 
   $("releases").replaceChildren(...releases.map((r, i) => {
     const n = releases.length - i;
     const body = h("div", { class: "body" },
-      h("h3", {}, h("a", { href: r.url }, r.tag)),
+      h("h3", {}, h("a", { href: `#${r.tag}` }, r.tag), " ", h("a", { href: r.url, class: "muted", style: { "font-size": "13px", "font-weight": 400 } }, "on GitHub")),
       h("div", { class: "meta" }, `${fmt.date(r.date)}${changes(r) ? ` · ${changes(r)} changes` : ""}`),
       r.summary ? h("p", { html: prose(r.summary) }) : null,
       r.sections.length ? h("details", {},
         h("summary", {}, "What changed"),
         r.sections.map(sec => [h("h3", { style: { "font-size": ".95rem" } }, sec.name),
-          h("ul", {}, sec.items.map(it => h("li", { html: `<strong>${prose(it.title)}.</strong> ${prose(it.text)}` })))])) : null);
-    return h("li", { class: "tl", style: { "--dc": i === 0 ? "var(--accent)" : "var(--seq-2)" } }, h("span", { class: "dot" }, String(n)), body);
+          h("ul", {}, sec.items.map(it => h("li", { html: `<strong>${prose(it.title)}.</strong> ${prose(it.text)}` })))]))
+        : h("p", { class: "muted" }, n === 1 ? "The first release." : "No notes for this release."));
+    return h("li", { class: "tl", id: r.tag, style: { "--dc": i === 0 ? "var(--accent)" : "var(--seq-2)" } }, h("span", { class: "dot" }, String(n)), body);
   }));
+
+  // A release by its tag: scrolled to, its notes open, and the address names it.
+  function show(tag, smooth = true) {
+    const li = document.getElementById(tag);
+    if (!li) return;
+    document.querySelectorAll(".timeline li.shown").forEach(el => el.classList.remove("shown"));
+    li.classList.add("shown");
+    const details = li.querySelector("details");
+    if (details) details.open = true;
+    history.replaceState(null, "", `#${tag}`);
+    li.scrollIntoView({ behavior: smooth ? "smooth" : "auto" });
+  }
+  if (location.hash) show(decodeURIComponent(location.hash.slice(1)), false);
 })();
 </script>
 </body>
