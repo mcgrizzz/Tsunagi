@@ -26,6 +26,7 @@
   .timeline li.shown .body { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
   .timeline li { scroll-margin-top: 16px; }
   .ask { font-size: 14px; color: var(--muted); margin: 4px 0 0; }
+  .card .btn.star { font-size: 15px; font-weight: 600; margin: 6px 0 4px; }
   @media (max-width: 860px) { .road { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
@@ -73,13 +74,13 @@
   const [{ items }, releases, sum] = await Promise.all([load("roadmap"), load("releases"), load("summary")]);
   const changes = r => r.sections.reduce((n, sec) => n + sec.items.length, 0);
   const first = releases.at(-1), latest = releases[0];
-  const FEED = "https://github.com/mcgrizzz/Tsunagi/releases.atom";
+  const REPO = "https://github.com/mcgrizzz/Tsunagi";
 
   $("stats").innerHTML = [
     ["Latest release", esc(latest.tag), fmt.date(latest.date), true],
     ["Releases", releases.length, `since ${fmt.date(first.date)}`],
     ["Works with", `Anki ${esc(sum.anki)}+`, "Anki updates it from AnkiWeb, like any add-on"],
-    ["Follow releases", `<a href="${FEED}">Subscribe</a>`, `to the releases feed, or on <a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a>: Watch → Custom → Releases`],
+    ["Follow along", `<a class="btn star" href="${REPO}">★ Star on GitHub</a>`, "To hear about each release there: Watch → Custom → Releases"],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
   const released = Object.fromEntries(releases.map(r => [r.tag, r]));
