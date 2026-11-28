@@ -105,7 +105,7 @@ Each note type comes back with its ID, name and field names. Notes, cards,
 reviews and decks are queried the same way.
 
 Fewer requests add up: in one measured Yomitan workflow, mining ten words, the
-Tsunagi API made 40 requests in 525 ms where AnkiConnect made 80 in 7,178 ms
+Tsunagi API made 40 requests in 295 ms where AnkiConnect made 80 in 6,869 ms
 ([benchmarks](docs/benchmarks.md)).
 
 | | |
