@@ -27,6 +27,8 @@
             <p class="lede">An Anki add-on that answers AnkiConnect's requests, so the tools you use keep working, and adds an
               API of its own for apps: fewer requests, changes as they happen, and a key and role for each app. This
               page shows how, step by step.</p>
+            <p class="hero-actions"><a class="btn primary" href="https://ankiweb.net/shared/info/666370974">Install from AnkiWeb</a>
+              <a class="btn" href="#start">Where to start</a></p>
           </div>
         </div>
       </div>
@@ -84,7 +86,7 @@
         popup shows three entries for it: two that already exist in Anki, and the one you add now. Step through what Yomitan
         sends to AnkiConnect, beside what an app sends to the Tsunagi API for the same result.</p>
     </div>
-    <div class="controls">
+    <div class="controls stick" id="p-controls">
       <button class="btn primary" type="button" id="p-next">Next step</button>
       <button class="btn" type="button" id="p-reset">Start over</button>
       <span class="muted" id="p-count" aria-live="polite"></span>
@@ -137,7 +139,7 @@
       <h2>4. Who may do what</h2>
       <p class="hint">Every request comes from somewhere, and each app has a role. Pick who is asking and the role it has;
         each square is one AnkiConnect action, lit when it's allowed. Below them, what only the Tsunagi API offers. Hover one
-        for the permission it needs.</p>
+        or tap one for the permission it needs, or show every name.</p>
     </div>
     <div class="controls">
       <div class="seg" id="r-caller" role="group" aria-label="Who is asking"></div>
@@ -145,6 +147,7 @@
     <div class="controls">
       <span class="muted">With</span>
       <div class="seg" id="r-role" role="group" aria-label="Role"></div>
+      <label><input type="checkbox" id="r-names"> Show names</label>
     </div>
     <div class="waffle" id="r-waffle"></div>
     <div class="extras" id="r-extras"></div>

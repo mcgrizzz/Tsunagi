@@ -7,12 +7,12 @@
   const API = [["AnkiConnect", "var(--api-ac)"], ["AnkiConnect Shim", "var(--api-shim)"], ["Tsunagi API", "var(--api-ts)"]];
 
   // ---------- Hub figures ----------
-  Promise.all([load("summary"), load("roadmap")]).then(([sum, road]) => {
-    const m = sum.mine_session, now = road.items.find(i => i.state === "now");
+  load("summary").then(sum => {
+    const m = sum.mine_session;
     $("hub-parity").innerHTML = `${sum.parity.implemented} <small>of ${sum.parity.actions} actions</small>`;
     $("hub-tools").innerHTML = `${sum.tools.count} <small>tools · ${fmt.int(sum.tools.requests)} requests checked</small>`;
-    $("hub-bench").innerHTML = `${fmt.x(m.AnkiConnect.median_ms / m["Tsunagi API"].median_ms)} <small>faster mining session through the Tsunagi API</small>`;
-    $("hub-roadmap").innerHTML = `${esc(sum.version)} <small>released ${fmt.date(sum.released)}${now ? ` · now: ${esc(now.title)}` : ""}</small>`;
+    $("hub-bench").innerHTML = `${fmt.x(m.AnkiConnect.median_ms / m["Tsunagi API"].median_ms)} <small>faster mining</small>`;
+    $("hub-roadmap").innerHTML = `${esc(sum.version)} <small>released ${new Date(sum.released + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small>`;
   });
 
   // =====================================================================
@@ -52,6 +52,7 @@
   const PHASE = { canAddNotesWithErrorDetail: 0, "POST /v1/notes:check": 0, findNotes: 1, multi: 1, "GET /v1/notes": 1,
     storeMediaFile: 2, addNote: 2, "POST /v1/notes": 2, findCards: 3, suspend: 3, "POST /v1/cards:suspend": 3 };
   const PHASES = ["Exists?", "Notes", "Add", "Suspend"];
+  const TERMS = PASSAGE.filter(x => typeof x !== "string");   // the ten words looked up, with their readings
   const CURSOR = '<svg class="cursor" width="14" height="20" viewBox="0 0 14 20" aria-hidden="true"><path d="M1 1v15l4-4 3 7 3-1.3-3-6.7h5.5z" fill="var(--ink)" stroke="var(--surface)" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 
   function readers(lanes) {
@@ -65,22 +66,29 @@
         words.push(w);
         return w;
       }));
-      const count = h("span", { class: "count" });
+      const count = h("span", { class: "count" }), tally = h("span", { class: "tally" });   // tally: a phone's short count
       const word = h("div", { class: "rpop-word", lang: "ja" });
       const steps = PHASES.map(name => h("li", {}, name));
       const req = h("code", { class: "rpop-req" });
       const pop = h("div", { class: "rpop", hidden: true }, word, h("ol", { class: "rpop-steps" }, steps), req);
       const cursor = h("span", { class: "rcursor", hidden: true, html: CURSOR });
+      const minedList = h("ul", { class: "mined-list", "aria-label": "Mined so far" });
       const box = h("div", { class: "reader", style: { "--fc": l.color } },
-        h("div", { class: "reader-bar" }, h("b", {}, h("i", { class: "api", style: { "--fc": l.color } }), l.label), count),
-        h("div", { class: "reader-body" }, passage, pop, cursor));
-      return { l, ends, words, count, word, steps, req, pop, cursor, box };
+        h("div", { class: "reader-bar" }, h("b", {}, h("i", { class: "api", style: { "--fc": l.color } }),
+          h("span", { class: "full" }, l.label), h("span", { class: "abbr" }, l.label.replace("AnkiConnect Shim", "Shim"))), count, tally),
+        h("div", { class: "reader-body" }, passage, minedList, pop, cursor));
+      return { l, ends, words, count, tally, word, steps, req, pop, cursor, box, minedList, shown: -1 };
     });
     $("s-readers").replaceChildren(...views.map(v => v.box));
     return t => views.forEach(v => {
       const mined = v.ends.filter(e => e <= t).length;
       v.words.forEach((w, i) => w.className = i < mined ? "w mined" : "w");
+      if (mined !== v.shown) {
+        v.shown = mined;
+        v.minedList.replaceChildren(...TERMS.slice(0, mined).map(([word]) => h("li", { lang: "ja" }, word)));
+      }
       v.count.textContent = t >= v.l.end ? `10 mined in ${fmt.ms(v.l.end)}` : `${mined} of 10 mined`;
+      v.tally.textContent = `${mined}/10`;
       const active = t > 0 && t < v.l.end ? mined : -1;
       v.pop.hidden = v.cursor.hidden = active < 0;
       if (active < 0) return;
@@ -90,7 +98,7 @@
       const mine = v.l.reqs.filter(q => q.popup === active + 1);
       const q = mine.filter(r => r.start_ms <= t).at(-1);
       const phase = q ? PHASE[q.what] ?? 0 : -1;
-      v.word.innerHTML = `<b>${esc(PASSAGE.filter(x => typeof x !== "string")[active][0])}</b> <span>${esc(PASSAGE.filter(x => typeof x !== "string")[active][1])}</span>`;
+      v.word.innerHTML = `<b>${esc(TERMS[active][0])}</b> <span>${esc(TERMS[active][1])}</span>`;
       v.steps.forEach((li, i) => li.className = i < phase || (q && t >= q.end_ms && i === phase) ? "done" : i === phase ? "now" : "");
       v.req.textContent = q ? q.what : "looking up";
       // Under the word, kept inside the reader.
@@ -104,45 +112,60 @@
 
   function replay(lanes, when) {
     const showReaders = readers(lanes);
-    const W = 1000, left = 150, right = 150, top = 26, laneH = 30, gap = 16;
     const T = Math.max(...lanes.map(l => l.end));
-    const x = t => left + (W - left - right) * t / T;
-    const H = top + lanes.length * (laneH + gap);
-    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Each API's requests over time" });
-    const clip = s("rect", { x: 0, y: 0, width: left, height: H });
-    svg.append(s("defs", {}, s("clipPath", { id: "s-clip" }, clip)));
-    const axis = s("g", { class: "axis" });
-    const step = T > 2000 ? 500 : T > 800 ? 200 : 100;
-    for (let t = 0; t <= T; t += step) {
-      axis.append(s("line", { x1: x(t), x2: x(t), y1: top - 6, y2: H - gap + 4 }));
-      axis.append(s("text", { x: x(t), y: 12, "text-anchor": "middle" }, t === 0 ? "0" : t >= 1000 ? `${t / 1000} s` : `${t} ms`));
-    }
-    svg.append(axis);
-    const counters = lanes.map((l, i) => {
-      const y = top + i * (laneH + gap);
-      svg.append(s("rect", { class: "lane", x: left, y, width: W - left - right, height: laneH, rx: 5 }));
-      svg.append(s("text", { class: "lbl", x: 0, y: y + 13 }, l.label));
-      svg.append(s("text", { x: 0, y: y + 28 }, `${l.reqs.length} requests`));
-      const g = s("g", { "clip-path": "url(#s-clip)" });
-      let lastTick = -Infinity;
-      l.reqs.forEach(q => {
-        const r = s("rect", { class: "req", x: x(q.start_ms), y: y + 4, width: Math.max(1.2, x(q.end_ms) - x(q.start_ms)), height: laneH - 8, rx: 2, fill: l.color });
-        bindTip(r, `<b>${esc(q.what)}</b>${esc(l.label)}, popup ${q.popup}<div class="m">${fmt.ms(q.end_ms - q.start_ms)} · ${fmt.bytes(q.bytes)} answered</div>`);
-        g.append(r);
-        if (POPUP_START.has(q.what)) {
-          g.append(s("line", { class: "tick", x1: x(q.start_ms), x2: x(q.start_ms), y1: y - 4, y2: y }));
-          if (x(q.start_ms) - lastTick > 18) { g.append(s("text", { x: x(q.start_ms) + 2, y: y - 4, style: "font-size:10.5px" }, q.popup)); lastTick = x(q.start_ms); }
+    let clip, head, counters, x, laneTop, laneBottom, drawnAt = 0;
+    function build() {
+      const W = Math.round($("s-replay").clientWidth) || 1000, narrow = W < 560;
+      const left = narrow ? 0 : 150, right = narrow ? 0 : 150, top = 26, laneH = narrow ? 24 : 30, gap = narrow ? 30 : 16;
+      x = t => left + (W - left - right) * t / T;
+      laneTop = i => top + i * (laneH + gap) + (narrow ? 18 : 0);
+      laneBottom = laneTop(lanes.length - 1) + laneH;
+      const H = laneBottom + 6;
+      const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Each API's requests over time" });
+      clip = s("rect", { x: 0, y: 0, width: left, height: H });
+      svg.append(s("defs", {}, s("clipPath", { id: "s-clip" }, clip)));
+      const axis = s("g", { class: "axis" });
+      // A label every 0.1, 0.2, 0.5, 1 or 2 s, whichever leaves room for each.
+      const step = [100, 200, 500, 1000, 2000].find(st => (W - left - right) * st / T >= 48) ?? 5000;
+      for (let t = 0; t <= T; t += step) {
+        axis.append(s("line", { x1: x(t), x2: x(t), y1: top - 6, y2: laneBottom + 4 }));
+        axis.append(s("text", { x: x(t), y: 12, "text-anchor": t === 0 && narrow ? "start" : "middle" }, t === 0 ? "0" : t >= 1000 ? `${t / 1000} s` : `${t} ms`));
+      }
+      svg.append(axis);
+      counters = lanes.map((l, i) => {
+        const y = laneTop(i);
+        svg.append(s("rect", { class: "lane", x: left, y, width: W - left - right, height: laneH, rx: 5 }));
+        const g = s("g", { "clip-path": "url(#s-clip)" });
+        let lastTick = -Infinity;
+        l.reqs.forEach(q => {
+          const r = s("rect", { class: "req", x: x(q.start_ms), y: y + 4, width: Math.max(1.2, x(q.end_ms) - x(q.start_ms)), height: laneH - 8, rx: 2, fill: l.color });
+          bindTip(r, `<b>${esc(q.what)}</b>${esc(l.label)}, popup ${q.popup}<div class="m">${fmt.ms(q.end_ms - q.start_ms)} · ${fmt.bytes(q.bytes)} answered</div>`);
+          g.append(r);
+          if (POPUP_START.has(q.what) && !narrow) {
+            g.append(s("line", { class: "tick", x1: x(q.start_ms), x2: x(q.start_ms), y1: y - 4, y2: y }));
+            if (x(q.start_ms) - lastTick > 18) { g.append(s("text", { x: x(q.start_ms) + 2, y: y - 4, style: "font-size:10.5px" }, q.popup)); lastTick = x(q.start_ms); }
+          }
+        });
+        svg.append(g);
+        if (narrow) {
+          // The name and count above the lane; the count on the right.
+          const name = s("text", { class: "lbl", x: 0, y: y - 6 }, l.label, s("tspan", { class: "sub", dx: 6 }, `${l.reqs.length} requests`));
+          const n = s("text", { class: "num", x: W, y: y - 6, "text-anchor": "end" });
+          svg.append(name, n);
+          return { n, sub: null };
         }
+        svg.append(s("text", { class: "lbl", x: 0, y: y + 13 }, l.label), s("text", { x: 0, y: y + 28 }, `${l.reqs.length} requests`));
+        const n = s("text", { class: "num", x: W - right + 12, y: y + 13 });
+        const sub = s("text", { x: W - right + 12, y: y + 28 });
+        svg.append(n, sub);
+        return { n, sub };
       });
-      svg.append(g);
-      const n = s("text", { class: "num", x: W - right + 12, y: y + 13 });
-      const sub = s("text", { x: W - right + 12, y: y + 28 });
-      svg.append(n, sub);
-      return { n, sub };
-    });
-    const head = s("line", { class: "head", x1: left, x2: left, y1: top - 6, y2: H - gap + 4 });
-    svg.append(head);
-    $("s-replay").append(svg);
+      head = s("line", { class: "head", x1: left, x2: left, y1: top - 6, y2: laneBottom + 4 });
+      svg.append(head);
+      $("s-replay").replaceChildren(svg);
+      drawnAt = W;
+    }
+    build();
 
     let t = 0, speed = 1, raf = null, last = 0;
     const [ac, shim, ts] = lanes;
@@ -153,7 +176,7 @@
       lanes.forEach((l, i) => {
         const done = l.reqs.filter(q => q.end_ms <= t).length;
         counters[i].n.textContent = t >= l.end ? fmt.ms(l.end) : `${done} of ${l.reqs.length}`;
-        counters[i].sub.textContent = t >= l.end ? "done" : t > 0 ? `popup ${l.reqs[Math.max(0, done - 1)].popup} of 10` : "";
+        if (counters[i].sub) counters[i].sub.textContent = t >= l.end ? "done" : t > 0 ? `popup ${l.reqs[Math.max(0, done - 1)].popup} of 10` : "";
       });
       let msg;
       if (t === 0) msg = `Press <strong>Play</strong>. At real time, this takes as long as it did: ${fmt.ms(ac.end)} through AnkiConnect.`;
@@ -181,6 +204,7 @@
     });
     $("s-reset").addEventListener("click", () => { stop(); t = 0; draw(); $("s-play").textContent = "Play"; });
     seg($("s-speed"), [[1, "Real time"], [0.1, "10× slower"]], 1, v => { speed = v; });
+    new ResizeObserver(() => { if (Math.round($("s-replay").clientWidth) !== drawnAt) { build(); draw(); } }).observe($("s-replay"));
     draw();
   }
 
@@ -265,7 +289,8 @@
     if (lanes) for (const [key, label] of [["ac", "AnkiConnect"], ["ts", "Tsunagi API"]]) {
       timed[key] = lanes.find(l => l.label === label).reqs.filter(q => q.popup === 2);
     }
-    $("p-goals").replaceChildren(...STEPS.map(st => h("li", {}, st.goal)));
+    // Each step's goal is also a way to jump to it.
+    $("p-goals").replaceChildren(...STEPS.map((st, i) => h("li", {}, h("button", { type: "button", onclick: () => goTo(i + 1) }, st.goal))));
     let step = 0;
     const counts = { ac: 0, ts: 0 }, ms = { ac: 0, ts: 0 };
     function card(q, key, index) {
@@ -282,26 +307,44 @@
       const timing = key => (timed[key] && counts[key] ? `, ${fmt.ms(ms[key])}` : "");
       $("p-count").textContent = step ? `AnkiConnect: ${counts.ac} requests${timing("ac")} · Tsunagi API: ${counts.ts}${timing("ts")}` : "";
       $("p-next").disabled = step === STEPS.length;
+      // At the end, the totals: the payoff, large.
+      const total = (key, label, color) => `<div class="total" style="--fc:${color}"><small>${label}</small><b>${counts[key]} requests</b>${timed[key] ? `<span>${fmt.ms(ms[key])}</span>` : ""}</div>`;
       $("p-explain").innerHTML = step === 0
-        ? "Press <strong>Next step</strong>. The popup needs four things done; each step shows the requests for one of them."
+        ? "Press <strong>Next step</strong>, or pick a step. The popup needs four things done; each step shows the requests for one of them."
         : step < STEPS.length ? STEPS[step - 1].explain
-        : `${STEPS[step - 1].explain}<br>In all, ${counts.ac} requests through AnkiConnect and ${counts.ts} through the Tsunagi API, for the same result: the benchmark checks both leave the same notes, files and suspended card.`;
+        : `${STEPS[step - 1].explain}<div class="payoff">${total("ac", "AnkiConnect", "var(--api-ac)")}${total("ts", "Tsunagi API", "var(--api-ts)")}</div>` +
+          "The same result both ways: the benchmark checks both leave the same notes, files and suspended card.";
     }
-    $("p-next").addEventListener("click", () => {
-      if (step === STEPS.length) return;
+    function add() {
       document.querySelectorAll("#popup .req-card").forEach(c => c.classList.replace("new", "old") || c.classList.add("old"));
       const st = STEPS[step];
       for (const key of ["ac", "ts"]) {
         $(`p-${key}`).append(...st[key].map(q => card(q, key, counts[key]++)));
       }
       step++;
-      render();
-    });
-    $("p-reset").addEventListener("click", () => {
+    }
+    function reset() {
       step = 0; counts.ac = counts.ts = ms.ac = ms.ts = 0;
       $("p-ac").replaceChildren(); $("p-ts").replaceChildren();
+    }
+    // Bring the step's new requests into view, under the controls that stay at the top; at the end, the totals.
+    function reveal() {
+      const target = step === STEPS.length ? document.querySelector("#popup .payoff") : document.querySelector("#popup .req-card.new");
+      target?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+    }
+    function goTo(n) {
+      reset();
+      while (step < n) add();
       render();
+      reveal();
+    }
+    $("p-next").addEventListener("click", () => {
+      if (step === STEPS.length) return;
+      add();
+      render();
+      reveal();
     });
+    $("p-reset").addEventListener("click", () => { reset(); render(); });
     render();
   }
 
@@ -449,27 +492,37 @@
   // top, numbered, then each poll and each message with the numbers of the changes it reported.
   // A table under it says what each change was and when each side learned of it.
   function race() {
-    const SPAN = 40000, W = 1000, left = 150, right = 220;
+    const SPAN = 40000;
     // Each lane's top and height, and the rows its number badges go in: above it, or below it.
     const YOU = { y: 22, h: 16, badges: [12] }, AC = { y: 70, h: 26, badges: [60, 46] }, TS = { y: 106, h: 26, badges: [142, 156] };
     const H = 166;
-    const lanes = [["Your changes", null, YOU], ["A tool on AnkiConnect", "var(--api-ac)", AC], ["Tsunagi's stream", "var(--api-ts)", TS]];
-    const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Your changes, a tool polling AnkiConnect, and the event stream, over the last 40 seconds" });
-    // Marks scroll out of the lanes on the left; clip them to the lanes.
-    svg.append(s("defs", {}, s("clipPath", { id: "e-clip" }, s("rect", { x: left - 8, y: 0, width: W - left - right + 16, height: H }))));
-    const bands = s("g", { "clip-path": "url(#e-clip)" }), marks = s("g", { "clip-path": "url(#e-clip)" }), stats = [];
-    svg.append(bands);
-    lanes.forEach(([label, , lane]) => {
-      svg.append(s("rect", { class: "lane", x: left, y: lane.y, width: W - left - right, height: lane.h, rx: 5 }));
-      svg.append(s("text", { class: "lbl", x: 0, y: lane.y + lane.h / 2 + 5 }, label));
-      const n = s("text", { class: "num", x: W - right + 12, y: lane.y + lane.h / 2 - 2 }), sub = s("text", { x: W - right + 12, y: lane.y + lane.h / 2 + 12 });
-      svg.append(n, sub);
-      stats.push({ n, sub });
-    });
-    svg.append(marks);
+    const lanes = [["Your changes", "You", null, YOU], ["A tool on AnkiConnect", "AnkiConnect", "var(--api-ac)", AC], ["Tsunagi's stream", "Stream", "var(--api-ts)", TS]];
+    // Drawn at its real width; on a phone the lanes get short names and the counts are left to the text below.
+    let W, left, right, svg, bands, marks, stats;
+    const chart = h("div", { class: "replay" });
+    function build() {
+      W = Math.round(chart.clientWidth) || 1000;
+      const narrow = W < 560;
+      left = narrow ? 88 : 150; right = narrow ? 8 : 220;
+      svg = s("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Your changes, a tool polling AnkiConnect, and the event stream, over the last 40 seconds" });
+      // Marks scroll out of the lanes on the left; clip them to the lanes.
+      svg.append(s("defs", {}, s("clipPath", { id: "e-clip" }, s("rect", { x: left - 8, y: 0, width: W - left - right + 16, height: H }))));
+      bands = s("g", { "clip-path": "url(#e-clip)" }); marks = s("g", { "clip-path": "url(#e-clip)" }); stats = [];
+      svg.append(bands);
+      lanes.forEach(([label, short, , lane]) => {
+        svg.append(s("rect", { class: "lane", x: left, y: lane.y, width: W - left - right, height: lane.h, rx: 5 }));
+        svg.append(s("text", { class: "lbl", x: 0, y: lane.y + lane.h / 2 + 5 }, narrow ? short : label));
+        const n = s("text", { class: "num", x: W - right + 12, y: lane.y + lane.h / 2 - 2 }), sub = s("text", { x: W - right + 12, y: lane.y + lane.h / 2 + 12 });
+        if (!narrow) svg.append(n, sub);
+        stats.push({ n, sub });
+      });
+      svg.append(marks);
+      chart.replaceChildren(svg);
+    }
     const table = h("div", { class: "table-wrap" });
     const note = h("div", { class: "explain" });
-    $("e-race").append(h("div", { class: "replay" }, svg), table, note);
+    $("e-race").append(chart, table, note);
+    build();
 
     // The tool's polls so far; changing the rate takes effect from the last poll.
     let every = 10000, next = t0 + every;
@@ -515,17 +568,33 @@
         return r;
       });
     }
-    // A number badge right above or below its mark, in the first of the lane's rows where it fits.
+    // A number badge right above or below its mark, in the first of the lane's rows where it fits;
+    // where none has room, its number joins the badge it would cover, so no number is hidden.
+    const badgeWidth = text => 10 + 6.6 * text.length;
     function badge(lane, rows, mx, text, cls) {
-      const width = 10 + 6.6 * text.length;
-      const row = rows.findIndex(placed => !placed.some(([a, b]) => mx - width / 2 < b + 3 && mx + width / 2 > a - 3));
-      if (row < 0) return;
-      rows[row].push([mx - width / 2, mx + width / 2]);
+      const width = badgeWidth(text);
+      const hits = p => mx - width / 2 < p.b + 3 && mx + width / 2 > p.a - 3;
+      const row = rows.findIndex(placed => !placed.some(hits));
+      if (row < 0) {
+        const p = rows.at(-1).find(hits);
+        p.text += ` ${text}`;
+        const w = badgeWidth(p.text);
+        p.a = p.c - w / 2; p.b = p.c + w / 2;
+        p.rect.setAttribute("x", p.a); p.rect.setAttribute("width", w);
+        p.label.textContent = p.text;
+        return;
+      }
       const cy = lane.badges[row];
-      marks.append(s("rect", { class: `badge ${cls}`, x: mx - width / 2, y: cy - 7, width, height: 14, rx: 7 }));
-      marks.append(s("text", { class: `badge-n ${cls}`, x: mx, y: cy + 4, "text-anchor": "middle" }, text));
+      const p = { a: mx - width / 2, b: mx + width / 2, c: mx, text,
+        rect: s("rect", { class: `badge ${cls}`, x: mx - width / 2, y: cy - 7, width, height: 14, rx: 7 }),
+        label: s("text", { class: `badge-n ${cls}`, x: mx, y: cy + 4, "text-anchor": "middle" }, text) };
+      rows[row].push(p);
+      marks.append(p.rect, p.label);
     }
     const mean = xs => xs.reduce((a, b) => a + b, 0) / xs.length;
+    const WHY_LATER = `<p class="why-later">Why a change in the Browser reaches the app later: Anki tells add-ons that notes changed, not which ones. ` +
+      `So Tsunagi waits for ${OP_DELAY / 1000} s of quiet (${TYPING_DELAY / 1000} s after typing stops), then looks for what changed. ` +
+      "A change through the API is Tsunagi's own, so it tells the app at once.</p>";
     const later = ms => (ms < 50 ? "at once" : `${(ms / 1000).toFixed(1)} s later`);
     let lastTable = "";
     function draw() {
@@ -546,7 +615,7 @@
 
       const rows = [reports(polls, all), reports(sent.map(e => e.at), all)];
       rows.forEach((row, i) => {
-        const [, color, lane] = lanes[i + 1], badgeRows = lane.badges.map(() => []);
+        const [, , color, lane] = lanes[i + 1], badgeRows = lane.badges.map(() => []);
         row.filter(r => r.at > from - 2000).forEach(r => {
           const half = r.half.length > 0;
           marks.append(s("rect", { class: r.wait != null ? "req" : "req empty", x: x(r.at) - 3, y: lane.y + 4, width: 6, height: lane.h - 8, rx: 2, fill: half ? "var(--warn)" : color, style: r.wait != null ? null : `stroke:${color}` }));
@@ -569,7 +638,7 @@
           const half = halfPoll ? `<div class="half">first read half typed: ${esc(seen(b.before, stateAt(halfPoll.at)))}</div>` : "";
           return `<tr><td><span class="badge-cell">${b.n}</span></td><td>${esc(b.label)}</td><td>${ac}${half}</td><td>${msg ? later(msg.at - b.end) : timer ? "waiting for you to stop" : "not yet"}</td></tr>`;
         }).join("")}</tbody></table>` : "";
-      if (html !== lastTable) { table.innerHTML = html; lastTable = html; }
+      if (html !== lastTable) { table.innerHTML = html + (all.some(b => b.cause !== "api") ? WHY_LATER : ""); lastTable = html; }
 
       const asked = rows[0].length, empty = rows[0].filter(r => r.wait == null).length;
       note.innerHTML = !changes.length
@@ -578,12 +647,19 @@
           (rows[0].some(r => r.half.length) ? ", and reads more notes while you're still typing (orange)." : ".") +
           ` The stream told the app ${rows[1].length} time${rows[1].length === 1 ? "" : "s"}, each once its change was done, and sent nothing in between.`;
     }
+    // Drawn and polling only while it's on screen: back in view, the tool's next poll keeps its rhythm.
     let tick = null;
     new IntersectionObserver(([entry]) => {
       clearInterval(tick);
-      tick = entry.isIntersecting ? setInterval(draw, reducedMotion() ? 1000 : 100) : null;
+      tick = null;
+      if (entry.isIntersecting) {
+        const now = performance.now();
+        if (next <= now) next = now + every - ((now - next) % every);
+        tick = setInterval(draw, reducedMotion() ? 1000 : 100);
+      }
       draw();
-    }).observe(svg);
+    }).observe(chart);
+    new ResizeObserver(() => { if (Math.round(chart.clientWidth) !== W) { build(); draw(); } }).observe(chart);
   }
   drawTags();
   explainEvents();
@@ -604,7 +680,7 @@
     browser: { label: "A browser extension", keyless: "default", paths: false,
                about: "Browser extensions, and pages served from this computer, get the Default role without a key, as in AnkiConnect, so Yomitan works with no setup. They may not name files on this computer by their path: they send the file's contents instead." },
     website: { label: "A website you allowed", keyless: "default", paths: false,
-               about: "A website is refused before anything runs unless you allow it. Allowed through the Tsunagi API's access request, it gets its own app, key and role; allowed the AnkiConnect way, it gets the role for keyless requests from this computer." },
+               about: "A website is refused before anything runs unless you allow it. Through the Tsunagi API, it asks for access, and once you allow it, it gets its own app, key and role. Through AnkiConnect, its requests count as coming from your browser on this computer, so without a key it gets that role." },
     device: { label: "Another device", keyless: "none", paths: false,
               about: "Another device on your network gets No access without a key, unless you change that under Requests without a key. With an app's key, it gets that app's role." },
   };
@@ -625,7 +701,7 @@
       const count = h("span");
       const box = h("div", { class: "wgroup" }, h("h4", {}, `${g}`, count),
         h("div", { class: "wcells" }, mine.map(a => {
-          const b = h("button", { type: "button", "aria-label": a.name });
+          const b = h("button", { type: "button", "aria-label": a.name }, h("span", {}, a.name));
           bindTip(b, () => tipFor(a));
           cells.set(a.name, b);
           return b;
@@ -683,9 +759,10 @@
     });
     function pickRole(v) { role = v; draw(); }
     seg($("r-role"), Object.entries(ROLES).map(([k, r]) => [k, r.name]), role, pickRole);
+    $("r-names").addEventListener("change", e => $("r-waffle").classList.toggle("named", e.target.checked));
     $("r-keys").innerHTML = '<span><i style="background:var(--accent)"></i>Allowed</span>' +
       '<span><i style="background:repeating-linear-gradient(135deg,var(--accent) 0 3px,var(--cell-empty) 3px 6px)"></i>Allowed without a file path</span>' +
-      '<span><i style="background:var(--cell-empty)"></i>Refused</span>';
+      '<span><i class="refused"></i>Refused</span>';
     draw();
   });
 })();

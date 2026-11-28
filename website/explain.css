@@ -5,6 +5,7 @@
 .replay text { font: 12.5px "IBM Plex Sans", sans-serif; fill: var(--muted); }
 .replay .lbl { fill: var(--ink); font-weight: 600; font-size: 13.5px; }
 .replay .num { fill: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.replay .lbl .sub { fill: var(--muted); font-weight: 400; font-size: 12.5px; }
 .replay .lane { fill: var(--grid); }
 .replay .req { stroke: var(--surface); stroke-width: 1; }
 .replay .tick { stroke: var(--line); }
@@ -18,7 +19,9 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 .reader { border: 1px solid var(--line); border-top: 3px solid var(--fc); border-radius: 10px; background: var(--bg); min-width: 0; overflow: hidden; }
 .reader-bar { display: flex; justify-content: space-between; gap: 8px; padding: 6px 10px; font-size: 13px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .reader-bar .count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.reader-body { position: relative; padding: 10px 12px 90px; }
+.reader-bar .abbr, .reader-bar .tally { display: none; }
+.reader-body { position: relative; padding: 10px 12px 14px; }
+.reader .reader-body { min-height: 190px; }
 .passage { margin: 0 !important; font-size: 16px; line-height: 1.9; }
 .passage .w { border-radius: 3px; padding: 0 1px; }
 .passage .w.mined { box-shadow: inset 0 -2px 0 var(--fc); }
@@ -32,13 +35,30 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 .rpop-steps li.done { background: color-mix(in srgb, var(--fc) 25%, transparent); color: var(--ink); }
 .rpop-req { display: block; font-size: 11px; background: none; padding: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rcursor { position: absolute; pointer-events: none; }
+/* The words mined so far, filling the space under the passage. */
+.mined-list { list-style: none; display: flex; flex-wrap: wrap; gap: 4px; margin: 12px 0 0; padding: 0; min-height: 26px; }
+.mined-list li { font-size: 13px; padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, var(--fc) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--fc) 45%, transparent); }
+@media (prefers-reduced-motion: no-preference) { .mined-list li:last-child { animation: arrive .3s ease-out; } }
+.rpop { z-index: 1; }
 
 /* 2. Request by request */
 .goals { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 4px; padding: 0; counter-reset: goal; }
-.goals li { counter-increment: goal; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 13.5px; color: var(--muted); background: var(--bg); }
-.goals li::before { content: counter(goal) ". "; font-weight: 600; }
+.goals li { counter-increment: goal; position: relative; border: 1px solid var(--line); border-radius: 10px; font-size: 13.5px; color: var(--muted); background: var(--bg); }
+.goals li::before { content: counter(goal) ". "; font-weight: 600; position: absolute; left: 10px; top: 8px; pointer-events: none; }
+.goals li:hover { border-color: var(--accent); }
+/* The whole step is the button that jumps to it. */
+.goals button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 8px 10px 8px 26px; cursor: pointer; border-radius: 10px; }
+.goals button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .goals li.now { border-color: var(--accent); color: var(--ink); background: var(--accent-soft); }
 .goals li.done { color: var(--ink); }
+/* 2's controls stay in view while its requests grow below. */
+#p-controls { position: sticky; top: 0; z-index: 5; background: var(--surface); margin: 10px -18px; padding: 8px 18px; border-bottom: 1px solid var(--line); }
+#popup .req-card { scroll-margin: 70px 0 24px; }
+.payoff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.payoff .total { border-left: 4px solid var(--fc); padding: 4px 12px; }
+.payoff small { display: block; font-size: 13px; color: var(--muted); }
+.payoff b { display: block; font-size: clamp(1.4rem, 3vw, 1.9rem); font-weight: 600; letter-spacing: -.01em; line-height: 1.2; }
+.payoff span { font-size: 15px; font-variant-numeric: tabular-nums; }
 .lanes2 h3 { margin-top: 10px; }
 .popup-row { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; margin: 12px 0 4px; }
 .popup-row .goals { grid-template-columns: minmax(0, 1fr); margin: 0; }
@@ -111,6 +131,7 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 .seen-table td:first-child, .seen-table th:first-child { width: 28px; padding-right: 0; }
 .seen-table .badge-cell { display: inline-grid; place-items: center; min-width: 20px; height: 18px; border-radius: 9px; background: var(--muted); color: var(--surface); font-size: 11px; font-weight: 600; }
 .seen-table .half { color: var(--warn); font-size: 12.5px; }
+.why-later { font-size: 13.5px; color: var(--muted); margin: 8px 0 0; max-width: 86ch; }
 
 /* 4. Waffle of actions (roles here, parity on its page) */
 .waffle { display: grid; gap: 10px 18px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); margin-top: 10px; }
@@ -126,6 +147,15 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 .wcells button[data-n="2"] { background: var(--seq-2); }
 .wcells button[data-n="3"] { background: var(--seq-3); }
 .wcells button.bug { box-shadow: inset 0 0 0 2px var(--bad); }
+/* 4's squares: a refused one is an empty outline, so lit against refused reads at a glance; with names on, each square is its action's name. */
+.wcells button span { display: none; }
+#r-waffle .wcells button:not(.on):not(.half) { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 55%, transparent); }
+#r-keys i.refused { background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--muted) 55%, transparent); }
+#r-waffle.named .wcells { display: flex; flex-wrap: wrap; gap: 3px; }
+#r-waffle.named .wcells button { width: auto; height: auto; padding: 1px 6px; font: 11.5px var(--mono); color: var(--muted); }
+#r-waffle.named .wcells button span { display: inline; }
+#r-waffle.named .wcells button.on { color: var(--surface); }
+#r-waffle.named .wcells button.half { color: var(--ink); }
 .extras { margin-top: 14px; }
 .extras h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .extras .pills { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -134,7 +164,7 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 
 /* Where to start: one question, two paths of steps */
 .flow { margin-top: 12px; }
-.flow-root { width: max-content; max-width: 100%; margin: 0 auto !important; padding: 6px 16px; border-radius: 999px; background: var(--accent); color: var(--surface); font-weight: 600; font-size: 14.5px; }
+.flow-root { width: max-content; max-width: 100%; margin: 0 auto !important; padding: 0 4px; font-weight: 600; font-size: 15px; }
 .flow-branches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; position: relative; padding-top: 26px; }
 /* The fork: down from the question, across, and down to each path. */
 .flow-branches::before { content: ""; position: absolute; top: 12px; left: 25%; right: 25%; height: 14px; border: 2px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; }
@@ -148,6 +178,17 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 .steps li a, .steps li strong { font-weight: 600; line-height: 26px; }
 .steps li span { font-size: 13.5px; color: var(--muted); }
 
+@media (max-width: 560px) {
+  /* On a phone the three readers are just their counts, side by side; the timeline below shows the race. */
+  .readers { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 6px; }
+  .reader .reader-body { display: none; }
+  .reader-bar { flex-direction: column; gap: 2px; padding: 6px 8px; font-size: 12.5px; border-bottom: 0; }
+  .reader-bar b { white-space: nowrap; font-size: 12px; }
+  .reader-bar b i.api { display: none; }
+  .reader-bar .full, .reader-bar .count { display: none; }
+  .reader-bar .abbr { display: inline; }
+  .reader-bar .tally { display: block; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+}
 @media (max-width: 760px) {
   .readers, .popup-row { grid-template-columns: minmax(0, 1fr); }
   .flow-branches { grid-template-columns: minmax(0, 1fr); }
