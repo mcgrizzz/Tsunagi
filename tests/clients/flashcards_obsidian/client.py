@@ -14,6 +14,7 @@ CLIENT = {
     "name": "Flashcards (Obsidian)",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Obsidian plugin; syncs cards from notes",
+    "kind": "sync",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/reuseman/flashcards-obsidian",
     "commit": "2ca53d0",
     "read": "2026-10-16",

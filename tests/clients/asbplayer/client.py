@@ -6,6 +6,7 @@ CLIENT = {
     "name": "asbplayer",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Subtitle player; mines sentence cards",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/asbplayer/asbplayer",
     "commit": "910acf84",
     "read": "2026-11-28",

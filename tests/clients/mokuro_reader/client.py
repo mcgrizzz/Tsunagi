@@ -6,6 +6,7 @@ CLIENT = {
     "name": "mokuro-reader",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Manga reader; makes cards from page crops",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/Gnathonic/mokuro-reader",
     "commit": "bfaeb48",
     "read": "2026-10-15",

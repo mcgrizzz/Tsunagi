@@ -16,6 +16,8 @@ CLIENT = {
     "name": "Manatan",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Immersion app for anime, manga and novels; mines words",
+    "kind": "mining",   # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/KolbyML/Manatan",
     "commit": "92d3787",
     "read": "2026-10-16",
@@ -33,7 +35,7 @@ CLIENT = {
               "checks the whole collection for any scope but 'deck'. 'Update last card' takes the newest note of "
               "findNotes added:1 if under 5 minutes old and sends its picture and audio as one object, not a list. "
               "Every failed request, a duplicate or a timeout included, is sent again after a granted "
-              "requestPermission. Not tested: guiBrowse."),
+              "requestPermission."),
 }
 
 # fetch with a string body and no Content-Type: text/plain;charset=UTF-8.

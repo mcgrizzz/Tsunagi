@@ -15,6 +15,8 @@ CLIENT = {
     "name": "GoldenDict-ng",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Desktop dictionary; sends articles to Anki as notes",
+    "kind": "mining",   # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/xiaoyifang/goldendict-ng",
     "commit": "36d3ebcf",
     "read": "2026-11-28",
@@ -32,8 +34,8 @@ CLIENT = {
              "word, text and sentence, named in Preferences (defaults word, selected_text, "
              "marked_sentence, which Basic doesn't have); deck and model have no default. "
              "The sentence is the search line with the word in <b>. The audio filename keeps any "
-             "'/' in the word. Not tested: guiBrowse (the ankisearch: link; its query is pasted "
-             "into the template unescaped).",
+             "'/' in the word. guiBrowse is sent from the ankisearch: link, its query "
+             "pasted into the template unescaped.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}

@@ -13,6 +13,7 @@
 <style>
   .wl { border-top: 1px solid var(--line); padding: 14px 0 12px; }
   .wl:first-child { border-top: 0; }
+  .wl { scroll-margin-top: 170px; }   /* clear of the controls that stay in view */
   .wl-head { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; }
   .wl-head b { font: 600 14px var(--mono); }
   .wl-head .gain { font-size: 13.5px; font-variant-numeric: tabular-nums; }
@@ -395,7 +396,7 @@
       ? ` Its requests grow with the collection: one per ${SCALE[w.scales_with]}, and this collection has ${fmt.int(run.collection[w.scales_with])}.` +
         (w.scales_with === "note_types" ? " That's far more than most; later runs time it with 20." : "") : "";
     const view = strip(w);
-    const box = h("div", { class: "wl" },
+    const box = h("div", { class: "wl", id: `wl-${w.name}` },
       h("div", { class: "wl-head" }, h("b", {}, w.name), h("span", { class: `gain${worse ? " slower" : ""}` }, said)),
       h("div", { class: "src" }, w.source + (/[.)]$/.test(w.source) ? "" : ".") + scale),
       view.svg);
@@ -449,6 +450,7 @@
   }).observe($("workloads"));
   header();
   draw();
+  if (location.hash) document.querySelector(location.hash)?.scrollIntoView();   // a workload linked from the tools page
 })();
 </script>
 </body>

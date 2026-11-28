@@ -12,6 +12,7 @@ CLIENT = {
     "name": "simple-anki-sync",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Markdown tables in Obsidian to Anki",
+    "kind": "sync",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/russluber/simple-anki-sync",
     "commit": "c352f9f",
     "read": "2026-11-28",

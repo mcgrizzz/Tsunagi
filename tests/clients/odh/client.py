@@ -14,6 +14,7 @@ CLIENT = {
     "name": "Online Dictionary Helper",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary extension; adds words as notes",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ninja33/ODH",
     "commit": "8ed596c",
     "read": "2026-11-28",

@@ -17,6 +17,8 @@ CLIENT = {
     "name": "anki-editor",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Emacs mode; pushes Org-mode notes",
+    "kind": "sync",   # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "guiAddCards", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/anki-editor/anki-editor",
     "commit": "defeab6",
     "read": "2026-10-16",
@@ -27,8 +29,7 @@ CLIENT = {
               "anki-editor-allow-duplicates) and tags as a list. An update keeps the protected "
               "tags (marked, leech) it read with notesInfo and moves the note's cards with changeDeck. "
               "A failed sub-action's error is written to the heading's ANKI_FAILURE_REASON. Media: "
-              "retrieveMediaFile first, storeMediaFile only when it answers false. "
-              "Not tested: guiBrowse, guiAddCards, sync."),
+              "retrieveMediaFile first, storeMediaFile only when it answers false."),
 }
 
 # curl --data-binary: the form Content-Type.

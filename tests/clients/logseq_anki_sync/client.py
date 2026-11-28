@@ -6,6 +6,7 @@ CLIENT = {
     "name": "logseq-anki-sync",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Logseq blocks to Anki notes",
+    "kind": "sync",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/debanjandhar12/logseq-anki-sync",
     "commit": "6959868",
     "read": "2026-11-28",

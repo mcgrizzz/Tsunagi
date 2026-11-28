@@ -14,6 +14,7 @@ CLIENT = {
     "name": "Memento",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Video player for learning Japanese; mines words",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ripose-jp/Memento",
     "commit": "e45a792",
     "read": "2026-10-15",

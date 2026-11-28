@@ -4,6 +4,7 @@ CLIENT = {
     "name": "Tabbi",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "macOS notch app showing due counts and streaks",
+    "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ethanwchen/tabbi",
     "commit": "0c26aac",
     "read": "2026-11-28",

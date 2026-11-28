@@ -16,6 +16,7 @@ CLIENT = {
     "name": "LUTE",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Learning-through-reading app; exports terms as notes",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/LuteOrg/lute-v3",
     "commit": "933d084",
     "read": "2026-10-16",

@@ -13,6 +13,8 @@ CLIENT = {
     "name": "Yomitan",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary extension; mines words",
+    "kind": "mining",   # its heading on the site: mining, sync or other
+    "untested": ["guiEditNote", "guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/yomidevs/yomitan",
     "commit": "64b4eba7",
     "read": "2026-11-28",
@@ -28,7 +30,7 @@ CLIENT = {
     "uses": "fetch, mode cors, credentials omit, Content-Type application/json; `multi` sub-actions carry no version",
     "notes": "Non-2xx is 'Anki connection error'; duplicates found by the substring "
              "'cannot create note because it is a duplicate'; falls back to canAddNotes on "
-             "'Anki error: unsupported action'. Not tested: guiEditNote, guiBrowse, sync.",
+             "'Anki error: unsupported action'.",
 }
 
 ENVELOPE = {"version": 2, "params": "always", "key": "absent", "method": "POST"}

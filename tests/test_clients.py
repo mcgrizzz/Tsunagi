@@ -25,7 +25,8 @@ from clients.support import (
 )
 
 CLIENTS = clients()
-REQUIRED = {"name", "repo", "commit", "read", "files"}
+REQUIRED = {"name", "repo", "commit", "read", "files", "kind"}
+KINDS = {"mining", "sync", "other"}   # the headings the site groups tools under
 RECORDED = json.loads(REFERENCE.read_text(encoding="utf-8"))["cases"] if REFERENCE.is_file() else {}
 
 
@@ -95,6 +96,9 @@ def _reads(module, action):
 def test_client(name):
     module = CLIENTS[name]
     assert REQUIRED <= set(module.CLIENT), f"CLIENT needs {sorted(REQUIRED - set(module.CLIENT))}"
+    assert module.CLIENT["kind"] in KINDS, f"CLIENT kind {module.CLIENT['kind']!r} isn't one of {sorted(KINDS)}"
+    checked = sorted(set(module.CLIENT.get("untested", ())) & set(module.SENDS))
+    assert not checked, f"CLIENT untested names actions SENDS checks: {checked}"
     for kind, value in module.ENVELOPE.items():
         assert value in ENVELOPE_KINDS.get(kind, ()), f"ENVELOPE {kind}={value!r} isn't one the matrix covers"
     for action, (shapes, reads) in module.SENDS.items():

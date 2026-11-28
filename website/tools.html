@@ -10,23 +10,37 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
 <link rel="stylesheet" href="style.css">
 <style>
-  .tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
-  .tool { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-  .tool .name { font-weight: 600; text-decoration: none; color: var(--ink); }
-  .tool .name:hover { color: var(--accent); text-decoration: underline; }
-  .tool .about { font-size: 14px; color: var(--muted); }
-  .works { display: flex; align-items: flex-start; gap: 6px; font-size: 14px; font-weight: 600; color: var(--good); margin-top: 4px; }
-  .works svg { flex: none; margin-top: 2px; }
-  .works small { display: block; font-weight: 400; color: var(--muted); }
-  .tool .meta { font-size: 13px; color: var(--muted); margin-top: auto; padding-top: 6px; }
-  .tool details summary { font-size: 13.5px; color: var(--accent); cursor: pointer; margin-top: 4px; }
-  .tool details p, .tool details dl { font-size: 13.5px; margin: 6px 0 0; }
-  .tool details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 10px; }
-  .tool details dt { color: var(--muted); }
-  .tool details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-  .tool:target { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
-  .tool .fresh { font-size: 13px; color: var(--muted); }
-  .tool .fresh.changed { color: var(--warn); }
+  .group { margin-top: 18px; }
+  .group h3 { margin: 0 0 2px; font-size: 15px; }
+  .group h3 small { font-weight: 400; color: var(--muted); font-size: 13.5px; margin-left: 6px; }
+  .tool { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+  .tool .who { min-width: 0; }
+  .tool .name { font-weight: 600; color: var(--accent); }
+  .tool .about { display: block; font-size: 14px; color: var(--muted); }
+  .works { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--good); }
+  .works svg { flex: none; }
+  .tool .meta, .tool .note { font-size: 13px; color: var(--muted); }
+  .tool .meta.changed { color: var(--warn); }
+  .tool .more { border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; font: inherit; font-size: 13px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
+  .tool .more:hover { border-color: var(--accent); }
+  .tool .details { grid-column: 1 / -1; background: var(--bg); border-radius: 10px; padding: 12px 14px; margin-top: 6px; font-size: 14px; }
+  .tool .details h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .tool .details .chips { margin: 4px 0 10px; }
+  .chips .n { border: 0; padding: 0; background: none; }
+  .chips .hit { border-color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  .chips .untested { color: var(--muted); border-style: dashed; background: transparent; }
+  .tool .why { font-size: 13px; color: var(--muted); margin: -4px 0 10px; }
+  .tool .details dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; }
+  .tool .details dt { color: var(--muted); }
+  .tool .details dd { margin: 0; min-width: 0; overflow-wrap: anywhere; max-width: 92ch; }
+  .tool:target { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+  .found { font-size: 14px; color: var(--muted); margin: 8px 0 0; min-height: 1.4em; }
+  .switch { margin: 10px 0 0; font-size: 15px; max-width: 70ch; }
+  @media (max-width: 700px) {
+    .tool { grid-template-columns: minmax(0, 1fr) auto; }
+    .tool .state { grid-column: 1 / -1; grid-row: 2; }
+    .tool .more { grid-column: 2; grid-row: 1; }
+  }
   .head-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
   a.btn { text-decoration: none; display: inline-block; }
   .layers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
@@ -36,8 +50,6 @@
   .layer .when { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 13.5px; font-weight: 600; color: var(--good); }
   .not-covered { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
   @media (max-width: 760px) { .layers { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 900px) { .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 560px) { .tools { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -49,6 +61,8 @@
         <h1 id="title">AnkiConnect tools that work with Tsunagi</h1>
         <p class="lede">Each tool's code was read at a commit, and every request it sends is checked against Tsunagi on every
           change. Switch from AnkiConnect and these keep working, with no change to the tool.</p>
+        <p class="switch">To switch, install Tsunagi from AnkiWeb (code <code>666370974</code>), restart Anki and click
+          <strong>Take over</strong> when it offers. <a href="https://github.com/mcgrizzz/Tsunagi#replace-ankiconnect">The steps</a></p>
       </div>
       <button id="theme" class="btn" type="button" aria-label="Switch between light and dark">Theme</button>
     </div>
@@ -66,7 +80,8 @@
         <a class="btn primary" href="https://github.com/mcgrizzz/Tsunagi/issues/new?template=missing-tool.yml">Suggest a missing tool</a>
       </div>
     </div>
-    <div class="tools" id="tools"></div>
+    <p class="found" id="found" aria-live="polite"></p>
+    <div id="tools"></div>
   </section>
 
   <section class="panel" id="add">
@@ -103,60 +118,112 @@
 (async () => {
   const { load, esc, prose, fmt, h } = window.UI;
   const $ = id => document.getElementById(id);
-  const { tools } = await load("tools");
+  const MISSING = "https://github.com/mcgrizzz/Tsunagi/issues/new?template=missing-tool.yml";
+  const KINDS = [["mining", "Mining and dictionaries", ""], ["sync", "Note sync", "Obsidian, Logseq, Emacs and Markdown"],
+                 ["other", "Other tools", "AI assistants, a launcher, stats"]];
+  const [{ tools }, { actions: all }, { runs }] = await Promise.all([load("tools"), load("parity"), load("benchmarks")]);
   const requests = t => t.actions.reduce((n, a) => n + a.requests, 0);
   const checked = tools.filter(t => t.compared && !t.compared.error);
   const toRecheck = checked.filter(t => t.compared.changed.length);
-  const needs = tools.filter(t => t.needs);
+  const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)));
   $("stats").innerHTML = [
     ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
     ["Requests checked", fmt.int(tools.reduce((n, t) => n + requests(t), 0)), "on every change to Tsunagi"],
-    ["Need a recent Tsunagi", needs.length, needs.length ? `${needs.map(t => esc(t.name)).join(" and ")}: ${esc(needs[0].needs[0])} or newer` : "none"],
+    ["Different actions they send", sent.size, `of AnkiConnect's ${all.length}; <a href="parity.html">Tsunagi answers all ${all.length}</a>`],
     checked.length
-      ? ["Latest code compared", fmt.date(checked[0].compared.date), `${checked.length - toRecheck.length} unchanged · ${toRecheck.length} to read again`]
+      ? ["Latest code compared", fmt.date(checked[0].compared.date), toRecheck.length
+        ? `${toRecheck.length} changed since, to be checked again` : `all ${checked.length} match the code that was checked`]
       : ["Latest code compared", "not yet", "every week from now"],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
+  // The benchmark workloads each tool's work is timed in, from the newest run.
+  const timed = {};
+  runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => (timed[n.trim().toLowerCase()] ??= []).push(w.name)));
+
   const CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const card = t => {
+  const WHY = { gui: "opens one of Anki's windows", sync: "syncs with AnkiWeb" };
+  const why = a => (a.startsWith("gui") ? WHY.gui : a === "sync" ? WHY.sync : "");
+
+  // One line: how many requests are checked, and whether its latest code still matches the code read.
+  function meta(t) {
+    const c = t.compared, n = `${requests(t)} requests checked`, title = `Code read at ${t.commit} on ${fmt.date(t.read)}`;
+    if (!c) return h("div", { class: "meta", title }, `${n} · code read ${fmt.date(t.read)}`);
+    if (c.error) return h("div", { class: "meta", title }, `${n} · its latest code couldn't be compared on ${fmt.date(c.date)}`);
+    if (c.changed.length) return h("div", { class: "meta changed", title }, `${n} · its code changed since, to be checked again (${fmt.date(c.date)})`);
+    return h("div", { class: "meta", title }, `${n} · matches its latest code (${fmt.date(c.date)})`);
+  }
+
+  function details(t, id) {
     const env = t.envelope;
     const envelope = [`version ${env.version ?? "none"}`, env.key === "absent" ? "no key" : `key ${env.key}`, env.method].filter(Boolean).join(", ");
-    const sent = t.actions.map(a => {
+    const chips = t.actions.map(a => {
       const label = `${esc(a.name)}${a.requests > 1 ? ` <span class="n">×${a.requests}</span>` : ""}`;
-      return `<li>${a.code ? `<a href="${esc(a.code)}" title="Where ${esc(t.name)} sends it">${label}</a>` : `<span>${label}</span>`}</li>`;
+      return `<li>${a.code ? `<a data-action="${esc(a.name)}" href="${esc(a.code)}" title="Where ${esc(t.name)} sends it">${label}</a>` : `<span data-action="${esc(a.name)}">${label}</span>`}</li>`;
     }).join("");
-    return h("article", { class: "tool", id: `tool-${t.id}` },
-      h("a", { class: "name", href: t.repo }, t.name),
-      h("div", { class: "about" }, t.about),
-      h("div", { class: "works", html: t.needs
-        ? `${CHECK}<span>Works with Tsunagi ${esc(t.needs[0])} or newer<small>${esc(t.needs[1])}</small></span>`
-        : `${CHECK}<span>Works${t.note ? `<small>${prose(t.note)}</small>` : ""}</span>` }),
-      h("div", { class: "meta" }, `${requests(t)} requests checked · code read ${fmt.date(t.read)}`,
-        freshness(t)),
-      h("details", {}, h("summary", {}, "What it sends"),
-        h("ul", { class: "chips", html: sent }),
-        h("dl", { html: `<dt>Code read at</dt><dd><a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit)}</code></a></dd>
-          <dt>Sends</dt><dd>${esc(envelope)}</dd>${t.details ? `<dt>From its code</dt><dd>${prose(t.details)}</dd>` : ""}
-          ${t.compared?.changed?.length ? `<dt>Changed since</dt><dd>${t.compared.changed.map(a => `<code>${esc(a)}</code>`).join(" ")} in <a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(t.compared.latest)}"><code>${esc(t.compared.latest)}</code></a></dd>` : ""}` })));
-  };
-  // When its latest code was last compared with the commit read, and what changed.
-  function freshness(t) {
+    const untested = t.untested.map(a => `<li><span class="untested" data-action="${esc(a)}" title="Not checked: it ${why(a) || "isn't part of the checks"}">${esc(a)}</span></li>`).join("");
+    const reasons = [...new Set(t.untested.map(why).filter(Boolean))];
     const c = t.compared;
-    if (!c) return null;
-    if (c.error) return h("div", { class: "fresh" }, `Latest code couldn't be compared on ${fmt.date(c.date)}`);
-    const n = c.changed.length;
-    return n
-      ? h("div", { class: "fresh changed" }, `Code for ${n} action${n > 1 ? "s" : ""} changed since; to read again (compared ${fmt.date(c.date)})`)
-      : h("div", { class: "fresh" }, `Latest code compared ${fmt.date(c.date)}: no change`);
+    const rows = [
+      t.needs && ["Since", `Tsunagi ${esc(t.needs[0])}, ${esc(t.needs[1])}`],
+      ["Code read", `<a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit)}</code></a>, ${fmt.date(t.read)}`],
+      c && !c.error && ["Latest code", c.changed.length
+        ? `${c.changed.map(a => `<code>${esc(a)}</code>`).join(" ")} changed in <a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest)}</code></a> (compared ${fmt.date(c.date)})`
+        : `<a href="${esc(t.repo)}/tree/${esc(c.latest)}"><code>${esc(c.latest)}</code></a>, no change to what it sends (compared ${fmt.date(c.date)})`],
+      ["Sends", esc(envelope)],
+      t.details && ["From its code", prose(t.details)],
+      timed[t.name.toLowerCase()] && ["Benchmarks", timed[t.name.toLowerCase()].map(w => `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>`).join(" ")],
+    ].filter(Boolean);
+    return h("div", { class: "details", id, hidden: true, html:
+      `<h4>Checked, request by request</h4><ul class="chips">${chips}</ul>` +
+      (untested ? `<h4>Sent, not checked</h4><ul class="chips">${untested}</ul>${reasons.length ? `<p class="why">Each ${reasons.join(" or ")}, which the checks don't do.</p>` : ""}` : "") +
+      `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>` });
   }
-  const cards = new Map(tools.map(t => [t, card(t)]));
-  $("tools").replaceChildren(...cards.values());
+
+  function row(t) {
+    const id = `more-${t.id}`, more = details(t, id);
+    const toggle = h("button", { class: "more", type: "button", "aria-expanded": "false", "aria-controls": id,
+      onclick: () => { el.dataset.auto = ""; open(el, more.hidden); } }, "What it sends");
+    const el = h("article", { class: "tool", id: `tool-${t.id}` },
+      h("div", { class: "who" }, h("a", { class: "name", href: t.repo }, t.name), h("span", { class: "about" }, t.about)),
+      h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }),
+        t.note ? h("div", { class: "note", html: prose(t.note) }) : null, meta(t)),
+      toggle, more);
+    el.more = more; el.toggle = toggle;
+    return el;
+  }
+  function open(el, on) {
+    el.more.hidden = !on;
+    el.toggle.setAttribute("aria-expanded", String(on));
+  }
+
+  const rows = new Map(tools.map(t => [t, row(t)]));
+  const groups = KINDS.map(([kind, title, sub]) => {
+    const members = tools.filter(t => t.kind === kind);
+    return { members, el: h("section", { class: "group" },
+      h("h3", {}, title, sub ? h("small", {}, sub) : null), members.map(t => rows.get(t))) };
+  });
+  $("tools").replaceChildren(...groups.map(g => g.el));
+
+  // Search: by name, what it is, or an action it sends. A match on an action opens the tool's list and marks it.
   $("search").addEventListener("input", e => {
     const q = e.target.value.trim().toLowerCase();
-    for (const [t, el] of cards) {
-      el.hidden = Boolean(q) && !t.name.toLowerCase().includes(q) && !t.about.toLowerCase().includes(q)
-        && !t.actions.some(a => a.name.toLowerCase().includes(q));
+    let shown = 0;
+    for (const [t, el] of rows) {
+      const hits = q ? [...t.actions.map(a => a.name), ...t.untested].filter(a => a.toLowerCase().includes(q)) : [];
+      const match = !q || hits.length || t.name.toLowerCase().includes(q) || t.about.toLowerCase().includes(q);
+      el.hidden = !match;
+      shown += match;
+      el.querySelectorAll("[data-action]").forEach(c => c.classList.toggle("hit", hits.includes(c.dataset.action)));
+      if (hits.length && el.more.hidden) { open(el, true); el.dataset.auto = "1"; }
+      else if (!hits.length && el.dataset.auto) { open(el, false); el.dataset.auto = ""; }
     }
+    groups.forEach(g => { g.el.hidden = !g.members.some(t => !rows.get(t).hidden); });
+    const exact = [...sent, ...tools.flatMap(t => t.untested)].find(a => a.toLowerCase() === q), typed = esc(e.target.value.trim());
+    const senders = exact && tools.filter(t => t.actions.some(a => a.name === exact) || t.untested.includes(exact)).length;
+    $("found").innerHTML = !q ? ""
+      : !shown ? `No tested tool matches “${typed}”. Is yours missing? <a href="${MISSING}">Suggest it</a>.`
+      : exact ? `${senders} tool${senders === 1 ? " sends" : "s send"} <code>${esc(exact)}</code>.`
+      : `${shown} tool${shown === 1 ? " matches" : "s match"} “${typed}”.`;
   });
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "center" });
 })();

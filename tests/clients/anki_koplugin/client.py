@@ -22,6 +22,7 @@ CLIENT = {
     "name": "anki.koplugin",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "KOReader plugin; mines words while reading",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/Ajatt-Tools/anki.koplugin",
     "commit": "55b07ed",
     "read": "2026-10-16",

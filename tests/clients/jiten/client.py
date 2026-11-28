@@ -4,6 +4,7 @@ CLIENT = {
     "name": "Jiten",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Imports known words and review history (jiten.moe)",
+    "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/Sirush/Jiten",
     "commit": "d62ae140",
     "read": "2026-11-28",

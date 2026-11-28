@@ -6,6 +6,7 @@ CLIENT = {
     "name": "Yanki",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Markdown to Anki (command line and Obsidian)",
+    "kind": "sync",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/kitschpatrol/yanki",
     "commit": "f8522b7",
     "read": "2026-11-25",

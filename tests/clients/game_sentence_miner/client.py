@@ -6,6 +6,7 @@ CLIENT = {
     "name": "Game Sentence Miner",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Adds audio, screenshots and sentences to mined notes",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "needs": ("0.7.5", "for media files named with a folder"),
     "repo": "https://github.com/bpwhelan/GameSentenceMiner",
     "commit": "bb62e5b",

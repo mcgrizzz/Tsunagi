@@ -6,6 +6,7 @@ CLIENT = {
     "name": "anki-mcp-server",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Gives AI assistants tools to read and edit Anki (MCP)",
+    "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ankimcp/anki-mcp-server",
     "commit": "d7d6512",
     "read": "2026-11-28",

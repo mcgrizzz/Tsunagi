@@ -13,6 +13,8 @@ CLIENT = {
     "name": "Raycast Anki",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Anki extension for the Raycast launcher (macOS); browses, studies and adds notes",
+    "kind": "other",   # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "guiDeckReview", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/raycast/extensions",
     "commit": "aad25dd3",
     "read": "2026-10-16",
@@ -42,8 +44,7 @@ CLIENT = {
               "grades cards through answerCards; cards with type-in answers or image occlusion are left to "
               "Anki's reviewer. addNote's duplicate options come from the preferences (allowDuplicate, "
               "scope deck or collection); attached files are sent by path. Note edits send only the changed "
-              "fields through updateNote. updateNoteFields is defined but never called. "
-              "Not tested: guiBrowse, guiDeckReview, sync."),
+              "fields through updateNote. updateNoteFields is defined but never called."),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}

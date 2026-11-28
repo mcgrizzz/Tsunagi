@@ -17,6 +17,8 @@ CLIENT = {
     "name": "mpvacious",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "mpv script; makes cards from video",
+    "kind": "mining",   # its heading on the site: mining, sync or other
+    "untested": ["guiAddCards", "guiBrowse", "guiSelectedNotes"],   # actions it sends that aren't checked
     "repo": "https://github.com/Ajatt-Tools/mpvacious",
     "commit": "26e4102",
     "read": "2026-10-16",
@@ -35,7 +37,7 @@ CLIENT = {
               "in it. Media files are written straight into the folder getMediaDirPath names, so Anki must "
               "run on the same machine. create_deck (off by default) makes the deck with changeDeck of no "
               "cards. Updating notes: findNotes added:1 (or guiSelectedNotes), notesInfo, then "
-              "updateNoteFields and addTags. Not tested: guiAddCards, guiBrowse, guiSelectedNotes."),
+              "updateNoteFields and addTags."),
 }
 
 # curl -d on Linux and macOS: the form Content-Type (Windows sends application/json).

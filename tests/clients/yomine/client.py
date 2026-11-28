@@ -6,6 +6,7 @@ CLIENT = {
     "name": "Yomine",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Japanese immersion miner",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "note": "Works with AnkiConnect or with Tsunagi's own API; this checks its AnkiConnect mode",
     "repo": "https://github.com/mcgrizzz/Yomine",
     "commit": "7044efc",

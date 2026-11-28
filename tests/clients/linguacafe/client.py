@@ -13,6 +13,7 @@ CLIENT = {
     "name": "LinguaCafe",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Self-hosted reading app; adds words to Anki",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/simjanos-dev/LinguaCafe",
     "commit": "c1ea298",
     "read": "2026-10-16",

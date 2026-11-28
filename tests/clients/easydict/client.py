@@ -12,6 +12,7 @@ CLIENT = {
     "name": "Easydict",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "macOS dictionary and translator; adds looked-up words",
+    "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
     "commit": "af5b654",
     "read": "2026-10-16",
