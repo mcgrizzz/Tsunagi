@@ -16,6 +16,7 @@ CLIENT = {
     "kind": "other",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "guiDeckReview", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/raycast/extensions",
+    "shared_repo": True,   # every Raycast extension's: its stars aren't this tool's
     "commit": "aad25dd3",
     "read": "2026-10-16",
     "files": [

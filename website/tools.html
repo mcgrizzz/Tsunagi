@@ -16,6 +16,7 @@
   .tool { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; gap: 4px 18px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
   .tool .who { min-width: 0; }
   .tool .name { font-weight: 600; color: var(--accent); }
+  .tool .stars { font-size: 13px; color: var(--muted); margin-left: 8px; font-variant-numeric: tabular-nums; }
   .tool .about { display: block; font-size: 14px; color: var(--muted); }
   .works { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--good); }
   .works svg { flex: none; }
@@ -184,7 +185,9 @@
     const toggle = h("button", { class: "more", type: "button", "aria-expanded": "false", "aria-controls": id,
       onclick: () => { el.dataset.auto = ""; open(el, more.hidden); } }, "What it sends");
     const el = h("article", { class: "tool", id: `tool-${t.id}` },
-      h("div", { class: "who" }, h("a", { class: "name", href: t.repo }, t.name), h("span", { class: "about" }, t.about)),
+      h("div", { class: "who" }, h("a", { class: "name", href: t.repo }, t.name),
+        t.stars != null ? h("span", { class: "stars", title: `${fmt.int(t.stars)} stars on GitHub` }, `★ ${short(t.stars)}`) : null,
+        h("span", { class: "about" }, t.about)),
       h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }),
         t.note ? h("div", { class: "note", html: prose(t.note) }) : null, meta(t)),
       toggle, more);
@@ -196,6 +199,9 @@
     el.toggle.setAttribute("aria-expanded", String(on));
   }
 
+  const short = n => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+  // The most-starred first in each group, so the tools most people use are near the top; then by name.
+  tools.sort((a, b) => (b.stars ?? -1) - (a.stars ?? -1) || a.name.localeCompare(b.name));
   const rows = new Map(tools.map(t => [t, row(t)]));
   const groups = KINDS.map(([kind, title, sub]) => {
     const members = tools.filter(t => t.kind === kind);

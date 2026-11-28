@@ -4,137 +4,173 @@
   "anki_editor": {
    "read": "defeab6",
    "latest": "defeab6",
-   "changed": []
+   "changed": [],
+   "stars": 206
   },
   "anki_koplugin": {
    "read": "55b07ed",
    "latest": "55b07ed",
-   "changed": []
+   "changed": [],
+   "stars": 253
   },
   "anki_mcp_server": {
    "read": "d7d6512",
-   "latest": "d7d6512",
-   "changed": []
+   "latest": "13b4b08",
+   "changed": [
+    [
+     "changeDeck",
+     "changed"
+    ],
+    [
+     "createDeck",
+     "changed"
+    ]
+   ],
+   "stars": 582
   },
   "asbplayer": {
    "read": "910acf84",
-   "latest": "910acf8",
-   "changed": []
+   "latest": "bb8b266",
+   "changed": [],
+   "stars": 1545
   },
   "easydict": {
    "read": "af5b654",
    "latest": "9a40d9d",
-   "changed": []
+   "changed": [],
+   "stars": 15463
   },
   "flashcards_obsidian": {
    "read": "2ca53d0",
    "latest": "2ca53d0",
-   "changed": []
+   "changed": [],
+   "stars": 1122
   },
   "game_sentence_miner": {
    "read": "bb62e5b",
    "latest": "bb62e5b",
-   "changed": []
+   "changed": [],
+   "stars": 930
   },
   "goldendict_ng": {
    "read": "36d3ebcf",
-   "latest": "36d3ebc",
-   "changed": []
+   "latest": "da2ad28",
+   "changed": [],
+   "stars": 3197
   },
   "jiten": {
    "read": "d62ae140",
    "latest": "d62ae14",
-   "changed": []
+   "changed": [],
+   "stars": 216
   },
   "jl": {
    "read": "8995ac5",
    "latest": "b6ce75c",
-   "changed": []
+   "changed": [],
+   "stars": 408
   },
   "linguacafe": {
    "read": "c1ea298",
    "latest": "c1ea298",
-   "changed": []
+   "changed": [],
+   "stars": 1492
   },
   "logseq_anki_sync": {
    "read": "6959868",
    "latest": "e353a5e",
-   "changed": []
+   "changed": [],
+   "stars": 590
   },
   "lunatranslator": {
    "read": "0ee08c6",
-   "latest": "dade058",
-   "changed": []
+   "latest": "d6ec6a8",
+   "changed": [],
+   "stars": 14333
   },
   "lute": {
    "read": "933d084",
    "latest": "933d084",
-   "changed": []
+   "changed": [],
+   "stars": 1626
   },
   "manatan": {
    "read": "92d3787",
    "latest": "569e850",
-   "changed": []
+   "changed": [],
+   "stars": 634
   },
   "memento": {
    "read": "e45a792",
    "latest": "27b786b",
-   "changed": []
+   "changed": [],
+   "stars": 1517
   },
   "mokuro_reader": {
    "read": "bfaeb48",
    "latest": "1b0f755",
-   "changed": []
+   "changed": [],
+   "stars": 211
   },
   "mpvacious": {
    "read": "26e4102",
    "latest": "7b9ed6c",
-   "changed": []
+   "changed": [],
+   "stars": 907
   },
   "obsidian_to_anki": {
    "read": "feb3db2",
    "latest": "feb3db2",
-   "changed": []
+   "changed": [],
+   "stars": 2050
   },
   "odh": {
    "read": "8ed596c",
    "latest": "8ed596c",
-   "changed": []
+   "changed": [],
+   "stars": 1617
   },
   "raycast_anki": {
    "read": "aad25dd3",
    "latest": "97f8181c",
-   "changed": []
+   "changed": [],
+   "stars": null
   },
   "saladict": {
    "read": "1673df1",
    "latest": "1673df1",
-   "changed": []
+   "changed": [],
+   "stars": 13453
   },
   "simple_anki_sync": {
    "read": "c352f9f",
    "latest": "c352f9f",
-   "changed": []
+   "changed": [],
+   "stars": 0
   },
   "tabbi": {
    "read": "0c26aac",
    "latest": "0c26aac",
-   "changed": []
+   "changed": [],
+   "stars": 3
   },
   "yanki": {
    "read": "f8522b7",
    "latest": "f8522b7",
-   "changed": []
+   "changed": [],
+   "stars": 61
   },
   "yomine": {
    "read": "7044efc",
    "latest": "73badd8",
-   "changed": []
+   "changed": [],
+   "stars": 68
   },
   "yomitan": {
    "read": "64b4eba7",
    "latest": "64b4eba",
-   "changed": []
+   "changed": [],
+   "stars": 2966
   }
  }
 }

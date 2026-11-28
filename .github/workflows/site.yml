@@ -62,6 +62,8 @@ jobs:
 
       # 1 means a tool's code changed or couldn't be cloned: the site says so; the weekly checks open the issue.
       - name: Compare each tested tool's latest code with the commit read
+        env:
+          GH_TOKEN: ${{ github.token }}   # for the stars, past GitHub's 60 requests an hour
         run: python3 tools/check_clients.py --save website/data/tools-check.json || [ $? -eq 1 ]
 
       - name: Build the site

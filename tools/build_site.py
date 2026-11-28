@@ -143,6 +143,7 @@ def tools(groups):
             "needs": c.get("needs"), "details": c.get("notes", ""), "envelope": module.ENVELOPE,
             # Its latest code against the commit read, when checked since that read.
             "compared": compared(c, check["checked"], check["tools"][folder]) if folder in check["tools"] else None,
+            "stars": check["tools"].get(folder, {}).get("stars"),
             "actions": [{"name": name, "requests": len(shapes), "group": groups.get(name, {}).get("group", "Other"),
                          "code": code_link(c, sites, name)}
                         for name, (shapes, _reads) in sorted(module.SENDS.items())],

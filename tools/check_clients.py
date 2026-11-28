@@ -14,6 +14,10 @@ Each tool's default branch is cloned shallow into a temporary folder and only
 read as text, never run. A tool whose call sites all sit two or more folders
 deep in one place (a monorepo, such as raycast/extensions) gets only that
 folder. Exits 1 when any tool changed or couldn't be cloned.
+
+It also records each tool's GitHub stars, which the site sorts tools by
+(none for a tool whose CLIENT says shared_repo: its repo's stars aren't the tool's). GH_TOKEN or
+GITHUB_TOKEN, when set, raises GitHub's limit of 60 requests an hour.
 """
 import argparse
 import datetime
@@ -22,6 +26,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -37,6 +42,22 @@ def folder(sites):
     paths = [site["at"].rpartition(":")[0].split("/")[:-1] for found in sites.values() for site in found]
     common = os.path.commonprefix(paths) if paths else []
     return "/".join(common) if len(common) >= 2 else None
+
+
+def stars(repo):
+    """The repo's GitHub stars; None when it isn't on GitHub or GitHub doesn't answer."""
+    if not repo.startswith("https://github.com/"):
+        return None
+    request = urllib.request.Request("https://api.github.com/repos/" + repo.removeprefix("https://github.com/"),
+                                     headers={"Accept": "application/vnd.github+json"})
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)["stargazers_count"]
+    except (OSError, ValueError, KeyError):
+        return None
 
 
 def check(name, module, scratch):
@@ -55,7 +76,8 @@ def check(name, module, scratch):
     if cloned.returncode != 0:
         return {"error": (cloned.stderr.strip().splitlines() or ["git clone failed"])[-1]}
     sites, _hints = scan(checkout)
-    return {"latest": commit(checkout), "changed": [[action, state] for action, state, _ in compare(saved["sites"], sites)]}
+    return {"latest": commit(checkout), "changed": [[action, state] for action, state, _ in compare(saved["sites"], sites)],
+            "stars": None if module.CLIENT.get("shared_repo") else stars(module.CLIENT["repo"])}
 
 
 def main():
