@@ -11,11 +11,10 @@ has focus, and every request waits for them (0.3-0.5 s on 283,000 reviews,
 2026-11-27). The first switch saves each add-on's state to
 tsunagi-bench-addons.json beside addons21; `restore` puts them all back,
 deletes that file and starts Anki on the profile. --keep-addons leaves the
-other add-ons as they are. A switch also minimizes Anki once it answers,
-so every API is measured with the window in the same state: focused, Anki
-redraws after each card change; minimized, each wait for Anki's main thread
-takes longer on Windows 11 (mine_session 330-630 ms by window state alone,
-2026-11-27).
+other add-ons as they are. A switch also minimizes Anki once it answers, and
+leaves it unfocused, so every API is measured with the window in the same
+state: while Anki's window has the focus, it redraws the deck list after each
+card change (see minimize()).
 
 Windows only. Asks the running API to close Anki (AnkiConnect's
 guiExitAnki, which Tsunagi also answers; Tsunagi needs a key with the manage
@@ -73,7 +72,14 @@ def anki_running():
 
 
 def minimize(profile):
-    """Minimize Anki's main window ("<profile> - Anki"); False if it wasn't found."""
+    """Minimize Anki's main window ("<profile> - Anki"), unfocused; False if it wasn't found.
+
+    Anki redraws the deck list after every change while its window has the
+    focus, and Qt keeps the focus it gave the window at start until Windows
+    deactivates it, minimized or not. Minimized straight after start, it never
+    is, and every write paid for a redraw nobody saw (backlog 6.161: mining
+    session 514 against 354 ms). So: activate it, give the foreground to the
+    taskbar, then minimize it without activating anything."""
     import ctypes
     from ctypes import wintypes
 
@@ -90,7 +96,15 @@ def minimize(profile):
 
     user32.EnumWindows(each, 0)
     for hwnd in found:
-        user32.ShowWindow(hwnd, 6)  # SW_MINIMIZE
+        # Windows lets a background program set the foreground only right after a key press.
+        alt = lambda: (user32.keybd_event(0x12, 0, 0, 0), user32.keybd_event(0x12, 0, 2, 0))  # noqa: E731
+        alt()
+        user32.SetForegroundWindow(hwnd)
+        time.sleep(0.5)
+        alt()
+        user32.SetForegroundWindow(user32.FindWindowW("Shell_TrayWnd", None))
+        time.sleep(0.5)
+        user32.ShowWindow(hwnd, 7)  # SW_SHOWMINNOACTIVE
     return bool(found)
 
 

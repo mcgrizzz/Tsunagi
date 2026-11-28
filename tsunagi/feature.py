@@ -37,6 +37,12 @@ class Feature:
         add(getattr(gui_hooks, "sync_will_start", None), self._sync_start, "Event: sync start")
         add(getattr(gui_hooks, "sync_did_finish", None), self._sync_finish, "Event: sync finish")
         add(getattr(gui_hooks, "day_did_change", None), self._day_change, "Event: day change")
+        self.undo_fixes: list[Callable[[], None]] = []
+        try:
+            from .adapters.anki_fixes import redraw_only_when_seen
+            self.undo_fixes.append(redraw_only_when_seen(mw))
+        except Exception:   # a workaround this Anki can't take costs only its speed-up
+            log.exception("Could not install the minimized-redraw workaround")
         if mw.col is not None:
             self._start_server()   # a reload, with a profile already open
 
@@ -46,6 +52,12 @@ class Feature:
         from .app import begin_stop
 
         self.subs.remove_all()
+        for undo in self.undo_fixes:
+            try:
+                undo()
+            except Exception:
+                log.exception("Could not undo a workaround")
+        self.undo_fixes = []
         return begin_stop()
 
     # ---------- profile ----------
