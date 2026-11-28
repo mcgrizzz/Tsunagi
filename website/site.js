@@ -74,15 +74,19 @@
   }
   function showTip(html, ev) { tip.innerHTML = html; tip.classList.add("on"); place(ev.clientX, ev.clientY); }
   function hideTip() { tip.classList.remove("on"); }
-  // Hover, or keyboard focus, shows html (a string or a function returning one).
+  // Hover, a tap, or keyboard focus shows html (a string or a function returning one).
+  // A tap's tip stays until the next tap elsewhere or a scroll.
   function bindTip(el, html) {
     const text = () => (typeof html === "function" ? html() : html);
+    el.dataset.tip = "";
     el.addEventListener("pointerenter", ev => showTip(text(), ev));
     el.addEventListener("pointermove", ev => place(ev.clientX, ev.clientY));
-    el.addEventListener("pointerleave", hideTip);
+    el.addEventListener("pointerleave", ev => { if (ev.pointerType === "mouse") hideTip(); });
     el.addEventListener("focus", () => { const r = el.getBoundingClientRect(); showTip(text(), { clientX: r.right, clientY: r.bottom }); });
     el.addEventListener("blur", hideTip);
   }
+  document.addEventListener("pointerdown", ev => { if (ev.pointerType !== "mouse" && !ev.target.closest?.("[data-tip]")) hideTip(); });
+  addEventListener("scroll", () => { if (!document.activeElement?.matches?.("[data-tip]")) hideTip(); }, { passive: true });
 
   const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
