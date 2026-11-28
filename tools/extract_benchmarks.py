@@ -46,8 +46,9 @@ def extract(date: str, tsunagi: str, anki: str, ankiconnect: str, conditions: st
             size = report.get("collection") or size or {"notes": report.get("baseline_notes")}
             limits = report["limits"]
             for w in report["workloads"]:
-                entry = workloads.setdefault(w["workload"], {"name": w["workload"], "source": w["source"], "results": {},
+                entry = workloads.setdefault(w["workload"], {"name": w["workload"], "results": {},
                                                              "scales_with": SCALES.get(w["workload"])})
+                entry["source"] = w["source"]   # a re-run's description is the one its times go with
                 timed = w["trials"][1:]   # the first run warms up; medians leave it out
                 if not timed:
                     timeout = report["config"].get("timeout", TIMEOUT)
