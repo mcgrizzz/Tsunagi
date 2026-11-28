@@ -14,18 +14,9 @@
    "stars": 253
   },
   "anki_mcp_server": {
-   "read": "d7d6512",
+   "read": "13b4b08",
    "latest": "13b4b08",
-   "changed": [
-    [
-     "changeDeck",
-     "changed"
-    ],
-    [
-     "createDeck",
-     "changed"
-    ]
-   ],
+   "changed": [],
    "stars": 582
   },
   "asbplayer": {

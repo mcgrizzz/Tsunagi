@@ -59,6 +59,16 @@ class TestChangeDeck:
         assert "Brand::New" in rpc(seeded, "deckNames")["result"]
 
 
+class TestCreateDeck:
+    def test_a_deep_name_creates_its_missing_ancestors(self, seeded):
+        # anki-mcp-server sends any depth since 13b4b08 (2026-11-28); AnkiConnect's
+        # col.decks.id makes each missing level, as Anki does.
+        did = rpc(seeded, "createDeck", {"deck": "JP::JLPT::N5::Verbs"})["result"]
+        names = rpc(seeded, "deckNamesAndIds")["result"]
+        assert names["JP::JLPT::N5::Verbs"] == did
+        assert {"JP", "JP::JLPT", "JP::JLPT::N5"} <= set(names)
+
+
 class TestDeleteDecks:
     def test_refuses_without_cards_too(self, seeded):
         resp = rpc(seeded, "deleteDecks", {"decks": ["JP"]})

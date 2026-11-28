@@ -8,7 +8,7 @@ CLIENT = {
     "about": "Gives AI assistants tools to read and edit Anki (MCP)",
     "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ankimcp/anki-mcp-server",
-    "commit": "d7d6512",
+    "commit": "13b4b08",
     "read": "2026-11-28",
     "files": [
         "src/mcp/clients/anki-connect.client.ts",
@@ -23,7 +23,8 @@ CLIENT = {
             "(JSON.stringify drops undefined), one request at a time behind a global mutex",
     "notes": "A truthy error throws 'AnkiConnect error: <error>'; tools then match its text "
              "(duplicate, model, deck, field, not found, query, already exists). {} and null mark "
-             "missing cards. HTTP 403 means a key problem; POST is retried on 408/413/429/5xx.",
+             "missing cards. HTTP 403 means a key problem; POST is retried on 408/413/429/5xx. "
+             "createDeck takes a name nested at any depth (since 13b4b08).",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}

@@ -18,7 +18,7 @@ as opening the Browser, isn't covered.
 | Tool | What it is | Checked | Requests checked | Notes |
 | --- | --- | --- | --- | --- |
 | [anki-editor](https://github.com/anki-editor/anki-editor) | Emacs mode; pushes Org-mode notes | [`defeab6`](https://github.com/anki-editor/anki-editor/tree/defeab6), 2026-10-16 | 29 |  |
-| [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`d7d6512`](https://github.com/ankimcp/anki-mcp-server/tree/d7d6512), 2026-11-28 | 49 |  |
+| [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`13b4b08`](https://github.com/ankimcp/anki-mcp-server/tree/13b4b08), 2026-11-28 | 49 |  |
 | [anki.koplugin](https://github.com/Ajatt-Tools/anki.koplugin) | KOReader plugin; mines words while reading | [`55b07ed`](https://github.com/Ajatt-Tools/anki.koplugin/tree/55b07ed), 2026-10-16 | 7 |  |
 | [asbplayer](https://github.com/asbplayer/asbplayer) | Subtitle player; mines sentence cards | [`910acf84`](https://github.com/asbplayer/asbplayer/tree/910acf84), 2026-11-28 | 20 |  |
 | [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`af5b654`](https://github.com/tisfeng/Easydict/tree/af5b654), 2026-10-16 | 3 |  |

@@ -1,5 +1,5 @@
 {
- "commit": "d7d6512",
+ "commit": "13b4b08",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -244,7 +244,7 @@
   "changeDeck": [
    {
     "at": "manifest.json:211",
-    "hash": "f55173292f614825"
+    "hash": "4cde4a727b642612"
    },
    {
     "at": "src/mcp/clients/anki-connect.client.ts:58",
@@ -296,7 +296,7 @@
   "createDeck": [
    {
     "at": "manifest.json:207",
-    "hash": "5f6bde7676545415"
+    "hash": "5fb465c3dc3ab325"
    },
    {
     "at": "src/mcp/clients/anki-connect.client.ts:57",
@@ -304,14 +304,14 @@
    },
    {
     "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:16",
-    "hash": "a87f0f6f530565a9"
+    "hash": "0dbd33dd6b9956ce"
    },
    {
     "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:58",
     "hash": "0223293b27faeb1d"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:92",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:90",
     "hash": "94770256dee2680f"
    }
   ],
@@ -353,11 +353,11 @@
     "hash": "ad998fbe1784cdbe"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:58",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:56",
     "hash": "ba79f5207c01647b"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:170",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:178",
     "hash": "ccdd0319dd06314b"
    },
    {
