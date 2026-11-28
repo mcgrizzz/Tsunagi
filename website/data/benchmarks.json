@@ -5,7 +5,7 @@
    "tsunagi": "0.7.8",
    "anki": "26.09.4",
    "ankiconnect": "AnkiWeb, 22 Nov 2026",
-   "conditions": "Other add-ons off, Anki minimized. note_type_fields was timed again on 28 Nov in the same conditions, reading 20 note types instead of all 113.",
+   "conditions": "Other add-ons off, Anki minimized as it started, before its window was ever shown: that adds about 10 ms to each request through Anki's main thread, for every API. Timed again on 28 Nov in the same conditions: note_type_fields, reading 20 note types instead of all 113; the change poll and both review histories, with the answers reshaped for the comparison after the clock stops.",
    "collection": {
     "notes": 5410,
     "cards": 5410,
@@ -6012,18 +6012,18 @@
      "name": "change_poll",
      "results": {
       "AnkiConnect": {
-       "median_ms": 60.9,
+       "median_ms": 59.6,
        "trials_ms": [
-        37.2,
+        60.0,
+        57.1,
         74.1,
-        61.2,
-        60.9,
-        60.2,
-        57.2,
-        62.2,
-        60.8,
-        77.0,
-        58.5
+        59.1,
+        61.5,
+        59.3,
+        63.5,
+        55.2,
+        73.2,
+        56.8
        ],
        "requests": 1,
        "response_bytes": 287,
@@ -6031,24 +6031,24 @@
         {
          "what": "findCards",
          "start_ms": 0.0,
-         "end_ms": 60.9,
+         "end_ms": 60.0,
          "bytes": 287
         }
        ]
       },
       "AnkiConnect Shim": {
-       "median_ms": 4.6,
+       "median_ms": 6.0,
        "trials_ms": [
-        6.1,
-        6.4,
-        5.5,
-        4.8,
-        4.8,
-        4.5,
-        4.3,
-        4.3,
-        4.2,
-        3.7
+        6.7,
+        7.0,
+        8.7,
+        5.4,
+        6.6,
+        6.5,
+        5.1,
+        3.4,
+        2.9,
+        2.7
        ],
        "requests": 1,
        "response_bytes": 170,
@@ -6056,24 +6056,24 @@
         {
          "what": "findCards",
          "start_ms": 0.0,
-         "end_ms": 4.8,
+         "end_ms": 6.5,
          "bytes": 170
         }
        ]
       },
       "Tsunagi API": {
-       "median_ms": 4.7,
+       "median_ms": 7.3,
        "trials_ms": [
-        5.8,
+        8.0,
+        11.2,
+        9.6,
+        9.2,
+        6.6,
+        4.3,
+        3.9,
+        7.9,
         4.8,
-        4.2,
-        4.0,
-        3.5,
-        3.8,
-        4.6,
-        4.9,
-        4.9,
-        4.9
+        4.5
        ],
        "requests": 1,
        "response_bytes": 256,
@@ -6081,7 +6081,7 @@
         {
          "what": "GET /v1/cards",
          "start_ms": 0.0,
-         "end_ms": 4.8,
+         "end_ms": 7.9,
          "bytes": 256
         }
        ]
@@ -6416,68 +6416,68 @@
      "name": "review_history",
      "results": {
       "AnkiConnect": {
-       "median_ms": 1729.5,
+       "median_ms": 1478.6,
        "trials_ms": [
-        1753.2,
-        1798.7,
-        1657.6,
-        1646.5,
-        1688.8,
-        1705.9,
-        1638.9,
-        1999.4,
-        2048.0,
-        1954.4
+        1609.5,
+        1480.8,
+        1469.6,
+        1440.3,
+        1536.3,
+        1497.6,
+        1476.3,
+        1453.6,
+        1457.4,
+        1740.9
        ],
        "requests": 1,
        "response_bytes": 9329783,
        "log": [
         {
          "what": "cardReviews",
-         "start_ms": 0.1,
-         "end_ms": 1605.9,
+         "start_ms": 0.0,
+         "end_ms": 1457.7,
          "bytes": 9329783
         }
        ]
       },
       "AnkiConnect Shim": {
-       "median_ms": 648.8,
+       "median_ms": 392.9,
        "trials_ms": [
-        668.9,
-        688.2,
-        604.7,
-        555.8,
-        649.6,
-        635.0,
-        570.1,
-        663.5,
-        648.1,
-        760.8
+        420.1,
+        412.2,
+        371.7,
+        366.1,
+        429.8,
+        414.0,
+        388.9,
+        372.3,
+        366.5,
+        397.0
        ],
        "requests": 1,
        "response_bytes": 7977417,
        "log": [
         {
          "what": "cardReviews",
-         "start_ms": 0.0,
-         "end_ms": 384.2,
+         "start_ms": 0.1,
+         "end_ms": 374.2,
          "bytes": 7977417
         }
        ]
       },
       "Tsunagi API": {
-       "median_ms": 662.3,
+       "median_ms": 501.0,
        "trials_ms": [
-        621.4,
-        657.4,
-        752.7,
-        749.9,
-        754.8,
-        633.1,
-        745.7,
-        624.0,
-        667.1,
-        603.3
+        498.2,
+        471.0,
+        566.2,
+        591.4,
+        502.4,
+        480.8,
+        503.2,
+        511.9,
+        486.6,
+        499.6
        ],
        "requests": 1,
        "response_bytes": 20448256,
@@ -6485,7 +6485,7 @@
         {
          "what": "GET /v1/reviews",
          "start_ms": 0.1,
-         "end_ms": 442.1,
+         "end_ms": 475.6,
          "bytes": 20448256
         }
        ]
@@ -8068,11 +8068,11 @@
      "name": "review_history_all",
      "results": {
       "AnkiConnect": {
-       "median_ms": 235109.2,
+       "median_ms": 232419.3,
        "trials_ms": [
-        238699.0,
-        235109.2,
-        234197.6
+        232419.3,
+        250168.4,
+        229538.6
        ],
        "requests": 2,
        "response_bytes": 31833604,
@@ -8080,69 +8080,69 @@
         {
          "what": "findCards",
          "start_ms": 0.0,
-         "end_ms": 56.5,
+         "end_ms": 46.1,
          "bytes": 81438
         },
         {
          "what": "getReviewsOfCards",
-         "start_ms": 56.8,
-         "end_ms": 234905.8,
+         "start_ms": 46.5,
+         "end_ms": 232403.4,
          "bytes": 31752166
         }
        ]
       },
       "AnkiConnect Shim": {
-       "median_ms": 1358.4,
+       "median_ms": 1027.9,
        "trials_ms": [
-        1356.2,
-        1588.5,
-        1328.6,
-        1360.6,
-        1583.8,
-        1611.6,
-        1483.3,
-        1282.5,
-        1284.0,
-        1235.6
+        1204.5,
+        1243.0,
+        1006.6,
+        1027.7,
+        1047.8,
+        1011.5,
+        1099.1,
+        1025.2,
+        1023.7,
+        1028.2
        ],
        "requests": 2,
        "response_bytes": 27292728,
        "log": [
         {
          "what": "findCards",
-         "start_ms": 0.0,
-         "end_ms": 4.7,
+         "start_ms": 0.1,
+         "end_ms": 4.0,
          "bytes": 75912
         },
         {
          "what": "getReviewsOfCards",
-         "start_ms": 5.3,
-         "end_ms": 1115.4,
+         "start_ms": 4.4,
+         "end_ms": 1019.1,
          "bytes": 27216816
         }
        ]
       },
       "Tsunagi API": {
-       "median_ms": 1173.6,
+       "median_ms": 871.9,
        "trials_ms": [
-        1185.9,
-        1120.2,
-        1112.0,
-        1207.8,
-        1161.3,
-        1110.3,
-        1193.1,
-        1124.7,
-        1386.3,
-        1243.4
+        960.6,
+        867.5,
+        980.0,
+        1001.4,
+        962.6,
+        876.4,
+        847.0,
+        848.8,
+        810.8,
+        815.5
        ],
        "requests": 1,
        "response_bytes": 38439102,
        "log": [
         {
          "what": "GET /v1/reviews",
-         "start_ms": 0.1,
-         "end_ms": 763.4,
+         "start_ms": 0.0,
+         "end_ms": 825.0,
          "bytes": 38439102
         }
        ]

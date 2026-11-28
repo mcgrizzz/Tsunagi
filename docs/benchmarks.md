@@ -17,8 +17,9 @@ in [performance notes](performance_notes.md).
 There are three benchmarks, all with the same testing profile:
 
 - **[Real client workloads](#real-client-workloads):** ten goals taken from
-  real AnkiConnect clients, measured on **2026-11-27** (the note types' fields
-  on 2026-11-28, see below).
+  real AnkiConnect clients, measured on **2026-11-27** (the note types'
+  fields, the change poll and both review histories timed again on
+  2026-11-28, see below).
 - **[Complete tasks](#complete-tasks):** four whole things a user does in
   Yomitan, Obsidian_to_Anki and anki-mcp-server, measured on **2026-11-27**.
 - **[Many clients at once](#many-clients-at-once):** a burst of simultaneous
@@ -41,8 +42,8 @@ request and are not in it.
 
 - **For the client goals, the Tsunagi API is faster than AnkiConnect on all
   ten,** often by a wide margin: fewer requests, and only the fields the client
-  uses. The AnkiConnect Shim is a little faster on two: the change poll
-  (4.6 ms against 4.7) and one deck's review history (649 ms against 662).
+  uses. The AnkiConnect Shim is faster on two: the change poll (6.0 ms
+  against 7.3) and one deck's review history (393 ms against 501).
 - **For a whole mining session, the Tsunagi API took 525 ms against
   AnkiConnect's 7,178 ms,** in 40 requests instead of 80. Loading Yomitan's
   settings takes 5 to 6 ms through either Tsunagi API, and 187 ms through
@@ -50,7 +51,7 @@ request and are not in it.
 - **The AnkiConnect Shim is faster than AnkiConnect on all ten goals** with
   the same requests.
 - **AnkiConnect took almost four minutes for anki-mcp-server's review history
-  of all decks** (235 s), where both Tsunagi APIs took under 1.4 s.
+  of all decks** (232 s), where both Tsunagi APIs took about 1 s.
 - **All three APIs gave the same answers** in every run of every workload,
   the first one included.
 - **Under load, both Tsunagi APIs answered every request.** AnkiConnect began
@@ -78,10 +79,10 @@ it was timed three times, with ten minutes allowed per request.
 | **asbplayer:** attach a screenshot to the most recently added note | [find](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L549-L591), [update](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L730-L752) | 422 (5) | 41 (5) | **35** (3) |
 | **Yomine:** refresh known words: the term, reading and sentence of every note of the note types Yomine is set up for, plus each first card's latest interval | [notes](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L373-L392), [intervals](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L64-L95) | 2,708 (3, 85 MB) | 1,471 (3, 80 MB) | **568** (3, 9.0 MB) |
 | **asbplayer:** first build of the mined-words cache: notes, card details, suspension and study status | [notes and cards](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L426-L509), [status](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L575-L633), [batch sizes](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L8-L10) | 29,115 (441, 505 MB) | 10,001 (441, 475 MB) | **1,885** (8, 79 MB) |
-| **asbplayer:** 10-second poll for edited or reviewed cards | [poll](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L353-L364) | 61 | **4.6** | 4.7 |
+| **asbplayer:** 10-second poll for edited or reviewed cards | [poll](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L353-L364) | 60 | **6.0** | 7.3 |
 | **Obsidian_to_Anki:** regenerate the note-type table (every note type's field names), for 20 note types | [names](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/settings.ts#L350-L356), [fields](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/main.ts#L62-L71) | 1,325 (21) | 28 (21) | **6.2** (1) |
-| **anki-mcp-server:** review history for one deck | [one deck](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L143-L157) | 1,730 (1, 9.3 MB) | **649** (1, 8.0 MB) | 662 (1, 20 MB) |
-| **anki-mcp-server:** review history for all decks | [all decks](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L248-L285) | 235,109 (2, 32 MB) | 1,358 (2, 27 MB) | **1,174** (1, 38 MB) |
+| **anki-mcp-server:** review history for one deck | [one deck](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L143-L157) | 1,479 (1, 9.3 MB) | **393** (1, 8.0 MB) | 501 (1, 20 MB) |
+| **anki-mcp-server:** review history for all decks | [all decks](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L248-L285) | 232,419 (2, 32 MB) | 1,028 (2, 27 MB) | **872** (1, 38 MB) |
 
 Links point to each client at the commit that was read. Where a client's
 behavior depends on settings, the workload uses the defaults unless the row
@@ -110,12 +111,17 @@ says otherwise.
   (`select=fields[name in [...]]`), so its answer is a tenth of the size.
 - **Review histories:** the Tsunagi API's answers are larger, because each
   row repeats its field names: for one deck's reviews, about 20 MB against
-  `cardReviews`' 9 MB of plain arrays. Tsunagi 0.7.8 builds them faster, so it
-  is now about even with the AnkiConnect Shim for one deck and faster for all
-  decks.
+  `cardReviews`' 9 MB of plain arrays. The Shim is faster for one deck (393 ms
+  against 501), the Tsunagi API for all decks (872 against 1,028).
+- **What's timed:** from the first request to the client having what it asked
+  for, including what the client itself does with it (Yomine's vocab,
+  asbplayer's cache). Sorting or reshaping an answer only so the three APIs'
+  answers can be compared happens after the clock stops: for the review
+  histories that was 220 to 410 ms for every API. The change poll and both
+  review histories were timed again on 2026-11-28 that way.
 - **AnkiConnect's review history of all decks** asks for every card's reviews
   in one `getReviewsOfCards` request. Before its October 2026 rewrite that took
-  1.2 s; now it takes 235 s for the same answer. Why hasn't been looked into.
+  1.2 s; now it takes 232 s for the same answer. Why hasn't been looked into.
 - **Listing duplicates:** Yomitan finds the matching notes with a search on
   the selected note type's first field name, which reads every note. The
   Tsunagi API asks for notes whose first field matches, using the index Anki's
@@ -163,12 +169,17 @@ Anki has focus, and each request waited for them (about half a second after a
 card change). So this run turned every other add-on off and kept Anki
 minimized, for all three APIs alike.
 
-Minimized, a request that waits for Anki's main thread takes longer on
-Windows 11 (a small one took 10.8 ms at the median, 1.5 ms at best): the mining
-session took 525 ms through the Tsunagi API against 328 ms on 2026-11-26, and
-1,246 ms through the Shim against 1,026. AnkiConnect's took 7,178 ms against
-7,076. Tsunagi 0.7.8 made review history faster: one deck took 662 ms
-against 806, all decks 1,174 ms against 1,398.
+`bench_switch.py` minimizes Anki as soon as it answers, before its window has
+ever been shown. In that state each request that goes through Anki's main
+thread waits about 10 ms more (`/v1/health`: a median of 12.5 ms, against
+1.6 ms once the window has been shown and then minimized). It hits every
+request through Anki's main thread, so the mining session took 525 ms through
+the Tsunagi API against 328 ms on 2026-11-26, and 1,246 ms through the Shim
+against 1,026; AnkiConnect's took 7,178 ms against 7,076. Shown once and then
+minimized, the same Anki took 306 ms for the Tsunagi API's mining session
+(2026-11-28). Why it happens is being investigated. Tsunagi 0.7.8 also made
+review history faster; its times here aren't comparable with 2026-11-26's,
+which included the benchmark's own reshaping of the rows.
 
 ## Complete tasks
 
