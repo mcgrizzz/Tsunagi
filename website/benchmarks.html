@@ -175,6 +175,8 @@
     $("run").innerHTML = [
       item("Measured", fmt.date(run.measured)), item("Tsunagi", run.tsunagi), item("Anki", run.anki), item("AnkiConnect", run.ankiconnect || "not recorded", true),
       item("Conditions", run.conditions || "not recorded", true),
+      ...Object.entries(run.reused || {}).map(([label, when]) => item(`${label} measured`,
+        `${fmt.date(when)}: its version, Anki, the conditions, the collection and the benchmark haven't changed since`, true)),
       ...SIZE.filter(([k]) => size[k] != null).map(([k, l]) => item(l, fmt.int(size[k]))),
     ].join("");
     const fewer = W.flatMap(w => API.filter(([l]) => w.results[l].trials_ms && w.results[l].trials_ms.length !== runsN)
