@@ -361,12 +361,17 @@ others from the last run with `--reuse "AnkiConnect=<date>"`:
 | --- | --- |
 | Tsunagi's code | the Tsunagi API and the AnkiConnect Shim |
 | The AnkiConnect build | AnkiConnect |
-| Anki, the conditions (other add-ons, window), the test collection, the benchmark runner, the machine or the runner's Python | all three |
+| How a workload asks the Tsunagi API (its `tsunagi` method) | the Tsunagi API |
+| How a workload asks AnkiConnect (its `ankiconnect` method) | AnkiConnect and the AnkiConnect Shim |
+| Anki, the conditions (other add-ons, window), the test collection, the runner's shared code (its client, timing and setup), the machine or the runner's Python | all three |
 
 The extractor refuses a reuse when the earlier run's Anki, conditions,
 collection or the API's own version differ from this run's, or its reports'
-runner (`tools/benchmark_workloads.py`, by hash), machine or Python do, and
-names what changed. The site shows when each reused API was measured.
+runner, machine or Python do, and names what changed. The runner is compared
+by the side that measures the API: `side_sha256` in
+`tools/benchmark_workloads.py` hashes it without the other side's methods,
+the workloads' descriptions, comments and the report writing. The site shows
+when each reused API was measured.
 
 ### Many clients at once
 

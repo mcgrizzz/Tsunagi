@@ -2,8 +2,9 @@
 """Time real client goals against a running Anki testing profile.
 
 Each workload is one goal taken from a real AnkiConnect client, written the way
-that client does it for AnkiConnect and the AnkiConnect Shim, and the natural
-way for the Tsunagi API. Every trial's result is normalized and hashed, so runs
+that client does it for AnkiConnect and the AnkiConnect Shim, and for the
+Tsunagi API the way the client's own Tsunagi mode does it (`tsunagi_from`), or
+else the natural way. Every trial's result is normalized and hashed, so runs
 of different implementations can be checked for the same answer.
 
 Write workloads add notes and media to a dedicated deck, tag and filename
@@ -17,6 +18,7 @@ AnkiConnect and Tsunagi.
 from __future__ import annotations
 
 import argparse
+import ast
 import asyncio
 import base64
 import hashlib
@@ -145,7 +147,8 @@ class Read:
 
 class Workload:
     name = ""
-    source = ""
+    source = ""   # "<tool>[ / <tool>]: what it does": the tools it comes from, then the goal
+    tsunagi_from = None   # the tool whose own Tsunagi API code `tsunagi` follows, with where
     writes = False
     scales_with = None   # a key of the report's "collection" its request count grows with
 
@@ -307,6 +310,7 @@ class KnownWordsSnapshot(Workload):
     name = "known_words_snapshot"
     source = ("Yomine: known-word refresh (state.rs get_total_vocab): the term, reading and sentence "
               "of every note of a mapped note type, then its first card's latest interval")
+    tsunagi_from = "Yomine's Tsunagi mode (src/anki/tsunagi.rs, sync.rs harvest at 73badd8)"
     # The owner's Yomine mapping: note type -> term, reading and sentence fields.
     mapping = {"Kiku": (TERM_FIELD, "ExpressionReading", "Sentence"),
                "Kiku+": (TERM_FIELD, "ExpressionReading", "Sentence")}
@@ -333,22 +337,24 @@ class KnownWordsSnapshot(Workload):
         return vocab
 
     async def tsunagi(self, c, ctx, trial):
-        # Only the mapped note types, and only the fields Yomine reads from them.
-        types = " OR ".join(f'"note:{model}"' for model in self.mapping)
+        # Yomine's full harvest in its Tsunagi mode (sync.rs harvest, tsunagi.rs find_notes,
+        # vocab_notes, intervals): every note's ID, the mapped note types' notes among them
+        # with only the fields it reads, then each first card's latest interval, 0 without one.
+        ids = (await c.rest("POST", "/v1/notes/query", {"search": "deck:*", "select": "id", "shape": "scalar"}))["items"]
         names = sorted({name for fields in self.mapping.values() for name in fields})
-        notes = (await c.rest("GET", "/v1/notes", search=f"deck:* ({types})",
-                              select=f"id,note_type_name,cards,fields[name in {json.dumps(names, ensure_ascii=False)}]"))["items"]
+        notes = (await c.rest("POST", "/v1/notes/query", {
+            "where": [f"id in {json.dumps(ids)}", f"note_type_name in {json.dumps(sorted(self.mapping), ensure_ascii=False)}"],
+            "select": f"id,note_type_name,cards,fields[name in {json.dumps(names, ensure_ascii=False)}].(name,value)"}))["items"]
         vocab = self.vocab((n["id"], n["note_type_name"], fields_of(n), n["cards"]) for n in notes)
-        # getIntervals' meaning: 0 for a new card, else the latest review log interval.
-        new = set((await c.rest("GET", "/v1/cards", search=f"deck:* ({types}) is:new", select="id", shape="scalar"))["items"])
+        firsts = [v["card"] for v in vocab.values() if v["card"] is not None]
         latest = {}
-        for review in (await c.rest("GET", "/v1/reviews", search=f"deck:* ({types})",
-                                    select="id,card_id,interval"))["items"]:
-            if review["id"] >= latest.get(review["card_id"], (0, None))[0]:
-                latest[review["card_id"]] = (review["id"], review["interval"])
+        if firsts:
+            latest = {r["card_id"]: r["interval"] for r in (await c.rest("POST", "/v1/reviews/query", {
+                "search": f"cid:{','.join(map(str, firsts))} -is:new", "distinct_on": "card_id",
+                "order": "id:desc", "select": "card_id,interval"}))["items"]}
         for v in vocab.values():
             card = v.pop("card")
-            v["interval"] = None if card is None else 0 if card in new else latest[card][1]
+            v["interval"] = None if card is None else latest.get(card, 0)
         return vocab
 
 
@@ -846,6 +852,34 @@ async def run(args, report):
     report["completed"] = True
 
 
+# What changes no timing: workload attributes that only describe it, and the
+# functions that write the report.
+DESCRIPTIONS = {"source", "tsunagi_from"}
+REPORTING = {"main", "save", "side_sha256"}
+
+
+def side_sha256(source: str) -> dict:
+    """A hash of the runner per side: AnkiConnect (upstream and the Shim) and the
+    Tsunagi API. A side's hash leaves out the other side's workload methods and
+    what changes no timing (comments, docstring, imports, DESCRIPTIONS,
+    REPORTING), so rewriting how the Tsunagi API does a goal doesn't make
+    AnkiConnect's results stale (tools/extract_benchmarks.py --reuse)."""
+    out = {}
+    for side, other in (("ankiconnect", "tsunagi"), ("tsunagi", "ankiconnect")):
+        tree = ast.parse(source)
+        tree.body = [n for n in tree.body[1:] if not isinstance(n, (ast.Import, ast.ImportFrom))
+                     and not (isinstance(n, ast.FunctionDef) and n.name in REPORTING)
+                     and not (isinstance(n, ast.Assign) and getattr(n.targets[0], "id", None) in ("DESCRIPTIONS", "REPORTING"))]
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ClassDef):
+                node.body = [n for n in node.body
+                             if not (isinstance(n, ast.AsyncFunctionDef) and n.name == other)
+                             and not (isinstance(n, ast.Assign) and len(n.targets) == 1
+                                      and getattr(n.targets[0], "id", None) in DESCRIPTIONS)] or [ast.Pass()]
+        out[side] = hashlib.sha256(ast.unparse(tree).encode()).hexdigest()
+    return out
+
+
 def save(path, report):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -876,6 +910,10 @@ def main():
                          if k != "api_key_env"},
               "source_sha256": {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                                 for p in (Path(__file__), Path(__file__).with_name("connection_bench.py"))},
+              "side_sha256": side_sha256(Path(__file__).read_text(encoding="utf-8")),
+              # Workloads whose Tsunagi API side follows a tool's own Tsunagi code.
+              **({"tsunagi_from": {w.name: w.tsunagi_from for w in WORKLOADS if w.tsunagi_from}}
+                 if args.implementation == "native" else {}),
               "limits": ["One new connection per request, sequential, no pooling.",
                          "Setup, verification and cleanup are not timed.",
                          "Write workloads add and delete notes and media in a dedicated deck."],

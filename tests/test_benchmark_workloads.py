@@ -8,6 +8,7 @@ import asyncio
 import socket
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -97,7 +98,10 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
             shim["first_page_cards"]["trials"][1]["requests"]) == (2, 2)
     page = native["first_page_cards"]["result_sample"]
     assert page["total"] == 13 and len(page["cards"]) == 10 and page["cards"][0]["front"] == "word0"
-    # Yomine's vocab: both mapped note types, only the fields it reads.
+    # Yomine's vocab: both mapped note types, only the fields it reads, asked for as
+    # its Tsunagi mode does: the note IDs, those notes, then the latest intervals.
+    assert [r["what"] for r in native["known_words_snapshot"]["trials"][1]["request_log"]] == [
+        "POST /v1/notes/query", "POST /v1/notes/query", "POST /v1/reviews/query"]
     vocab = native["known_words_snapshot"]["result_sample"]
     assert len(vocab) == 13 and {v["term"] for v in vocab.values()} == {f"word{i}" for i in range(12)}
     outcomes = native["sync_notes_batch"]["result_sample"]["outcomes"]
@@ -110,3 +114,22 @@ def test_the_collection_size_comes_with_the_results(server, tmp_path):
     assert {k: size[k] for k in ("notes", "cards", "reviews", "media_files")} == {
         "notes": 13, "cards": 13, "reviews": 0, "media_files": 0}
     assert size["note_types"] >= 2 and size["decks"] >= 2
+
+
+def test_a_side_hash_changes_only_with_what_that_side_runs():
+    # tools/extract_benchmarks.py --reuse trusts an API's old results while its side's hash holds.
+    source = Path(bw.__file__).read_text(encoding="utf-8")
+    before = bw.side_sha256(source)
+    def changed(old, new):
+        assert source.count(old) == 1
+        return bw.side_sha256(source.replace(old, new))
+    # A workload's Tsunagi API side changes that side only.
+    tsunagi = "    async def tsunagi(self, c, ctx, trial):\n        # Yomine's full harvest"
+    one = changed(tsunagi, tsunagi.replace("# Yomine's", "await c.rest('GET', '/v1/health')\n        # Yomine's"))
+    assert one["ankiconnect"] == before["ankiconnect"] and one["tsunagi"] != before["tsunagi"]
+    # What only describes a workload, and the report writing, change neither side.
+    assert changed('name = "known_words_snapshot"\n    source = ("Yomine:', 'name = "known_words_snapshot"\n    source = ("Yomine (reworded):') == before
+    assert changed('"limits": ["One new connection', '"limits": ["Each request opens a new connection; One new connection') == before
+    # The client that sends every request is both sides'.
+    client = changed("        self.requests += 1\n", "        self.requests += 1\n        self.requests += 0\n")
+    assert client["ankiconnect"] != before["ankiconnect"] and client["tsunagi"] != before["tsunagi"]

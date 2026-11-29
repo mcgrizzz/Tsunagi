@@ -21,6 +21,8 @@
   .tool .about { display: block; font-size: 14px; color: var(--muted); }
   .works { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--good); }
   .works svg { flex: none; }
+  .speed { display: inline-block; text-decoration: none; margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
+  .speed + .speed { margin-left: 6px; }
   .tool .meta, .tool .note { font-size: 13px; color: var(--muted); }
   .tool .meta.changed { color: var(--warn); }
   .tool .more { border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; font: inherit; font-size: 13px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
@@ -143,6 +145,31 @@
   // The benchmark workloads each tool's work is timed in, from the newest run.
   const timed = {};
   runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => (timed[n.trim().toLowerCase()] ??= []).push(w.name)));
+  // How many times faster than AnkiConnect each tool's timed work was: as it is, through the
+  // Shim; and through the Tsunagi API where the workload follows the tool's own Tsunagi mode.
+  const gain = (w, api) => (w.results.AnkiConnect.median_ms && w.results[api].median_ms
+    ? w.results.AnkiConnect.median_ms / w.results[api].median_ms : null);
+  const speed = {};
+  runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => {
+    const s = (speed[n.trim().toLowerCase()] ??= { shim: [], own: [] });
+    if (gain(w, "AnkiConnect Shim")) s.shim.push([w.name, gain(w, "AnkiConnect Shim")]);
+    if (w.tsunagi_from?.startsWith(n.trim()) && gain(w, "Tsunagi API")) s.own.push([w.name, gain(w, "Tsunagi API")]);
+  }));
+  const against = `than AnkiConnect (${runs[0].ankiconnect}${runs[0].reused?.AnkiConnect ? `, measured ${fmt.date(runs[0].reused.AnkiConnect)}` : ""})`;
+  const span = gains => {
+    const xs = gains.map(([, x]) => x), lo = Math.min(...xs), hi = Math.max(...xs);
+    return fmt.x(lo) === fmt.x(hi) ? fmt.x(lo) : `${fmt.x(lo).slice(0, -1)}–${fmt.x(hi)}`;
+  };
+  const each = gains => gains.map(([name, x]) => `${name} ${fmt.x(x)}`).join(", ");
+  function speedup(t) {
+    const s = speed[t.name.toLowerCase()];
+    if (!s?.shim.length) return null;
+    return h("div", {},
+      h("a", { class: "speed", href: "benchmarks.html", title: `Faster ${against} as it is, through the AnkiConnect Shim: ${each(s.shim)}` },
+        `${span(s.shim)} faster`),
+      s.own.length ? h("a", { class: "speed", href: "benchmarks.html", title: `Faster ${against} in its Tsunagi mode: ${each(s.own)}` },
+        `${span(s.own)} in its Tsunagi mode`) : null);
+  }
 
   const CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const WHY = { gui: "opens one of Anki's windows", sync: "syncs with AnkiWeb" };
@@ -175,7 +202,10 @@
         : `<a href="${esc(t.repo)}/tree/${esc(c.latest)}"><code>${esc(c.latest)}</code></a>, no change to what it sends (compared ${fmt.date(c.date)})`],
       ["Sends", esc(envelope)],
       t.details && ["From its code", prose(t.details)],
-      timed[t.name.toLowerCase()] && ["Benchmarks", timed[t.name.toLowerCase()].map(w => `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>`).join(" ")],
+      timed[t.name.toLowerCase()] && ["Benchmarks", timed[t.name.toLowerCase()].map(w => {
+        const x = speed[t.name.toLowerCase()].shim.find(([n]) => n === w);
+        return `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>${x ? ` ${fmt.x(x[1])} faster through the Shim` : ""}`;
+      }).join("<br>")],
     ].filter(Boolean);
     return h("div", { class: "details", id, hidden: true, html:
       `<h4>Checked, request by request</h4><ul class="chips">${chips}</ul>` +
@@ -192,7 +222,7 @@
         h("a", { class: "name", href: t.repo }, t.name),
         t.stars != null ? h("span", { class: "stars", title: `${fmt.int(t.stars)} stars on GitHub` }, `★ ${short(t.stars)}`) : null,
         h("span", { class: "about" }, t.about)),
-      h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }),
+      h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }), speedup(t),
         t.note ? h("div", { class: "note", html: prose(t.note) }) : null, meta(t)),
       toggle, more);
     el.more = more; el.toggle = toggle;
