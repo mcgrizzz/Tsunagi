@@ -23,7 +23,7 @@
   load("benchmarks").then(({ runs: [bench] }) => {   // the newest run
     const w = bench.workloads.find(x => x.name === "mine_session");
     const lanes = API.map(([label, color]) => ({ label, color, r: w.results[label] }));
-    const when = `Measured ${fmt.date(bench.measured)} with Tsunagi ${esc(bench.tsunagi)}, Anki ${esc(bench.anki)}${bench.ankiconnect ? ` and AnkiConnect (${esc(bench.ankiconnect)})` : ""}, on one computer; the middle of ${w.results.AnkiConnect.trials_ms.length} runs.`;
+    const when = `Measured ${fmt.date(bench.measured)}${bench.reused?.AnkiConnect ? ` (AnkiConnect ${fmt.date(bench.reused.AnkiConnect)})` : ""} with Tsunagi ${esc(bench.tsunagi)}, Anki ${esc(bench.anki)}${bench.ankiconnect ? ` and AnkiConnect (${esc(bench.ankiconnect)})` : ""}, on one computer; the middle of ${w.results.AnkiConnect.trials_ms.length} runs.`;
     if (!lanes.every(l => l.r.log)) {
       // Reports from before per-request timing: totals only.
       $("s-play").disabled = $("s-reset").disabled = true;

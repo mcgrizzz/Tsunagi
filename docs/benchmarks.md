@@ -17,20 +17,24 @@ in [performance notes](performance_notes.md).
 There are three benchmarks, all with the same testing profile:
 
 - **[Real client workloads](#real-client-workloads):** ten goals taken from
-  real AnkiConnect clients, measured on **2026-11-28**.
+  real AnkiConnect clients, measured on **2026-11-29** (AnkiConnect on
+  2026-11-28).
 - **[Complete tasks](#complete-tasks):** four whole things a user does in
-  Yomitan, Obsidian_to_Anki and anki-mcp-server, measured on **2026-11-28**.
+  Yomitan, Obsidian_to_Anki and anki-mcp-server, measured on **2026-11-29**
+  (AnkiConnect on 2026-11-28).
 - **[Many clients at once](#many-clients-at-once):** a burst of simultaneous
   note-ID lookups. AnkiConnect was measured on **2026-09-21**, the other two on
   **2026-09-23**.
 
-The client workloads and complete tasks were measured with Tsunagi 0.7.8 on
+The client workloads and complete tasks were measured with Tsunagi 0.7.9 on
 Anki 26.09.4, against AnkiConnect as AnkiWeb served it on 2026-11-22, after
 its October 2026 rewrite. All three APIs ran in the same conditions: every
-other add-on off, and Anki minimized and not focused. Every run is kept, with
+other add-on off, and Anki minimized and not focused. AnkiConnect's results
+are from 2026-11-28: nothing they depend on changed since
+([which runs to repeat](#what-to-measure-again)). Every run is kept, with
 its versions, conditions and collection, in `website/data/benchmarks.json`,
 and shown on the [project site](https://mcgrizzz.github.io/Tsunagi/benchmarks.html)
-([what changed since 2026-11-27](#since-the-last-run)). Compare APIs within a run:
+([what changed since 2026-11-28](#since-the-last-run)). Compare APIs within a run:
 conditions differ between runs. The burst test was measured on Anki 26.09.2
 with `main` as of 2026-09-23 (around `634baf3`). Later changes, such as the
 per-route permission checks and the request log, add a few microseconds per
@@ -40,9 +44,10 @@ request and are not in it.
 
 - **For the client goals, the Tsunagi API is faster than AnkiConnect on all
   ten,** often by a wide margin: fewer requests, and only the fields the client
-  uses. It is about even with the AnkiConnect Shim on two: the change poll
-  (3.2 ms against 3.1) and one deck's review history (448 ms against 433).
-- **For a whole mining session, the Tsunagi API took 295 ms against
+  uses. The AnkiConnect Shim is a little faster on two: attaching a
+  screenshot to the last note (22 ms against 25) and one deck's review
+  history (423 ms against 466).
+- **For a whole mining session, the Tsunagi API took 303 ms against
   AnkiConnect's 6,869 ms,** in 40 requests instead of 80. Loading Yomitan's
   settings takes about 5 ms through either Tsunagi API, and 185 ms through
   AnkiConnect.
@@ -71,16 +76,16 @@ it was timed three times, with ten minutes allowed per request.
 
 | Client goal | Client code | AnkiConnect | AnkiConnect Shim | Tsunagi API |
 | --- | --- | ---: | ---: | ---: |
-| **Yomitan:** check 20 dictionary entries for duplicates and list the matching notes | [check](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L683-L700), [IDs](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/comm/anki-connect.js#L308-L362) | 248 (3 requests) | 104 (3) | **5.6** (2) |
-| **Yomitan,** same check with "Check for duplicates across all models" on | [options](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/data/anki-note-builder.js#L118-L131) | 251 (3) | 135 (3) | **4.0** (1) |
-| **Yomitan:** add a mined note with an audio file and a picture | [add](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/display/display-anki.js#L924), [media](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/comm/anki-connect.js#L279-L290) | 373 (3) | 25 (3) | **21** (1) |
-| **asbplayer:** attach a screenshot to the most recently added note | [find](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L549-L591), [update](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L730-L752) | 402 (5) | 23 (5) | **18** (3) |
-| **Yomine:** refresh known words: the term, reading and sentence of every note of the note types Yomine is set up for, plus each first card's latest interval | [notes](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L373-L392), [intervals](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L64-L95) | 2,708 (3, 85 MB) | 1,362 (3, 80 MB) | **581** (3, 9.0 MB) |
-| **asbplayer:** first build of the mined-words cache: notes, card details, suspension and study status | [notes and cards](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L426-L509), [status](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L575-L633), [batch sizes](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L8-L10) | 29,029 (441, 505 MB) | 9,942 (441, 475 MB) | **1,749** (8, 79 MB) |
-| **asbplayer:** 10-second poll for edited or reviewed cards | [poll](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L353-L364) | 61 | **3.1** | 3.2 |
-| **Obsidian_to_Anki:** regenerate the note-type table (every note type's field names), for 20 note types | [names](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/settings.ts#L350-L356), [fields](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/main.ts#L62-L71) | 1,332 (21) | 28 (21) | **6.7** (1) |
-| **anki-mcp-server:** review history for one deck | [one deck](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L143-L157) | 1,641 (1, 9.3 MB) | **433** (1, 8.0 MB) | 448 (1, 20 MB) |
-| **anki-mcp-server:** review history for all decks | [all decks](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L248-L285) | 231,248 (2, 32 MB) | 1,074 (2, 27 MB) | **774** (1, 38 MB) |
+| **Yomitan:** check 20 dictionary entries for duplicates and list the matching notes | [check](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L683-L700), [IDs](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/comm/anki-connect.js#L308-L362) | 248 (3 requests) | 120 (3) | **6.2** (2) |
+| **Yomitan,** same check with "Check for duplicates across all models" on | [options](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/data/anki-note-builder.js#L118-L131) | 251 (3) | 129 (3) | **4.2** (1) |
+| **Yomitan:** add a mined note with an audio file and a picture | [add](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/display/display-anki.js#L924), [media](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/comm/anki-connect.js#L279-L290) | 373 (3) | 24 (3) | **22** (1) |
+| **asbplayer:** attach a screenshot to the most recently added note | [find](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L549-L591), [update](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L730-L752) | 402 (5) | **22** (5) | 25 (3) |
+| **Yomine:** refresh known words: the term, reading and sentence of every note of the note types Yomine is set up for, plus each first card's latest interval | [notes](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L373-L392), [intervals](https://github.com/mcgrizzz/Yomine/blob/e3bb005b0f085c4a6269579b40f2f25f8faee595/src/anki/state.rs#L64-L95) | 2,708 (3, 85 MB) | 1,397 (3, 80 MB) | **635** (3, 9.0 MB) |
+| **asbplayer:** first build of the mined-words cache: notes, card details, suspension and study status | [notes and cards](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L426-L509), [status](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/dictionary-db/dictionary-db-anki.ts#L575-L633), [batch sizes](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L8-L10) | 29,029 (441, 505 MB) | 10,100 (441, 475 MB) | **1,283** (8, 79 MB) |
+| **asbplayer:** 10-second poll for edited or reviewed cards | [poll](https://github.com/killergerbah/asbplayer/blob/ff63e8fff2aaa0171ab36b1977346500713e2667/common/anki/anki.ts#L353-L364) | 61 | 5.6 | **4.1** |
+| **Obsidian_to_Anki:** regenerate the note-type table (every note type's field names), for 20 note types | [names](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/settings.ts#L350-L356), [fields](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/main.ts#L62-L71) | 1,332 (21) | 32 (21) | **6.8** (1) |
+| **anki-mcp-server:** review history for one deck | [one deck](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L143-L157) | 1,641 (1, 9.3 MB) | **423** (1, 8.0 MB) | 466 (1, 20 MB) |
+| **anki-mcp-server:** review history for all decks | [all decks](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts#L248-L285) | 231,248 (2, 32 MB) | 1,040 (2, 27 MB) | **812** (1, 38 MB) |
 
 Links point to each client at the commit that was read. Where a client's
 behavior depends on settings, the workload uses the defaults unless the row
@@ -109,8 +114,8 @@ says otherwise.
 - **Review histories:** the Tsunagi API's answers are larger, because each
   row repeats its field names: for one deck's reviews, about 20 MB against
   `cardReviews`' 9 MB of plain arrays. The two are about even for one deck
-  (433 ms through the Shim, 448 through the Tsunagi API); the Tsunagi API is
-  faster for all decks (774 against 1,074).
+  (423 ms through the Shim, 466 through the Tsunagi API); the Tsunagi API is
+  faster for all decks (812 against 1,040).
 - **What's timed:** from the first request to the client having what it asked
   for, including what the client itself does with it (Yomine's vocab,
   asbplayer's cache). Sorting or reshaping an answer only so the three APIs'
@@ -159,20 +164,15 @@ clears it.
 
 ### Since the last run
 
-The previous run, on 2026-11-27, had the same versions and conditions except
-one: `bench_switch.py` minimized Anki as soon as it answered. Qt keeps the
-focus it gives Anki's window at start until Windows deactivates it, and a
-window minimized that way never is, so Anki still counted itself focused and
-redrew its deck list after every change, for every API. Now the switch
-activates Anki, moves the foreground elsewhere, and minimizes it without
-activating it. Reads that don't follow a write took about what they did; the
-writes and the requests after them got faster: the mining session took 295 ms
-through the Tsunagi API against 525, 920 ms through the Shim against 1,246,
-and 6,869 ms through AnkiConnect against 7,178.
-
-The same happens to anyone who starts Anki minimized, for example with a
-shortcut set to Run: Minimized, until they click into Anki once: started that
-way, the mining session took 614 ms through the Tsunagi API.
+The previous run, on 2026-11-28, had the same Anki, conditions, collection
+and benchmark, with Tsunagi 0.7.8. Tsunagi 0.7.9 reads cards' deck and note
+type names without loading their notes, and encodes large note reads faster:
+asbplayer's mined-words cache took 1,283 ms through the Tsunagi API against
+1,749, with the same answer. The other workloads took about what they did;
+the machine ran a little slower this time (the Shim's code didn't change, and
+most of its times rose by up to 30%, `sync_notes_batch` 114 to 144 ms).
+AnkiConnect's results are the 2026-11-28 ones: neither AnkiConnect nor
+anything else it depends on changed.
 
 ## Complete tasks
 
@@ -183,10 +183,10 @@ profile as above.
 
 | Task | Client code | AnkiConnect | AnkiConnect Shim | Tsunagi API |
 | --- | --- | ---: | ---: | ---: |
-| **Mine 10 new words:** ten lookups; each popup checks its own 3 to 5 entries for duplicates (some already saved), then the user adds one new word with audio, a picture and automatic suspension | [duplicates](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L651-L753), [suspend](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L808-L816) | 6,869 (80 requests, 27 KB) | 920 (80, 17 KB) | **295** (40, 18 KB) |
-| **Open Yomitan's Anki settings:** the deck list, the note types, and the selected note type's fields | [lists](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/pages/settings/anki-controller.js#L439-L484), [fields](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/pages/settings/anki-controller.js#L1100-L1170) | 185 (3, 5.0 KB) | **4.6** (3, 4.5 KB) | 5.3 (3, 4.8 KB) |
-| **Sync a note file (Obsidian_to_Anki):** 20 notes at once: 15 new (4 with a picture), 3 duplicates, one with an empty first field and one with a note type that doesn't exist | [sync request](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/files-manager.ts#L172-L232), [note options](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/setting-to-data.ts#L18-L26) | 565 (1, 1.4 KB) | 114 (1, 1.2 KB) | **55** (2, 2.0 KB) |
-| **Show an assistant the first new cards (anki-mcp-server):** how many new cards there are in all decks, and the first 10 with their text, deck, note type and schedule | [get_cards](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/get-cards.tool.ts#L109-L177) | 122 (2, 688 KB) | 19 (2, 641 KB) | **18** (2, 252 KB) |
+| **Mine 10 new words:** ten lookups; each popup checks its own 3 to 5 entries for duplicates (some already saved), then the user adds one new word with audio, a picture and automatic suspension | [duplicates](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L651-L753), [suspend](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/background/backend.js#L808-L816) | 6,869 (80 requests, 27 KB) | 980 (80, 17 KB) | **303** (40, 18 KB) |
+| **Open Yomitan's Anki settings:** the deck list, the note types, and the selected note type's fields | [lists](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/pages/settings/anki-controller.js#L439-L484), [fields](https://github.com/yomidevs/yomitan/blob/d34832d756e05dc00945e5b7d7ebc80963299a7a/ext/js/pages/settings/anki-controller.js#L1100-L1170) | 185 (3, 5.0 KB) | 5.4 (3, 4.5 KB) | **5.2** (3, 4.8 KB) |
+| **Sync a note file (Obsidian_to_Anki):** 20 notes at once: 15 new (4 with a picture), 3 duplicates, one with an empty first field and one with a note type that doesn't exist | [sync request](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/files-manager.ts#L172-L232), [note options](https://github.com/ObsidianToAnki/Obsidian_to_Anki/blob/feb3db2708559bf386412ef6f8be00753faf7775/src/setting-to-data.ts#L18-L26) | 565 (1, 1.4 KB) | 144 (1, 1.2 KB) | **57** (2, 2.0 KB) |
+| **Show an assistant the first new cards (anki-mcp-server):** how many new cards there are in all decks, and the first 10 with their text, deck, note type and schedule | [get_cards](https://github.com/ankimcp/anki-mcp-server/blob/2b2f9892d14dffa7f4fdedd05c4bcea09a4f61f5/src/mcp/primitives/essential/tools/get-cards.tool.ts#L109-L177) | 122 (2, 688 KB) | 23 (2, 641 KB) | **17** (2, 252 KB) |
 
 **How to read it:**
 
@@ -351,6 +351,22 @@ more reports: `workloads-upstream-<date>-<anything>.json`), then run
 window>"`. A workload timed again later goes in the same run as another
 report for its date (`workloads-native-<date>-again.json`): a later report's
 times replace an earlier one's, and the run's conditions should say so.
+
+#### What to measure again
+
+A run measures the APIs whose results could have changed, and takes the
+others from the last run with `--reuse "AnkiConnect=<date>"`:
+
+| What changed | Measure again |
+| --- | --- |
+| Tsunagi's code | the Tsunagi API and the AnkiConnect Shim |
+| The AnkiConnect build | AnkiConnect |
+| Anki, the conditions (other add-ons, window), the test collection, the benchmark runner, the machine or the runner's Python | all three |
+
+The extractor refuses a reuse when the earlier run's Anki, conditions,
+collection or the API's own version differ from this run's, or its reports'
+runner (`tools/benchmark_workloads.py`, by hash), machine or Python do, and
+names what changed. The site shows when each reused API was measured.
 
 ### Many clients at once
 
