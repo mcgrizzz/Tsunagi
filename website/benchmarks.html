@@ -14,6 +14,8 @@
   .wl { border-top: 1px solid var(--line); padding: 14px 0 12px; }
   .wl:first-child { border-top: 0; }
   .wl { scroll-margin-top: 170px; }   /* clear of the controls that stay in view */
+  .only { margin: 12px 0 0; font-size: 14px; }
+  .only button { border: 0; background: none; padding: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; }
   .wl-head { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; align-items: baseline; }
   .wl-head b { font: 600 14px var(--mono); }
   .wl-head .gain { font-size: 13.5px; font-variant-numeric: tabular-nums; }
@@ -120,6 +122,7 @@
     </div>
     <div class="keys" id="keys"></div>
     </div>
+    <p class="only" id="only" hidden></p>
     <div id="workloads"></div>
   </section>
 
@@ -145,6 +148,7 @@
   const { runs } = await load("benchmarks");
   let run = runs[0], measure = "time", speed = 1, log = false;
   let each = false, all = false;   // all: Play all is running
+  let tool = new URLSearchParams(location.search).get("tool");   // ?tool=<name>: only that tool's workloads
   const players = new Set();   // running animations, stopped when the view changes
   let G;                       // the charts' geometry, at the width they're drawn
 
@@ -433,7 +437,16 @@
     help();
     syncAll();
     all = false;
-    const rows = [...run.workloads];
+    // ?tool=<name>, from the tools page: only the workloads taken from that tool.
+    const from = w => w.source.split(":")[0].split(" / ").map(n => n.trim());
+    const named = tool && run.workloads.flatMap(from).find(n => n.toLowerCase() === tool.toLowerCase());
+    const rows = run.workloads.filter(w => !named || from(w).includes(named));
+    $("only").hidden = !named;
+    if (named) {
+      $("only").replaceChildren(`Only the ${rows.length} workload${rows.length === 1 ? "" : "s"} taken from ${named}. `,
+        h("button", { type: "button", onclick: () => { tool = null; history.replaceState(null, "", location.pathname); draw(); } },
+          `Show all ${run.workloads.length}`));
+    }
     rows.sort((a, b) => (gain(b, "Tsunagi API", measure) ?? Infinity) - (gain(a, "Tsunagi API", measure) ?? Infinity));
     $("workloads").replaceChildren(...rows.map(workload));
   }
@@ -456,6 +469,7 @@
   header();
   draw();
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView();   // a workload linked from the tools page
+  else if (tool) $("only").closest("section").scrollIntoView();
 })();
 </script>
 </body>

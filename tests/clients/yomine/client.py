@@ -7,9 +7,11 @@ CLIENT = {
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Japanese immersion miner",
     "kind": "mining",   # its heading on the site: mining, sync or other
-    "note": "Works with AnkiConnect or with Tsunagi's own API; this checks its AnkiConnect mode",
-    # Its Tsunagi integration, used when GET /v1/health is Tsunagi's (backlog 6.168 adds its routes).
-    "tsunagi": {"files": ["src/anki/tsunagi.rs"]},
+    "note": "Uses Tsunagi's own API automatically when Tsunagi is installed, and AnkiConnect otherwise; "
+            "the request checks here cover its AnkiConnect mode. Made by Tsunagi's author",
+    # Its Tsunagi integration, used when GET /v1/health is Tsunagi's (backlog 6.168 adds its routes):
+    # where its README sets it up, and its code.
+    "tsunagi": {"docs": "https://github.com/mcgrizzz/Yomine#1-connect-anki", "files": ["src/anki/tsunagi.rs"]},
     "repo": "https://github.com/mcgrizzz/Yomine",
     "commit": "7044efc",
     "read": "2026-10-15",
