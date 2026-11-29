@@ -58,8 +58,9 @@ def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
     run that reused it in turn. Stops, naming what changed, unless the earlier
     run had the same Anki, conditions, API version and collection, and its
     reports the same runner and machine as this run's new ones. The collection
-    is the run's, not the reused reports': AnkiConnect counts fewer reviews
-    than Tsunagi on the same collection (backlog 6.167)."""
+    is the run's, not the reused reports': since its October 2026 rewrite,
+    AnkiConnect leaves set-due-date and reschedule entries out of the reviews
+    it counts, so its reports show fewer reviews for the same collection."""
     old_runs = {r["measured"]: r for r in json.loads(OUT.read_text(encoding="utf-8"))["runs"]} if OUT.exists() else {}
     found_new = [r for label, found in by_label.items() if label not in reuse for r in found]
     new = [report_inputs(r) for r in found_new]
