@@ -8,6 +8,8 @@ CLIENT = {
     "about": "Japanese immersion miner",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "note": "Works with AnkiConnect or with Tsunagi's own API; this checks its AnkiConnect mode",
+    # Its Tsunagi integration, used when GET /v1/health is Tsunagi's (backlog 6.168 adds its routes).
+    "tsunagi": {"files": ["src/anki/tsunagi.rs"]},
     "repo": "https://github.com/mcgrizzz/Yomine",
     "commit": "7044efc",
     "read": "2026-10-15",

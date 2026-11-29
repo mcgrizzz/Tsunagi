@@ -23,6 +23,7 @@
   .works svg { flex: none; }
   .speed { display: inline-block; text-decoration: none; margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
   .speed + .speed { margin-left: 6px; }
+  .speed.integration { background: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
   .tool .meta, .tool .note { font-size: 13px; color: var(--muted); }
   .tool .meta.changed { color: var(--warn); }
   .tool .more { border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 999px; font: inherit; font-size: 13px; padding: 3px 12px; cursor: pointer; white-space: nowrap; }
@@ -146,7 +147,7 @@
   const timed = {};
   runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => (timed[n.trim().toLowerCase()] ??= []).push(w.name)));
   // How many times faster than AnkiConnect each tool's timed work was: as it is, through the
-  // Shim; and through the Tsunagi API where the workload follows the tool's own Tsunagi mode.
+  // Shim; and through the Tsunagi API where the workload follows the tool's own Tsunagi integration.
   const gain = (w, api) => (w.results.AnkiConnect.median_ms && w.results[api].median_ms
     ? w.results.AnkiConnect.median_ms / w.results[api].median_ms : null);
   const speed = {};
@@ -161,14 +162,19 @@
     return fmt.x(lo) === fmt.x(hi) ? fmt.x(lo) : `${fmt.x(lo).slice(0, -1)}–${fmt.x(hi)}`;
   };
   const each = gains => gains.map(([name, x]) => `${name} ${fmt.x(x)}`).join(", ");
+  // A tool with its own Tsunagi integration uses it whenever Tsunagi is there, so its speed is
+  // that of the workloads copied from that integration; any other tool's is the Shim's.
   function speedup(t) {
-    const s = speed[t.name.toLowerCase()];
-    if (!s?.shim.length) return null;
+    const s = speed[t.name.toLowerCase()] ?? { shim: [], own: [] };
+    const gains = t.tsunagi ? s.own : s.shim;
+    const how = t.tsunagi ? "through its Tsunagi integration" : "as it is, through the AnkiConnect Shim";
+    if (!gains.length && !t.tsunagi) return null;
     return h("div", {},
-      h("a", { class: "speed", href: "benchmarks.html", title: `Faster ${against} as it is, through the AnkiConnect Shim: ${each(s.shim)}` },
-        `${span(s.shim)} faster`),
-      s.own.length ? h("a", { class: "speed", href: "benchmarks.html", title: `Faster ${against} in its Tsunagi mode: ${each(s.own)}` },
-        `${span(s.own)} in its Tsunagi mode`) : null);
+      gains.length ? h("a", { class: "speed", href: "benchmarks.html", title: `Faster ${against} ${how}: ${each(gains)}` },
+        `${span(gains)} faster`) : null,
+      t.tsunagi ? h("a", { class: "speed integration", href: `${t.repo}/blob/${t.commit}/${t.tsunagi.files[0]}`,
+        title: "Uses Tsunagi's own API whenever Tsunagi is installed; the checks here cover its AnkiConnect mode" },
+        "Tsunagi integration") : null);
   }
 
   const CHECK = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -203,8 +209,9 @@
       ["Sends", esc(envelope)],
       t.details && ["From its code", prose(t.details)],
       timed[t.name.toLowerCase()] && ["Benchmarks", timed[t.name.toLowerCase()].map(w => {
-        const x = speed[t.name.toLowerCase()].shim.find(([n]) => n === w);
-        return `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>${x ? ` ${fmt.x(x[1])} faster through the Shim` : ""}`;
+        const s = speed[t.name.toLowerCase()], own = t.tsunagi && s.own.find(([n]) => n === w), x = s.shim.find(([n]) => n === w);
+        return `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>` + (own ? ` ${fmt.x(own[1])} faster through its Tsunagi integration`
+          : x ? ` ${fmt.x(x[1])} faster through the Shim${t.tsunagi ? ", in its AnkiConnect mode" : ""}` : "");
       }).join("<br>")],
     ].filter(Boolean);
     return h("div", { class: "details", id, hidden: true, html:

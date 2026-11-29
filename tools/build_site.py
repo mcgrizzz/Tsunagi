@@ -139,6 +139,8 @@ def tools(groups):
         out.append({
             "id": folder, "name": c["name"], "about": c["about"], "repo": c["repo"],
             "commit": c["commit"], "read": c["read"], "note": c.get("note", ""),
+            # Its own Tsunagi integration's files, when it has one.
+            "tsunagi": c.get("tsunagi"),
             "kind": c["kind"], "untested": c.get("untested", []),
             "needs": c.get("needs"), "details": c.get("notes", ""), "envelope": module.ENVELOPE,
             # Its latest code against the commit read, when checked since that read.
