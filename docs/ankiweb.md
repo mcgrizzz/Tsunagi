@@ -39,7 +39,7 @@ on newer Anki. Keep the minimum in step with `min_point_version` in
 
 ```text
 Branch 1
-Supports: [ 26.08.0 ] - [ 26.09.3 ]
+Supports: [ 26.08.0 ] - [ 26.09.4 ]
 ```
 
 ## Description
@@ -62,6 +62,8 @@ Tsunagi (繋ぎ, “connection”) connects Anki Desktop to dictionary tools, mi
 After installing, restart Anki and open **Tools → 🔗 Tsunagi**. Coming from AnkiConnect? Tsunagi can take over its port, key and allowed websites, and your existing tools generally keep working as they are.
 
 > **Experimental.** Supports Anki 26.08 and 26.09. The Tsunagi API still changes quickly; the AnkiConnect side stays stable.
+
+[Project site: benchmarks, tested tools and the API reference](https://mcgrizzz.github.io/Tsunagi/)
 
 [Documentation and source code](https://github.com/mcgrizzz/Tsunagi)
 
