@@ -30,7 +30,7 @@ from ...shared.sql_query import Column, ColumnSource
 from ..events import publish_review
 from ..ops import ValueWithChanges, as_collection_op, as_query_op
 from .id_queries import select_ids, select_rows
-from .notes import TextFor, field_text, text_wants
+from .notes import TextFor, _model_names, field_text, text_wants
 
 QUEUE_SUSPENDED = -1
 BURIED_QUEUES = (-2, -3)  # sibling-buried, manually buried
@@ -50,6 +50,12 @@ CARD_COLUMN_SQL = {
     "steps_left": '("left" % 1000)', "flag": "flags & 7",
     "suspended": "queue = -1", "buried": "queue in (-2, -3)",
 }
+# Names the column reader looks up once per page from the id it reads, as
+# _card_row does: the deck's from `did`, the note type's from the note's `mid`.
+# A card read for these alone loaded its note, ~75 µs a card (backlog 6.165).
+# Rows only: where clauses on them aren't columns of the cards table.
+CARD_NAME_SQL = {"deck_name": "did",
+                 "note_type_name": "(select mid from notes where notes.id = cards.nid)"}
 
 # The same columns for the shared SQL layer: where clauses on them go into the id query.
 CARD_SQL = ColumnSource("cards", {
@@ -264,11 +270,16 @@ def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
     Full rows and fields requiring Anki's objects retain the normal reader.
     The compatibility adapter continues to return CardInfo objects.
     """
-    if wants is None or not wants <= CARD_COLUMN_SQL.keys():
+    if wants is None or not wants <= CARD_COLUMN_SQL.keys() | CARD_NAME_SQL.keys():
         return _get_cards_by_ids(col, ids, wants, _card_row)
     ordered_ids = [int(cid) for cid in ids]
     fields = ["id", *sorted(wants - {"id"})]
-    columns = ", ".join(CARD_COLUMN_SQL[field] for field in fields)
+    columns = ", ".join(CARD_COLUMN_SQL.get(field) or CARD_NAME_SQL[field] for field in fields)
+    names = {}
+    if "deck_name" in wants:
+        names["deck_name"] = _deck_names(col)
+    if "note_type_name" in wants:
+        names["note_type_name"] = _model_names(col)
     by_id: Dict[int, Dict[str, Any]] = {}
     for offset in range(0, len(ordered_ids), 250):
         chunk = ordered_ids[offset:offset + 250]
@@ -280,6 +291,8 @@ def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
             for field in ("suspended", "buried"):
                 if field in row:
                     row[field] = bool(row[field])
+            for field, by_key in names.items():
+                row[field] = by_key.get(row[field], "")
             by_id[row["id"]] = row
     # SQL IN does not preserve caller order or duplicate IDs. Missing IDs
     # are skipped, exactly as in the object reader.

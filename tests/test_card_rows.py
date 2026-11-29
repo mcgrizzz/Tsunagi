@@ -48,3 +48,25 @@ def test_rows_match_card_schema(client, col, answer_cards):
         assert all(type(v) is float for v in row["memory_state"].values())
         assert all(row[key] is None or type(row[key]) is float for key in ("desired_retention", "decay"))
         assert row["last_review_time"] is None or type(row["last_review_time"]) is int
+
+
+def test_name_columns_match_the_card_objects(client, col):
+    """deck_name and note_type_name selected alone come from SQL (cards.did,
+    notes.mid); they must say what the card and note objects say."""
+    col.decks.id("Kanji::Words")
+    client.post("/v1/notes", json=[
+        {"noteTypeName": "Basic (and reversed card)", "deckName": "Kanji::Words",
+         "fields": {"Front": "犬", "Back": "dog"}},
+        {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "a", "Back": "b"}},
+    ])
+    cards = client.get("/v1/cards", params={"search": "deck:*", "select": "id,deck_name,note_type_name"}).json()["items"]
+    assert len(cards) == 3
+    for row in cards:
+        card = col.get_card(row["id"])
+        assert row == {"id": card.id, "deck_name": col.decks.name(card.did),
+                       "note_type_name": card.note().note_type()["name"]}
+    assert {r["deck_name"] for r in cards} == {"Kanji::Words", "Default"}
+    # The full row (the object reader) agrees.
+    full = {r["id"]: r for r in client.get("/v1/cards", params={"search": "deck:*"}).json()["items"]}
+    assert all((full[r["id"]]["deck_name"], full[r["id"]]["note_type_name"]) == (r["deck_name"], r["note_type_name"])
+               for r in cards)
