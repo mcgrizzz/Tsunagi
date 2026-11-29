@@ -24,6 +24,7 @@
   .speed { display: inline-block; text-decoration: none; margin-top: 3px; font-size: 13px; font-weight: 600; color: var(--accent); background: var(--accent-soft); border-radius: 999px; padding: 1px 9px; font-variant-numeric: tabular-nums; }
   .speed + .speed { margin-left: 6px; }
   .speed.integration { background: var(--accent); color: var(--surface); }
+  @media (max-width: 480px) { .speed .wide-only { display: none; } }   /* the title says it in full */
   .tool .icon.mono { display: flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; }
   .tool .meta, .tool .note { font-size: 13px; color: var(--muted); }
   .tool .meta.changed { color: var(--warn); }
@@ -173,7 +174,8 @@
       return h("div", {}, h("a", { class: "speed integration", href: s.own.length ? href : t.tsunagi.docs,
         title: `Uses Tsunagi's own API whenever Tsunagi is installed` + (s.own.length
           ? `; faster ${against} than its AnkiConnect mode: ${each(s.own)}` : "") },
-        s.own.length ? `Tsunagi integration · ${span(s.own)} faster` : "Tsunagi integration"));
+        ...(s.own.length ? [`Tsunagi integration · ${span(s.own)} faster`, h("span", { class: "wide-only" }, " than AnkiConnect")]
+          : ["Tsunagi integration"])));
     }
     if (!s.shim.length) return null;
     return h("div", {}, h("a", { class: "speed", href,
@@ -235,6 +237,7 @@
           : h("span", { class: "icon mono", "aria-hidden": "true" }, t.name[0].toUpperCase()),
         h("a", { class: "name", href: t.repo }, t.name),
         t.stars != null ? h("span", { class: "stars", title: `${fmt.int(t.stars)} stars on GitHub` }, `★ ${short(t.stars)}`) : null,
+        t.by ? h("span", { class: "stars" }, `· by ${t.by}`) : null,
         h("span", { class: "about" }, t.about)),
       h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }), speedup(t),
         t.note ? h("div", { class: "note", html: prose(t.note) }) : null, meta(t)),
