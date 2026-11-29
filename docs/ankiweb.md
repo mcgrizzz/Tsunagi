@@ -44,34 +44,25 @@ Supports: [ 26.08.0 ] - [ 26.09.4 ]
 
 ## Description
 
-Markdown and basic HTML. AnkiWeb joins lines into one paragraph, so separate
-the links with blank lines.
+Markdown and basic HTML. AnkiWeb joins lines into one paragraph, so the
+closing links stay on one line. Each link sits next to what it backs up.
 
 ```markdown
 Tsunagi (繋ぎ, “connection”) connects Anki Desktop to dictionary tools, mining apps and scripts. Existing **AnkiConnect** tools work as they are, and the **Tsunagi API** gives new apps more to work with.
 
 ### Features
 
-* Works with AnkiConnect tools; imports your AnkiConnect port, key and allowed websites
+* Works with your AnkiConnect tools, and imports AnkiConnect's port, key and allowed websites: [see the tested tools](https://mcgrizzz.github.io/Tsunagi/tools.html) and [what's compatible](https://mcgrizzz.github.io/Tsunagi/parity.html)
+* Faster, even for the same tools: a ten-word mining session from Yomitan takes 1.0 s instead of 6.9 s through AnkiConnect, and 0.3 s through the Tsunagi API ([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html))
 * A key for each app, with a choice of what it may do; turn an app off without deleting it
 * Ask for just the notes, cards and fields you need, using Anki's search
 * Hear about changes to notes, cards and reviews instead of asking again and again
 * Undo changes made through the API with **Edit → Undo**
-* Try every request in the interactive API reference
+* Every request is in the [API reference](https://mcgrizzz.github.io/Tsunagi/reference/); send real ones from the same page in Anki
 
 After installing, restart Anki and open **Tools → 🔗 Tsunagi**. Coming from AnkiConnect? Tsunagi can take over its port, key and allowed websites, and your existing tools generally keep working as they are.
 
 > **Experimental.** Supports Anki 26.08 and 26.09. The Tsunagi API still changes quickly; the AnkiConnect side stays stable.
 
-[Project site: benchmarks, tested tools and the API reference](https://mcgrizzz.github.io/Tsunagi/)
-
-[Documentation and source code](https://github.com/mcgrizzz/Tsunagi)
-
-[AnkiConnect compatibility](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/ankiconnect_parity.md)
-
-[Tested AnkiConnect tools](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/compatible_clients.md)
-
-[Report a problem](https://github.com/mcgrizzz/Tsunagi/issues)
-
-[What's new in {{version}}]({{release_url}})
+**[Project site](https://mcgrizzz.github.io/Tsunagi/)** | [Source and documentation](https://github.com/mcgrizzz/Tsunagi) | [Report a problem](https://github.com/mcgrizzz/Tsunagi/issues) | [What's new in {{version}}]({{release_url}})
 ```
