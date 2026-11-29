@@ -6,6 +6,7 @@ checked against the catalog.
 """
 import json
 import re
+import time
 from collections import Counter, defaultdict
 
 import pytest
@@ -36,6 +37,13 @@ def test_entry(client, col, tmp_path, c):
     assert recorded is not None, "no reference: python tools/record_client_references.py"
     assert recorded["request"] == request_hash(c), (
         "the entry changed since its reference: python tools/record_client_references.py")
+    # Anki's day starts at 4 am. In the ten minutes before, an answered card's
+    # 10-minute learning step ends after it and puts the card in the next day's
+    # queue, which the reference didn't record. Moving the day's start instead
+    # changes other answers (dates, due), so changes aren't compared then.
+    now = time.localtime()
+    if c.effects and now.tm_hour == 3 and now.tm_min >= 50:
+        pytest.skip("too close to Anki's 4 am day cutoff to compare a change")
     ctx = seed(col, tmp_path)
 
     def send(method, body, headers):
