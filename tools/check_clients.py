@@ -162,7 +162,7 @@ def marks(file, at, lines, sites, pattern):
 
 def changes(checkout, read, only, sites):
     """The changed pieces since the commit read that are near what the tool
-    sends, from the files the scan reads: [{file, at, marks, patch}]."""
+    sends, from the files the scan reads: [{file, at, line, side, marks, patch}]."""
     run = dict(capture_output=True, text=True, check=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
@@ -171,7 +171,7 @@ def changes(checkout, read, only, sites):
     pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):   # keeps the command line short
         diff = subprocess.run(["git", "-C", str(checkout), "diff", "--no-color", "--no-ext-diff", "--no-renames",
-                               "--ignore-blank-lines", "-U3", read, "HEAD", "--"]
+                               "--ignore-blank-lines", "-U10", read, "HEAD", "--"]
                               + kept[start:start + 200], **run).stdout
         pieces += hunks(diff)
     out = []
@@ -179,7 +179,10 @@ def changes(checkout, read, only, sites):
         found = marks(file, at, lines, sites, pattern)
         if not found:
             continue
-        out.append({"file": file, "at": at, "marks": found, "patch": "\n".join(excerpt(lines, pattern))})
+        olds, news = numbers(at, lines)
+        # Its first changed line: in the latest commit, or in the commit read when it only removes.
+        first = {"line": min(news), "side": "latest"} if news else {"line": min(olds), "side": "read"}
+        out.append({"file": file, "at": at, **first, "marks": found, "patch": "\n".join(excerpt(lines, pattern))})
     return out
 
 

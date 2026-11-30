@@ -135,14 +135,17 @@ def test_the_report_puts_what_needs_a_person_first():
         "jl": {"error": "the clone took over 10 minutes"},
         "yomitan": {"repo": "https://github.com/yomidevs/yomitan", "read": "aaa", "latest": "bbb", "moved": None,
                     "changed": [], "pieces": [{}], "verdicts": [
-                        {"file": "a.js", "at": "@@", "marks": [], "verdict": "new_action", "actions": ["guiBrowse"],
+                        {"file": "a.js", "at": "@@ -10,3 +12,5 @@", "line": 12, "side": "latest", "marks": [], "verdict": "new_action", "actions": ["guiBrowse"],
                          "why": "It opens the Browser."}]},
         "jiten": {"repo": "https://github.com/Sirush/Jiten", "read": "ccc", "latest": "ddd",
                   "moved": "nothing it sends changed", "changed": [], "pieces": [], "verdicts": []}}
     text = rv.report(results, "qwen", committed=True)
     assert text.startswith("**Local AI check** with `qwen`, not reviewed by a person")
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
-    assert "**a new action** (`guiBrowse`). It opens the Browser." in text
+    assert ("[`a.js:12`](https://github.com/yomidevs/yomitan/blob/bbb/a.js#L12): **a new action** (`guiBrowse`). "
+            "It opens the Browser.") in text
+    gone = {"file": "b.js", "at": "@@ -40,6 +39,0 @@", "line": 40, "side": "read", "verdict": "reads_changed"}
+    assert rv.link(results["yomitan"], gone) == "[`b.js:40`](https://github.com/yomidevs/yomitan/blob/aaa/b.js#L40)"
     assert text.index("Pins moved") < text.index("jiten (")
 
 

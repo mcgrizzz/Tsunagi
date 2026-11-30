@@ -275,7 +275,7 @@ def review(name, module, packet, context, done, saved=lambda: None):
                  f"Changed piece: {piece['file']} {piece['at']}\n")
         room = context - ANSWER_TOKENS - tokens(SYSTEM) - tokens(intro)
         patch = piece["patch"] if tokens(piece["patch"]) <= room else shrink(piece["patch"])
-        base = {k: piece[k] for k in ("file", "at", "marks")}
+        base = {k: piece[k] for k in ("file", "at", "line", "side", "marks") if k in piece}
         if tokens(patch) > room:
             out.append(done.setdefault(key, {**base, "verdict": "too_large", "actions": actions,
                        "why": f"about {tokens(patch)} tokens of changed lines; the model has room for {room}"}))
@@ -313,6 +313,14 @@ def bump(name, module, checkout, latest):
         encoding="utf-8")
 
 
+def link(r, v):
+    """Where a piece's first changed line is, at the commit it's in."""
+    if "line" not in v:
+        return f"`{v['file']}`"
+    commit = r["read"] if v["side"] == "read" else r["latest"]
+    return f"[`{v['file']}:{v['line']}`]({r['repo']}/blob/{commit}/{v['file']}#L{v['line']})"
+
+
 def report(results, model, committed):
     """The issue comment: each tool needing a person first, then the pins moved (or to move)."""
     lines = [f"**Local AI check** with `{model}`, not reviewed by a person "
@@ -338,7 +346,7 @@ def report(results, model, committed):
         for v in r["verdicts"]:
             if v["verdict"] != "no_effect":
                 acts = f" ({', '.join(f'`{a}`' for a in v['actions'])})" if v["actions"] else ""
-                lines.append(f"  - `{v['file']}` `{v['at']}`: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
+                lines.append(f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
     if len(lines) == 2:
         lines.append("Nothing needs a person.")
     if moved:
