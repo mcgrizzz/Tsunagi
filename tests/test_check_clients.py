@@ -133,7 +133,7 @@ def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
     assert slept == [60, 120]
     # Something else always using one of four slots: enough that three are idle.
     monkeypatch.setattr(rv, "fetch", lambda url, key=None: slots(True, False, False, False, n_ctx=4096))
-    with pytest.raises(rv.Busy, match="in use for 8 minutes"):
+    with pytest.raises(rv.Busy, match="the model is in use after 8 minutes"):
         rv.wait_for_model(sleep=slept.append)
     monkeypatch.setenv("TSUNAGI_LLM_FREE_SLOTS", "3")
     assert rv.wait_for_model(sleep=slept.append) == 4096
@@ -141,26 +141,48 @@ def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
     assert rv.wait_for_model(sleep=slept.append) is None
 
 
-def test_through_llama_swap_a_model_is_loaded_only_when_nothing_is_busy(monkeypatch):
+def test_through_llama_swap_a_model_is_loaded_only_onto_free_gpus(monkeypatch):
     monkeypatch.setenv("TSUNAGI_LLM_SWAP_URL", "http://swap/")
-    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "deepseek-v4-flash")
-    pages = {"http://swap/running": json.dumps({"running": [{"model": "qwen38", "state": "ready"},
-                                                            {"model": "tts", "state": "ready"}]}),
+    running = [{"model": "qwen38", "state": "ready", "name": "GPU 3 · Qwen3.8 27B, always on"},
+               {"model": "tts", "state": "ready", "name": "GPU 3 · TTS"}]
+    pages = {"http://swap/running": json.dumps({"running": running}),
+             "http://swap/v1/models": json.dumps({"data": [
+                 {"id": "qwen38", "name": "GPU 3 · Qwen3.8 27B, always on"},
+                 {"id": "qwen38:code", "name": "GPU 3 · Qwen3.8 27B, always on"},
+                 {"id": "qwen38-code", "name": "GPU 2 · Qwen3.8 27B dedicated"},
+                 {"id": "deepseek", "name": "GPUs 0-1 · DeepSeek on vLLM"},
+                 {"id": "glm", "name": "GPUs 0-1 · GLM"},
+                 {"id": "big", "name": "GPUs 0-3 · Something huge"},
+                 {"id": "mystery", "name": "No GPUs named"}]}),
              "http://swap/upstream/qwen38/slots": slots(True, False)}
     monkeypatch.setattr(rv, "fetch", lambda url, key=None: pages.get(url))
-    assert rv.load() == (True, None)   # qwen38 is generating: loading DeepSeek could swap it out
+    def load(model):
+        monkeypatch.setenv("TSUNAGI_LLM_MODEL", model)
+        return rv.load()
+    # Not loaded, its GPUs free: loaded, though qwen38 on GPU 3 is generating.
+    assert load("qwen38-code") == (False, None, "")
+    assert load("deepseek") == (False, None, "")
+    # Its GPUs taken, busy or not: loading it would swap them out.
+    assert load("big") == (True, None, "qwen38, tts are loaded where big would go")
+    assert load("mystery")[0] is True
+    pages["http://swap/running"] = json.dumps({"running": running + [{"model": "glm", "state": "ready",
+                                                                      "name": "GPUs 0-1 · GLM"}]})
+    assert load("deepseek") == (True, None, "glm is loaded where deepseek would go")
+    # Loaded: only its own slots count, a variant being its model's.
+    assert load("qwen38:code") == (True, 8192, "qwen38 is in use")
     pages["http://swap/upstream/qwen38/slots"] = slots(False, False)
-    assert rv.load() == (False, None)  # nothing busy (the TTS server says nothing either way)
-    # Loaded, on vLLM: its own requests decide, a variant counting as its model.
-    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen38:code")
-    assert rv.load() == (False, 8192)
-    pages["http://swap/running"] = json.dumps({"running": [{"model": "deepseek-v4-flash", "state": "ready"}]})
-    pages["http://swap/upstream/deepseek-v4-flash/metrics"] = (
-        '# HELP x\nvllm:num_requests_running{model_name="ds"} 1.0\nvllm:num_requests_waiting{model_name="ds"} 0.0\n')
-    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "deepseek-v4-flash")
-    assert rv.load() == (True, None)
-    pages["http://swap/running"] = json.dumps({"running": [{"model": "qwen38", "state": "starting"}]})
-    assert rv.load() == (True, None)   # a model still loading
+    assert load("qwen38:code") == (False, 8192, "qwen38 is in use")
+    # Loaded on vLLM: its running and waiting requests.
+    pages["http://swap/upstream/glm/metrics"] = (
+        '# HELP x\nvllm:num_requests_running{model_name="glm"} 1.0\nvllm:num_requests_waiting{model_name="glm"} 0.0\n')
+    assert load("glm") == (True, None, "glm is in use")
+    pages["http://swap/running"] = json.dumps({"running": [{"model": "glm", "state": "starting", "name": "GPUs 0-1 · GLM"}]})
+    assert load("glm") == (True, None, "glm is starting")
+
+
+def test_a_model_name_gives_its_gpus():
+    assert rv.gpus("GPU 3 · Qwen") == {3} and rv.gpus("GPUs 0-1 · DeepSeek") == {0, 1}
+    assert rv.gpus("GPUs 0-2 · DeepSeek IQ3") == {0, 1, 2} and rv.gpus("Whisper") is None
 
 
 def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):

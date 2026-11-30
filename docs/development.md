@@ -150,11 +150,12 @@ Qt checks with this environment active.
   TSUNAGI_LLM_FREE_SLOTS=4                                       # idle slots needed (default: all)
   ```
 
-  With `TSUNAGI_LLM_SWAP_URL`, each request waits while the model is busy
-  (llama.cpp's slots, vLLM's running requests), and a model that isn't loaded
-  is only loaded when nothing loaded is busy, so a run never cuts off your
-  own chats; after the last wait it stops, and the next run continues from
-  the last piece sorted. To schedule it from Open WebUI, give an automation a machine
+  With `TSUNAGI_LLM_SWAP_URL`, a run asks the model only when it's loaded and
+  idle (llama.cpp's slots, vLLM's running requests), or not loaded with
+  nothing on its GPUs (from llama-swap's model names, "GPU 2 · ..."), so it
+  never cuts off a chat or swaps a model out; otherwise it waits, and after
+  the last wait it stops and the next run continues from the last piece
+  sorted. To schedule it from Open WebUI, give an automation a machine
   that reaches this repository and have it run `tools/tool_checks.sh`.
 
 ## Try changes in Anki

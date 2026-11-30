@@ -19,9 +19,11 @@ default 32768: a piece and its declaration are cut to fit, or left to a
 person when they can't).
 
 It doesn't interrupt you. With TSUNAGI_LLM_SWAP_URL (llama-swap), each
-request first asks what's loaded: the model (a variant, name:variant, is its
-model's) is waited for while busy; a model not loaded is asked for only when
-nothing loaded is busy, as loading it can swap another out. With
+request first asks what's loaded. A loaded model (a variant, name:variant, is
+its model's) is asked when it isn't busy. A model not loaded is asked for only
+when nothing is loaded on its GPUs, so loading it swaps nothing out; the GPUs
+come from llama-swap's model names ("GPU 2 · ...", "GPUs 0-1 · ...") and a
+name without them counts as every GPU. With
 TSUNAGI_LLM_SERVER_URL instead, the model's own server is asked. Busy is
 llama.cpp's /slots generating (fewer than TSUNAGI_LLM_FREE_SLOTS idle, default
 all; TSUNAGI_LLM_SLOTS_KEY if it has a key) or vLLM's /metrics showing a
@@ -190,41 +192,64 @@ def server_load(base):
     return (sum(float(n) for n in counts) > 0, None) if counts else None
 
 
+def gpus(name):
+    """The GPUs a llama-swap model's name gives ("GPU 2 · ...", "GPUs 0-1 · ..."); None when it doesn't."""
+    found = re.match(r"GPUs? ([\d,\- ]+?)\s*·", name or "")
+    if not found:
+        return None
+    out = set()
+    for part in found.group(1).replace(" ", "").split(","):
+        first, _, last = part.partition("-")
+        out.update(range(int(first), int(last or first) + 1))
+    return out
+
+
 def load():
-    """(busy, a slot's context) for the model, or None when it can't be told."""
+    """(busy, a slot's context, why) for the model, or None when it can't be told."""
     swap = os.environ.get("TSUNAGI_LLM_SWAP_URL", "").rstrip("/")
     if not swap:
         server = os.environ.get("TSUNAGI_LLM_SERVER_URL", "").rstrip("/")
-        return server_load(server) if server else None
+        found = server_load(server) if server else None
+        return found and (*found, "the model is in use")
     try:
-        running = {m["model"]: m.get("state") for m in json.loads(fetch(swap + "/running") or "")["running"]}
+        running = {m["model"]: m for m in json.loads(fetch(swap + "/running") or "")["running"]}
+        names = {m["id"]: m.get("name") for m in json.loads(fetch(swap + "/v1/models") or "")["data"]}
     except (ValueError, KeyError, TypeError):
         return None
-    model = os.environ["TSUNAGI_LLM_MODEL"].split(":")[0]   # llama-swap's variants run on their model's server
-    if any(state != "ready" for state in running.values()):
-        return True, None   # loading or unloading
+    wanted = os.environ["TSUNAGI_LLM_MODEL"]
+    model = wanted.split(":")[0]   # llama-swap's variants run on their model's server
     if model in running:
-        return server_load(f"{swap}/upstream/{model}")
-    # Asking for it loads it, and that can swap another out: only when nothing loaded is busy.
-    return any((server_load(f"{swap}/upstream/{m}") or (False,))[0] for m in running), None
+        if running[model].get("state") != "ready":
+            return True, None, f"{model} is {running[model].get('state')}"
+        found = server_load(f"{swap}/upstream/{model}")
+        return found and (*found, f"{model} is in use")
+    # Not loaded: only onto free GPUs, so loading it swaps nothing out.
+    want = gpus(names.get(wanted) or names.get(model))
+    taken = sorted(m for m, r in running.items()
+                   if want is None or gpus(r.get("name")) is None or gpus(r.get("name")) & want)
+    if taken:
+        return True, None, f"{', '.join(taken)} {'is' if len(taken) == 1 else 'are'} loaded where {model} would go"
+    return False, None, ""
 
 
 def wait_for_model(sleep=time.sleep):
-    """Wait while the model (or, before loading it, any model) is busy,
+    """Wait while the model is busy, or its GPUs taken when it isn't loaded,
     checking again after each step of TSUNAGI_LLM_WAIT; then a slot's context,
-    or None. Busy when it's still in use after the last; when nothing says,
-    the model is asked anyway."""
+    or None. Busy when it still is after the last; when nothing says, the
+    model is asked anyway."""
     ladder = [float(m) for m in os.environ.get("TSUNAGI_LLM_WAIT", "1,2,5,10,20,30").split(",") if m.strip()]
+    why = ""
     for minutes in [0.0] + ladder:
         if minutes:
-            print(f"  the model is in use; checking again in {minutes:g} min", flush=True)
+            print(f"  {why}; checking again in {minutes:g} min", flush=True)
             sleep(minutes * 60)
         now = load()
         if now is None:
             return None
-        if not now[0]:
-            return now[1]
-    raise Busy(f"the model was in use for {sum(ladder):g} minutes")
+        busy, context, why = now
+        if not busy:
+            return context
+    raise Busy(f"{why} after {sum(ladder):g} minutes")
 
 
 def piece_key(piece):
