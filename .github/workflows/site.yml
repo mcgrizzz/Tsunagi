@@ -4,7 +4,7 @@ name: Site
 # (https://mcgrizzz.github.io/Tsunagi/), with the latest release's API
 # reference under /reference/: the add-on's local reference page, read-only,
 # over that release's API description (tools/build_api_reference.py). Runs when
-# a release is published, when main changes what the site shows, and weekly,
+# a release is published, when main changes what the site shows, and daily,
 # so the tested tools' comparison with their latest code (tools/check_clients.py)
 # stays current. Run it by hand with a tag to publish an earlier release's
 # reference. Needs Settings -> Pages -> Source: GitHub Actions.
@@ -24,7 +24,7 @@ on:
       - "tsunagi/http/compat/**"
       - ".github/workflows/site.yml"
   schedule:
-    - cron: "47 5 * * 1"
+    - cron: "47 5 * * *"
   workflow_dispatch:
     inputs:
       tag:
@@ -60,7 +60,7 @@ jobs:
           TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: echo "tag=${TAG:-$(gh release view --json tagName --jq .tagName)}" >> "$GITHUB_OUTPUT"
 
-      # 1 means a tool's code changed or couldn't be cloned: the site says so; the weekly checks open the issue.
+      # 1 means a tool's code changed near what it sends, or couldn't be checked: the site says so; tools.yml opens the issue.
       - name: Compare each tested tool's latest code with the commit read
         env:
           GH_TOKEN: ${{ github.token }}   # for the stars, past GitHub's 60 requests an hour

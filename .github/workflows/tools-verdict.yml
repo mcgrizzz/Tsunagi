@@ -1,0 +1,36 @@
+name: Tools verdict
+
+# Posts the local AI check's report (tools/review_tool_changes.py --post) on
+# the open "A tested tool's code changed" issue, as github-actions[bot], so it
+# shows as the bot's and not the owner's. Started by that script with gh.
+
+on:
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: The issue's number
+        required: true
+      body:
+        description: The report, in Markdown
+        required: true
+
+permissions:
+  issues: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ inputs.issue }}
+          BODY: ${{ inputs.body }}
+        run: |
+          # Only the tested tools' open issue: the report is the bot's word on nothing else.
+          ok=$(gh issue view "$ISSUE" --json state,title,labels \
+            --jq '.state == "OPEN" and .title == "A tested tool'"'"'s code changed" and any(.labels[]; .name == "weekly")')
+          [ "$ok" = true ] || { echo "#$ISSUE isn't the open tested tools issue"; exit 1; }
+          gh issue comment "$ISSUE" --body "$BODY"

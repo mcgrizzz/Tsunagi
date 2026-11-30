@@ -124,6 +124,27 @@ Qt checks with this environment active.
   a push, and compare upstream AnkiConnect's actions with the compatibility
   page. A failure or a change upstream opens a `weekly` issue, or comments on
   the one still open.
+- The [tested tools check](../.github/workflows/tools.yml) runs daily: each
+  tool's latest code against the commit its declaration was read at
+  (`tools/check_clients.py`), its call sites and any changed code near what it
+  sends (an action named, port 8765, AnkiConnect, Tsunagi, or a file that
+  talks to Anki). A change there opens the `weekly` issue "A tested tool's
+  code changed"; changes elsewhere report nothing. Then, on your computer,
+  `tools/tool_checks.sh` has a local model sort each changed piece
+  (`tools/review_tool_changes.py`), posts the verdicts on that issue as
+  `github-actions[bot]` (through the
+  [Tools verdict](../.github/workflows/tools-verdict.yml) workflow), and moves
+  the pins of tools whose change touches nothing they send on a local
+  `tools-recheck` branch for you to merge. `/recheck-tool` (a Claude Code
+  skill) updates a tool's declaration for the rest. Set the model up once in
+  `~/.config/tsunagi/llm.env`:
+
+  ```sh
+  TSUNAGI_LLM_URL=http://172.26.64.1:8080/api/chat/completions   # Open WebUI, from WSL: the Windows host's address
+  TSUNAGI_LLM_MODEL=qwen3.8:27b
+  TSUNAGI_LLM_KEY=sk-...                                         # Open WebUI: Settings, Account, API keys
+  TSUNAGI_LLM_CONTEXT=32768
+  ```
 
 ## Try changes in Anki
 
@@ -201,7 +222,7 @@ The [Release workflow](../.github/workflows/release.yml):
   [site workflow](../.github/workflows/site.yml): the site from `website/`
   (`tools/build_site.py`), and the local reference page, read-only, over the
   release's API description. The workflow also runs when `main` changes what
-  the site shows, and weekly, to refresh the tested tools' comparison with
+  the site shows, and daily, to refresh the tested tools' comparison with
   their latest code and their GitHub stars (`tools/check_clients.py`). A
   tested tool's logo goes in `website/icons/<folder>.svg` or `.png` (64 px),
   with where it came from in `website/icons/sources.json`; a tool without one
