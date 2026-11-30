@@ -16,8 +16,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiEditNote", "guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/yomidevs/yomitan",
-    "commit": "64b4eba7",
-    "read": "2026-11-28",
+    "commit": "dec411cb",
+    "read": "2026-11-30",
     "files": [
         "ext/js/comm/anki-connect.js",
         "ext/js/background/backend.js",

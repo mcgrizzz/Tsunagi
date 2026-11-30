@@ -18,7 +18,7 @@ as opening the Browser, isn't covered.
 | Tool | What it is | Checked | Requests checked | Notes |
 | --- | --- | --- | --- | --- |
 | [anki-editor](https://github.com/anki-editor/anki-editor) | Emacs mode; pushes Org-mode notes | [`defeab6`](https://github.com/anki-editor/anki-editor/tree/defeab6), 2026-10-16 | 29 |  |
-| [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`13b4b08`](https://github.com/ankimcp/anki-mcp-server/tree/13b4b08), 2026-11-28 | 49 |  |
+| [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`cba16a6`](https://github.com/ankimcp/anki-mcp-server/tree/cba16a6), 2026-11-30 | 49 |  |
 | [anki.koplugin](https://github.com/Ajatt-Tools/anki.koplugin) | KOReader plugin; mines words while reading | [`55b07ed`](https://github.com/Ajatt-Tools/anki.koplugin/tree/55b07ed), 2026-10-16 | 7 |  |
 | [asbplayer](https://github.com/asbplayer/asbplayer) | Subtitle player; mines sentence cards | [`910acf84`](https://github.com/asbplayer/asbplayer/tree/910acf84), 2026-11-28 | 20 |  |
 | [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`af5b654`](https://github.com/tisfeng/Easydict/tree/af5b654), 2026-10-16 | 3 |  |
@@ -43,7 +43,7 @@ as opening the Browser, isn't covered.
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
 | [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`f8522b7`](https://github.com/kitschpatrol/yanki/tree/f8522b7), 2026-11-25 | 22 |  |
 | [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`7044efc`](https://github.com/mcgrizzz/Yomine/tree/7044efc), 2026-10-15 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
-| [Yomitan](https://github.com/yomidevs/yomitan) | Pop-up dictionary extension; mines words | [`64b4eba7`](https://github.com/yomidevs/yomitan/tree/64b4eba7), 2026-11-28 | 22 |  |
+| [Yomitan](https://github.com/yomidevs/yomitan) | Pop-up dictionary extension; mines words | [`dec411cb`](https://github.com/yomidevs/yomitan/tree/dec411cb), 2026-11-30 | 22 |  |
 
 Using another AnkiConnect tool? Try it, and [open an issue](https://github.com/mcgrizzz/Tsunagi/issues) to say how it went.
 

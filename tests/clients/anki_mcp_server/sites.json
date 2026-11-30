@@ -1,5 +1,5 @@
 {
- "commit": "13b4b08",
+ "commit": "cba16a6",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -125,29 +125,29 @@
   ],
   "cardReviews": [
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:145",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:146",
     "hash": "92cc6bcc4c79fedc"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:147",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:148",
     "hash": "49d42435305eb86c"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:154",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:155",
     "hash": "9fbdc6c65c4da999"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:247",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:251",
     "hash": "9955c6f933cc28ff"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:256",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:260",
     "hash": "8feb587f2f9e03fd"
    }
   ],
   "cardsInfo": [
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:87",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:99",
     "hash": "8c4848b81d67344a"
    },
    {
@@ -179,7 +179,7 @@
     "hash": "dba98202b450fead"
    },
    {
-    "at": "src/mcp/utils/anki.utils.ts:111",
+    "at": "src/mcp/utils/anki.utils.ts:112",
     "hash": "988f9cea700ec121"
    },
    {
@@ -244,31 +244,35 @@
   "changeDeck": [
    {
     "at": "manifest.json:211",
-    "hash": "4cde4a727b642612"
+    "hash": "8c2490be0e7f2638"
    },
    {
     "at": "src/mcp/clients/anki-connect.client.ts:58",
     "hash": "52b85e818af67499"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/change-deck.tool.ts:16",
-    "hash": "1039f7ee85f31e28"
+    "at": "src/mcp/primitives/essential/tools/change-deck.tool.ts:20",
+    "hash": "ff959397b99bc5cf"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/change-deck.tool.ts:59",
+    "at": "src/mcp/primitives/essential/tools/change-deck.tool.ts:64",
     "hash": "dab00661ff245179"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:57",
-    "hash": "f302ff45fbd1a1d7"
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:64",
+    "hash": "2051c0a2ba885744"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:58",
-    "hash": "2b0cb004d758fb0d"
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:65",
+    "hash": "c58c03df500ce00e"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:104",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:116",
     "hash": "3514e9b0f83aabc4"
+   },
+   {
+    "at": "src/mcp/utils/deck-name.utils.ts:3",
+    "hash": "1e6b6eee6f68052e"
    }
   ],
   "clearUnusedTags": [
@@ -296,23 +300,27 @@
   "createDeck": [
    {
     "at": "manifest.json:207",
-    "hash": "5fb465c3dc3ab325"
+    "hash": "3eb671861aa4946d"
    },
    {
     "at": "src/mcp/clients/anki-connect.client.ts:57",
     "hash": "213910d250cb8647"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:16",
-    "hash": "0dbd33dd6b9956ce"
+    "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:20",
+    "hash": "8f7e817cc79d4260"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:58",
+    "at": "src/mcp/primitives/essential/tools/create-deck.tool.ts:71",
     "hash": "0223293b27faeb1d"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:90",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:72",
     "hash": "94770256dee2680f"
+   },
+   {
+    "at": "src/mcp/utils/deck-name.utils.ts:2",
+    "hash": "97b3dfd98a149b42"
    }
   ],
   "createModel": [
@@ -353,11 +361,15 @@
     "hash": "ad998fbe1784cdbe"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:56",
-    "hash": "ba79f5207c01647b"
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/changeDeck.action.ts:90",
+    "hash": "8629684162e9b8eb"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:178",
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:65",
+    "hash": "df245d693aab2423"
+   },
+   {
+    "at": "src/mcp/primitives/essential/tools/deckActions/actions/createDeck.action.ts:172",
     "hash": "ccdd0319dd06314b"
    },
    {
@@ -371,6 +383,14 @@
    {
     "at": "src/mcp/utils/card-states.utils.ts:148",
     "hash": "461fbae028e9d4f7"
+   },
+   {
+    "at": "src/mcp/utils/deck-name.utils.ts:46",
+    "hash": "f8cda44be7c466a5"
+   },
+   {
+    "at": "src/mcp/utils/deck-name.utils.ts:208",
+    "hash": "6354dca4ea890629"
    }
   ],
   "deleteMediaFile": [
@@ -447,11 +467,11 @@
     "hash": "7ee1f7ebdddd17cc"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:255",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:259",
     "hash": "21cbc1e6661ad21d"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:263",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:267",
     "hash": "add6f618a213098b"
    },
    {
@@ -601,11 +621,11 @@
   ],
   "getReviewsOfCards": [
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:250",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:254",
     "hash": "524dc73cebf2bc74"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:273",
+    "at": "src/mcp/primitives/essential/tools/review-stats/review-stats.tool.ts:277",
     "hash": "be7456b3ba82571b"
    }
   ],
@@ -909,7 +929,7 @@
     "hash": "9d0d578833c3260c"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:88",
+    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:101",
     "hash": "acd15479f2ce1823"
    }
   ],
@@ -990,7 +1010,7 @@
   "retrieveMediaFile": [
    {
     "at": "manifest.json:215",
-    "hash": "8f2146e4df16692b"
+    "hash": "45cacca8bc2c999e"
    },
    {
     "at": "src/mcp/primitives/essential/tools/mediaActions/actions/retrieveMediaFile.action.ts:40",
@@ -1129,12 +1149,12 @@
     "hash": "b79415f819c03427"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:18",
+    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:31",
     "hash": "708cfa003de2139f"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:127",
-    "hash": "08594b598367ae65"
+    "at": "src/mcp/primitives/essential/tools/update-model-templates.tool.ts:144",
+    "hash": "70ed13d9db6072ec"
    }
   ],
   "updateNoteFields": [
@@ -1151,7 +1171,7 @@
     "hash": "f69dbeb61b5131df"
    },
    {
-    "at": "src/mcp/primitives/essential/tools/update-note-fields.tool.ts:198",
+    "at": "src/mcp/primitives/essential/tools/update-note-fields.tool.ts:199",
     "hash": "c9cecd44c1abf842"
    }
   ],
@@ -1182,7 +1202,7 @@
    },
    {
     "at": "manifest.json:5",
-    "hash": "010eed8061895db1"
+    "hash": "3e5ff1d95013492d"
    },
    {
     "at": "scripts/e2e-full.sh:47",
