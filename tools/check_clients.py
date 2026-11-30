@@ -160,14 +160,14 @@ def marks(file, at, lines, sites, pattern):
     return sorted(found) + ([NEAR] if close else [])
 
 
-def changes(checkout, read, only, sites):
+def changes(checkout, read, only, sites, skip=()):
     """The changed pieces since the commit read that are near what the tool
     sends, from the files the scan reads: [{file, at, line, side, marks, patch}]."""
     run = dict(capture_output=True, text=True, check=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
                            **run).stdout.split("\n")
-    kept = [n for n in names if n and not skipped(n)]
+    kept = [n for n in names if n and not skipped(n, skip)]
     pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):   # keeps the command line short
         diff = subprocess.run(["git", "-C", str(checkout), "diff", "--no-color", "--no-ext-diff", "--no-renames",
@@ -236,14 +236,15 @@ def check(name, module, scratch):
         return {"error": "the clone took over 10 minutes"}
     if cloned.returncode != 0:
         return {"error": (cloned.stderr.strip().splitlines() or ["git clone failed"])[-1]}
-    sites, _hints = scan(checkout)
+    skip = module.CLIENT.get("skip", ())
+    sites, _hints = scan(checkout, skip)
     read = (github(module.CLIENT["repo"], f"/commits/{saved['commit']}") or {}).get("sha")
     if not read:
         return {"error": f"GitHub doesn't know the commit read, {saved['commit']}"}
     try:
         subprocess.run(["git", "-C", str(checkout), "fetch", "--quiet", "--depth", "1", "--filter=blob:none",
                         "origin", read], check=True, **run)
-        pieces = changes(checkout, read, only, (site_lines(saved["sites"]), site_lines(sites)))
+        pieces = changes(checkout, read, only, (site_lines(saved["sites"]), site_lines(sites)), skip)
     except subprocess.CalledProcessError as e:
         return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     except subprocess.TimeoutExpired:

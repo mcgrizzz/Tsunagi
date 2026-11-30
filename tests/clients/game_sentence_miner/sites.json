@@ -1,43 +1,8 @@
 {
  "commit": "bb62e5b",
  "hints": {
-  "multi": [
-   "GSM_Overlay/hachidori/anki-index.js:76",
-   "GSM_Overlay/hachidori/anki-index.js:78",
-   "GSM_Overlay/hachidori/anki-index.js:208",
-   "GSM_Overlay/hachidori/anki-index.js:222",
-   "GSM_Overlay/hachidori/anki-media.js:68",
-   "GSM_Overlay/hachidori/anki.js:18",
-   "GSM_Overlay/hachidori/anki.js:76",
-   "GSM_Overlay/hachidori/anki.js:189",
-   "GSM_Overlay/hachidori/anki.js:201",
-   "GSM_Overlay/hachidori/anki.js:218",
-   "GSM_Overlay/yomitan/js/comm/anki-connect.js:541"
-  ],
+  "multi": [],
   "port_8765": [
-   "GSM_Overlay/hachidori/reader-options.js:23",
-   "GSM_Overlay/hachidori/settings.html:1208",
-   "GSM_Overlay/jiten.reader/js/ajb.js:212",
-   "GSM_Overlay/jiten.reader/js/background-worker.js:210",
-   "GSM_Overlay/jiten.reader/js/pdf-reader.js:210",
-   "GSM_Overlay/jiten.reader/js/settings.js:210",
-   "GSM_Overlay/jiten.reader/js/widget.js:210",
-   "GSM_Overlay/jiten.reader/views/settings.html:1097",
-   "GSM_Overlay/local_vocabulary.js:81",
-   "GSM_Overlay/websocket_server.py:1104",
-   "GSM_Overlay/websocket_server.py:1110",
-   "GSM_Overlay/yomitan/data/schemas/options-schema.json:1022",
-   "GSM_Overlay/yomitan/js/data/options-util.js:386",
-   "GSM_Overlay/yomitan/js/pages/settings/backup-controller.js:350",
-   "GSM_Overlay/yomitan/lib/kanji-processor.js:8484",
-   "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-   "GSM_Overlay/yomitan/lib/z-worker.js:511",
-   "GSM_Overlay/yomitan/lib/z-worker.js:522",
-   "GSM_Overlay/yomitan/lib/zip.js:148",
-   "GSM_Overlay/yomitan/lib/zip.js:686",
-   "GSM_Overlay/yomitan/lib/zip.js:697",
-   "GSM_Overlay/yomitan/settings.html:1891",
-   "GSM_Overlay/yomitan/settings.html:1896",
    "GameSentenceMiner/util/config/configuration.py:894",
    "GameSentenceMiner/util/platform/notification.py:54",
    "GameSentenceMiner/util/platform/notification.py:88",
@@ -46,157 +11,12 @@
    "scripts/check_sentence_furigana_against_anki.py:17"
   ],
   "version": [
-   0,
    1,
    6
   ]
  },
  "sites": {
-  "addNote": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-mining.js:220",
-    "hash": "d0c45558aaa0bf4e"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/background.js:553",
-    "hash": "9d0adeb3ce5c64bb"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/content.js:4787",
-    "hash": "c295696e21b7bf61"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/content.js:4791",
-    "hash": "cdbd7bafa501f51a"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/gsm/bridge.js:10",
-    "hash": "c0795a11a5d52400"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/gsm/bridge.js:125",
-    "hash": "6e432976e387b1b8"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/manifest.json:56",
-    "hash": "740dca4bf57193dd"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/reader-options.js:61",
-    "hash": "797ee77113e400f1"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/reader-options.js:119",
-    "hash": "01c815f5f5178401"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/reader-options.js:135",
-    "hash": "511a2f0e3fcd9dfb"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/search.js:358",
-    "hash": "318f9b28f1822a2c"
-   },
-   {
-    "at": "GSM_Overlay/integrations/hachidori/bridge.js:10",
-    "hash": "c0795a11a5d52400"
-   },
-   {
-    "at": "GSM_Overlay/integrations/hachidori/bridge.js:125",
-    "hash": "6e432976e387b1b8"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/data/schemas/options-schema.json:1340",
-    "hash": "041d165e0f351c37"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/data/schemas/options-schema.json:1341",
-    "hash": "45d51c93439ed503"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/data/schemas/options-schema.json:1342",
-    "hash": "a53e53dcae358079"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:624",
-    "hash": "e95b601a9b98bc22"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:125",
-    "hash": "300153929c342822"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/data/options-util.js:1752",
-    "hash": "1547f7d01ff1b52e"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/data/options-util.js:1756",
-    "hash": "4599ce6a3a6513b9"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/data/options-util.js:1760",
-    "hash": "ef79d431674d8a8b"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/display/display-anki.js:140",
-    "hash": "0ab8743673ebf1db"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/pages/settings/keyboard-shortcuts-controller.js:64",
-    "hash": "5997e3f7ca243c6d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/templates-settings.html:438",
-    "hash": "3c521159a797e5ae"
-   }
-  ],
-  "addNotes": [
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:139",
-    "hash": "2aa7c9cd80416c95"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/pages/settings/anki-controller.js:617",
-    "hash": "7fa31db2fa08548e"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/pages/settings/anki-deck-generator-controller.js:368",
-    "hash": "f6e594f0c817953b"
-   }
-  ],
   "addTags": [
-   {
-    "at": "GSM_Overlay/yomitan/js/language/translator.js:174",
-    "hash": "0c51123a06d779bf"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/language/translator.js:1304",
-    "hash": "7eccc4b5671d504f"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/language/translator.js:1337",
-    "hash": "fb9c9a6ecf6250cf"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/language/translator.js:1826",
-    "hash": "8a67c1d3738c3868"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/language/translator.js:1827",
-    "hash": "65e52e702b134077"
-   },
    {
     "at": "GameSentenceMiner/anki.py:626",
     "hash": "bd59054d018292ae"
@@ -214,68 +34,6 @@
     "hash": "030f5f04756d7208"
    }
   ],
-  "apiReflect": [
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:403",
-    "hash": "c8eca81966fd33d7"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:422",
-    "hash": "8dd31249ae0ae906"
-   }
-  ],
-  "canAddNotes": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:113",
-    "hash": "4ffba2a9a7373e17"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:114",
-    "hash": "08cf5ac18cfe9903"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:146",
-    "hash": "d599082cddf6ab1d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:671",
-    "hash": "fe32aa14e72b4f19"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:672",
-    "hash": "5e5d147a32d86d75"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:168",
-    "hash": "bbbcbae4fa889812"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/pages/settings/anki-controller.js:625",
-    "hash": "46bd1edf28cd271f"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/pages/settings/anki-deck-generator-controller.js:365",
-    "hash": "8735bde28b100e3a"
-   }
-  ],
-  "canAddNotesWithErrorDetail": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:110",
-    "hash": "44066503dc8146d7"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:139",
-    "hash": "ba31dbb7142700cf"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:654",
-    "hash": "21302a11d749faca"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:179",
-    "hash": "95395b29f590c95b"
-   }
-  ],
   "cardReviews": [
    {
     "at": "GameSentenceMiner/util/cron/anki_card_sync.py:226",
@@ -288,34 +46,12 @@
   ],
   "cardsInfo": [
    {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:253",
-    "hash": "1d88d077f931c6ef"
-   },
-   {
-    "at": "GSM_Overlay/local_vocabulary.js:178",
-    "hash": "92519e9b535ec2a5"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:766",
-    "hash": "4a44724d80b6f9ff"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:201",
-    "hash": "fe104bd0c0e9c863"
-   },
-   {
     "at": "GameSentenceMiner/util/cron/anki_card_sync.py:145",
     "hash": "1af492f05fed7528"
    },
    {
     "at": "GameSentenceMiner/util/cron/anki_card_sync.py:163",
     "hash": "eae6f9e653c16751"
-   }
-  ],
-  "cardsToNotes": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:163",
-    "hash": "25de7aca0971f525"
    }
   ],
   "createDeck": [
@@ -325,26 +61,6 @@
    }
   ],
   "deckNames": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:132",
-    "hash": "0787afeaf95d24ff"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:219",
-    "hash": "392ba668bbd7fc52"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:236",
-    "hash": "f7367196e1ff5e5a"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/settings.js:3293",
-    "hash": "0f1dda7b270f308f"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:211",
-    "hash": "540d076115ce0ce6"
-   },
    {
     "at": "GameSentenceMiner/anki_setup.py:284",
     "hash": "e93d414ab4ef4356"
@@ -359,10 +75,6 @@
    }
   ],
   "deleteMediaFile": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-worker.js:17",
-    "hash": "aab5628be7900baa"
-   },
    {
     "at": "GameSentenceMiner/session_review.py:787",
     "hash": "66083bb7b3f77213"
@@ -384,26 +96,6 @@
   ],
   "findCards": [
    {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:157",
-    "hash": "3cd2d24139644d3f"
-   },
-   {
-    "at": "GSM_Overlay/local_vocabulary.js:171",
-    "hash": "4f5f90284481734e"
-   },
-   {
-    "at": "GSM_Overlay/local_vocabulary.js:172",
-    "hash": "f9ff3f41132b1c7c"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:384",
-    "hash": "2c2b7dc623e0b91a"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:393",
-    "hash": "0de74c2d7c64b00a"
-   },
-   {
     "at": "GameSentenceMiner/anki.py:3326",
     "hash": "2400ec37da65e5d3"
    },
@@ -416,57 +108,7 @@
     "hash": "8e11c48cb7bc5f5d"
    }
   ],
-  "findModelsByName": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:232",
-    "hash": "4473e6fa85c0f325"
-   }
-  ],
   "findNotes": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:270",
-    "hash": "4ca6bea49fa03b9d"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:197",
-    "hash": "c50e09a8d3b2d400"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:198",
-    "hash": "8198ff27cb6967de"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:223",
-    "hash": "e3b7997fe12a624c"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:224",
-    "hash": "c6881a4299563243"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:117",
-    "hash": "fb068f3f07d22398"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:1271",
-    "hash": "465bca7fe5271ae6"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:300",
-    "hash": "d15d350f42fbfda6"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:339",
-    "hash": "98edd3aff08f40d4"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:343",
-    "hash": "53e8152d75a812ef"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:349",
-    "hash": "66b17944223aecb9"
-   },
    {
     "at": "GameSentenceMiner/anki.py:304",
     "hash": "c6fcf050a270317f"
@@ -518,22 +160,10 @@
     "hash": "cd399675ae91f1d0"
    }
   ],
-  "getDecks": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:159",
-    "hash": "46d8b1661898a38d"
-   }
-  ],
   "getIntervals": [
    {
     "at": "GameSentenceMiner/anki.py:4367",
     "hash": "7155ed9e57d9ef99"
-   }
-  ],
-  "getMediaFilesNames": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-media.js:14",
-    "hash": "a16711e6028877af"
    }
   ],
   "getReviewsOfCards": [
@@ -543,22 +173,6 @@
    }
   ],
   "guiBrowse": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-mining.js:604",
-    "hash": "d990e3df7308872c"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:243",
-    "hash": "86dc07a8aff80ca4"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:252",
-    "hash": "afc0d0a647996ca6"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:260",
-    "hash": "1f67328f28e72051"
-   },
    {
     "at": "GameSentenceMiner/util/platform/notification.py:58",
     "hash": "1681ab1b044c9fbb"
@@ -577,14 +191,6 @@
    }
   ],
   "guiEditNote": [
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:795",
-    "hash": "05c5118c1492f541"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:269",
-    "hash": "276ae94ee36102cc"
-   },
    {
     "at": "GameSentenceMiner/session_review.py:288",
     "hash": "251f743af8e5f3e0"
@@ -616,38 +222,6 @@
   ],
   "modelFieldNames": [
    {
-    "at": "GSM_Overlay/hachidori/anki-index.js:79",
-    "hash": "a7e227e4b2ea19ff"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:93",
-    "hash": "dcd39475b4d873b0"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:114",
-    "hash": "ee107ea77c22be25"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:136",
-    "hash": "5547e336221874ce"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:221",
-    "hash": "fb20b06b05fdbb7b"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:238",
-    "hash": "5cbbae26899f4b8e"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/settings.js:3344",
-    "hash": "f7c75eb8dd9c1be2"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:232",
-    "hash": "33f1aef8ce6f5d40"
-   },
-   {
     "at": "GameSentenceMiner/anki_setup.py:311",
     "hash": "003355d666376373"
    },
@@ -657,22 +231,6 @@
    }
   ],
   "modelNames": [
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:220",
-    "hash": "a0489efc519f0224"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:237",
-    "hash": "e88d3e3fa8db5a91"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/settings.js:3357",
-    "hash": "0129a37bdbf26f33"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:221",
-    "hash": "4a0d0425d58aad98"
-   },
    {
     "at": "GameSentenceMiner/anki_setup.py:298",
     "hash": "da63ca769e07734f"
@@ -684,32 +242,6 @@
    {
     "at": "GameSentenceMiner/ui/config_gui_qt.py:3029",
     "hash": "a59970c4cae283e6"
-   }
-  ],
-  "modelNamesAndIds": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:267",
-    "hash": "264c2bd1cfb53406"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:64",
-    "hash": "3f212ba9f573a9be"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:77",
-    "hash": "d1577c9a464947f6"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:93",
-    "hash": "dcd39475b4d873b0"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:131",
-    "hash": "c816c39b79277492"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-setup.js:148",
-    "hash": "900b6dfee6cfeb3c"
    }
   ],
   "modelStyling": [
@@ -724,85 +256,7 @@
     "hash": "2bee838e4af2fe81"
    }
   ],
-  "multi": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:76",
-    "hash": "96ae9491bebdcffd"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:78",
-    "hash": "7a770ced5b091c63"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:208",
-    "hash": "94302c91c7c0682b"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:222",
-    "hash": "6817166ab9564ec8"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-media.js:68",
-    "hash": "9eae850373e28d4c"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:18",
-    "hash": "3af23f8568a611ed"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:76",
-    "hash": "f49c107bf38832e4"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:189",
-    "hash": "09ab442945b8abc3"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:201",
-    "hash": "0dc4ebec4b0938b2"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki.js:218",
-    "hash": "1bdd491610ac407c"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:541",
-    "hash": "41da905f48a45cf2"
-   }
-  ],
   "notesInfo": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-duplicates.js:274",
-    "hash": "6cd119641fa560f9"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:203",
-    "hash": "40f467fa3bbbdc91"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:209",
-    "hash": "a748a6461294a959"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:229",
-    "hash": "79fc83dbec6a7aa0"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-index.js:257",
-    "hash": "26ca5966d9fb88e8"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-mining.js:49",
-    "hash": "516f90a51eb42f70"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:762",
-    "hash": "79b4256a7d6903b9"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:190",
-    "hash": "e0010f76d7041bfe"
-   },
    {
     "at": "GameSentenceMiner/anki.py:310",
     "hash": "3cf4ea6c9b46ba3c"
@@ -868,121 +322,11 @@
   ],
   "storeMediaFile": [
    {
-    "at": "GSM_Overlay/hachidori/anki-media.js:69",
-    "hash": "602be92ed706d7d0"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-media.js:101",
-    "hash": "a63be7a1dcc0b4f7"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-worker.js:195",
-    "hash": "c31fe4ebd7f3e75f"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:2715",
-    "hash": "2ada992cb248edfc"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:2735",
-    "hash": "f21125ce9ba2d9f8"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:2759",
-    "hash": "09cef9d910377107"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:2809",
-    "hash": "9aa23f5aad897884"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:284",
-    "hash": "d98775ff2df7ee12"
-   },
-   {
     "at": "GameSentenceMiner/anki.py:3158",
     "hash": "e2aeae76a3104f57"
    }
   ],
-  "suspend": [
-   {
-    "at": "GSM_Overlay/jiten.reader/js/ajb.js:4761",
-    "hash": "2aace9288735376f"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/ajb.js:5013",
-    "hash": "cc00e0744c8c9091"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/ajb.js:5793",
-    "hash": "adf02c8edde58860"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/pdf-reader.js:4666",
-    "hash": "2aace9288735376f"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/pdf-reader.js:4915",
-    "hash": "cc00e0744c8c9091"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/pdf-reader.js:5694",
-    "hash": "adf02c8edde58860"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:373",
-    "hash": "7cce7df9fb3ef8a4"
-   }
-  ],
-  "suspended": [
-   {
-    "at": "GSM_Overlay/jiten.reader/js/ajb.js:290",
-    "hash": "f4764a07e9f22601"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/background-worker.js:287",
-    "hash": "f4764a07e9f22601"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/background-worker.js:2628",
-    "hash": "69c84450cbc94f62"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/pdf-reader.js:287",
-    "hash": "f4764a07e9f22601"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/settings.js:287",
-    "hash": "f4764a07e9f22601"
-   },
-   {
-    "at": "GSM_Overlay/jiten.reader/js/widget.js:287",
-    "hash": "f4764a07e9f22601"
-   }
-  ],
-  "sync": [
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:448",
-    "hash": "47fe82b37d5da39b"
-   }
-  ],
   "updateNoteFields": [
-   {
-    "at": "GSM_Overlay/hachidori/anki-enrichment.js:47",
-    "hash": "dda865d8924c04ce"
-   },
-   {
-    "at": "GSM_Overlay/hachidori/anki-mining.js:215",
-    "hash": "b01e6516f5a36f0a"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/background/backend.js:629",
-    "hash": "5b5ae95b78c6c616"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:153",
-    "hash": "939614c8c05b5502"
-   },
    {
     "at": "GameSentenceMiner/anki.py:622",
     "hash": "367a09ec32d79079"
@@ -1001,46 +345,6 @@
    }
   ],
   "version": [
-   {
-    "at": "GSM_Overlay/yomitan/data/schemas/options-schema.json:6",
-    "hash": "b16645515b9325e9"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/data/schemas/options-schema.json:12",
-    "hash": "32c786e98fc53e11"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/comm/anki-connect.js:607",
-    "hash": "9fb70d8ae26e9878"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:2",
-    "hash": "a47174f176387bae"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:2",
-    "hash": "a47174f176387bae"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:2",
-    "hash": "a47174f176387bae"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/validate-schemas.js:5",
-    "hash": "2e6109d171f2583d"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/lib/zip.js:2425",
-    "hash": "1315114572f0731e"
-   },
    {
     "at": "GameSentenceMiner/anki.py:3179",
     "hash": "d095da48c4a10bbe"

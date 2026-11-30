@@ -95,6 +95,13 @@ def test_a_long_piece_keeps_what_was_marked():
     assert cc.excerpt(lines[:10], named_pattern()) == lines[:10]
 
 
+def test_a_tool_can_leave_out_other_tools_code():
+    # Game Sentence Miner bundles Hachidori and Yomitan, each a tested tool of its own.
+    skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
+    assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)
+    assert not cc.skipped("GameSentenceMiner/anki.py", skip) and not cc.skipped("GSM_Overlay/hachidori/anki-media.js")
+
+
 def test_the_model_answer_is_read_after_any_reasoning():
     answer = 'Thinking {"verdict": "maybe"} ... {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}'
     assert rv.parse(answer) == {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}

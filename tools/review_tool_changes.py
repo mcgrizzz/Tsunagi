@@ -307,7 +307,7 @@ def bump(name, module, checkout, latest):
     path.write_text(text, encoding="utf-8")
     if not module.CLIENT.get("shared_repo"):   # the check fetched only its call sites' folder; the hints need the rest
         subprocess.run(["git", "-C", str(checkout), "sparse-checkout", "disable"], capture_output=True, check=True)
-    sites, hints = scan(checkout)
+    sites, hints = scan(checkout, module.CLIENT.get("skip", ()))
     (ROOT / "tests/clients" / name / "sites.json").write_text(
         json.dumps({"commit": commit(checkout), "sites": sites, "hints": hints}, indent=1, sort_keys=True) + "\n",
         encoding="utf-8")

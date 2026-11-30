@@ -42,16 +42,19 @@ def actions():
     return sorted(set(re.findall(r"^\| `([a-zA-Z]+)` \|", text, re.M)))
 
 
-def skipped(rel: str) -> bool:
-    """Whether a file (its path in the checkout) is left out of the scan."""
+def skipped(rel: str, skip=()) -> bool:
+    """Whether a file (its path in the checkout) is left out of the scan: the
+    folders and files above, and a tool's own `skip` (CLIENT["skip"]: folders
+    holding other tools' code, such as a bundled copy of another client)."""
     parts = rel.split("/")
-    return any(part in SKIP_DIRS for part in parts) or bool(SKIP_FILES.search(parts[-1]))
+    return (any(part in SKIP_DIRS for part in parts) or bool(SKIP_FILES.search(parts[-1]))
+            or any(rel.startswith(prefix) for prefix in skip))
 
 
-def files(checkout: Path):
+def files(checkout: Path, skip=()):
     for path in sorted(checkout.rglob("*")):
         rel = path.relative_to(checkout)
-        if skipped(rel.as_posix()) or not path.is_file():
+        if skipped(rel.as_posix(), skip) or not path.is_file():
             continue
         if path.stat().st_size > 1_000_000:
             continue
@@ -71,11 +74,11 @@ def named_pattern():
                       % (alternatives, alternatives, alternatives))
 
 
-def scan(checkout: Path):
+def scan(checkout: Path, skip=()):
     quoted = named_pattern()
     sites, hints = {}, {"version": set(), "port_8765": [], "multi": []}
     version = re.compile(r"""["']?version["']?\s*[:=]\s*(\d)\b""")
-    for rel, lines in files(checkout):
+    for rel, lines in files(checkout, skip):
         text = "\n".join(lines)
         named = {a or b or c for a, b, c in quoted.findall(text)}
         relevant = len(named - COMMON) >= 2 or "8765" in text
@@ -121,12 +124,16 @@ def compare(old, new):
     return out
 
 
-def covered(name):
-    """The actions a client's SENDS names, and those its multi batches."""
+def client(name):
     sys.path[:0] = [str(ROOT / "lib/shared"), str(ROOT), str(ROOT / "tests")]
     from clients.support import clients
 
-    sends = clients()[name].SENDS
+    return clients()[name]
+
+
+def covered(name):
+    """The actions a client's SENDS names, and those its multi batches."""
+    sends = client(name).SENDS
     shapes = sends.get("multi", ([], ()))[0]
     return set(sends) | {a.get("action") for s in shapes for a in s.get("actions", ()) if isinstance(a, dict)}
 
@@ -148,7 +155,8 @@ def main():
         return 0
     if args.checkout is None:
         parser.error("a checkout is needed, except with --coverage")
-    sites, hints = scan(args.checkout)
+    name = args.save or args.compare
+    sites, hints = scan(args.checkout, client(name).CLIENT.get("skip", ()) if name else ())
     if args.save:
         out = {"commit": commit(args.checkout), "sites": sites, "hints": hints}
         path = ROOT / "tests/clients" / args.save / "sites.json"
