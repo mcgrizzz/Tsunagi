@@ -16,7 +16,9 @@ TSUNAGI_LLM_URL (its chat completions URL, such as
 http://172.26.64.1:8080/api/chat/completions from WSL), TSUNAGI_LLM_MODEL,
 TSUNAGI_LLM_KEY and TSUNAGI_LLM_CONTEXT (the model's context in tokens,
 default 32768: a piece and its declaration are cut to fit, or left to a
-person when they can't).
+person when they can't). TSUNAGI_LLM_EXTRA, a JSON object, is added to each
+request: {"chat_template_kwargs": {"enable_thinking": false}} turns a Qwen
+model's thinking off on llama.cpp or vLLM.
 
 It doesn't interrupt you. With TSUNAGI_LLM_SWAP_URL (llama-swap), each
 request first asks what's loaded. A loaded model (a variant, name:variant, is
@@ -152,8 +154,8 @@ def parse(answer):
 
 def ask(messages):
     """One answer from the model."""
-    body = json.dumps({"model": os.environ["TSUNAGI_LLM_MODEL"], "messages": messages,
-                       "temperature": 0, "stream": False}).encode()
+    body = json.dumps({"model": os.environ["TSUNAGI_LLM_MODEL"], "messages": messages, "temperature": 0,
+                       "stream": False, **json.loads(os.environ.get("TSUNAGI_LLM_EXTRA") or "{}")}).encode()
     request = urllib.request.Request(os.environ["TSUNAGI_LLM_URL"], data=body,
                                      headers={"Content-Type": "application/json"})
     if os.environ.get("TSUNAGI_LLM_KEY"):
