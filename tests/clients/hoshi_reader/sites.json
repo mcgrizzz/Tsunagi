@@ -1,0 +1,86 @@
+{
+ "commit": "0bbdfc2",
+ "hints": {
+  "multi": [],
+  "port_8765": [
+   "Core/LocalFileServer.swift:19"
+  ],
+  "version": [
+   6
+  ]
+ },
+ "sites": {
+  "addNote": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:406",
+    "hash": "1ab266f1d6b63e26"
+   },
+   {
+    "at": "Features/Dictionary/DictionarySearchView.swift:88",
+    "hash": "6db709955b9e9ddc"
+   },
+   {
+    "at": "Features/Popup/PopupView.swift:410",
+    "hash": "52a950a60419573f"
+   }
+  ],
+  "canAddNotesWithErrorDetail": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:466",
+    "hash": "8df01d40a953bb5d"
+   }
+  ],
+  "deckNames": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:170",
+    "hash": "e7af14f1e1c95aae"
+   }
+  ],
+  "getMediaFilesNames": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:371",
+    "hash": "e09a0d813a29d10d"
+   }
+  ],
+  "guiBrowse": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:510",
+    "hash": "de62ec6bfcbae55b"
+   }
+  ],
+  "modelFieldNames": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:177",
+    "hash": "537c871475e14c19"
+   }
+  ],
+  "modelNames": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:171",
+    "hash": "da7774d8b40adb39"
+   }
+  ],
+  "storeMediaFile": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:392",
+    "hash": "67d09f7264a184eb"
+   }
+  ],
+  "sync": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:526",
+    "hash": "d481aeb32bf40225"
+   }
+  ],
+  "version": [
+   {
+    "at": "Core/Anki/AnkiManager.swift:124",
+    "hash": "ada7121169641570"
+   },
+   {
+    "at": "Core/Anki/AnkiManager.swift:887",
+    "hash": "fd0c13dd0cbfac2f"
+   }
+  ]
+ }
+}

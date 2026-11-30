@@ -135,7 +135,9 @@
   const checked = tools.filter(t => t.compared && !t.compared.error);
   const flagged = c => c.changed.length || c.marked?.length;
   const toRecheck = checked.filter(t => flagged(t.compared));
-  const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)));
+  // AnkiConnect's own actions only: a tool's probe of an unknown action (Fushi's fushiIdentify) isn't one.
+  const known = new Set(all.map(a => a.name));
+  const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)).filter(n => known.has(n)));
   $("stats").innerHTML = [
     ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
     ["Requests checked", fmt.int(tools.reduce((n, t) => n + requests(t), 0)), "on every change to Tsunagi"],
