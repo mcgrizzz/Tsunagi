@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The local AI check of the tested tools (tools/review_tool_changes.py), for a
 # scheduled task: in its own worktree (dist/tool-checks) on the latest main,
-# on the tools-recheck branch, so the checkout you work in is never touched.
+# on the tools-recheck branch, so the checkout you work in is never touched;
+# the pins it moves go to that branch's pull request, for you to merge.
 # Each run starts that branch again from main: the pins it moved last time
 # are moved again if they're still unmerged. Reads the model's settings from
 # ~/.config/tsunagi/llm.env (docs/development.md), uses gh's login for GitHub,
@@ -33,4 +34,4 @@ else
 fi
 cd "$work"
 echo "== $(date -Iseconds)"
-exec python3 tools/review_tool_changes.py --commit --post "$@"
+exec python3 tools/review_tool_changes.py --commit --pr --post "$@"

@@ -36,7 +36,10 @@ A llama.cpp slot's own context caps TSUNAGI_LLM_CONTEXT.
 
 --commit moves the pin of each tool whose new code changed nothing it sends
 (nothing marked, or every piece "no effect") on the current branch, which
-must be tools-recheck, in one commit. --post hands the report to the Tools
+must be tools-recheck, in one commit; --pr then pushes that branch (each run
+rebuilds it from main, so by force) and opens its pull request, or updates
+the one open, for the owner to merge. A run that moves no pin pushes nothing.
+--post hands the report to the Tools
 verdict workflow (.github/workflows/tools-verdict.yml), which posts it on the
 open "A tested tool's code changed" issue as github-actions[bot]. A tool's
 verdicts are kept per commit pair in ~/.cache/tsunagi/tool-checks.json, so
@@ -366,6 +369,19 @@ def report(results, model, committed):
     return "\n".join(lines) + "\n"
 
 
+def pull_request(title, body):
+    """Push the branch and open its pull request, or update the one open; its link."""
+    run = dict(cwd=ROOT, capture_output=True, text=True, check=True)
+    subprocess.run(["git", "push", "-q", "-f", "origin", BRANCH], **run)
+    found = subprocess.run(["gh", "pr", "list", "--head", BRANCH, "--state", "open", "--json", "url",
+                            "--jq", ".[0].url"], **run).stdout.strip()
+    if found:
+        subprocess.run(["gh", "pr", "edit", found, "--title", title, "--body", body], **run)
+        return found
+    return subprocess.run(["gh", "pr", "create", "--base", "main", "--head", BRANCH, "--title", title,
+                           "--body", body], **run).stdout.strip()
+
+
 def open_issue():
     found = subprocess.run(["gh", "issue", "list", "--label", "weekly", "--state", "open", "--json", "number,title"],
                            cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -378,11 +394,14 @@ def main():
     parser.add_argument("--again", action="store_true", help="ask the model again about changes already sorted")
     parser.add_argument("--commit", action="store_true", help=f"move unaffected tools' pins, on branch {BRANCH}")
     parser.add_argument("--post", action="store_true", help="post the report on the open issue, as the bot")
+    parser.add_argument("--pr", action="store_true", help="with --commit: push the branch and open or update its PR")
     args = parser.parse_args()
     for var in ("TSUNAGI_LLM_URL", "TSUNAGI_LLM_MODEL"):
         if not os.environ.get(var):
             parser.error(f"{var} isn't set")
     context = int(os.environ.get("TSUNAGI_LLM_CONTEXT", "32768"))
+    if args.pr and not args.commit:
+        parser.error("--pr pushes the pins --commit moves")
     if args.commit:
         branch = subprocess.run(["git", "-C", str(ROOT), "branch", "--show-current"],
                                 capture_output=True, text=True).stdout.strip()
@@ -444,6 +463,18 @@ def main():
                    "latest code\n\n"
                    + "\n".join(f"{n}: {results[n]['read']} -> {results[n]['latest']}, {results[n]['moved']}" for n in moved))
         subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", message], check=True)
+        if args.pr:
+            issue = open_issue()
+            url = pull_request(
+                f"Tested tools: {len(moved)} tool{'s' if len(moved) > 1 else ''} moved to "
+                f"{'its' if len(moved) == 1 else 'their'} latest code (automatic)",
+                message.split("\n\n", 1)[1] + "\n\nFrom the local AI check (`tools/tool_checks.sh`, model "
+                f"`{os.environ['TSUNAGI_LLM_MODEL']}`){f' on #{issue}' if issue else ''}. \"Nothing it sends "
+                "changed\": the daily check found no changed code near what the tool sends. \"The model found no "
+                "effect\": the model sorted each changed piece as changing neither a request's shape nor what's "
+                "read of the answer.")
+            print(f"Pins: {url}")
+            text += f"\nPull request with the pins: {url}\n"
     # Posted when the model read something or a tool couldn't be checked, and not twice.
     digest = hashlib.sha256(text.encode()).hexdigest()
     worth = any("error" in r or r["verdicts"] for r in results.values()) and not busy   # not half a report
