@@ -238,7 +238,12 @@ def check(name, module, scratch):
     try:
         cloned = subprocess.run(clone + (["--sparse"] if only else []) + [module.CLIENT["repo"], str(checkout)], **run)
         if cloned.returncode == 0 and only:
-            cloned = subprocess.run(["git", "-C", str(checkout), "sparse-checkout", "set", only], **run)
+            # Cone mode on every git (older ones default to patterns): the folder, and the files in its
+            # parent folders, the same files on the runner as on a computer with an older git.
+            for step in (["init", "--cone"], ["set", only]):
+                cloned = subprocess.run(["git", "-C", str(checkout), "sparse-checkout", *step], **run)
+                if cloned.returncode != 0:
+                    break
     except subprocess.TimeoutExpired:
         return {"error": "the clone took over 10 minutes"}
     if cloned.returncode != 0:
