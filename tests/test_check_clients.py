@@ -222,10 +222,10 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
             raise rv.Busy("the model was in use for 68 minutes")
     monkeypatch.setattr(rv, "wait_for_model", wait)
     monkeypatch.setattr(rv, "ask", lambda m: asked.append(m) or '{"verdict": "no_effect", "actions": [], "why": "-"}')
-    done = {}
+    done, saves = {}, []
     with pytest.raises(rv.Busy):
-        rv.review("anki_mcp_server", module, packet, context=32768, done=done)
-    assert len(done) == 1 and len(asked) == 1
+        rv.review("anki_mcp_server", module, packet, context=32768, done=done, saved=lambda: saves.append(len(done)))
+    assert len(done) == 1 and len(asked) == 1 and saves == [1]   # saved as it came
     monkeypatch.setattr(rv, "wait_for_model", lambda: None)
     out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
     assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3   # a.ts not asked again

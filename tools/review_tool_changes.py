@@ -256,10 +256,11 @@ def piece_key(piece):
     return hashlib.sha256(f"{piece['file']}\n{piece['at']}\n{piece['patch']}".encode()).hexdigest()[:16]
 
 
-def review(name, module, packet, context, done):
+def review(name, module, packet, context, done, saved=lambda: None):
     """A verdict per changed piece: {file, at, marks, verdict, actions, why}.
     `done` holds the verdicts already given, by piece, and takes each new one
-    as it comes, so a run stopped by a busy model (Busy) loses none."""
+    as it comes, then `saved` is called: a run stopped by a busy model (Busy)
+    or by hand loses none."""
     out = []
     for piece in packet["pieces"][:MAX_PIECES]:
         key = piece_key(piece)
@@ -278,6 +279,7 @@ def review(name, module, packet, context, done):
         if tokens(patch) > room:
             out.append(done.setdefault(key, {**base, "verdict": "too_large", "actions": actions,
                        "why": f"about {tokens(patch)} tokens of changed lines; the model has room for {room}"}))
+            saved()
             continue
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": f"{intro}```diff\n{patch}\n```"}]
@@ -291,6 +293,7 @@ def review(name, module, packet, context, done):
                          {"role": "user", "content": "Answer with the JSON object only."}]
         out.append(done.setdefault(key, {**base, **(verdict or {"verdict": "unsure", "actions": actions,
                                                                 "why": "the model's answer had no verdict"})}))
+        saved()
         print(f"  {piece['file']} {piece['at'][:30]}: {out[-1]['verdict']}", flush=True)
     return out
 
@@ -371,6 +374,10 @@ def main():
     if unknown:
         parser.error(f"no such tool: {', '.join(unknown)}")
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+
+    def save():
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
     results, busy = {}, None
     with tempfile.TemporaryDirectory() as scratch:
         for name in args.names or sorted(found):
@@ -394,7 +401,7 @@ def main():
             else:
                 state[name] = {"read": r["read"], "latest": r["latest"], "done": kept.get("done", {}) if same else {}}
                 try:
-                    r["verdicts"] = review(name, module, r, context, state[name]["done"])
+                    r["verdicts"] = review(name, module, r, context, state[name]["done"], save)
                 except Busy as e:
                     busy = e
                     print(f"{name}: {e}; the next run continues from here", flush=True)
@@ -431,8 +438,7 @@ def main():
                            cwd=ROOT, check=True)
             print(f"Handed to the Tools verdict workflow for #{issue}.")
             state["_posted"] = digest
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+    save()
     return 0
 
 
