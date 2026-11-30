@@ -67,6 +67,8 @@ jobs:
         run: python3 tools/check_clients.py --save website/data/tools-check.json || [ $? -eq 1 ]
 
       - name: Build the site
+        env:
+          GH_TOKEN: ${{ github.token }}   # for the releases, past GitHub's 60 requests an hour
         run: python3 tools/build_site.py --out site
 
       - name: Build the reference from the release's API description
