@@ -34,13 +34,20 @@ deleted file mode 100644
 +++ /dev/null
 @@ -1 +0,0 @@
 -requests.post(TSUNAGI + "/v1/notes", json=note)
+diff --git a/src/rpc.dart b/src/rpc.dart
+--- a/src/rpc.dart
++++ b/src/rpc.dart
+@@ -1 +1,2 @@
+ final rpc = Uri.parse(base);
++final v1 = rpc.resolve('/api/v1');
 """
 
 
 def test_a_diff_splits_into_pieces_per_file():
     pieces = cc.hunks(DIFF)
     assert [(f, len(lines)) for f, _, lines in pieces] == [
-        ("src/anki.js", 4), ("src/audio.js", 2), ("src/sync.ts", 2), ("src/old.py", 1)]
+        ("src/anki.js", 4), ("src/audio.js", 2), ("src/sync.ts", 2), ("src/old.py", 1),
+        ("src/rpc.dart", 2)]
     assert pieces[0][1].startswith("@@ -10,3 +10,4 @@")
 
 
@@ -53,6 +60,8 @@ def test_pieces_are_marked_by_what_they_name_and_where_they_are():
     assert marked["src/audio.js"] == []
     assert marked["src/sync.ts"] == ["cardsModTime", "port 8765"]
     assert marked["src/old.py"] == ["Tsunagi"]
+    # AnkiConnect's JSON-RPC API, which Tsunagi doesn't serve.
+    assert marked["src/rpc.dart"] == ["AnkiConnect v1"]
 
 
 def test_the_model_answer_is_read_after_any_reasoning():

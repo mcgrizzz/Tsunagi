@@ -3,7 +3,7 @@
 Compare each tested tool's latest code with the commit its declaration was
 read at (tests/clients/<name>/sites.json): which actions' call sites changed,
 appeared or went since, and which changed code is near what it sends to Anki
-(`marks`): code naming an action, port 8765, AnkiConnect or Tsunagi, or any
+(`marks`): code naming an action, port 8765, AnkiConnect, its v1 API or Tsunagi, or any
 change in a file that talks to Anki, so a request helper changed away from
 its call sites shows too. The daily check (.github/workflows/tools.yml) runs
 it; a change is a report for the owner, who decides whether to recheck the
@@ -52,7 +52,9 @@ from tools.scan_client import (  # noqa: E402
 
 # Changed code that mentions these is near what a tool sends, whatever file it's in.
 MARKERS = {"port 8765": re.compile(r"8765"), "AnkiConnect": re.compile(r"anki[-_ ]?connect", re.I),
-           "Tsunagi": re.compile(r"tsunagi", re.I)}
+           "Tsunagi": re.compile(r"tsunagi", re.I),
+           # AnkiConnect's JSON-RPC API (2026-10): its path and its discovery call.
+           "AnkiConnect v1": re.compile(r"""["'`/]api/v1\b|api\.describe""")}
 NEAR = "in a file that talks to Anki"
 HUNK_LINES = 300   # a packet keeps this many lines of one changed piece
 

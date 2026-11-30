@@ -4,7 +4,7 @@ The local AI check of the tested tools' changed code: each changed piece
 near what a tool sends (tools/check_clients.py) goes to a local model with
 the tool's declaration for the actions it names, and the model sorts it:
 no effect, a request or what it reads changed, a new action, Tsunagi API
-calls, or unsure. The model only sorts; a person (or /recheck-tool) reads
+calls, AnkiConnect v1 calls, or unsure. The model only sorts; a person (or /recheck-tool) reads
 anything that isn't "no effect", and merges the pin bumps.
 
     python tools/review_tool_changes.py                 # every tool; prints the report
@@ -58,6 +58,7 @@ VERDICTS = {
     "reads_changed": "what it reads changed",
     "new_action": "a new action",
     "tsunagi_api": "Tsunagi API calls",
+    "ankiconnect_v1": "AnkiConnect v1 calls",
     "unsure": "unsure",
     "too_large": "too large for the model",
 }
@@ -72,6 +73,7 @@ verdict is one of:
 - "reads_changed": the tool reads other parts of an answer, or handles an answer or an error differently.
 - "new_action": the tool now sends an AnkiConnect action the declaration doesn't list.
 - "tsunagi_api": the tool adds or changes requests to Tsunagi's own API (paths under /v1/).
+- "ankiconnect_v1": the tool adds or changes requests to AnkiConnect's JSON-RPC API (POST /api/v1, dotted methods such as notes.create), which Tsunagi doesn't serve; say whether the tool falls back when it's missing.
 - "unsure": this piece alone doesn't tell.
 actions: the AnkiConnect actions the change concerns, possibly none. why: one or two sentences naming the lines that decided it."""
 
