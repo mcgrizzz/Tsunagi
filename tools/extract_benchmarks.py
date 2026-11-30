@@ -16,15 +16,18 @@ run, `--reuse AnkiConnect=2026-11-28`, if nothing else a measurement depends
 on changed either (`check_reuse`); the run then says so.
 """
 import argparse
+import functools
+import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from tools.benchmark_workloads import TIMEOUT, WORKLOADS
+from tools.benchmark_workloads import TIMEOUT, WORKLOADS, side_sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "website/data/benchmarks.json"
@@ -35,6 +38,9 @@ IMPL = {label: impl for impl, label in IMPLEMENTATIONS.items()}
 SCALES = {w.name: w.scales_with for w in WORKLOADS}
 # Which of the run's versions is the API's own.
 OWN_VERSION = {"AnkiConnect": "ankiconnect", "AnkiConnect Shim": "tsunagi", "Tsunagi API": "tsunagi"}
+# Which side of the runner measures the API (benchmark_workloads.side_sha256).
+SIDE = {"AnkiConnect": "ankiconnect", "AnkiConnect Shim": "ankiconnect", "Tsunagi API": "tsunagi"}
+RUNNER = "tools/benchmark_workloads.py"
 
 
 def reports(impl: str, date: str) -> list:
@@ -47,10 +53,26 @@ def reports(impl: str, date: str) -> list:
     return found
 
 
-def report_inputs(report: dict) -> dict:
-    """What a report's times depend on besides the API, Anki and the collection."""
-    return {"benchmark runner": report["source_sha256"], "machine": report["platform"],
-            "runner's Python": report["python"]}
+@functools.cache
+def sides_by_file() -> dict:
+    """Each committed version of the runner, by its file's hash: its hash per side."""
+    revs = subprocess.run(["git", "log", "--format=%H", "--", RUNNER], cwd=ROOT,
+                          capture_output=True, text=True, check=True).stdout.split()
+    out = {}
+    for rev in revs:
+        data = subprocess.run(["git", "show", f"{rev}:{RUNNER}"], cwd=ROOT, capture_output=True, check=True).stdout
+        out[hashlib.sha256(data).hexdigest()] = side_sha256(data.decode("utf-8"))
+    return out
+
+
+def report_inputs(report: dict, side: str) -> dict:
+    """What a report's times through one side of the runner depend on besides the
+    API, Anki and the collection. Reports from before the runner recorded its
+    hash per side get it from the runner's source in git, by the file's hash."""
+    file = report["source_sha256"]["benchmark_workloads.py"]
+    runner = report.get("side_sha256") or sides_by_file().get(file) or {side: file}
+    return {"benchmark runner": runner[side], "connection code": report["source_sha256"]["connection_bench.py"],
+            "machine": report["platform"], "runner's Python": report["python"]}
 
 
 def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
@@ -63,8 +85,7 @@ def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
     it counts, so its reports show fewer reviews for the same collection."""
     old_runs = {r["measured"]: r for r in json.loads(OUT.read_text(encoding="utf-8"))["runs"]} if OUT.exists() else {}
     found_new = [r for label, found in by_label.items() if label not in reuse for r in found]
-    new = [report_inputs(r) for r in found_new]
-    if not new:
+    if not found_new:
         raise SystemExit(f"Nothing was measured on {run['measured']}: reuse is for the APIs that didn't change")
     problems, measured = [], {}
     for label, date in reuse.items():
@@ -76,7 +97,8 @@ def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
                      for key in ("anki", "conditions", OWN_VERSION[label]) if old.get(key) != run[key]]
         if any(r.get("collection") != old.get("collection") for r in found_new):
             problems.append(f"{label}: the collection isn't the size it was on {date}")
-        for then in map(report_inputs, reports(IMPL[label], measured[label])):
+        new = [report_inputs(r, SIDE[label]) for r in found_new]
+        for then in (report_inputs(r, SIDE[label]) for r in reports(IMPL[label], measured[label])):
             problems += [f"{label}: the {key} isn't the one of this run's reports"
                          for key in then if any(then[key] != now[key] for now in new)]
     if problems:
@@ -105,6 +127,8 @@ def extract(date: str, tsunagi: str, anki: str, ankiconnect: str, conditions: st
                 entry = workloads.setdefault(w["workload"], {"name": w["workload"], "results": {},
                                                              "scales_with": SCALES.get(w["workload"])})
                 entry["source"] = w["source"]   # a re-run's description is the one its times go with
+                if label == "Tsunagi API" and w["workload"] in report.get("tsunagi_from", {}):
+                    entry["tsunagi_from"] = report["tsunagi_from"][w["workload"]]   # the tool's own Tsunagi code
                 timed = w["trials"][1:]   # the first run warms up; medians leave it out
                 if not timed:
                     timeout = report["config"].get("timeout", TIMEOUT)
