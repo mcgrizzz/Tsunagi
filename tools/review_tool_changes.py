@@ -161,7 +161,9 @@ def ask(messages):
     if os.environ.get("TSUNAGI_LLM_KEY"):
         request.add_header("Authorization", f"Bearer {os.environ['TSUNAGI_LLM_KEY']}")
     with urllib.request.urlopen(request, timeout=900) as response:
-        return json.load(response)["choices"][0]["message"]["content"] or ""
+        message = json.load(response)["choices"][0]["message"]
+    # A thinking model that answers inside its reasoning leaves the content empty.
+    return (message.get("content") or "").strip() or message.get("reasoning_content") or ""
 
 
 class Busy(Exception):
@@ -290,7 +292,7 @@ def review(name, module, packet, context, done, saved=lambda: None):
             continue
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": f"{intro}```diff\n{patch}\n```"}]
-        verdict = None
+        verdict, answer = None, ""
         for _ in range(2):
             answer = ask(messages)
             verdict = parse(answer)
@@ -298,8 +300,10 @@ def review(name, module, packet, context, done, saved=lambda: None):
                 break
             messages += [{"role": "assistant", "content": answer},
                          {"role": "user", "content": "Answer with the JSON object only."}]
-        out.append(done.setdefault(key, {**base, **(verdict or {"verdict": "unsure", "actions": actions,
-                                                                "why": "the model's answer had no verdict"})}))
+        found = verdict or {"verdict": "unsure", "actions": actions, "why": "the model's answer had no verdict"}
+        if found["verdict"] == "unsure":
+            found = {**found, "answer": answer[-1500:]}   # kept to check how it was read
+        out.append(done.setdefault(key, {**base, **found}))
         saved()
         print(f"  {piece['file']} {piece['at'][:30]}: {out[-1]['verdict']}", flush=True)
     return out

@@ -141,6 +141,7 @@ def test_each_piece_gets_a_verdict_within_the_context(monkeypatch):
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
     assert len(asked) == 3   # the second piece asked once more for JSON; the third never sent
+    assert out[1]["answer"] == "hm" and "answer" not in out[0]   # the raw answer kept when unsure
 
 
 def test_the_report_puts_what_needs_a_person_first():
