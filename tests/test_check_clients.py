@@ -55,17 +55,54 @@ def test_a_diff_splits_into_pieces_per_file():
     assert pieces[0][1].startswith("@@ -10,3 +10,4 @@")
 
 
-def test_pieces_are_marked_by_what_they_name_and_where_they_are():
+def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     pattern = named_pattern()
-    marked = {f: cc.marks(f, lines, {"src/anki.js"}, pattern) for f, _, lines in cc.hunks(DIFF)}
-    # A request helper changed away from any call site: its file talks to Anki.
-    assert marked["src/anki.js"] == [cc.NEAR]
-    # 'suspended' is a common word: outside Anki code it's an audio context's state.
+    sites = ({"src/anki.js": [(12, "addNote")]}, {"src/anki.js": [(13, "addNote")]})   # in the commit read, and now
+    marked = {f: cc.marks(f, at, lines, sites, pattern) for f, at, lines in cc.hunks(DIFF)}
+    # A request helper's envelope, beside a call site.
+    assert marked["src/anki.js"] == ["request envelope", cc.NEAR]
+    # 'suspended' is a common word: away from Anki code it's an audio context's state.
     assert marked["src/audio.js"] == []
     assert marked["src/sync.ts"] == ["cardsModTime", "port 8765"]
     assert marked["src/old.py"] == ["Tsunagi"]
     # AnkiConnect's JSON-RPC API, which Tsunagi doesn't serve.
     assert marked["src/rpc.dart"] == ["AnkiConnect v1"]
+    far = ["-    const label = 'Saved';", "+    const label = 'Saved to AnkiConnect';"]
+    assert cc.marks("src/anki.js", "@@ -500,1 +501,1 @@", far, sites, pattern) == []   # UI text far away
+    assert cc.marks("src/anki.js", "@@ -50,1 +51,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]   # 40 lines
+    assert cc.marks("src/anki.js", "@@ -11,1 +12,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]
+    # The actions called near a piece go to the model with it.
+    assert cc.nearby("src/anki.js", "@@ -50,1 +51,1 @@", far, sites) == {"addNote"}
+    assert cc.nearby("src/anki.js", "@@ -500,1 +501,1 @@", far, sites) == set()
+    comment = ["-    // Send the note.", "+    // Send the note, then its media.", "+"]
+    assert cc.marks("src/anki.js", "@@ -11,1 +12,2 @@", comment, sites, pattern) == []
+
+
+def test_a_request_built_away_from_its_call_is_marked():
+    pattern, sites = named_pattern(), ({}, {})
+    # A helper's envelope, the action a variable.
+    helper = ["-    return post({action, version: 5, params});", "+    return post({action, version: 6, params, key});"]
+    assert cc.marks("src/helper.ts", "@@ -1 +1 @@", helper, sites, pattern) == ["request envelope"]
+    # A note's options built in another file.
+    note = ["+        options: { allowDuplicate: true, duplicateScope: 'deck' },"]
+    assert cc.marks("src/note.ts", "@@ -0,0 +1 @@", note, sites, pattern) == ["request keys"]
+
+
+def test_a_long_piece_keeps_what_was_marked():
+    # Game Sentence Miner's new session_review.py: 856 lines, modelTemplates at line 776.
+    lines = [f"+    x{i} = {i}" for i in range(856)]
+    lines[775] = '+    templates.append(anki.invoke("modelTemplates", modelName=model))'
+    cut = cc.excerpt(lines, named_pattern())
+    assert lines[775] in cut and lines[767] in cut and lines[783] in cut and lines[400] not in cut
+    assert cut[0] == "... 767 lines" and cut[-1] == "... 72 lines"
+    assert cc.excerpt(lines[:10], named_pattern()) == lines[:10]
+
+
+def test_a_tool_can_leave_out_other_tools_code():
+    # Game Sentence Miner bundles Hachidori and Yomitan, each a tested tool of its own.
+    skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
+    assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)
+    assert not cc.skipped("GameSentenceMiner/anki.py", skip) and not cc.skipped("GSM_Overlay/hachidori/anki-media.js")
 
 
 def test_the_model_answer_is_read_after_any_reasoning():
@@ -73,6 +110,9 @@ def test_the_model_answer_is_read_after_any_reasoning():
     assert rv.parse(answer) == {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}
     assert rv.parse("no JSON here") is None
     assert rv.parse('{"verdict": "fine"}') is None
+    # Braces in its text: qwen38-27b-code on mokuro-reader's {series} and {volume} tags, 2026-11-30.
+    answer = '{"verdict": "no_effect", "actions": [], "why": "Only the value for \'{series}\' and \'{volume}\' changes."}'
+    assert rv.parse(answer)["verdict"] == "no_effect" and "{series}" in rv.parse(answer)["why"]
 
 
 def test_a_big_piece_keeps_its_changed_lines():
@@ -101,6 +141,7 @@ def test_each_piece_gets_a_verdict_within_the_context(monkeypatch):
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
     assert len(asked) == 3   # the second piece asked once more for JSON; the third never sent
+    assert out[1]["answer"] == "hm" and "answer" not in out[0]   # the raw answer kept when unsure
 
 
 def test_the_report_puts_what_needs_a_person_first():
@@ -108,14 +149,17 @@ def test_the_report_puts_what_needs_a_person_first():
         "jl": {"error": "the clone took over 10 minutes"},
         "yomitan": {"repo": "https://github.com/yomidevs/yomitan", "read": "aaa", "latest": "bbb", "moved": None,
                     "changed": [], "pieces": [{}], "verdicts": [
-                        {"file": "a.js", "at": "@@", "marks": [], "verdict": "new_action", "actions": ["guiBrowse"],
+                        {"file": "a.js", "at": "@@ -10,3 +12,5 @@", "line": 12, "side": "latest", "marks": [], "verdict": "new_action", "actions": ["guiBrowse"],
                          "why": "It opens the Browser."}]},
         "jiten": {"repo": "https://github.com/Sirush/Jiten", "read": "ccc", "latest": "ddd",
                   "moved": "nothing it sends changed", "changed": [], "pieces": [], "verdicts": []}}
     text = rv.report(results, "qwen", committed=True)
     assert text.startswith("**Local AI check** with `qwen`, not reviewed by a person")
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
-    assert "**a new action** (`guiBrowse`). It opens the Browser." in text
+    assert ("[`a.js:12`](https://github.com/yomidevs/yomitan/blob/bbb/a.js#L12): **a new action** (`guiBrowse`). "
+            "It opens the Browser.") in text
+    gone = {"file": "b.js", "at": "@@ -40,6 +39,0 @@", "line": 40, "side": "read", "verdict": "reads_changed"}
+    assert rv.link(results["yomitan"], gone) == "[`b.js:40`](https://github.com/yomidevs/yomitan/blob/aaa/b.js#L40)"
     assert text.index("Pins moved") < text.index("jiten (")
 
 
@@ -195,10 +239,10 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
             raise rv.Busy("the model was in use for 68 minutes")
     monkeypatch.setattr(rv, "wait_for_model", wait)
     monkeypatch.setattr(rv, "ask", lambda m: asked.append(m) or '{"verdict": "no_effect", "actions": [], "why": "-"}')
-    done = {}
+    done, saves = {}, []
     with pytest.raises(rv.Busy):
-        rv.review("anki_mcp_server", module, packet, context=32768, done=done)
-    assert len(done) == 1 and len(asked) == 1
+        rv.review("anki_mcp_server", module, packet, context=32768, done=done, saved=lambda: saves.append(len(done)))
+    assert len(done) == 1 and len(asked) == 1 and saves == [1]   # saved as it came
     monkeypatch.setattr(rv, "wait_for_model", lambda: None)
     out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
     assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3   # a.ts not asked again

@@ -5,7 +5,8 @@ name: Tested tools
 # sends to Anki. A tool that changed there opens the issue "A tested tool's
 # code changed", labelled `weekly`, or comments on the one still open when the
 # report differs from its last one. Changes elsewhere in a tool's code report
-# nothing. The local AI check (tools/tool_checks.sh) sorts what this reports.
+# nothing, and the first day nothing is reported closes the issue. The local
+# AI check (tools/tool_checks.sh) sorts what this reports.
 
 on:
   schedule:
@@ -41,6 +42,21 @@ jobs:
           # 1 is a tool that changed near its Anki code or couldn't be checked; anything else is a broken check.
           if [ "$code" = 1 ]; then echo "drift=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           exit "$code"
+
+      - name: Close the issue when no tool needs reading
+        if: steps.check.outputs.drift != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          num=$(gh issue list --label weekly --state open --json number,title \
+            --jq '.[] | select(.title == "A tested tool'"'"'s code changed") | .number' | head -n 1)
+          if [ -n "$num" ]; then
+            gh issue close "$num" --comment "Every tested tool's latest code matches what it was read at, near what it sends to Anki.
+
+          Run: $RUN_URL"
+          fi
 
       - name: Open or update the issue
         if: steps.check.outputs.drift == 'true'

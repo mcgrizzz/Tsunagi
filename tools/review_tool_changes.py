@@ -16,7 +16,9 @@ TSUNAGI_LLM_URL (its chat completions URL, such as
 http://172.26.64.1:8080/api/chat/completions from WSL), TSUNAGI_LLM_MODEL,
 TSUNAGI_LLM_KEY and TSUNAGI_LLM_CONTEXT (the model's context in tokens,
 default 32768: a piece and its declaration are cut to fit, or left to a
-person when they can't).
+person when they can't). TSUNAGI_LLM_EXTRA, a JSON object, is added to each
+request: {"chat_template_kwargs": {"enable_thinking": false}} turns a Qwen
+model's thinking off on llama.cpp or vLLM.
 
 It doesn't interrupt you. With TSUNAGI_LLM_SWAP_URL (llama-swap), each
 request first asks what's loaded. A loaded model (a variant, name:variant, is
@@ -83,8 +85,8 @@ You get one changed piece of the tool's code, as a unified diff (lines starting 
 {"verdict": "...", "actions": ["..."], "why": "..."}
 
 verdict is one of:
-- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect.
-- "request_changed": an action in the declaration is now sent with other params, another envelope (version, key, headers), or in other situations.
+- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect; so is sending the same request at other times, more often or less (a new guard, a retry, a setting that skips it).
+- "request_changed": an action in the declaration is now sent with other params (a key added, dropped or of another type), or another envelope (version, key, headers).
 - "reads_changed": the tool reads other parts of an answer, or handles an answer or an error differently.
 - "new_action": the tool now sends an AnkiConnect action the declaration doesn't list.
 - "tsunagi_api": the tool adds or changes requests to Tsunagi's own API (paths under /v1/).
@@ -135,28 +137,33 @@ def shrink(patch):
 
 
 def parse(answer):
-    """The model's verdict object: the last one in its answer, after any reasoning."""
-    for found in reversed(re.findall(r'\{[^{}]*"verdict"[^{}]*\}', answer, re.S)):
+    """The model's verdict object: the last one in its answer, after any
+    reasoning. Read as JSON from each "{", so braces inside its text (a
+    template's {series}) are fine."""
+    decoder, found = json.JSONDecoder(), None
+    for start in (i for i, c in enumerate(answer) if c == "{"):
         try:
-            v = json.loads(found)
+            v, _ = decoder.raw_decode(answer, start)
         except ValueError:
             continue
-        if v.get("verdict") in VERDICTS:
-            return {"verdict": v["verdict"], "actions": [a for a in v.get("actions") or [] if isinstance(a, str)],
-                    "why": str(v.get("why", ""))}
-    return None
+        if isinstance(v, dict) and v.get("verdict") in VERDICTS:
+            found = {"verdict": v["verdict"], "actions": [a for a in v.get("actions") or [] if isinstance(a, str)],
+                     "why": str(v.get("why", ""))}
+    return found
 
 
 def ask(messages):
     """One answer from the model."""
-    body = json.dumps({"model": os.environ["TSUNAGI_LLM_MODEL"], "messages": messages,
-                       "temperature": 0, "stream": False}).encode()
+    body = json.dumps({"model": os.environ["TSUNAGI_LLM_MODEL"], "messages": messages, "temperature": 0,
+                       "stream": False, **json.loads(os.environ.get("TSUNAGI_LLM_EXTRA") or "{}")}).encode()
     request = urllib.request.Request(os.environ["TSUNAGI_LLM_URL"], data=body,
                                      headers={"Content-Type": "application/json"})
     if os.environ.get("TSUNAGI_LLM_KEY"):
         request.add_header("Authorization", f"Bearer {os.environ['TSUNAGI_LLM_KEY']}")
     with urllib.request.urlopen(request, timeout=900) as response:
-        return json.load(response)["choices"][0]["message"]["content"] or ""
+        message = json.load(response)["choices"][0]["message"]
+    # A thinking model that answers inside its reasoning leaves the content empty.
+    return (message.get("content") or "").strip() or message.get("reasoning_content") or ""
 
 
 class Busy(Exception):
@@ -256,10 +263,11 @@ def piece_key(piece):
     return hashlib.sha256(f"{piece['file']}\n{piece['at']}\n{piece['patch']}".encode()).hexdigest()[:16]
 
 
-def review(name, module, packet, context, done):
+def review(name, module, packet, context, done, saved=lambda: None):
     """A verdict per changed piece: {file, at, marks, verdict, actions, why}.
     `done` holds the verdicts already given, by piece, and takes each new one
-    as it comes, so a run stopped by a busy model (Busy) loses none."""
+    as it comes, then `saved` is called: a run stopped by a busy model (Busy)
+    or by hand loses none."""
     out = []
     for piece in packet["pieces"][:MAX_PIECES]:
         key = piece_key(piece)
@@ -268,20 +276,23 @@ def review(name, module, packet, context, done):
             continue
         slot = wait_for_model()
         context = min(context, slot) if slot else context
-        actions = [m for m in piece["marks"] if re.fullmatch(r"[a-z][A-Za-z]+", m)]   # not the other marks
+        # The actions it names, then those called near it: their declared requests go with it.
+        named = [m for m in piece["marks"] if re.fullmatch(r"[a-z][A-Za-z]+", m)]   # not the other marks
+        actions = named + [a for a in piece.get("near", ()) if a not in named]
         intro = (f"Tool: {name} ({module.CLIENT.get('about', '')}), {packet['repo']}\n\n"
                  f"Declaration:\n{declaration(name, module, actions)}\n\n"
                  f"Changed piece: {piece['file']} {piece['at']}\n")
         room = context - ANSWER_TOKENS - tokens(SYSTEM) - tokens(intro)
         patch = piece["patch"] if tokens(piece["patch"]) <= room else shrink(piece["patch"])
-        base = {k: piece[k] for k in ("file", "at", "marks")}
+        base = {k: piece[k] for k in ("file", "at", "line", "side", "marks") if k in piece}
         if tokens(patch) > room:
             out.append(done.setdefault(key, {**base, "verdict": "too_large", "actions": actions,
                        "why": f"about {tokens(patch)} tokens of changed lines; the model has room for {room}"}))
+            saved()
             continue
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": f"{intro}```diff\n{patch}\n```"}]
-        verdict = None
+        verdict, answer = None, ""
         for _ in range(2):
             answer = ask(messages)
             verdict = parse(answer)
@@ -289,8 +300,11 @@ def review(name, module, packet, context, done):
                 break
             messages += [{"role": "assistant", "content": answer},
                          {"role": "user", "content": "Answer with the JSON object only."}]
-        out.append(done.setdefault(key, {**base, **(verdict or {"verdict": "unsure", "actions": actions,
-                                                                "why": "the model's answer had no verdict"})}))
+        found = verdict or {"verdict": "unsure", "actions": actions, "why": "the model's answer had no verdict"}
+        if found["verdict"] == "unsure":
+            found = {**found, "answer": answer[-1500:]}   # kept to check how it was read
+        out.append(done.setdefault(key, {**base, **found}))
+        saved()
         print(f"  {piece['file']} {piece['at'][:30]}: {out[-1]['verdict']}", flush=True)
     return out
 
@@ -304,10 +318,18 @@ def bump(name, module, checkout, latest):
     path.write_text(text, encoding="utf-8")
     if not module.CLIENT.get("shared_repo"):   # the check fetched only its call sites' folder; the hints need the rest
         subprocess.run(["git", "-C", str(checkout), "sparse-checkout", "disable"], capture_output=True, check=True)
-    sites, hints = scan(checkout)
+    sites, hints = scan(checkout, module.CLIENT.get("skip", ()))
     (ROOT / "tests/clients" / name / "sites.json").write_text(
         json.dumps({"commit": commit(checkout), "sites": sites, "hints": hints}, indent=1, sort_keys=True) + "\n",
         encoding="utf-8")
+
+
+def link(r, v):
+    """Where a piece's first changed line is, at the commit it's in."""
+    if "line" not in v:
+        return f"`{v['file']}`"
+    commit = r["read"] if v["side"] == "read" else r["latest"]
+    return f"[`{v['file']}:{v['line']}`]({r['repo']}/blob/{commit}/{v['file']}#L{v['line']})"
 
 
 def report(results, model, committed):
@@ -335,7 +357,7 @@ def report(results, model, committed):
         for v in r["verdicts"]:
             if v["verdict"] != "no_effect":
                 acts = f" ({', '.join(f'`{a}`' for a in v['actions'])})" if v["actions"] else ""
-                lines.append(f"  - `{v['file']}` `{v['at']}`: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
+                lines.append(f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
     if len(lines) == 2:
         lines.append("Nothing needs a person.")
     if moved:
@@ -371,6 +393,10 @@ def main():
     if unknown:
         parser.error(f"no such tool: {', '.join(unknown)}")
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+
+    def save():
+        STATE.parent.mkdir(parents=True, exist_ok=True)
+        STATE.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
     results, busy = {}, None
     with tempfile.TemporaryDirectory() as scratch:
         for name in args.names or sorted(found):
@@ -394,7 +420,7 @@ def main():
             else:
                 state[name] = {"read": r["read"], "latest": r["latest"], "done": kept.get("done", {}) if same else {}}
                 try:
-                    r["verdicts"] = review(name, module, r, context, state[name]["done"])
+                    r["verdicts"] = review(name, module, r, context, state[name]["done"], save)
                 except Busy as e:
                     busy = e
                     print(f"{name}: {e}; the next run continues from here", flush=True)
@@ -431,8 +457,7 @@ def main():
                            cwd=ROOT, check=True)
             print(f"Handed to the Tools verdict workflow for #{issue}.")
             state["_posted"] = digest
-    STATE.parent.mkdir(parents=True, exist_ok=True)
-    STATE.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
+    save()
     return 0
 
 

@@ -21,6 +21,8 @@ CLIENT = {
         "GameSentenceMiner/util/platform/notification.py",
         "GameSentenceMiner/session_review.py",
     ],
+    # Other tools' code, left out of the scan and the daily check: the bundled Hachidori and Yomitan.
+    "skip": ["GSM_Overlay/"],
     "uses": "requests.post, version 6, params always sent ({} when none); urllib for anki_word_sync.py",
     "notes": "anki.py invoke needs exactly the two keys result and error. Field names follow the "
              "user's settings (defaults Expression, Sentence, SentenceAudio, Picture); the cases map "
