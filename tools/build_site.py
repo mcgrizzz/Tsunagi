@@ -5,7 +5,8 @@ declarations (tests/clients), the AnkiConnect parity page, each action's
 permission (its registration), the extracted benchmarks
 (website/data/benchmarks.json, tools/extract_benchmarks.py), the latest
 comparison of each tool's code (website/data/tools-check.json,
-tools/check_clients.py) and the GitHub releases. Each action's Tsunagi API route (website/data/native.json) is
+tools/check_clients.py) and the GitHub releases (GH_TOKEN or GITHUB_TOKEN, when set,
+raises GitHub's limit of 60 requests an hour, which a shared runner can use up). Each action's Tsunagi API route (website/data/native.json) is
 checked against the API description.
 
     python tools/build_site.py --out /tmp/tsunagi-site
@@ -13,6 +14,7 @@ checked against the API description.
 """
 import argparse
 import json
+import os
 import re
 import shutil
 import sys
@@ -93,7 +95,11 @@ def native(actions):
 def releases():
     """Published releases, newest first: tag, date, the summary paragraph and
     each section's bullets (title and text), as the release notes write them."""
-    with urllib.request.urlopen(RELEASES, timeout=30) as response:
+    request = urllib.request.Request(RELEASES, headers={"Accept": "application/vnd.github+json"})
+    token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
+    if token:
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=30) as response:
         rows = json.load(response)
     out = []
     for r in rows:
