@@ -183,6 +183,12 @@ def request_hash(c: Case) -> str:
     return hashlib.sha256(request_key(c).encode()).hexdigest()[:16]
 
 
+def unrecorded(entries, recorded) -> list:
+    """The entries whose reference is missing, or was recorded for another
+    request: what tools/record_client_references.py --new records."""
+    return [c for c in entries if recorded.get(c.name, {}).get("request") != request_hash(c)]
+
+
 def _state(col) -> Dict[str, Any]:
     notes = sorted([list(col.get_note(n).fields), sorted(col.get_note(n).tags)]
                    for n in col.find_notes(""))

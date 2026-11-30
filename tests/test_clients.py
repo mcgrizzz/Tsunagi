@@ -22,6 +22,7 @@ from clients.support import (
     seed,
     send_case,
     shape_key,
+    unrecorded,
     view,
 )
 
@@ -135,3 +136,12 @@ def test_compatible_clients_page_is_current():
     from tools.compatible_clients import PAGE, render
 
     assert PAGE.read_text(encoding="utf-8") == render(), "out of date: python tools/compatible_clients.py"
+
+
+def test_recording_only_the_new_entries_picks_what_these_tests_would_fail():
+    # tools/record_client_references.py --new records these and keeps every other answer.
+    assert unrecorded(ENTRIES, RECORDED) == []
+    first, second = ENTRIES[:2]
+    recorded = {k: v for k, v in RECORDED.items() if k != first.name}
+    recorded[second.name] = {**RECORDED[second.name], "request": "0" * 16}   # its request changed
+    assert unrecorded(ENTRIES, recorded) == [first, second]
