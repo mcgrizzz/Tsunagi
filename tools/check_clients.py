@@ -137,10 +137,16 @@ def numbers(at, lines):
     return olds, news
 
 
+def nearby(file, at, lines, sites):
+    """The actions whose call sites are within NEARBY lines of a piece's changes, then or now."""
+    return {action for side, at_side in zip(numbers(at, lines), sites)
+            for line, action in at_side.get(file, ()) if any(abs(n - line) <= NEARBY for n in side)}
+
+
 def marks(file, at, lines, sites, pattern):
     """What makes a changed piece near what the tool sends: the actions its
     code names and the markers it mentions, anywhere; and, within NEARBY
-    lines of a call site (`sites`: line numbers by file, in the commit read
+    lines of a call site (`sites`: (line, action) by file, in the commit read
     and in the latest), anything, the word AnkiConnect or a common word
     such as sync included. Empty when it's none of these."""
     changed = "\n".join(code(lines))
@@ -149,8 +155,7 @@ def marks(file, at, lines, sites, pattern):
     found = {label for label, marker in MARKERS.items() if marker.search(changed)}
     if all(part.search(changed) for part in ENVELOPE):
         found.add("request envelope")
-    close = any(abs(n - s) <= NEARBY for side, at_side in zip(numbers(at, lines), sites)
-                for n in side for s in at_side.get(file, ()))
+    close = bool(nearby(file, at, lines, sites))
     for groups in pattern.findall(changed):
         action = next(a for a in groups if a)
         if action not in COMMON or close or found - WEAK:   # a common word counts only in Anki code
@@ -162,7 +167,8 @@ def marks(file, at, lines, sites, pattern):
 
 def changes(checkout, read, only, sites, skip=()):
     """The changed pieces since the commit read that are near what the tool
-    sends, from the files the scan reads: [{file, at, line, side, marks, patch}]."""
+    sends, from the files the scan reads: [{file, at, line, side, marks, near
+    (the actions called within NEARBY lines), patch}]."""
     run = dict(capture_output=True, text=True, check=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
@@ -182,7 +188,8 @@ def changes(checkout, read, only, sites, skip=()):
         olds, news = numbers(at, lines)
         # Its first changed line: in the latest commit, or in the commit read when it only removes.
         first = {"line": min(news), "side": "latest"} if news else {"line": min(olds), "side": "read"}
-        out.append({"file": file, "at": at, **first, "marks": found, "patch": "\n".join(excerpt(lines, pattern))})
+        out.append({"file": file, "at": at, **first, "marks": found, "near": sorted(nearby(file, at, lines, sites)),
+                    "patch": "\n".join(excerpt(lines, pattern))})
     return out
 
 
@@ -210,12 +217,12 @@ def excerpt(lines, pattern):
 
 
 def site_lines(sites):
-    """Call sites' line numbers by file."""
+    """Call sites by file: (line, action)."""
     out = {}
-    for found in sites.values():
+    for action, found in sites.items():
         for site in found:
             file, _, line = site["at"].rpartition(":")
-            out.setdefault(file, []).append(int(line))
+            out.setdefault(file, []).append((int(line), action))
     return out
 
 

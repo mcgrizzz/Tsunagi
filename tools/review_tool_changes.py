@@ -274,7 +274,9 @@ def review(name, module, packet, context, done, saved=lambda: None):
             continue
         slot = wait_for_model()
         context = min(context, slot) if slot else context
-        actions = [m for m in piece["marks"] if re.fullmatch(r"[a-z][A-Za-z]+", m)]   # not the other marks
+        # The actions it names, then those called near it: their declared requests go with it.
+        named = [m for m in piece["marks"] if re.fullmatch(r"[a-z][A-Za-z]+", m)]   # not the other marks
+        actions = named + [a for a in piece.get("near", ()) if a not in named]
         intro = (f"Tool: {name} ({module.CLIENT.get('about', '')}), {packet['repo']}\n\n"
                  f"Declaration:\n{declaration(name, module, actions)}\n\n"
                  f"Changed piece: {piece['file']} {piece['at']}\n")

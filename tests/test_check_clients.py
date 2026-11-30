@@ -57,7 +57,7 @@ def test_a_diff_splits_into_pieces_per_file():
 
 def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     pattern = named_pattern()
-    sites = ({"src/anki.js": [12]}, {"src/anki.js": [13]})   # in the commit read, and now
+    sites = ({"src/anki.js": [(12, "addNote")]}, {"src/anki.js": [(13, "addNote")]})   # in the commit read, and now
     marked = {f: cc.marks(f, at, lines, sites, pattern) for f, at, lines in cc.hunks(DIFF)}
     # A request helper's envelope, beside a call site.
     assert marked["src/anki.js"] == ["request envelope", cc.NEAR]
@@ -71,6 +71,9 @@ def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     assert cc.marks("src/anki.js", "@@ -500,1 +501,1 @@", far, sites, pattern) == []   # UI text far away
     assert cc.marks("src/anki.js", "@@ -50,1 +51,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]   # 40 lines
     assert cc.marks("src/anki.js", "@@ -11,1 +12,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]
+    # The actions called near a piece go to the model with it.
+    assert cc.nearby("src/anki.js", "@@ -50,1 +51,1 @@", far, sites) == {"addNote"}
+    assert cc.nearby("src/anki.js", "@@ -500,1 +501,1 @@", far, sites) == set()
     comment = ["-    // Send the note.", "+    // Send the note, then its media.", "+"]
     assert cc.marks("src/anki.js", "@@ -11,1 +12,2 @@", comment, sites, pattern) == []
 
