@@ -21,18 +21,19 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Not the client's own behaviour: dependencies, build output, its tests and
-# docs, and copies of AnkiConnect itself (its AnkiWeb id is in the path).
-SKIP_DIRS = {".git", "node_modules", "dist", "build", "vendor", "third_party", "__pycache__",
+# Not the client's own behaviour: dependencies, build output, its CI, tests,
+# docs and translations, and copies of AnkiConnect itself (its AnkiWeb id is in the path).
+SKIP_DIRS = {".git", ".github", "node_modules", "dist", "build", "vendor", "third_party", "__pycache__",
              "target", ".venv", "venv", "coverage", ".next", "out", "test", "tests", "Tests",
-             "__tests__", "spec", "fixtures", "docs", "2055492159"}
+             "__tests__", "spec", "fixtures", "docs", "2055492159",
+             "locales", "_locales", "locale", "i18n", "l10n", "translations"}
 SKIP_FILES = re.compile(r"(\.min\.js|\.map|\.lock|lock\.json|\.svg|\.png|\.jpg|\.gif|\.woff2?|\.ttf|\.ico|"
-                        r"\.pdf|\.zip|\.apkg|\.anki2|\.mp3|\.ogg|\.mp4|\.md|\.rst|\.txt|"
+                        r"\.pdf|\.zip|\.apkg|\.anki2|\.mp3|\.ogg|\.mp4|\.md|\.rst|\.txt|\.xcstrings|\.strings|\.pbxproj|\.pot?|"
                         r"[._](test|spec)\.[a-z]+|^test_.*\.py)$", re.I)
 CONTEXT = 3  # lines either side that count as the call site
 # Action names that are also ordinary words: counted only in files that look
 # like AnkiConnect code (two other actions named, or its port).
-COMMON = {"version", "multi", "sync", "suspend", "unsuspend"}
+COMMON = {"version", "multi", "sync", "suspend", "unsuspend", "suspended"}
 
 
 def actions():
@@ -41,10 +42,16 @@ def actions():
     return sorted(set(re.findall(r"^\| `([a-zA-Z]+)` \|", text, re.M)))
 
 
+def skipped(rel: str) -> bool:
+    """Whether a file (its path in the checkout) is left out of the scan."""
+    parts = rel.split("/")
+    return any(part in SKIP_DIRS for part in parts) or bool(SKIP_FILES.search(parts[-1]))
+
+
 def files(checkout: Path):
     for path in sorted(checkout.rglob("*")):
         rel = path.relative_to(checkout)
-        if any(part in SKIP_DIRS for part in rel.parts) or not path.is_file() or SKIP_FILES.search(path.name):
+        if skipped(rel.as_posix()) or not path.is_file():
             continue
         if path.stat().st_size > 1_000_000:
             continue
@@ -54,14 +61,18 @@ def files(checkout: Path):
             continue
 
 
+def named_pattern():
+    """Finds an action named as a string ("addNote", 'addNote', `addNote`), called
+    as a wrapper library's method (yanki-connect's client.note.addNote(...)),
+    or quoted as an Emacs Lisp symbol (anki-editor's 'addNote); each match is
+    a tuple with the action in one of its groups."""
+    alternatives = "|".join(actions())
+    return re.compile(r"""["'`](%s)["'`]|\.(%s)\(|(?<![\w"'`])'(%s)(?=[\s)]|$)"""
+                      % (alternatives, alternatives, alternatives))
+
+
 def scan(checkout: Path):
-    names = actions()
-    # An action named as a string ("addNote", 'addNote', `addNote`), called
-    # as a wrapper library's method (yanki-connect's client.note.addNote(...)),
-    # or quoted as an Emacs Lisp symbol (anki-editor's 'addNote).
-    alternatives = "|".join(names)
-    quoted = re.compile(r"""["'`](%s)["'`]|\.(%s)\(|(?<![\w"'`])'(%s)(?=[\s)]|$)"""
-                        % (alternatives, alternatives, alternatives))
+    quoted = named_pattern()
     sites, hints = {}, {"version": set(), "port_8765": [], "multi": []}
     version = re.compile(r"""["']?version["']?\s*[:=]\s*(\d)\b""")
     for rel, lines in files(checkout):
