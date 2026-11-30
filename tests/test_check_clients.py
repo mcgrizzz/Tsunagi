@@ -1,6 +1,8 @@
 """The tested tools' checks find changed code near what a tool sends, and the
 local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
+import pytest
+
 from tools import check_clients as cc
 from tools import review_tool_changes as rv
 from tools.scan_client import named_pattern
@@ -93,7 +95,7 @@ def test_each_piece_gets_a_verdict_within_the_context(monkeypatch):
         {"file": "a.ts", "at": "@@ -1 +1 @@", "marks": ["createDeck"], "patch": "-x\n+y"},
         {"file": "b.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "-x\n+y"},
         {"file": "c.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "+" + "z" * 200_000}]}
-    out = rv.review("anki_mcp_server", module, packet, context=32768)
+    out = rv.review("anki_mcp_server", module, packet, context=32768, done={})
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
     assert len(asked) == 3   # the second piece asked once more for JSON; the third never sent
@@ -113,3 +115,37 @@ def test_the_report_puts_what_needs_a_person_first():
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
     assert "**a new action** (`guiBrowse`). It opens the Browser." in text
     assert text.index("Pins moved") < text.index("jiten (")
+
+
+def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_WAIT", "1,2,5")
+    answers = iter([[{"is_processing": True, "n_ctx": 8192}], [{"state": 1}],
+                    [{"is_processing": False, "n_ctx": 8192}, {"is_processing": False, "n_ctx": 8192}]])
+    monkeypatch.setattr(rv, "slots", lambda: next(answers))
+    slept = []
+    assert rv.wait_for_model(sleep=slept.append) == 8192   # a slot's share of the context
+    assert slept == [60, 120]
+    monkeypatch.setattr(rv, "slots", lambda: [{"is_processing": True}])
+    with pytest.raises(rv.Busy, match="in use for 8 minutes"):
+        rv.wait_for_model(sleep=slept.append)
+    monkeypatch.setattr(rv, "slots", lambda: None)   # no slots to read: ask anyway
+    assert rv.wait_for_model(sleep=slept.append) is None
+
+
+def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
+    module = rv.clients()["anki_mcp_server"]
+    pieces = [{"file": f"{n}.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": f"-{n}\n+{n}!"} for n in "abc"]
+    packet = {"repo": "https://github.com/ankimcp/anki-mcp-server", "pieces": pieces}
+    asked, free = [], iter([None, Exception])
+    def wait():
+        if next(free) is Exception:
+            raise rv.Busy("the model was in use for 68 minutes")
+    monkeypatch.setattr(rv, "wait_for_model", wait)
+    monkeypatch.setattr(rv, "ask", lambda m: asked.append(m) or '{"verdict": "no_effect", "actions": [], "why": "-"}')
+    done = {}
+    with pytest.raises(rv.Busy):
+        rv.review("anki_mcp_server", module, packet, context=32768, done=done)
+    assert len(done) == 1 and len(asked) == 1
+    monkeypatch.setattr(rv, "wait_for_model", lambda: None)
+    out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
+    assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3   # a.ts not asked again
