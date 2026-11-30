@@ -127,9 +127,12 @@ Qt checks with this environment active.
 - The [tested tools check](../.github/workflows/tools.yml) runs daily: each
   tool's latest code against the commit its declaration was read at
   (`tools/check_clients.py`), its call sites and any changed code near what it
-  sends: code naming an action, port 8765, AnkiConnect's v1 API or Tsunagi,
-  anywhere, and any code within 20 lines of a call site. Comments, whitespace
-  and code that only moved don't count. A change there opens the `weekly` issue "A tested tool's
+  sends: code naming an action, port 8765, AnkiConnect's v1 API, Tsunagi or
+  one of its request keys (`deckName`, `duplicateScope`...), or building a
+  request envelope, anywhere; and any code within 40 lines of a call site.
+  Comment-only changes don't count. Not seen: actions named at run time, a
+  client library's upgrade, and, for a tool whose call sites share one
+  folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
   code changed"; changes elsewhere report nothing. Then, on your computer,
   `tools/tool_checks.sh` has a local model sort each changed piece
   (`tools/review_tool_changes.py`), posts the verdicts on that issue as

@@ -59,8 +59,8 @@ def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     pattern = named_pattern()
     sites = ({"src/anki.js": [12]}, {"src/anki.js": [13]})   # in the commit read, and now
     marked = {f: cc.marks(f, at, lines, sites, pattern) for f, at, lines in cc.hunks(DIFF)}
-    # A request helper changed beside a call site, naming nothing.
-    assert marked["src/anki.js"] == [cc.NEAR]
+    # A request helper's envelope, beside a call site.
+    assert marked["src/anki.js"] == ["request envelope", cc.NEAR]
     # 'suspended' is a common word: away from Anki code it's an audio context's state.
     assert marked["src/audio.js"] == []
     assert marked["src/sync.ts"] == ["cardsModTime", "port 8765"]
@@ -69,15 +69,20 @@ def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     assert marked["src/rpc.dart"] == ["AnkiConnect v1"]
     far = ["-    const label = 'Saved';", "+    const label = 'Saved to AnkiConnect';"]
     assert cc.marks("src/anki.js", "@@ -500,1 +501,1 @@", far, sites, pattern) == []   # UI text far away
+    assert cc.marks("src/anki.js", "@@ -50,1 +51,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]   # 40 lines
     assert cc.marks("src/anki.js", "@@ -11,1 +12,1 @@", far, sites, pattern) == ["AnkiConnect", cc.NEAR]
     comment = ["-    // Send the note.", "+    // Send the note, then its media.", "+"]
     assert cc.marks("src/anki.js", "@@ -11,1 +12,2 @@", comment, sites, pattern) == []
 
 
-def test_code_that_only_moved_is_told_apart():
-    removed, added = cc.Counter(["a()", "b()"]), cc.Counter(["b()", "a()", "c()"])
-    assert cc.moved(["-a()", "+b()"], removed, added)
-    assert not cc.moved(["-a()", "+c()"], removed, added)   # c() is new
+def test_a_request_built_away_from_its_call_is_marked():
+    pattern, sites = named_pattern(), ({}, {})
+    # A helper's envelope, the action a variable.
+    helper = ["-    return post({action, version: 5, params});", "+    return post({action, version: 6, params, key});"]
+    assert cc.marks("src/helper.ts", "@@ -1 +1 @@", helper, sites, pattern) == ["request envelope"]
+    # A note's options built in another file.
+    note = ["+        options: { allowDuplicate: true, duplicateScope: 'deck' },"]
+    assert cc.marks("src/note.ts", "@@ -0,0 +1 @@", note, sites, pattern) == ["request keys"]
 
 
 def test_the_model_answer_is_read_after_any_reasoning():
