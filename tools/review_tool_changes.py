@@ -18,13 +18,17 @@ TSUNAGI_LLM_KEY and TSUNAGI_LLM_CONTEXT (the model's context in tokens,
 default 32768: a piece and its declaration are cut to fit, or left to a
 person when they can't).
 
-It doesn't interrupt you: with TSUNAGI_LLM_SLOTS_URL (llama.cpp's /slots,
-TSUNAGI_LLM_SLOTS_KEY if its server has a key), each request waits until no
-slot is generating (or TSUNAGI_LLM_FREE_SLOTS of them are idle, for a model
-something else keeps busy), checking again after each step of TSUNAGI_LLM_WAIT
-(minutes, default 1,2,5,10,20,30). Still in use after the last, the run stops
-asking and the next run continues from the last piece sorted. A slot's own
-context (the server's, divided among its slots) caps TSUNAGI_LLM_CONTEXT.
+It doesn't interrupt you. With TSUNAGI_LLM_SWAP_URL (llama-swap), each
+request first asks what's loaded: the model (a variant, name:variant, is its
+model's) is waited for while busy; a model not loaded is asked for only when
+nothing loaded is busy, as loading it can swap another out. With
+TSUNAGI_LLM_SERVER_URL instead, the model's own server is asked. Busy is
+llama.cpp's /slots generating (fewer than TSUNAGI_LLM_FREE_SLOTS idle, default
+all; TSUNAGI_LLM_SLOTS_KEY if it has a key) or vLLM's /metrics showing a
+request running or waiting. It checks again after each step of
+TSUNAGI_LLM_WAIT (minutes, default 1,2,5,10,20,30); still busy after the last,
+the run stops asking and the next run continues from the last piece sorted.
+A llama.cpp slot's own context caps TSUNAGI_LLM_CONTEXT.
 
 --commit moves the pin of each tool whose new code changed nothing it sends
 (nothing marked, or every piece "no effect") on the current branch, which
@@ -77,7 +81,7 @@ You get one changed piece of the tool's code, as a unified diff (lines starting 
 {"verdict": "...", "actions": ["..."], "why": "..."}
 
 verdict is one of:
-- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code).
+- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect.
 - "request_changed": an action in the declaration is now sent with other params, another envelope (version, key, headers), or in other situations.
 - "reads_changed": the tool reads other parts of an answer, or handles an answer or an error differently.
 - "new_action": the tool now sends an AnkiConnect action the declaration doesn't list.
@@ -157,39 +161,69 @@ class Busy(Exception):
     """The model stayed in use through every wait."""
 
 
-def slots():
-    """llama.cpp's slots, or None when TSUNAGI_LLM_SLOTS_URL isn't set or doesn't answer."""
-    url = os.environ.get("TSUNAGI_LLM_SLOTS_URL")
-    if not url:
-        return None
+def fetch(url, key=None):
+    """A GET's body, or None when nothing answers."""
     request = urllib.request.Request(url)
-    if os.environ.get("TSUNAGI_LLM_SLOTS_KEY"):
-        request.add_header("Authorization", f"Bearer {os.environ['TSUNAGI_LLM_SLOTS_KEY']}")
+    if key:
+        request.add_header("Authorization", f"Bearer {key}")
     try:
         with urllib.request.urlopen(request, timeout=10) as response:
-            found = json.load(response)
-    except (OSError, ValueError) as e:
-        print(f"  the slots didn't answer ({e}); asking the model anyway", flush=True)
+            return response.read().decode("utf-8", "replace")
+    except OSError:
         return None
-    return found if isinstance(found, list) else None
+
+
+def server_load(base):
+    """(busy, a slot's context) for one model server: llama.cpp's /slots, else
+    vLLM's /metrics (context unknown); None when it says neither."""
+    text = fetch(base + "/slots", os.environ.get("TSUNAGI_LLM_SLOTS_KEY"))
+    try:
+        found = json.loads(text) if text else None
+    except ValueError:
+        found = None
+    if isinstance(found, list):
+        idle = sum(not (s.get("is_processing") or s.get("state") == 1) for s in found)
+        need = int(os.environ.get("TSUNAGI_LLM_FREE_SLOTS") or len(found))
+        return idle < need, min((s["n_ctx"] for s in found if s.get("n_ctx")), default=None)
+    text = fetch(base + "/metrics") or ""
+    counts = re.findall(r"^vllm:num_requests_(?:running|waiting)(?:\{[^}]*\})? (\S+)$", text, re.M)
+    return (sum(float(n) for n in counts) > 0, None) if counts else None
+
+
+def load():
+    """(busy, a slot's context) for the model, or None when it can't be told."""
+    swap = os.environ.get("TSUNAGI_LLM_SWAP_URL", "").rstrip("/")
+    if not swap:
+        server = os.environ.get("TSUNAGI_LLM_SERVER_URL", "").rstrip("/")
+        return server_load(server) if server else None
+    try:
+        running = {m["model"]: m.get("state") for m in json.loads(fetch(swap + "/running") or "")["running"]}
+    except (ValueError, KeyError, TypeError):
+        return None
+    model = os.environ["TSUNAGI_LLM_MODEL"].split(":")[0]   # llama-swap's variants run on their model's server
+    if any(state != "ready" for state in running.values()):
+        return True, None   # loading or unloading
+    if model in running:
+        return server_load(f"{swap}/upstream/{model}")
+    # Asking for it loads it, and that can swap another out: only when nothing loaded is busy.
+    return any((server_load(f"{swap}/upstream/{m}") or (False,))[0] for m in running), None
 
 
 def wait_for_model(sleep=time.sleep):
-    """Wait while any slot is generating (older llama.cpp: state 1), or fewer
-    than TSUNAGI_LLM_FREE_SLOTS are idle, checking again after each step of
-    TSUNAGI_LLM_WAIT; then a slot's context, or None when the slots can't be
-    read. Busy when it's still in use after the last."""
+    """Wait while the model (or, before loading it, any model) is busy,
+    checking again after each step of TSUNAGI_LLM_WAIT; then a slot's context,
+    or None. Busy when it's still in use after the last; when nothing says,
+    the model is asked anyway."""
     ladder = [float(m) for m in os.environ.get("TSUNAGI_LLM_WAIT", "1,2,5,10,20,30").split(",") if m.strip()]
     for minutes in [0.0] + ladder:
         if minutes:
             print(f"  the model is in use; checking again in {minutes:g} min", flush=True)
             sleep(minutes * 60)
-        found = slots()
-        if found is None:
+        now = load()
+        if now is None:
             return None
-        idle = sum(not (s.get("is_processing") or s.get("state") == 1) for s in found)
-        if idle >= int(os.environ.get("TSUNAGI_LLM_FREE_SLOTS") or len(found)):
-            return min((s["n_ctx"] for s in found if s.get("n_ctx")), default=None)
+        if not now[0]:
+            return now[1]
     raise Busy(f"the model was in use for {sum(ladder):g} minutes")
 
 

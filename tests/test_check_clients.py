@@ -1,6 +1,8 @@
 """The tested tools' checks find changed code near what a tool sends, and the
 local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
+import json
+
 import pytest
 
 from tools import check_clients as cc
@@ -117,25 +119,48 @@ def test_the_report_puts_what_needs_a_person_first():
     assert text.index("Pins moved") < text.index("jiten (")
 
 
+def slots(*busy, n_ctx=8192):
+    return json.dumps([{"id": i, "n_ctx": n_ctx, "is_processing": b} for i, b in enumerate(busy)])
+
+
 def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_SERVER_URL", "http://llm")
     monkeypatch.setenv("TSUNAGI_LLM_WAIT", "1,2,5")
-    answers = iter([[{"is_processing": True, "n_ctx": 8192}], [{"state": 1}],
-                    [{"is_processing": False, "n_ctx": 8192}, {"is_processing": False, "n_ctx": 8192}]])
-    monkeypatch.setattr(rv, "slots", lambda: next(answers))
+    answers = iter([slots(True, False), slots(False, True), slots(False, False)])
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: next(answers) if url.endswith("/slots") else None)
     slept = []
     assert rv.wait_for_model(sleep=slept.append) == 8192   # a slot's share of the context
     assert slept == [60, 120]
-    monkeypatch.setattr(rv, "slots", lambda: [{"is_processing": True}])
-    with pytest.raises(rv.Busy, match="in use for 8 minutes"):
-        rv.wait_for_model(sleep=slept.append)
     # Something else always using one of four slots: enough that three are idle.
-    monkeypatch.setattr(rv, "slots", lambda: [{"is_processing": True}] + [{"is_processing": False, "n_ctx": 4096}] * 3)
-    with pytest.raises(rv.Busy):
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: slots(True, False, False, False, n_ctx=4096))
+    with pytest.raises(rv.Busy, match="in use for 8 minutes"):
         rv.wait_for_model(sleep=slept.append)
     monkeypatch.setenv("TSUNAGI_LLM_FREE_SLOTS", "3")
     assert rv.wait_for_model(sleep=slept.append) == 4096
-    monkeypatch.setattr(rv, "slots", lambda: None)   # no slots to read: ask anyway
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: None)   # nothing to read: ask anyway
     assert rv.wait_for_model(sleep=slept.append) is None
+
+
+def test_through_llama_swap_a_model_is_loaded_only_when_nothing_is_busy(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_SWAP_URL", "http://swap/")
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "deepseek-v4-flash")
+    pages = {"http://swap/running": json.dumps({"running": [{"model": "qwen38", "state": "ready"},
+                                                            {"model": "tts", "state": "ready"}]}),
+             "http://swap/upstream/qwen38/slots": slots(True, False)}
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: pages.get(url))
+    assert rv.load() == (True, None)   # qwen38 is generating: loading DeepSeek could swap it out
+    pages["http://swap/upstream/qwen38/slots"] = slots(False, False)
+    assert rv.load() == (False, None)  # nothing busy (the TTS server says nothing either way)
+    # Loaded, on vLLM: its own requests decide, a variant counting as its model.
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen38:code")
+    assert rv.load() == (False, 8192)
+    pages["http://swap/running"] = json.dumps({"running": [{"model": "deepseek-v4-flash", "state": "ready"}]})
+    pages["http://swap/upstream/deepseek-v4-flash/metrics"] = (
+        '# HELP x\nvllm:num_requests_running{model_name="ds"} 1.0\nvllm:num_requests_waiting{model_name="ds"} 0.0\n')
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "deepseek-v4-flash")
+    assert rv.load() == (True, None)
+    pages["http://swap/running"] = json.dumps({"running": [{"model": "qwen38", "state": "starting"}]})
+    assert rv.load() == (True, None)   # a model still loading
 
 
 def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):

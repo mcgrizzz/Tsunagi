@@ -144,16 +144,17 @@ Qt checks with this environment active.
   TSUNAGI_LLM_MODEL=qwen3.8:27b
   TSUNAGI_LLM_KEY=sk-...                                         # Open WebUI: Settings, Account, API keys
   TSUNAGI_LLM_CONTEXT=32768
-  TSUNAGI_LLM_SLOTS_URL=http://HOST:PORT/slots                    # llama.cpp: wait while you're using the model
+  TSUNAGI_LLM_SWAP_URL=http://HOST:PORT                           # llama-swap: wait while you're using a model
+  # TSUNAGI_LLM_SERVER_URL=http://HOST:PORT                       # or the model's own llama.cpp or vLLM server
   TSUNAGI_LLM_WAIT=1,2,5,10,20,30                                # minutes between checks, then the next run
   TSUNAGI_LLM_FREE_SLOTS=4                                       # idle slots needed (default: all)
   ```
 
-  With `TSUNAGI_LLM_SLOTS_URL`, each request waits until no slot is
-  generating, so a run never competes with your own chats; after the last
-  wait it stops, and the next run continues from the last piece sorted. With
-  llama-swap, give the model that's usually loaded, so a run doesn't swap
-  yours out. To schedule it from Open WebUI, give an automation a machine
+  With `TSUNAGI_LLM_SWAP_URL`, each request waits while the model is busy
+  (llama.cpp's slots, vLLM's running requests), and a model that isn't loaded
+  is only loaded when nothing loaded is busy, so a run never cuts off your
+  own chats; after the last wait it stops, and the next run continues from
+  the last piece sorted. To schedule it from Open WebUI, give an automation a machine
   that reaches this repository and have it run `tools/tool_checks.sh`.
 
 ## Try changes in Anki
