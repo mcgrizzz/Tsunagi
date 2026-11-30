@@ -135,16 +135,19 @@ def shrink(patch):
 
 
 def parse(answer):
-    """The model's verdict object: the last one in its answer, after any reasoning."""
-    for found in reversed(re.findall(r'\{[^{}]*"verdict"[^{}]*\}', answer, re.S)):
+    """The model's verdict object: the last one in its answer, after any
+    reasoning. Read as JSON from each "{", so braces inside its text (a
+    template's {series}) are fine."""
+    decoder, found = json.JSONDecoder(), None
+    for start in (i for i, c in enumerate(answer) if c == "{"):
         try:
-            v = json.loads(found)
+            v, _ = decoder.raw_decode(answer, start)
         except ValueError:
             continue
-        if v.get("verdict") in VERDICTS:
-            return {"verdict": v["verdict"], "actions": [a for a in v.get("actions") or [] if isinstance(a, str)],
-                    "why": str(v.get("why", ""))}
-    return None
+        if isinstance(v, dict) and v.get("verdict") in VERDICTS:
+            found = {"verdict": v["verdict"], "actions": [a for a in v.get("actions") or [] if isinstance(a, str)],
+                     "why": str(v.get("why", ""))}
+    return found
 
 
 def ask(messages):

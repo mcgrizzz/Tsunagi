@@ -107,6 +107,9 @@ def test_the_model_answer_is_read_after_any_reasoning():
     assert rv.parse(answer) == {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}
     assert rv.parse("no JSON here") is None
     assert rv.parse('{"verdict": "fine"}') is None
+    # Braces in its text: qwen38-27b-code on mokuro-reader's {series} and {volume} tags, 2026-11-30.
+    answer = '{"verdict": "no_effect", "actions": [], "why": "Only the value for \'{series}\' and \'{volume}\' changes."}'
+    assert rv.parse(answer)["verdict"] == "no_effect" and "{series}" in rv.parse(answer)["why"]
 
 
 def test_a_big_piece_keeps_its_changed_lines():
