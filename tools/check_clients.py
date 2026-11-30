@@ -66,6 +66,7 @@ WEAK = {"AnkiConnect"}   # the word alone: UI text, docs, package descriptions
 NEAR = "near a call site"
 NEARBY = 40        # lines from a call site that count as its code: a request built before it
 HUNK_LINES = 300   # a packet keeps this many lines of one changed piece
+AROUND = 8         # lines kept around each marked line of a longer piece
 # A changed line that's only a comment (most languages the tools use) or blank.
 COMMENT = re.compile(r"\s*(//|#|/\*|\*|--|<!--|;)|\s*$")
 
@@ -178,8 +179,30 @@ def changes(checkout, read, only, sites):
         found = marks(file, at, lines, sites, pattern)
         if not found:
             continue
-        cut = lines[:HUNK_LINES] + ([f"... {len(lines) - HUNK_LINES} more lines"] if len(lines) > HUNK_LINES else [])
-        out.append({"file": file, "at": at, "marks": found, "patch": "\n".join(cut)})
+        out.append({"file": file, "at": at, "marks": found, "patch": "\n".join(excerpt(lines, pattern))})
+    return out
+
+
+def excerpt(lines, pattern):
+    """A long piece cut to HUNK_LINES: the lines around each line that names
+    an action or mentions a marker, in order, "..." where lines are left out;
+    its first lines when nothing is marked line by line."""
+    if len(lines) <= HUNK_LINES:
+        return lines
+    hit = [i for i, line in enumerate(lines) if line[:1] in "+-" and not COMMENT.match(line[1:])
+           and (pattern.search(line) or any(m.search(line) for m in MARKERS.values())
+                or all(part.search(line) for part in ENVELOPE))]
+    keep = sorted({j for i in hit for j in range(i - AROUND, i + AROUND + 1) if 0 <= j < len(lines)})[:HUNK_LINES]
+    if not keep:
+        return lines[:HUNK_LINES] + [f"... {len(lines) - HUNK_LINES} more lines"]
+    out, last = [], -1
+    for i in keep:
+        if i != last + 1:
+            out.append(f"... {i - last - 1} lines")
+        out.append(lines[i])
+        last = i
+    if last < len(lines) - 1:
+        out.append(f"... {len(lines) - 1 - last} lines")
     return out
 
 

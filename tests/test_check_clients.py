@@ -85,6 +85,16 @@ def test_a_request_built_away_from_its_call_is_marked():
     assert cc.marks("src/note.ts", "@@ -0,0 +1 @@", note, sites, pattern) == ["request keys"]
 
 
+def test_a_long_piece_keeps_what_was_marked():
+    # Game Sentence Miner's new session_review.py: 856 lines, modelTemplates at line 776.
+    lines = [f"+    x{i} = {i}" for i in range(856)]
+    lines[775] = '+    templates.append(anki.invoke("modelTemplates", modelName=model))'
+    cut = cc.excerpt(lines, named_pattern())
+    assert lines[775] in cut and lines[767] in cut and lines[783] in cut and lines[400] not in cut
+    assert cut[0] == "... 767 lines" and cut[-1] == "... 72 lines"
+    assert cc.excerpt(lines[:10], named_pattern()) == lines[:10]
+
+
 def test_the_model_answer_is_read_after_any_reasoning():
     answer = 'Thinking {"verdict": "maybe"} ... {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}'
     assert rv.parse(answer) == {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}
