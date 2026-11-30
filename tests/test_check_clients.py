@@ -1,6 +1,10 @@
 """The tested tools' checks find changed code near what a tool sends, and the
 local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
+import json
+
+import pytest
+
 from tools import check_clients as cc
 from tools import review_tool_changes as rv
 from tools.scan_client import named_pattern
@@ -93,7 +97,7 @@ def test_each_piece_gets_a_verdict_within_the_context(monkeypatch):
         {"file": "a.ts", "at": "@@ -1 +1 @@", "marks": ["createDeck"], "patch": "-x\n+y"},
         {"file": "b.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "-x\n+y"},
         {"file": "c.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "+" + "z" * 200_000}]}
-    out = rv.review("anki_mcp_server", module, packet, context=32768)
+    out = rv.review("anki_mcp_server", module, packet, context=32768, done={})
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
     assert len(asked) == 3   # the second piece asked once more for JSON; the third never sent
@@ -113,3 +117,88 @@ def test_the_report_puts_what_needs_a_person_first():
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
     assert "**a new action** (`guiBrowse`). It opens the Browser." in text
     assert text.index("Pins moved") < text.index("jiten (")
+
+
+def slots(*busy, n_ctx=8192):
+    return json.dumps([{"id": i, "n_ctx": n_ctx, "is_processing": b} for i, b in enumerate(busy)])
+
+
+def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_SERVER_URL", "http://llm")
+    monkeypatch.setenv("TSUNAGI_LLM_WAIT", "1,2,5")
+    answers = iter([slots(True, False), slots(False, True), slots(False, False)])
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: next(answers) if url.endswith("/slots") else None)
+    slept = []
+    assert rv.wait_for_model(sleep=slept.append) == 8192   # a slot's share of the context
+    assert slept == [60, 120]
+    # Something else always using one of four slots: enough that three are idle.
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: slots(True, False, False, False, n_ctx=4096))
+    with pytest.raises(rv.Busy, match="the model is in use after 8 minutes"):
+        rv.wait_for_model(sleep=slept.append)
+    monkeypatch.setenv("TSUNAGI_LLM_FREE_SLOTS", "3")
+    assert rv.wait_for_model(sleep=slept.append) == 4096
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: None)   # nothing to read: ask anyway
+    assert rv.wait_for_model(sleep=slept.append) is None
+
+
+def test_through_llama_swap_a_model_is_loaded_only_onto_free_gpus(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_SWAP_URL", "http://swap/")
+    running = [{"model": "qwen38", "state": "ready", "name": "GPU 3 · Qwen3.8 27B, always on"},
+               {"model": "tts", "state": "ready", "name": "GPU 3 · TTS"}]
+    pages = {"http://swap/running": json.dumps({"running": running}),
+             "http://swap/v1/models": json.dumps({"data": [
+                 {"id": "qwen38", "name": "GPU 3 · Qwen3.8 27B, always on"},
+                 {"id": "qwen38:code", "name": "GPU 3 · Qwen3.8 27B, always on"},
+                 {"id": "qwen38-code", "name": "GPU 2 · Qwen3.8 27B dedicated"},
+                 {"id": "deepseek", "name": "GPUs 0-1 · DeepSeek on vLLM"},
+                 {"id": "glm", "name": "GPUs 0-1 · GLM"},
+                 {"id": "big", "name": "GPUs 0-3 · Something huge"},
+                 {"id": "mystery", "name": "No GPUs named"}]}),
+             "http://swap/upstream/qwen38/slots": slots(True, False)}
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: pages.get(url))
+    def load(model):
+        monkeypatch.setenv("TSUNAGI_LLM_MODEL", model)
+        return rv.load()
+    # Not loaded, its GPUs free: loaded, though qwen38 on GPU 3 is generating.
+    assert load("qwen38-code") == (False, None, "")
+    assert load("deepseek") == (False, None, "")
+    # Its GPUs taken, busy or not: loading it would swap them out.
+    assert load("big") == (True, None, "qwen38, tts are loaded where big would go")
+    assert load("mystery")[0] is True
+    pages["http://swap/running"] = json.dumps({"running": running + [{"model": "glm", "state": "ready",
+                                                                      "name": "GPUs 0-1 · GLM"}]})
+    assert load("deepseek") == (True, None, "glm is loaded where deepseek would go")
+    # Loaded: only its own slots count, a variant being its model's.
+    assert load("qwen38:code") == (True, 8192, "qwen38 is in use")
+    pages["http://swap/upstream/qwen38/slots"] = slots(False, False)
+    assert load("qwen38:code") == (False, 8192, "qwen38 is in use")
+    # Loaded on vLLM: its running and waiting requests.
+    pages["http://swap/upstream/glm/metrics"] = (
+        '# HELP x\nvllm:num_requests_running{model_name="glm"} 1.0\nvllm:num_requests_waiting{model_name="glm"} 0.0\n')
+    assert load("glm") == (True, None, "glm is in use")
+    pages["http://swap/running"] = json.dumps({"running": [{"model": "glm", "state": "starting", "name": "GPUs 0-1 · GLM"}]})
+    assert load("glm") == (True, None, "glm is starting")
+
+
+def test_a_model_name_gives_its_gpus():
+    assert rv.gpus("GPU 3 · Qwen") == {3} and rv.gpus("GPUs 0-1 · DeepSeek") == {0, 1}
+    assert rv.gpus("GPUs 0-2 · DeepSeek IQ3") == {0, 1, 2} and rv.gpus("Whisper") is None
+
+
+def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
+    module = rv.clients()["anki_mcp_server"]
+    pieces = [{"file": f"{n}.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": f"-{n}\n+{n}!"} for n in "abc"]
+    packet = {"repo": "https://github.com/ankimcp/anki-mcp-server", "pieces": pieces}
+    asked, free = [], iter([None, Exception])
+    def wait():
+        if next(free) is Exception:
+            raise rv.Busy("the model was in use for 68 minutes")
+    monkeypatch.setattr(rv, "wait_for_model", wait)
+    monkeypatch.setattr(rv, "ask", lambda m: asked.append(m) or '{"verdict": "no_effect", "actions": [], "why": "-"}')
+    done = {}
+    with pytest.raises(rv.Busy):
+        rv.review("anki_mcp_server", module, packet, context=32768, done=done)
+    assert len(done) == 1 and len(asked) == 1
+    monkeypatch.setattr(rv, "wait_for_model", lambda: None)
+    out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
+    assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3   # a.ts not asked again

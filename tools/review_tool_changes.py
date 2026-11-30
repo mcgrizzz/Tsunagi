@@ -18,6 +18,20 @@ TSUNAGI_LLM_KEY and TSUNAGI_LLM_CONTEXT (the model's context in tokens,
 default 32768: a piece and its declaration are cut to fit, or left to a
 person when they can't).
 
+It doesn't interrupt you. With TSUNAGI_LLM_SWAP_URL (llama-swap), each
+request first asks what's loaded. A loaded model (a variant, name:variant, is
+its model's) is asked when it isn't busy. A model not loaded is asked for only
+when nothing is loaded on its GPUs, so loading it swaps nothing out; the GPUs
+come from llama-swap's model names ("GPU 2 · ...", "GPUs 0-1 · ...") and a
+name without them counts as every GPU. With
+TSUNAGI_LLM_SERVER_URL instead, the model's own server is asked. Busy is
+llama.cpp's /slots generating (fewer than TSUNAGI_LLM_FREE_SLOTS idle, default
+all; TSUNAGI_LLM_SLOTS_KEY if it has a key) or vLLM's /metrics showing a
+request running or waiting. It checks again after each step of
+TSUNAGI_LLM_WAIT (minutes, default 1,2,5,10,20,30); still busy after the last,
+the run stops asking and the next run continues from the last piece sorted.
+A llama.cpp slot's own context caps TSUNAGI_LLM_CONTEXT.
+
 --commit moves the pin of each tool whose new code changed nothing it sends
 (nothing marked, or every piece "no effect") on the current branch, which
 must be tools-recheck, in one commit. --post hands the report to the Tools
@@ -36,6 +50,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -68,7 +83,7 @@ You get one changed piece of the tool's code, as a unified diff (lines starting 
 {"verdict": "...", "actions": ["..."], "why": "..."}
 
 verdict is one of:
-- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code).
+- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect.
 - "request_changed": an action in the declaration is now sent with other params, another envelope (version, key, headers), or in other situations.
 - "reads_changed": the tool reads other parts of an answer, or handles an answer or an error differently.
 - "new_action": the tool now sends an AnkiConnect action the declaration doesn't list.
@@ -144,10 +159,115 @@ def ask(messages):
         return json.load(response)["choices"][0]["message"]["content"] or ""
 
 
-def review(name, module, packet, context):
-    """A verdict per changed piece: {file, at, marks, verdict, actions, why}."""
+class Busy(Exception):
+    """The model stayed in use through every wait."""
+
+
+def fetch(url, key=None):
+    """A GET's body, or None when nothing answers."""
+    request = urllib.request.Request(url)
+    if key:
+        request.add_header("Authorization", f"Bearer {key}")
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            return response.read().decode("utf-8", "replace")
+    except OSError:
+        return None
+
+
+def server_load(base):
+    """(busy, a slot's context) for one model server: llama.cpp's /slots, else
+    vLLM's /metrics (context unknown); None when it says neither."""
+    text = fetch(base + "/slots", os.environ.get("TSUNAGI_LLM_SLOTS_KEY"))
+    try:
+        found = json.loads(text) if text else None
+    except ValueError:
+        found = None
+    if isinstance(found, list):
+        idle = sum(not (s.get("is_processing") or s.get("state") == 1) for s in found)
+        need = int(os.environ.get("TSUNAGI_LLM_FREE_SLOTS") or len(found))
+        return idle < need, min((s["n_ctx"] for s in found if s.get("n_ctx")), default=None)
+    text = fetch(base + "/metrics") or ""
+    counts = re.findall(r"^vllm:num_requests_(?:running|waiting)(?:\{[^}]*\})? (\S+)$", text, re.M)
+    return (sum(float(n) for n in counts) > 0, None) if counts else None
+
+
+def gpus(name):
+    """The GPUs a llama-swap model's name gives ("GPU 2 · ...", "GPUs 0-1 · ..."); None when it doesn't."""
+    found = re.match(r"GPUs? ([\d,\- ]+?)\s*·", name or "")
+    if not found:
+        return None
+    out = set()
+    for part in found.group(1).replace(" ", "").split(","):
+        first, _, last = part.partition("-")
+        out.update(range(int(first), int(last or first) + 1))
+    return out
+
+
+def load():
+    """(busy, a slot's context, why) for the model, or None when it can't be told."""
+    swap = os.environ.get("TSUNAGI_LLM_SWAP_URL", "").rstrip("/")
+    if not swap:
+        server = os.environ.get("TSUNAGI_LLM_SERVER_URL", "").rstrip("/")
+        found = server_load(server) if server else None
+        return found and (*found, "the model is in use")
+    try:
+        running = {m["model"]: m for m in json.loads(fetch(swap + "/running") or "")["running"]}
+        names = {m["id"]: m.get("name") for m in json.loads(fetch(swap + "/v1/models") or "")["data"]}
+    except (ValueError, KeyError, TypeError):
+        return None
+    wanted = os.environ["TSUNAGI_LLM_MODEL"]
+    model = wanted.split(":")[0]   # llama-swap's variants run on their model's server
+    if model in running:
+        if running[model].get("state") != "ready":
+            return True, None, f"{model} is {running[model].get('state')}"
+        found = server_load(f"{swap}/upstream/{model}")
+        return found and (*found, f"{model} is in use")
+    # Not loaded: only onto free GPUs, so loading it swaps nothing out.
+    want = gpus(names.get(wanted) or names.get(model))
+    taken = sorted(m for m, r in running.items()
+                   if want is None or gpus(r.get("name")) is None or gpus(r.get("name")) & want)
+    if taken:
+        return True, None, f"{', '.join(taken)} {'is' if len(taken) == 1 else 'are'} loaded where {model} would go"
+    return False, None, ""
+
+
+def wait_for_model(sleep=time.sleep):
+    """Wait while the model is busy, or its GPUs taken when it isn't loaded,
+    checking again after each step of TSUNAGI_LLM_WAIT; then a slot's context,
+    or None. Busy when it still is after the last; when nothing says, the
+    model is asked anyway."""
+    ladder = [float(m) for m in os.environ.get("TSUNAGI_LLM_WAIT", "1,2,5,10,20,30").split(",") if m.strip()]
+    why = ""
+    for minutes in [0.0] + ladder:
+        if minutes:
+            print(f"  {why}; checking again in {minutes:g} min", flush=True)
+            sleep(minutes * 60)
+        now = load()
+        if now is None:
+            return None
+        busy, context, why = now
+        if not busy:
+            return context
+    raise Busy(f"{why} after {sum(ladder):g} minutes")
+
+
+def piece_key(piece):
+    return hashlib.sha256(f"{piece['file']}\n{piece['at']}\n{piece['patch']}".encode()).hexdigest()[:16]
+
+
+def review(name, module, packet, context, done):
+    """A verdict per changed piece: {file, at, marks, verdict, actions, why}.
+    `done` holds the verdicts already given, by piece, and takes each new one
+    as it comes, so a run stopped by a busy model (Busy) loses none."""
     out = []
     for piece in packet["pieces"][:MAX_PIECES]:
+        key = piece_key(piece)
+        if key in done:
+            out.append(done[key])
+            continue
+        slot = wait_for_model()
+        context = min(context, slot) if slot else context
         actions = [m for m in piece["marks"] if re.fullmatch(r"[a-z][A-Za-z]+", m)]   # not the other marks
         intro = (f"Tool: {name} ({module.CLIENT.get('about', '')}), {packet['repo']}\n\n"
                  f"Declaration:\n{declaration(name, module, actions)}\n\n"
@@ -156,8 +276,8 @@ def review(name, module, packet, context):
         patch = piece["patch"] if tokens(piece["patch"]) <= room else shrink(piece["patch"])
         base = {k: piece[k] for k in ("file", "at", "marks")}
         if tokens(patch) > room:
-            out.append({**base, "verdict": "too_large", "actions": actions,
-                        "why": f"about {tokens(patch)} tokens of changed lines; the model has room for {room}"})
+            out.append(done.setdefault(key, {**base, "verdict": "too_large", "actions": actions,
+                       "why": f"about {tokens(patch)} tokens of changed lines; the model has room for {room}"}))
             continue
         messages = [{"role": "system", "content": SYSTEM},
                     {"role": "user", "content": f"{intro}```diff\n{patch}\n```"}]
@@ -169,8 +289,8 @@ def review(name, module, packet, context):
                 break
             messages += [{"role": "assistant", "content": answer},
                          {"role": "user", "content": "Answer with the JSON object only."}]
-        out.append({**base, **(verdict or {"verdict": "unsure", "actions": actions,
-                                           "why": "the model's answer had no verdict"})})
+        out.append(done.setdefault(key, {**base, **(verdict or {"verdict": "unsure", "actions": actions,
+                                                                "why": "the model's answer had no verdict"})}))
         print(f"  {piece['file']} {piece['at'][:30]}: {out[-1]['verdict']}", flush=True)
     return out
 
@@ -251,7 +371,7 @@ def main():
     if unknown:
         parser.error(f"no such tool: {', '.join(unknown)}")
     state = json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
-    results = {}
+    results, busy = {}, None
     with tempfile.TemporaryDirectory() as scratch:
         for name in args.names or sorted(found):
             module = found[name]
@@ -264,12 +384,21 @@ def main():
                 continue   # still at the commit read
             print(f"{name}: {r['read']} -> {r['latest']}", flush=True)
             kept = state.get(name, {})
+            same = kept.get("read") == r["read"] and kept.get("latest") == r["latest"] and not args.again
             if not needs_reading(r):
                 r["verdicts"] = []
-            elif kept.get("read") == r["read"] and kept.get("latest") == r["latest"] and not args.again:
+            elif same and "verdicts" in kept:
                 r["verdicts"] = kept["verdicts"]
+            elif busy:
+                continue   # the model is in use: the next run sorts it
             else:
-                r["verdicts"] = review(name, module, r, context)
+                state[name] = {"read": r["read"], "latest": r["latest"], "done": kept.get("done", {}) if same else {}}
+                try:
+                    r["verdicts"] = review(name, module, r, context, state[name]["done"])
+                except Busy as e:
+                    busy = e
+                    print(f"{name}: {e}; the next run continues from here", flush=True)
+                    continue
             state[name] = {"read": r["read"], "latest": r["latest"], "verdicts": r["verdicts"]}
             calm = all(v["verdict"] == "no_effect" for v in r["verdicts"]) and len(r["pieces"]) <= MAX_PIECES
             if calm and not any(s in ("new", "gone") for _, s in r["changed"]):
@@ -278,6 +407,8 @@ def main():
                     bump(name, module, Path(scratch) / name, r["latest"])
             results[name] = r
     text = report(results, os.environ["TSUNAGI_LLM_MODEL"], args.commit) if results else "Every tool matches the code that was read.\n"
+    if busy:
+        text += f"\nStopped early: {busy}; the next run continues.\n"
     print("\n" + text)
     moved = sorted(n for n, r in results.items() if r["moved"])
     if args.commit and moved:
@@ -289,7 +420,7 @@ def main():
         subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", message], check=True)
     # Posted when the model read something or a tool couldn't be checked, and not twice.
     digest = hashlib.sha256(text.encode()).hexdigest()
-    worth = any("error" in r or r["verdicts"] for r in results.values())
+    worth = any("error" in r or r["verdicts"] for r in results.values()) and not busy   # not half a report
     if args.post and worth and state.get("_posted") != digest:
         issue = open_issue()
         if issue is None:
