@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # docs and translations, and copies of AnkiConnect itself (its AnkiWeb id is in the path).
 SKIP_DIRS = {".git", ".github", "node_modules", "dist", "build", "vendor", "third_party", "__pycache__",
              "target", ".venv", "venv", "coverage", ".next", "out", "test", "tests", "Tests",
-             "__tests__", "spec", "fixtures", "docs", "2055492159",
+             "__tests__", "androidTest", "integration_test", "spec", "fixtures", "docs", "2055492159",
              "locales", "_locales", "locale", "i18n", "l10n", "translations"}
 SKIP_FILES = re.compile(r"(\.min\.js|\.map|\.lock|lock\.json|\.svg|\.png|\.jpg|\.gif|\.woff2?|\.ttf|\.ico|"
                         r"\.pdf|\.zip|\.apkg|\.anki2|\.mp3|\.ogg|\.mp4|\.md|\.rst|\.txt|\.xcstrings|\.strings|\.pbxproj|\.pot?|"

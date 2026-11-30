@@ -105,6 +105,7 @@ STANDARD = [
     _std("notesInfo with a missing id", "notesInfo", lambda c: {"notes": [c["nid"], 12345]}),
     _std("notesInfo -1", "notesInfo", {"notes": [-1]}),
     _std("notesModTime", "notesModTime", lambda c: {"notes": [c["nid"]]}),
+    _std("notesModTime with a missing id", "notesModTime", lambda c: {"notes": [c["nid"], 12345]}),
     _std("cardsInfo new card", "cardsInfo", lambda c: {"cards": [c["cid"]]}),
     _std("cardsInfo review card", "cardsInfo", lambda c: {"cards": [c["cid"]]}, setup=review_card()),
     _std("cardsInfo learning card", "cardsInfo", lambda c: {"cards": [c["cid"]]}, setup=learning_card),

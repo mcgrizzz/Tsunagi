@@ -1,0 +1,88 @@
+{
+ "commit": "aa45b02",
+ "hints": {
+  "multi": [],
+  "port_8765": [
+   "src-tauri/src/anki.rs:134"
+  ],
+  "version": []
+ },
+ "sites": {
+  "addNote": [
+   {
+    "at": "src-tauri/src/anki.rs:1077",
+    "hash": "88e4b013aed4cab2"
+   }
+  ],
+  "canAddNotesWithErrorDetail": [
+   {
+    "at": "src-tauri/src/anki.rs:823",
+    "hash": "a968564eb617c168"
+   }
+  ],
+  "deckNames": [
+   {
+    "at": "src-tauri/src/anki.rs:746",
+    "hash": "14fda360907288bb"
+   }
+  ],
+  "findNotes": [
+   {
+    "at": "src-tauri/src/anki.rs:1146",
+    "hash": "d2686ac2db9c54b5"
+   }
+  ],
+  "getMediaFilesNames": [
+   {
+    "at": "src-tauri/src/anki.rs:986",
+    "hash": "6d919699b58f8669"
+   }
+  ],
+  "guiBrowse": [
+   {
+    "at": "src-tauri/src/anki.rs:1110",
+    "hash": "9674df9122b6e362"
+   }
+  ],
+  "modelFieldNames": [
+   {
+    "at": "src-tauri/src/anki.rs:752",
+    "hash": "91de86b7c60aad37"
+   }
+  ],
+  "modelNames": [
+   {
+    "at": "src-tauri/src/anki.rs:747",
+    "hash": "4721d18ba5ee82aa"
+   }
+  ],
+  "storeMediaFile": [
+   {
+    "at": "src-tauri/src/anki.rs:1023",
+    "hash": "2bfac8927f6b2463"
+   }
+  ],
+  "sync": [
+   {
+    "at": "src-tauri/src/anki.rs:1082",
+    "hash": "c5ed27f8240d556d"
+   }
+  ],
+  "updateNote": [
+   {
+    "at": "src-tauri/src/anki.rs:1070",
+    "hash": "cd2a8c0a05ee62c7"
+   }
+  ],
+  "version": [
+   {
+    "at": "src-tauri/src/anki.rs:200",
+    "hash": "1e493de6cf12d851"
+   },
+   {
+    "at": "src-tauri/src/anki.rs:606",
+    "hash": "9689d19db5e84fd3"
+   }
+  ]
+ }
+}

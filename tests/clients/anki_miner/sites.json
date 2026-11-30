@@ -1,0 +1,875 @@
+{
+ "commit": "feeef694",
+ "hints": {
+  "multi": [
+   "anki_miner/services/_ankiconnect.py:373",
+   "anki_miner/services/_ankiconnect.py:379",
+   "anki_miner/services/_ankiconnect.py:394",
+   "anki_miner/services/_ankiconnect.py:404",
+   "anki_miner/services/_ankiconnect.py:412",
+   "anki_miner/services/_ankiconnect.py:415",
+   "anki_miner/services/_ankiconnect.py:424",
+   "anki_miner/services/_ankiconnect.py:430",
+   "anki_miner/services/_ankiconnect.py:432",
+   "anki_miner/services/_ankiconnect.py:439",
+   "anki_miner/services/_ankiconnect.py:446",
+   "anki_miner/services/_ankiconnect.py:454",
+   "anki_miner/services/_ankiconnect.py:455",
+   "anki_miner/services/_ankiconnect.py:456",
+   "anki_miner/services/anki_media_store.py:8",
+   "anki_miner/services/anki_media_store.py:71",
+   "anki_miner/services/anki_media_store.py:301",
+   "anki_miner/services/anki_media_store.py:430",
+   "anki_miner/services/anki_media_store.py:498",
+   "anki_miner/services/anki_media_store.py:505",
+   "anki_miner/services/anki_media_store.py:565",
+   "anki_miner/services/anki_media_store.py:652",
+   "anki_miner/services/anki_media_store.py:657",
+   "anki_miner/services/anki_media_store.py:714",
+   "anki_miner/services/anki_service.py:65",
+   "anki_miner/services/anki_service.py:831",
+   "anki_miner/services/anki_service.py:847",
+   "anki_miner/services/anki_service.py:1189",
+   "anki_miner/services/anki_service.py:2301"
+  ],
+  "port_8765": [
+   "anki_miner/config/config.py:315",
+   "anki_miner/gui/capabilities.py:1494",
+   "anki_miner/gui/capabilities.py:1504",
+   "anki_miner/gui/widgets/dialogs/setup_wizard/pages.py:596",
+   "anki_miner/gui/widgets/panels/anki_settings_panel.py:448",
+   "anki_miner/gui/widgets/panels/anki_settings_panel.py:452",
+   "anki_miner/gui/widgets/panels/anki_settings_panel.py:457",
+   "anki_miner/services/_ankiconnect.py:50",
+   "anki_miner/services/_ankiconnect.py:85",
+   "anki_miner/services/_ankiconnect.py:286",
+   "anki_miner/services/_ankiconnect.py:384",
+   "gifs/gif-tools/make_card_gifs.py:49",
+   "gifs/gif-tools/make_card_gifs.py:687",
+   "scripts/ui_atlas/isolation.py:295"
+  ],
+  "version": [
+   6
+  ]
+ },
+ "sites": {
+  "addNote": [
+   {
+    "at": "anki_miner/services/anki_service.py:1804",
+    "hash": "bed05900c1051219"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1808",
+    "hash": "f783a843a1f6c343"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1818",
+    "hash": "f14e4fc2f44aea01"
+   }
+  ],
+  "addNotes": [
+   {
+    "at": "anki_miner/gui/workers/_queue_worker_base.py:183",
+    "hash": "5fab7ee0289b1863"
+   },
+   {
+    "at": "anki_miner/gui/workers/_queue_worker_base.py:189",
+    "hash": "3427e59e53856f0e"
+   },
+   {
+    "at": "anki_miner/models/processing.py:37",
+    "hash": "c4c30a5628f9d128"
+   },
+   {
+    "at": "anki_miner/models/processing.py:39",
+    "hash": "43c2e48ea3a13b65"
+   },
+   {
+    "at": "anki_miner/orchestration/episode_processor.py:3391",
+    "hash": "443fe247eb20f0d5"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:90",
+    "hash": "cc45830a451d927a"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:424",
+    "hash": "af4d19ceef39ec6a"
+   },
+   {
+    "at": "anki_miner/services/anki_note_builder.py:215",
+    "hash": "07d7d1a4eaf0d78d"
+   },
+   {
+    "at": "anki_miner/services/anki_note_builder.py:357",
+    "hash": "e96e68becf7d5b0e"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:189",
+    "hash": "1e4f4eb56cd0b967"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1762",
+    "hash": "169d1eda6fa71d21"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1788",
+    "hash": "08843b52d3992902"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1795",
+    "hash": "ba13b3bb88042ee4"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1806",
+    "hash": "c034427d5c0d2168"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1808",
+    "hash": "f783a843a1f6c343"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1809",
+    "hash": "f0c67e0a0ebeb639"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1832",
+    "hash": "b0ba0e16e0ac3645"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1899",
+    "hash": "83ead67f20717f20"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1931",
+    "hash": "26daec5a33ac1e95"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1991",
+    "hash": "0f7cd4bb2a40b3e8"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2221",
+    "hash": "50615d60a2fced47"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2224",
+    "hash": "33b00c94c7129e6c"
+   }
+  ],
+  "addTags": [
+   {
+    "at": "anki_miner/services/anki_service.py:880",
+    "hash": "05d1ea91d3430615"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:883",
+    "hash": "0abfb50caed642ba"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:891",
+    "hash": "4dfcca7e00015f5f"
+   }
+  ],
+  "canAddNotes": [
+   {
+    "at": "anki_miner/services/anki_service.py:1987",
+    "hash": "b4f805e87dbb0228"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2136",
+    "hash": "aab9bad2bc077efe"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2140",
+    "hash": "dbd903321ae4921b"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2160",
+    "hash": "b09808dbacffb965"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2175",
+    "hash": "0b27ee5edd7fea0b"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2179",
+    "hash": "b407e8f7e129bf6f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2185",
+    "hash": "c3da14d5744d3b41"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2189",
+    "hash": "ec647144464719ea"
+   }
+  ],
+  "canAddNotesWithErrorDetail": [
+   {
+    "at": "anki_miner/services/anki_service.py:1934",
+    "hash": "825ca03f38d30d75"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1946",
+    "hash": "332bb33cba84addc"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1986",
+    "hash": "0870239ad676ba4f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2028",
+    "hash": "c1d7dc69c5ebcf8f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2032",
+    "hash": "42392383d56170c6"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2123",
+    "hash": "9a7ce2a43f58e422"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2127",
+    "hash": "e54698d7e83cf6b1"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2164",
+    "hash": "26df53bed8f6a634"
+   }
+  ],
+  "cardsInfo": [
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:168",
+    "hash": "08d56aa3204f3b0a"
+   }
+  ],
+  "createDeck": [
+   {
+    "at": "anki_miner/gui/widgets/dialogs/setup_wizard/pages.py:12",
+    "hash": "0e37597209d907fc"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:487",
+    "hash": "ce207c95e6206e7e"
+   }
+  ],
+  "createModel": [
+   {
+    "at": "anki_miner/gui/widgets/dialogs/setup_wizard/pages.py:12",
+    "hash": "0e37597209d907fc"
+   }
+  ],
+  "deckNames": [
+   {
+    "at": "anki_miner/gui/widgets/_anki_plan_tab_base.py:302",
+    "hash": "449dd4812396ea05"
+   },
+   {
+    "at": "anki_miner/gui/widgets/reading_deck_tab.py:309",
+    "hash": "b29677414b09905e"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:428",
+    "hash": "2cb4f21d515442f7"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:607",
+    "hash": "d28ac6cbdaa6435f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:772",
+    "hash": "54c1747074b68bfb"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1057",
+    "hash": "ecb56f0c8b58f425"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1067",
+    "hash": "32f93e8a8b34d1e0"
+   }
+  ],
+  "deleteDecks": [
+   {
+    "at": "anki_miner/services/anki_service.py:496",
+    "hash": "26745da62d221375"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:515",
+    "hash": "558c0b5d7d6a4a36"
+   }
+  ],
+  "deleteNotes": [
+   {
+    "at": "anki_miner/services/anki_service.py:2339",
+    "hash": "9d90479021ff6081"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2348",
+    "hash": "c9d8a810abd2cf38"
+   }
+  ],
+  "findCards": [
+   {
+    "at": "anki_miner/services/anki_service.py:507",
+    "hash": "343e56c69ad7afc3"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:508",
+    "hash": "e4c9556ec564dc56"
+   },
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:137",
+    "hash": "158162070ad551b2"
+   }
+  ],
+  "findNotes": [
+   {
+    "at": "anki_miner/gui/controllers/language_switch.py:124",
+    "hash": "a6f48c323b572b67"
+   },
+   {
+    "at": "anki_miner/gui/controllers/language_switch.py:127",
+    "hash": "124e8e8fd422071e"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:288",
+    "hash": "3a4313f26eeee12e"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:639",
+    "hash": "97450063c6affd3f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:690",
+    "hash": "8e3a7d8fe259dc93"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:717",
+    "hash": "cd2afc5125634f4e"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:720",
+    "hash": "a75a3a77b1497475"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:721",
+    "hash": "c2062bfd78a9d29a"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:919",
+    "hash": "e521f6f359a97553"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:954",
+    "hash": "107aa924fb329740"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:958",
+    "hash": "337d3bb797dc433c"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:963",
+    "hash": "240808b36d646b9f"
+   },
+   {
+    "at": "anki_miner/services/run_history.py:50",
+    "hash": "4ad5be1084517d0f"
+   }
+  ],
+  "getActiveProfile": [
+   {
+    "at": "anki_miner/services/anki_service.py:1035",
+    "hash": "e44e2c1db0ddb088"
+   }
+  ],
+  "getMediaDirPath": [
+   {
+    "at": "anki_miner/services/anki_service.py:786",
+    "hash": "86166c85e2707b4d"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:791",
+    "hash": "1fb51272549707e7"
+   }
+  ],
+  "guiBrowse": [
+   {
+    "at": "anki_miner/gui/widgets/_mining_tab_base.py:591",
+    "hash": "60cc6d5357b4f768"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:728",
+    "hash": "d5d9e5acef68af5d"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:743",
+    "hash": "23078962da16d242"
+   }
+  ],
+  "modelFieldNames": [
+   {
+    "at": "anki_miner/services/anki_service.py:400",
+    "hash": "9158ff873e5649ba"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:533",
+    "hash": "a08a26adeb6d1096"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:546",
+    "hash": "bbac90867ee6ae3f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:551",
+    "hash": "9eb4d01f0288f96e"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1189",
+    "hash": "36953695471ec7c1"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1192",
+    "hash": "c6b1dc2610070bd4"
+   },
+   {
+    "at": "anki_miner/services/note_presets.py:541",
+    "hash": "b7b2e6d7c75f5ef2"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1182",
+    "hash": "7c2eee7abee3e2c4"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1190",
+    "hash": "63f0fa95696b0f1e"
+   }
+  ],
+  "modelNames": [
+   {
+    "at": "anki_miner/services/anki_service.py:457",
+    "hash": "13a49994ea3f973f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:523",
+    "hash": "3a1bb7ecfd3c18e4"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:525",
+    "hash": "0f5829d40f4e26fa"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:526",
+    "hash": "2398838035922a5d"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1110",
+    "hash": "4935905cb4f18217"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:1117",
+    "hash": "1774e92b2ea0c82f"
+   }
+  ],
+  "modelNamesAndIds": [
+   {
+    "at": "anki_miner/services/anki_service.py:172",
+    "hash": "40f4dd99fa4af41d"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1036",
+    "hash": "258b2ec174f6c4d6"
+   }
+  ],
+  "multi": [
+   {
+    "at": "anki_miner/services/_ankiconnect.py:373",
+    "hash": "aa9135438db791ac"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:379",
+    "hash": "79c736d0e7308ec3"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:394",
+    "hash": "d7fd96662c3681a8"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:404",
+    "hash": "2200e4efb0470fb7"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:412",
+    "hash": "9e1964c19acb94fe"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:415",
+    "hash": "897f9d77a974f962"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:424",
+    "hash": "eea45b3f19fba580"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:430",
+    "hash": "93d19de9440ad4d8"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:432",
+    "hash": "db1b254ab60be6c9"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:439",
+    "hash": "a2549cbd597d4a1d"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:446",
+    "hash": "ec9ecd51b7ad83ad"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:454",
+    "hash": "5d4a4f2020e1c45d"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:455",
+    "hash": "41a0429a0e6776d9"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:456",
+    "hash": "c2919dc2f6fb1831"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:8",
+    "hash": "1f046b1e0c87c8e3"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:71",
+    "hash": "afb05adb7222744a"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:301",
+    "hash": "17ac2c6a53d23170"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:430",
+    "hash": "be1fb4f952777267"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:498",
+    "hash": "661030ac4b84d9fb"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:505",
+    "hash": "40c3ceb000d9d2b2"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:565",
+    "hash": "e79d2e5f31286969"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:652",
+    "hash": "3f601e1a62010d5b"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:657",
+    "hash": "75d3a5ac9080cf23"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:714",
+    "hash": "f8229e720ca4960b"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:65",
+    "hash": "ce324a7a387a9cd8"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:831",
+    "hash": "1135df406eec93f8"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:847",
+    "hash": "56c144d0bdbff715"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1189",
+    "hash": "36953695471ec7c1"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2301",
+    "hash": "c1641be9833198e5"
+   }
+  ],
+  "notesInfo": [
+   {
+    "at": "anki_miner/services/anki_note_cache.py:4",
+    "hash": "727302df0ff415fd"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:798",
+    "hash": "235efbf843a8ee90"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:808",
+    "hash": "090d2500adb0d4ae"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:809",
+    "hash": "931c4dbb873f40aa"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:919",
+    "hash": "e521f6f359a97553"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:985",
+    "hash": "4dfb6165b3f8e47a"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:989",
+    "hash": "a7a1b8130cdaf019"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:994",
+    "hash": "6ea3bd24e5777c89"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:999",
+    "hash": "033acf10ddcfc961"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1019",
+    "hash": "5690cb25f2ae3f29"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:4",
+    "hash": "f3b5538fd9913262"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:28",
+    "hash": "6dbdaefea80d2519"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:1382",
+    "hash": "1a992d550d0a2d0a"
+   }
+  ],
+  "notesModTime": [
+   {
+    "at": "anki_miner/services/anki_note_cache.py:10",
+    "hash": "a43e17f915c35450"
+   },
+   {
+    "at": "anki_miner/services/anki_note_cache.py:12",
+    "hash": "63f77fa22398e530"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1023",
+    "hash": "b04c505b4d8da29f"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1172",
+    "hash": "b765cfec27f586c6"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1176",
+    "hash": "cb5093ffb3ee2de4"
+   }
+  ],
+  "retrieveMediaFile": [
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:4",
+    "hash": "923851a952f7ed81"
+   },
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:18",
+    "hash": "a2cf0f4edf89f1b7"
+   },
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:193",
+    "hash": "de324e42f7c04b0c"
+   },
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:208",
+    "hash": "b257c13011fd999a"
+   },
+   {
+    "at": "gifs/gif-tools/make_card_gifs.py:227",
+    "hash": "716ee87addc54097"
+   }
+  ],
+  "storeMediaFile": [
+   {
+    "at": "anki_miner/services/anki_media_store.py:1",
+    "hash": "eb06cfda82c3387a"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:126",
+    "hash": "96a26f88c6b97ee7"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:291",
+    "hash": "0317508c4cfb177a"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:301",
+    "hash": "17ac2c6a53d23170"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:337",
+    "hash": "d82cb4e8cf7a4a78"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:405",
+    "hash": "01ad7e7cb34ba31d"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:424",
+    "hash": "af4d19ceef39ec6a"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:507",
+    "hash": "a5148d82c65d1b1b"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:655",
+    "hash": "59faae6e7fcee779"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:711",
+    "hash": "bab3cf5afabd8309"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:724",
+    "hash": "b589e19988cf7b21"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:2224",
+    "hash": "33b00c94c7129e6c"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:19",
+    "hash": "c9d0c615e928c909"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:225",
+    "hash": "8c66eb80baf65ffb"
+   }
+  ],
+  "suspend": [
+   {
+    "at": "anki_miner/gui/capabilities.py:843",
+    "hash": "3104aa99b1ee6709"
+   }
+  ],
+  "suspended": [
+   {
+    "at": "anki_miner/gui/capabilities.py:843",
+    "hash": "3104aa99b1ee6709"
+   }
+  ],
+  "sync": [
+   {
+    "at": "anki_miner/config/config.py:323",
+    "hash": "f4d80cabc268aabf"
+   },
+   {
+    "at": "anki_miner/gui/capabilities.py:1400",
+    "hash": "ded927a023b4bdf1"
+   },
+   {
+    "at": "anki_miner/gui/capabilities.py:1523",
+    "hash": "a55fd78967613037"
+   },
+   {
+    "at": "anki_miner/gui/capabilities.py:1697",
+    "hash": "9f9a442f58be1fb3"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:252",
+    "hash": "866f5318280dbbb9"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:196",
+    "hash": "ed1f2d6d697e9129"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:220",
+    "hash": "c450ba0eb1996cb6"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:755",
+    "hash": "85ed1c74b8f9ff8b"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:767",
+    "hash": "81ba721faa640618"
+   }
+  ],
+  "updateNoteFields": [
+   {
+    "at": "anki_miner/services/anki_service.py:816",
+    "hash": "8f0d6b8ed16a1fdc"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:831",
+    "hash": "1135df406eec93f8"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:841",
+    "hash": "908dc186bf22a68c"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:864",
+    "hash": "b9fbfc425287bb91"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:870",
+    "hash": "5a62f671882b954c"
+   },
+   {
+    "at": "anki_miner/services/card_backfiller.py:4",
+    "hash": "f3b5538fd9913262"
+   }
+  ],
+  "version": [
+   {
+    "at": "anki_miner/services/_ankiconnect.py:46",
+    "hash": "fbad2829c19b9bab"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:170",
+    "hash": "a464aae13485fe76"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:308",
+    "hash": "695ec39ebae29d75"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:386",
+    "hash": "ab2184fa71ada9a4"
+   },
+   {
+    "at": "anki_miner/services/_ankiconnect.py:404",
+    "hash": "2200e4efb0470fb7"
+   },
+   {
+    "at": "anki_miner/services/anki_media_store.py:338",
+    "hash": "3cf3c2c7098f8bde"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:841",
+    "hash": "908dc186bf22a68c"
+   },
+   {
+    "at": "anki_miner/services/anki_service.py:1192",
+    "hash": "c6b1dc2610070bd4"
+   },
+   {
+    "at": "anki_miner/services/validation_service.py:480",
+    "hash": "901891e7eba36e7b"
+   }
+  ]
+ }
+}
