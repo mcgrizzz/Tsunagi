@@ -3,9 +3,10 @@
 Compare each tested tool's latest code with the commit its declaration was
 read at (tests/clients/<name>/sites.json): which actions' call sites changed,
 appeared or went since, and which changed code is near what it sends to Anki
-(`marks`): code naming an action, port 8765, AnkiConnect, its v1 API or Tsunagi, or any
-change in a file that talks to Anki, so a request helper changed away from
-its call sites shows too. The daily check (.github/workflows/tools.yml) runs
+(`marks`): code naming an action, port 8765, AnkiConnect's v1 API or Tsunagi,
+anywhere; and code within NEARBY lines of a call site (then or now), so a
+request helper changed beside its call sites shows too. Comments, whitespace
+and lines that only moved elsewhere in the diff don't count. The daily check (.github/workflows/tools.yml) runs
 it; a change is a report for the owner, who decides whether to recheck the
 tool (tools/scan_client.py, tools/review_tool_changes.py, /recheck-tool).
 
@@ -34,6 +35,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -55,8 +57,12 @@ MARKERS = {"port 8765": re.compile(r"8765"), "AnkiConnect": re.compile(r"anki[-_
            "Tsunagi": re.compile(r"tsunagi", re.I),
            # AnkiConnect's JSON-RPC API (2026-10): its path and its discovery call.
            "AnkiConnect v1": re.compile(r"""["'`/]api/v1\b|api\.describe""")}
-NEAR = "in a file that talks to Anki"
+WEAK = {"AnkiConnect"}   # the word alone: UI text, docs, package descriptions
+NEAR = "near a call site"
+NEARBY = 20        # lines from a call site that count as its code
 HUNK_LINES = 300   # a packet keeps this many lines of one changed piece
+# A changed line that's only a comment (most languages the tools use) or blank.
+COMMENT = re.compile(r"\s*(//|#|/\*|\*|--|<!--|;)|\s*$")
 
 
 def folder(sites):
@@ -104,37 +110,88 @@ def hunks(diff):
     return out
 
 
-def marks(file, lines, talks, pattern):
+def code(lines, sign="+-"):
+    """A piece's changed lines that are code: not blank, not only a comment."""
+    return [line[1:] for line in lines if line[:1] in sign and not COMMENT.match(line[1:])]
+
+
+def numbers(at, lines):
+    """The line numbers a piece changes, in the old file and in the new."""
+    found = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", at)
+    old, new, olds, news = int(found[1]), int(found[2]), set(), set()
+    for line in lines:
+        if line[:1] == "-":
+            olds.add(old)
+            old += 1
+        elif line[:1] == "+":
+            news.add(new)
+            new += 1
+        elif line[:1] == " ":
+            old, new = old + 1, new + 1
+    return olds, news
+
+
+def marks(file, at, lines, sites, pattern):
     """What makes a changed piece near what the tool sends: the actions its
-    changed lines name, the markers they mention, and whether its file
-    already talks to Anki (`talks`: files with call sites, then or now)."""
-    changed = "\n".join(line[1:] for line in lines if line[:1] in "+-")
+    code names and the markers it mentions, anywhere; and, within NEARBY
+    lines of a call site (`sites`: line numbers by file, in the commit read
+    and in the latest), anything, the word AnkiConnect or a common word
+    such as sync included. Empty when it's none of these."""
+    changed = "\n".join(code(lines))
+    if not changed:
+        return []
     found = {label for label, marker in MARKERS.items() if marker.search(changed)}
-    near = file in talks
+    close = any(abs(n - s) <= NEARBY for side, at_side in zip(numbers(at, lines), sites)
+                for n in side for s in at_side.get(file, ()))
     for groups in pattern.findall(changed):
         action = next(a for a in groups if a)
-        if action not in COMMON or near or found:   # a common word counts only in Anki code
+        if action not in COMMON or close or found - WEAK:   # a common word counts only in Anki code
             found.add(action)
-    return sorted(found) + ([NEAR] if near else [])
+    if not close and not found - WEAK:
+        return []
+    return sorted(found) + ([NEAR] if close else [])
 
 
-def changes(checkout, read, only, talks):
+def moved(lines, removed, added):
+    """Whether a piece only moves code: each line it removes is added elsewhere in the diff, and the reverse."""
+    return all(added[line.strip()] for line in code(lines, "-")) and \
+        all(removed[line.strip()] for line in code(lines, "+"))
+
+
+def changes(checkout, read, only, sites):
     """The changed pieces since the commit read that are near what the tool
-    sends, from the files the scan reads: [{file, at, marks, patch}]."""
+    sends, from the files the scan reads: [{file, at, marks, patch}]. A piece
+    near a call site but naming nothing that only moves code is left out."""
     run = dict(capture_output=True, text=True, check=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
                            **run).stdout.split("\n")
     kept = [n for n in names if n and not skipped(n)]
-    pattern, out = named_pattern(), []
+    pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):   # keeps the command line short
         diff = subprocess.run(["git", "-C", str(checkout), "diff", "--no-color", "--no-ext-diff", "--no-renames",
-                               "-U3", read, "HEAD", "--"] + kept[start:start + 200], **run).stdout
-        for file, at, lines in hunks(diff):
-            found = marks(file, lines, talks, pattern)
-            if found:
-                cut = lines[:HUNK_LINES] + ([f"... {len(lines) - HUNK_LINES} more lines"] if len(lines) > HUNK_LINES else [])
-                out.append({"file": file, "at": at, "marks": found, "patch": "\n".join(cut)})
+                               "--ignore-all-space", "--ignore-blank-lines", "-U3", read, "HEAD", "--"]
+                              + kept[start:start + 200], **run).stdout
+        pieces += hunks(diff)
+    removed = Counter(line.strip() for _, _, lines in pieces for line in code(lines, "-"))
+    added = Counter(line.strip() for _, _, lines in pieces for line in code(lines, "+"))
+    out = []
+    for file, at, lines in pieces:
+        found = marks(file, at, lines, sites, pattern)
+        if not found or (not set(found) - WEAK - {NEAR} and moved(lines, removed, added)):
+            continue
+        cut = lines[:HUNK_LINES] + ([f"... {len(lines) - HUNK_LINES} more lines"] if len(lines) > HUNK_LINES else [])
+        out.append({"file": file, "at": at, "marks": found, "patch": "\n".join(cut)})
+    return out
+
+
+def site_lines(sites):
+    """Call sites' line numbers by file."""
+    out = {}
+    for found in sites.values():
+        for site in found:
+            file, _, line = site["at"].rpartition(":")
+            out.setdefault(file, []).append(int(line))
     return out
 
 
@@ -162,8 +219,7 @@ def check(name, module, scratch):
     try:
         subprocess.run(["git", "-C", str(checkout), "fetch", "--quiet", "--depth", "1", "--filter=blob:none",
                         "origin", read], check=True, **run)
-        talks = {s["at"].rpartition(":")[0] for found in (saved["sites"], sites) for f in found.values() for s in f}
-        pieces = changes(checkout, read, only, talks)
+        pieces = changes(checkout, read, only, (site_lines(saved["sites"]), site_lines(sites)))
     except subprocess.CalledProcessError as e:
         return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     except subprocess.TimeoutExpired:
