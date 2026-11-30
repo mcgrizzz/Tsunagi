@@ -958,30 +958,6 @@
    {
     "at": "GSM_Overlay/jiten.reader/js/widget.js:287",
     "hash": "f4764a07e9f22601"
-   },
-   {
-    "at": "GSM_Overlay/jiten_highlight.js:23",
-    "hash": "86a7cc172899c700"
-   },
-   {
-    "at": "GSM_Overlay/jiten_highlight.js:60",
-    "hash": "61fa86318d027fbb"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/display/display-anki.js:2075",
-    "hash": "ce577b8b6cbce55b"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/display/display-anki.js:2080",
-    "hash": "3c7bf4f1b4471efe"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/display/display-anki.js:2087",
-    "hash": "bca6d2c90de1161f"
-   },
-   {
-    "at": "GSM_Overlay/yomitan/js/media/web-audio-local-audio.js:89",
-    "hash": "b7b4273ec8312ae0"
    }
   ],
   "sync": [

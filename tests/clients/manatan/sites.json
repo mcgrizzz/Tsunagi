@@ -151,10 +151,6 @@
   ],
   "suspended": [
    {
-    "at": "WebUI/src/Manatan/utils/wordAudio.ts:87",
-    "hash": "d665ec1bebd2858c"
-   },
-   {
     "at": "WebUI/src/features/anime/reader/components/AnimeVideoPlayer.tsx:1964",
     "hash": "6d8d7a786c56f104"
    },

@@ -58,12 +58,6 @@
     "hash": "aeafb7a694badac7"
    }
   ],
-  "suspended": [
-   {
-    "at": "src/components/Waveform/Waveform.tsx:264",
-    "hash": "44447e2af5556209"
-   }
-  ],
   "sync": [
    {
     "at": "src/background/sync-manager/services/ankiconnect/index.ts:133",

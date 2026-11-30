@@ -1,0 +1,71 @@
+name: Tested tools
+
+# Each day, each tested tool's latest code against the commit read
+# (tools/check_clients.py): its call sites, and any changed code near what it
+# sends to Anki. A tool that changed there opens the issue "A tested tool's
+# code changed", labelled `weekly`, or comments on the one still open when the
+# report differs from its last one. Changes elsewhere in a tool's code report
+# nothing. The local AI check (tools/tool_checks.sh) sorts what this reports.
+
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tools
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare each tool's latest code with the commit read
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}   # for the commits read, past GitHub's 60 requests an hour
+        run: |
+          set +e
+          python3 tools/check_clients.py | tee "$RUNNER_TEMP/tools.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+          # 1 is a tool that changed near its Anki code or couldn't be checked; anything else is a broken check.
+          if [ "$code" = 1 ]; then echo "drift=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit "$code"
+
+      - name: Open or update the issue
+        if: steps.check.outputs.drift == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="A tested tool's code changed"
+          report=$(grep -v -e ": no change$" -e ": nothing it sends changed$" "$RUNNER_TEMP/tools.txt")
+          # The same report isn't posted twice: its hash rides along, hidden.
+          mark="<!-- tools-report: $(printf '%s' "$report" | sha256sum | cut -c1-16) -->"
+          body="Changed code near what these tools send to Anki. The local AI check (\`tools/tool_checks.sh\`) sorts it and comments here; \`/recheck-tool\` updates a tool's declaration in tests/clients/.
+
+          \`\`\`
+          $report
+          \`\`\`
+
+          Run: $RUN_URL
+          $mark"
+          gh label create weekly --color fbca04 \
+            --description "Weekly checks: CI, AnkiConnect or tested tools drift" 2>/dev/null || true
+          num=$(gh issue list --label weekly --state open --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -z "$num" ]; then gh issue create --label weekly --title "$title" --body "$body"; exit 0; fi
+          last=$(gh issue view "$num" --json body,comments \
+            --jq '[.body] + [.comments[].body] | map(select(contains("tools-report"))) | last')
+          case "$last" in *"$mark"*) echo "Same report as the last one: nothing posted." ;; *) gh issue comment "$num" --body "$body" ;; esac

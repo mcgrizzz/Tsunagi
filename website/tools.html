@@ -110,9 +110,9 @@
       </div>
       <div class="layer">
         <h3>Each tool's latest code</h3>
-        <p>And each tool's newest code is compared with the commit that was read. Where the code that sends a request
+        <p>And each tool's newest code is compared with the commit that was read. Where code near what it sends to Anki
           changed, the tool is flagged to be read again.</p>
-        <p class="when"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Runs every week</p>
+        <p class="when"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Runs every day</p>
       </div>
     </div>
     <p class="not-covered">Not covered: the tools' own code isn't run, so what a tool does with Anki's windows, such as
@@ -133,7 +133,8 @@
   const [{ tools }, { actions: all }, { runs }] = await Promise.all([load("tools"), load("parity"), load("benchmarks")]);
   const requests = t => t.actions.reduce((n, a) => n + a.requests, 0);
   const checked = tools.filter(t => t.compared && !t.compared.error);
-  const toRecheck = checked.filter(t => t.compared.changed.length);
+  const flagged = c => c.changed.length || c.marked?.length;
+  const toRecheck = checked.filter(t => flagged(t.compared));
   const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)));
   $("stats").innerHTML = [
     ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
@@ -142,7 +143,7 @@
     checked.length
       ? ["Latest code compared", fmt.date(checked[0].compared.date), toRecheck.length
         ? `${toRecheck.length} changed since, to be checked again` : `all ${checked.length} match the code that was checked`]
-      : ["Latest code compared", "not yet", "every week from now"],
+      : ["Latest code compared", "not yet", "every day from now"],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
   // The benchmark workloads each tool's work is timed in, from the newest run.
@@ -192,7 +193,7 @@
     const c = t.compared, n = `${requests(t)} requests checked`, title = `Code read at ${t.commit} on ${fmt.date(t.read)}`;
     if (!c) return h("div", { class: "meta", title }, `${n} · code read ${fmt.date(t.read)}`);
     if (c.error) return h("div", { class: "meta", title }, `${n} · its latest code couldn't be compared on ${fmt.date(c.date)}`);
-    if (c.changed.length) return h("div", { class: "meta changed", title }, `${n} · its code changed since, to be checked again (${fmt.date(c.date)})`);
+    if (flagged(c)) return h("div", { class: "meta changed", title }, `${n} · its code changed since, to be checked again (${fmt.date(c.date)})`);
     return h("div", { class: "meta", title }, `${n} · matches its latest code (${fmt.date(c.date)})`);
   }
 
@@ -209,8 +210,8 @@
     const rows = [
       t.needs && ["Since", `Tsunagi ${esc(t.needs[0])}, ${esc(t.needs[1])}`],
       ["Code read", `<a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit.slice(0, 7))}</code></a>, ${fmt.date(t.read)}`],
-      c && !c.error && ["Latest code", c.changed.length
-        ? `${c.changed.map(a => `<code>${esc(a)}</code>`).join(" ")} changed in <a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a> (compared ${fmt.date(c.date)})`
+      c && !c.error && ["Latest code", flagged(c)
+        ? `${c.changed.length ? c.changed.map(a => `<code>${esc(a)}</code>`).join(" ") : "Code near what it sends"} changed in <a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a> (compared ${fmt.date(c.date)})`
         : `<a href="${esc(t.repo)}/tree/${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a>, no change to what it sends (compared ${fmt.date(c.date)})`],
       t.tsunagi && ["Tsunagi integration", `<a href="${esc(t.tsunagi.docs)}">setup</a>, code: ${t.tsunagi.files.map(f =>
         `<a href="${esc(t.repo)}/blob/${esc(t.commit)}/${esc(f)}"><code>${esc(f)}</code></a>`).join(" ")}`],

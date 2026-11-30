@@ -163,12 +163,14 @@ def tools(groups):
 
 
 def compared(c, date, r):
-    """One tool's latest comparison: when, the commit compared, and the actions whose code changed."""
+    """One tool's latest comparison: when, the commit compared, the actions whose code changed, and the
+    files with other changed code near what it sends."""
     if r["read"] != c["commit"]:   # the tool was read again since; that comparison is about the old commit
         return None
     if "error" in r:
         return {"date": date, "error": r["error"]}
-    return {"date": date, "latest": r["latest"], "changed": [action for action, _state in r["changed"]]}
+    return {"date": date, "latest": r["latest"], "changed": [action for action, _state in r["changed"]],
+            "marked": r.get("marked", [])}
 
 
 def summary(groups, tool_rows, release_rows):

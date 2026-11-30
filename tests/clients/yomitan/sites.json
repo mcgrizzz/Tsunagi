@@ -268,24 +268,6 @@
     "hash": "7cce7df9fb3ef8a4"
    }
   ],
-  "suspended": [
-   {
-    "at": "ext/js/display/display-anki.js:1575",
-    "hash": "ce577b8b6cbce55b"
-   },
-   {
-    "at": "ext/js/display/display-anki.js:1580",
-    "hash": "3c7bf4f1b4471efe"
-   },
-   {
-    "at": "ext/js/display/display-anki.js:1587",
-    "hash": "bca6d2c90de1161f"
-   },
-   {
-    "at": "ext/js/media/web-audio-local-audio.js:82",
-    "hash": "0107cc32fa2dd31a"
-   }
-  ],
   "sync": [
    {
     "at": "ext/js/comm/anki-connect.js:448",
