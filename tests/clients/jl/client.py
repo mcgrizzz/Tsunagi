@@ -8,8 +8,8 @@ CLIENT = {
     "about": "Pop-up dictionary for Windows; mines words",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/rampaa/JL",
-    "commit": "8995ac5",
-    "read": "2026-10-15",
+    "commit": "b6ce75c",
+    "read": "2026-11-30",
     "files": [
         "JL.Core/External/AnkiConnect/AnkiConnectClient.cs",
         "JL.Core/External/AnkiConnect/AnkiConnectUtils.cs",

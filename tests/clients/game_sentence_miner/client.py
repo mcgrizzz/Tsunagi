@@ -9,8 +9,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "needs": ("0.7.5", "for media files named with a folder"),
     "repo": "https://github.com/bpwhelan/GameSentenceMiner",
-    "commit": "bb62e5b",
-    "read": "2026-11-25",
+    "commit": "d7fecfc",
+    "read": "2026-11-30",
     "files": [
         "GameSentenceMiner/anki.py",
         "GameSentenceMiner/anki_setup.py",

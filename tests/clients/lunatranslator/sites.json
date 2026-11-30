@@ -1,11 +1,11 @@
 {
- "commit": "0ee08c6",
+ "commit": "1d4480f",
  "hints": {
   "multi": [],
   "port_8765": [
-   "src/LunaTranslator/gui/showword.py:577",
-   "src/LunaTranslator/gui/showword.py:1040",
-   "src/LunaTranslator/gui/showword.py:1112",
+   "src/LunaTranslator/gui/showword.py:614",
+   "src/LunaTranslator/gui/showword.py:1075",
+   "src/LunaTranslator/gui/showword.py:1147",
    "src/LunaTranslator/myutils/ankiconnect.py:3",
    "src/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp:2456",
    "src/NativeImpl/LunaHook/LunaHook/engine32/Circus.cpp:804",
