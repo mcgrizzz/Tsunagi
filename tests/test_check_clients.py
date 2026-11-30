@@ -2,6 +2,7 @@
 local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -103,6 +104,20 @@ def test_a_tool_can_leave_out_other_tools_code():
     skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
     assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)
     assert not cc.skipped("GameSentenceMiner/anki.py", skip) and not cc.skipped("GSM_Overlay/hachidori/anki-media.js")
+
+
+def test_the_pins_go_to_one_pull_request(monkeypatch):
+    calls, open_pr = [], [""]
+    def run(cmd, **kw):
+        calls.append(cmd[:3])
+        out = open_pr[0] if cmd[:3] == ["gh", "pr", "list"] else "https://github.com/o/r/pull/9"
+        return SimpleNamespace(stdout=out + "\n")
+    monkeypatch.setattr(rv.subprocess, "run", run)
+    assert rv.pull_request("t", "b") == "https://github.com/o/r/pull/9"
+    assert calls == [["git", "push", "-q"], ["gh", "pr", "list"], ["gh", "pr", "create"]]
+    calls.clear(); open_pr[0] = "https://github.com/o/r/pull/7"   # a later run updates the one open
+    assert rv.pull_request("t", "b") == "https://github.com/o/r/pull/7"
+    assert calls == [["git", "push", "-q"], ["gh", "pr", "list"], ["gh", "pr", "edit"]]
 
 
 def test_the_model_answer_is_read_after_any_reasoning():
