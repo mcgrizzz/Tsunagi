@@ -30,7 +30,7 @@ Adding a client, cheapest first:
 2. client.py: CLIENT (commit and date checked), ENVELOPE and SENDS, from
    reading only the call sites the scan lists.
 3. The tests name any option no entry exercises: add an entry for it,
-   usually to catalog/<name>.py, then tools/record_client_references.py.
+   usually to catalog/<name>.py, then tools/record_client_references.py --new.
    tools/scan_client.py --coverage NAME names actions SENDS leaves out.
 
 A checked client is rechecked only when the owner asks; tools/scan_client.py
@@ -181,6 +181,12 @@ def request_key(c: Case) -> str:
 def request_hash(c: Case) -> str:
     """What reference.json keeps of the request: enough to tell it changed."""
     return hashlib.sha256(request_key(c).encode()).hexdigest()[:16]
+
+
+def unrecorded(entries, recorded) -> list:
+    """The entries whose reference is missing, or was recorded for another
+    request: what tools/record_client_references.py --new records."""
+    return [c for c in entries if recorded.get(c.name, {}).get("request") != request_hash(c)]
 
 
 def _state(col) -> Dict[str, Any]:
