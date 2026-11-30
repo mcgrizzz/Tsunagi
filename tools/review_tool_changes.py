@@ -319,8 +319,7 @@ def bump(name, module, checkout, latest):
     text = text.replace(f'"commit": "{module.CLIENT["commit"]}"', f'"commit": "{latest}"', 1)
     text = re.sub(r'"read": "\d{4}-\d{2}-\d{2}"', f'"read": "{datetime.date.today().isoformat()}"', text, count=1)
     path.write_text(text, encoding="utf-8")
-    if not module.CLIENT.get("shared_repo"):   # the check fetched only its call sites' folder; the hints need the rest
-        subprocess.run(["git", "-C", str(checkout), "sparse-checkout", "disable"], capture_output=True, check=True)
+    # The same files the check reads (its call sites' folder, for some tools): the sites it compares stay its own.
     sites, hints = scan(checkout, module.CLIENT.get("skip", ()))
     (ROOT / "tests/clients" / name / "sites.json").write_text(
         json.dumps({"commit": commit(checkout), "sites": sites, "hints": hints}, indent=1, sort_keys=True) + "\n",

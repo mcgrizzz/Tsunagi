@@ -29,6 +29,10 @@ CLIENT = {
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
     ],
+    # Not its AnkiConnect client (packages/fushi_anki/): the app's calls to its own repository and store, its
+    # AnkiConnect-compatible server and engine, the AnkiDroid backend and bridge, native code and CI.
+    "skip": ["fushi/", "packages/fushi_engine/", "packages/fushi_server/", "packages/fushi_srs/", "native/", "ci/",
+             "packages/fushi_anki/lib/src/ankidroid/"],
     "uses": "package:http, default branch develop; version 6, params left out when null, key only when set; "
             "Connection: close on every request",
     "notes": ("Reordering new cards asks POST /api/v1 (JSON-RPC 2.0, Authorization: Bearer <key> when a key "
