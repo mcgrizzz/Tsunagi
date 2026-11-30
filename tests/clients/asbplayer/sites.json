@@ -1,5 +1,5 @@
 {
- "commit": "910acf84",
+ "commit": "a41d754",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -24,7 +24,7 @@
     "hash": "5123139d02116e25"
    },
    {
-    "at": "scripts/web-socket-server/main.go:516",
+    "at": "scripts/web-socket-server/main.go:530",
     "hash": "6bd309e9382692a5"
    }
   ],

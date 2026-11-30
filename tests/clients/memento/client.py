@@ -16,8 +16,8 @@ CLIENT = {
     "about": "Video player for learning Japanese; mines words",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ripose-jp/Memento",
-    "commit": "e45a792",
-    "read": "2026-10-15",
+    "commit": "27b786b",
+    "read": "2026-11-30",
     "files": [
         "src/anki/ankiclient.cpp",
         "src/anki/ankiconnect.h",

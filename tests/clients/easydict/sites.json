@@ -1,11 +1,11 @@
 {
- "commit": "af5b654",
+ "commit": "9514cff",
  "hints": {
   "multi": [],
   "port_8765": [
    ".agents/skills/fireworks-tech-graph/scripts/motion.py:423",
-   "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift:162",
-   "Easydict/Swift/View/SettingView/Tabs/TabView/AdvancedTabAnkiSection.swift:80"
+   "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift:164",
+   "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift:111"
   ],
   "version": [
    6

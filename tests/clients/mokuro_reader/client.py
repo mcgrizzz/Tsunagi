@@ -8,8 +8,8 @@ CLIENT = {
     "about": "Manga reader; makes cards from page crops",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/Gnathonic/mokuro-reader",
-    "commit": "bfaeb48",
-    "read": "2026-10-15",
+    "commit": "1b0f755",
+    "read": "2026-11-30",
     "files": [
         "src/lib/anki-connect/index.ts",
         "src/lib/components/Reader/TextBoxPicker.svelte",

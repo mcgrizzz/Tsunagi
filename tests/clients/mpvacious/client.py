@@ -20,8 +20,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiAddCards", "guiBrowse", "guiSelectedNotes"],   # actions it sends that aren't checked
     "repo": "https://github.com/Ajatt-Tools/mpvacious",
-    "commit": "26e4102",
-    "read": "2026-10-16",
+    "commit": "7b9ed6c",
+    "read": "2026-11-30",
     "files": [
         "mpvacious/anki/ankiconnect.lua",
         "mpvacious/anki/note_update_context.lua",

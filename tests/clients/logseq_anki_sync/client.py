@@ -8,8 +8,8 @@ CLIENT = {
     "about": "Syncs Logseq blocks to Anki notes",
     "kind": "sync",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/debanjandhar12/logseq-anki-sync",
-    "commit": "6959868",
-    "read": "2026-11-28",
+    "commit": "e353a5e",
+    "read": "2026-11-30",
     "files": [
         "src/anki-connect/AnkiConnect.ts",
         "src/anki-connect/internal/AnkiActionQueue.ts",
