@@ -83,8 +83,8 @@ You get one changed piece of the tool's code, as a unified diff (lines starting 
 {"verdict": "...", "actions": ["..."], "why": "..."}
 
 verdict is one of:
-- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect.
-- "request_changed": an action in the declaration is now sent with other params, another envelope (version, key, headers), or in other situations.
+- "no_effect": the requests the tool sends, their params, when it sends them and how it uses the answers stay the same (UI text, logging, settings screens, refactors that send the same requests, unrelated code). Other values in the same params, such as which word, entry or field text it sends, are no effect; so is sending the same request at other times, more often or less (a new guard, a retry, a setting that skips it).
+- "request_changed": an action in the declaration is now sent with other params (a key added, dropped or of another type), or another envelope (version, key, headers).
 - "reads_changed": the tool reads other parts of an answer, or handles an answer or an error differently.
 - "new_action": the tool now sends an AnkiConnect action the declaration doesn't list.
 - "tsunagi_api": the tool adds or changes requests to Tsunagi's own API (paths under /v1/).
