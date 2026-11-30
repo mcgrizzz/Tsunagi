@@ -146,6 +146,7 @@ Qt checks with this environment active.
   TSUNAGI_LLM_CONTEXT=32768
   TSUNAGI_LLM_SLOTS_URL=http://HOST:PORT/slots                    # llama.cpp: wait while you're using the model
   TSUNAGI_LLM_WAIT=1,2,5,10,20,30                                # minutes between checks, then the next run
+  TSUNAGI_LLM_FREE_SLOTS=4                                       # idle slots needed (default: all)
   ```
 
   With `TSUNAGI_LLM_SLOTS_URL`, each request waits until no slot is

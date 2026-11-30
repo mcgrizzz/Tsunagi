@@ -20,7 +20,8 @@ person when they can't).
 
 It doesn't interrupt you: with TSUNAGI_LLM_SLOTS_URL (llama.cpp's /slots,
 TSUNAGI_LLM_SLOTS_KEY if its server has a key), each request waits until no
-slot is generating, checking again after each step of TSUNAGI_LLM_WAIT
+slot is generating (or TSUNAGI_LLM_FREE_SLOTS of them are idle, for a model
+something else keeps busy), checking again after each step of TSUNAGI_LLM_WAIT
 (minutes, default 1,2,5,10,20,30). Still in use after the last, the run stops
 asking and the next run continues from the last piece sorted. A slot's own
 context (the server's, divided among its slots) caps TSUNAGI_LLM_CONTEXT.
@@ -174,9 +175,10 @@ def slots():
 
 
 def wait_for_model(sleep=time.sleep):
-    """Wait while any slot is generating (older llama.cpp: state 1), checking
-    again after each step of TSUNAGI_LLM_WAIT; then a slot's context, or None
-    when the slots can't be read. Busy when it's still in use after the last."""
+    """Wait while any slot is generating (older llama.cpp: state 1), or fewer
+    than TSUNAGI_LLM_FREE_SLOTS are idle, checking again after each step of
+    TSUNAGI_LLM_WAIT; then a slot's context, or None when the slots can't be
+    read. Busy when it's still in use after the last."""
     ladder = [float(m) for m in os.environ.get("TSUNAGI_LLM_WAIT", "1,2,5,10,20,30").split(",") if m.strip()]
     for minutes in [0.0] + ladder:
         if minutes:
@@ -185,7 +187,8 @@ def wait_for_model(sleep=time.sleep):
         found = slots()
         if found is None:
             return None
-        if not any(s.get("is_processing") or s.get("state") == 1 for s in found):
+        idle = sum(not (s.get("is_processing") or s.get("state") == 1) for s in found)
+        if idle >= int(os.environ.get("TSUNAGI_LLM_FREE_SLOTS") or len(found)):
             return min((s["n_ctx"] for s in found if s.get("n_ctx")), default=None)
     raise Busy(f"the model was in use for {sum(ladder):g} minutes")
 

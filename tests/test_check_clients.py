@@ -128,6 +128,12 @@ def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
     monkeypatch.setattr(rv, "slots", lambda: [{"is_processing": True}])
     with pytest.raises(rv.Busy, match="in use for 8 minutes"):
         rv.wait_for_model(sleep=slept.append)
+    # Something else always using one of four slots: enough that three are idle.
+    monkeypatch.setattr(rv, "slots", lambda: [{"is_processing": True}] + [{"is_processing": False, "n_ctx": 4096}] * 3)
+    with pytest.raises(rv.Busy):
+        rv.wait_for_model(sleep=slept.append)
+    monkeypatch.setenv("TSUNAGI_LLM_FREE_SLOTS", "3")
+    assert rv.wait_for_model(sleep=slept.append) == 4096
     monkeypatch.setattr(rv, "slots", lambda: None)   # no slots to read: ask anyway
     assert rv.wait_for_model(sleep=slept.append) is None
 
