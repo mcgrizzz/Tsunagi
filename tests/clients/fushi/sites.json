@@ -1,5 +1,5 @@
 {
- "commit": "0785cceba3",
+ "commit": "f6368e8",
  "hints": {
   "multi": [
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1338",
@@ -17,21 +17,11 @@
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:1586"
   ],
   "port_8765": [
-   ".codex-test/tools/p2p-interop.ps1:30",
    "packages/fushi_anki/lib/src/anki_models.dart:257",
    "packages/fushi_anki/lib/src/anki_models.dart:325",
    "packages/fushi_anki/lib/src/anki_remote_media_http.dart:14",
    "packages/fushi_anki/lib/src/ankiconnect/anki_desktop_launcher.dart:85",
-   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:61",
-   "tool/dvd/recipe.env:22",
-   "tool/remote_adapt/agent.example.json:2",
-   "tool/remote_adapt/build_packages.ps1:17",
-   "tool/remote_adapt/build_packages.ps1:18",
-   "tool/remote_adapt/fleet_gateway.py:5",
-   "tool/remote_adapt/fleet_gateway.py:471",
-   "tool/remote_adapt/fleet_gateway.py:472",
-   "tools/decky-fushi-lens/py_modules/fushi_lens/host.py:65",
-   "tools/decky-fushi-lens/py_modules/fushi_lens/host.py:74"
+   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:61"
   ],
   "version": [
    6

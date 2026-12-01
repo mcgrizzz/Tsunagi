@@ -14,8 +14,8 @@ CLIENT = {
     "about": "macOS dictionary and translator; adds looked-up words",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
-    "commit": "9514cff",
-    "read": "2026-11-30",
+    "commit": "45e4a78",
+    "read": "2026-12-01",
     "files": [
         "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift",
         "Easydict/Swift/View/SettingView/Tabs/TabView/AdvancedTabAnkiSection.swift",

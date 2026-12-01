@@ -1,5 +1,5 @@
 {
- "commit": "a41d754",
+ "commit": "d568c0f",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -9,8 +9,7 @@
    "scripts/web-socket-server/project_config.go:7"
   ],
   "version": [
-   6,
-   9
+   6
   ]
  },
  "sites": {
@@ -429,55 +428,55 @@
    },
    {
     "at": "project.json:94",
-    "hash": "602d33b47c48cf8b"
+    "hash": "bff6d6cff25e1692"
    },
    {
     "at": "project.json:98",
-    "hash": "87a95a5b8e56293c"
+    "hash": "38d0e701c8a912fa"
    },
    {
     "at": "project.json:102",
-    "hash": "0cffe78b0fdce26f"
+    "hash": "223cb13208ca6fe2"
    },
    {
     "at": "project.json:106",
-    "hash": "ee1869fcafd00787"
+    "hash": "1b5aea0538ab1917"
    },
    {
     "at": "project.json:110",
-    "hash": "ebaf9f73fc386113"
+    "hash": "52a9bc7f991d3a3d"
    },
    {
     "at": "project.json:114",
-    "hash": "c8c76b795b31e1d6"
+    "hash": "046b9f30b25de53e"
    },
    {
     "at": "project.json:118",
-    "hash": "59bc00322f1d589f"
+    "hash": "eeb867fc53ce1699"
    },
    {
     "at": "project.json:122",
-    "hash": "3e933f9969df378a"
+    "hash": "04a8ec0068617dd8"
    },
    {
     "at": "project.json:126",
-    "hash": "571e9eafa3280157"
+    "hash": "93a8ab2e8df12899"
    },
    {
     "at": "project.json:130",
-    "hash": "bd63377a253c1cba"
+    "hash": "e9ecafd0aa119466"
    },
    {
     "at": "project.json:134",
-    "hash": "384cabc5ab48cb86"
+    "hash": "c13157eaa9e02594"
    },
    {
     "at": "project.json:138",
-    "hash": "a746ab86314f8a2b"
+    "hash": "48a371cbd46fc3dd"
    },
    {
     "at": "project.json:142",
-    "hash": "47ab9d66cf2b9118"
+    "hash": "e4c91436c6eddc4c"
    }
   ]
  }
