@@ -140,7 +140,8 @@ Qt checks with this environment active.
   [Tools verdict](../.github/workflows/tools-verdict.yml) workflow), and moves
   the pins of tools whose change touches nothing they send on its
   `tools-recheck` branch, which it pushes as a pull request for you to merge
-  (one at a time: a later run updates it). `/recheck-tool` (a Claude Code
+  (one at a time: a later run updates it; when it moves every tool the issue
+  names, merging it closes the issue). `/recheck-tool` (a Claude Code
   skill) updates a tool's declaration for the rest. Set the model up once in
   `~/.config/tsunagi/llm.env`:
 
