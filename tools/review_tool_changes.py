@@ -464,6 +464,8 @@ def main():
         subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", message], check=True)
         if args.pr:
             issue = open_issue()
+            # Every tool the check found changed moves (a whole run, not stopped early): merging it closes the issue.
+            whole = issue and not busy and not args.names and all(r["moved"] for r in results.values())
             url = pull_request(
                 f"Tested tools: {len(moved)} tool{'s' if len(moved) > 1 else ''} moved to "
                 f"{'its' if len(moved) == 1 else 'their'} latest code (automatic)",
@@ -471,7 +473,8 @@ def main():
                 f"`{os.environ['TSUNAGI_LLM_MODEL']}`){f' on #{issue}' if issue else ''}. \"Nothing it sends "
                 "changed\": the daily check found no changed code near what the tool sends. \"The model found no "
                 "effect\": the model sorted each changed piece as changing neither a request's shape nor what's "
-                "read of the answer.")
+                "read of the answer." + (f"\n\nCloses #{issue}: it moves every tool the check found changed." if whole
+                                         else ""))
             print(f"Pins: {url}")
             text += f"\nPull request with the pins: {url}\n"
     # Posted when the model read something or a tool couldn't be checked, and not twice.
