@@ -1,0 +1,117 @@
+{
+ "commit": "87f4fd2",
+ "hints": {
+  "multi": [],
+  "port_8765": [
+   "frontend/src/lib/ConfigPage.svelte:1021",
+   "src/config.rs:888"
+  ],
+  "version": [
+   6
+  ]
+ },
+ "sites": {
+  "addNote": [
+   {
+    "at": "src/word_mining/jobs.rs:431",
+    "hash": "ababd6fb9208e871"
+   }
+  ],
+  "addTags": [
+   {
+    "at": "src/anki.rs:417",
+    "hash": "95b87f8a44c41c6c"
+   }
+  ],
+  "createModel": [
+   {
+    "at": "src/word_mining/jobs.rs:234",
+    "hash": "0aafa7d35cb95be4"
+   }
+  ],
+  "deckNames": [
+   {
+    "at": "src/word_mining/jobs.rs:223",
+    "hash": "7b0d2fda74b0f909"
+   },
+   {
+    "at": "src/word_mining/mod.rs:247",
+    "hash": "7c6267748f58293f"
+   }
+  ],
+  "findCards": [
+   {
+    "at": "src/anki.rs:310",
+    "hash": "a3f99b03ef361ce0"
+   },
+   {
+    "at": "src/api.rs:1062",
+    "hash": "4e69650e518bf764"
+   }
+  ],
+  "findNotes": [
+   {
+    "at": "src/anki.rs:301",
+    "hash": "3a2884d4979f4a6c"
+   }
+  ],
+  "modelFieldNames": [
+   {
+    "at": "src/word_mining/jobs.rs:246",
+    "hash": "2ac47234d7e440b4"
+   },
+   {
+    "at": "src/word_mining/mod.rs:251",
+    "hash": "da51c13f95248226"
+   },
+   {
+    "at": "src/word_mining/mod.rs:269",
+    "hash": "cf84ac2eb5225f19"
+   }
+  ],
+  "modelNames": [
+   {
+    "at": "src/word_mining/jobs.rs:228",
+    "hash": "70751e441a5d9628"
+   },
+   {
+    "at": "src/word_mining/mod.rs:247",
+    "hash": "7c6267748f58293f"
+   }
+  ],
+  "notesInfo": [
+   {
+    "at": "src/anki.rs:324",
+    "hash": "281b9e3d54f404c8"
+   }
+  ],
+  "removeTags": [
+   {
+    "at": "src/anki.rs:423",
+    "hash": "240d56583538e843"
+   },
+   {
+    "at": "src/anki.rs:1127",
+    "hash": "402b1d0e41451fef"
+   }
+  ],
+  "storeMediaFile": [
+   {
+    "at": "src/anki.rs:405",
+    "hash": "ed7d849722c84b32"
+   }
+  ],
+  "updateNoteFields": [
+   {
+    "at": "src/anki.rs:391",
+    "hash": "d3a9601323d91754"
+   }
+  ],
+  "version": [
+   {
+    "at": "src/anki.rs:249",
+    "hash": "73dc90edb40d4dc0"
+   }
+  ]
+ }
+}

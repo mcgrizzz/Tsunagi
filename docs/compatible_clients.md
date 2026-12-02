@@ -42,6 +42,7 @@ as opening the Browser, isn't covered.
 | [Memento](https://github.com/ripose-jp/Memento) | Video player for learning Japanese; mines words | [`27b786b`](https://github.com/ripose-jp/Memento/tree/27b786b), 2026-11-30 | 12 |  |
 | [mokuro-reader](https://github.com/Gnathonic/mokuro-reader) | Manga reader; makes cards from page crops | [`1b0f755`](https://github.com/Gnathonic/mokuro-reader/tree/1b0f755), 2026-11-30 | 14 |  |
 | [mpvacious](https://github.com/Ajatt-Tools/mpvacious) | mpv script; makes cards from video | [`7b9ed6c`](https://github.com/Ajatt-Tools/mpvacious/tree/7b9ed6c), 2026-11-30 | 10 |  |
+| [Nagare](https://github.com/bpwhelan/Nagare) | Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards | [`87f4fd2`](https://github.com/bpwhelan/Nagare/tree/87f4fd2), 2026-12-01 | 12 |  |
 | [Obsidian_to_Anki](https://github.com/ObsidianToAnki/Obsidian_to_Anki) | Syncs Obsidian notes to Anki (plugin and script) | [`feb3db2`](https://github.com/ObsidianToAnki/Obsidian_to_Anki/tree/feb3db2), 2026-10-15 | 34 |  |
 | [Online Dictionary Helper](https://github.com/ninja33/ODH) | Pop-up dictionary extension; adds words as notes | [`8ed596c`](https://github.com/ninja33/ODH/tree/8ed596c), 2026-11-28 | 8 |  |
 | [Raycast Anki](https://github.com/raycast/extensions) | Anki extension for the Raycast launcher (macOS); browses, studies and adds notes | [`1415d9d0`](https://github.com/raycast/extensions/tree/1415d9d0), 2026-12-01 | 32 |  |
