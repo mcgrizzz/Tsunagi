@@ -17,17 +17,17 @@ as opening the Browser, isn't covered.
 
 | Tool | What it is | Checked | Requests checked | Notes |
 | --- | --- | --- | --- | --- |
-| [Anki Miner](https://github.com/0xzerolight/anki_miner) | Mines words from anime subtitles into cards | [`9598128`](https://github.com/0xzerolight/anki_miner/tree/9598128), 2026-12-01 | 35 |  |
+| [Anki Miner](https://github.com/0xzerolight/anki_miner) | Mines words from anime subtitles into cards | [`c540e4c`](https://github.com/0xzerolight/anki_miner/tree/c540e4c), 2026-12-02 | 35 |  |
 | [anki-editor](https://github.com/anki-editor/anki-editor) | Emacs mode; pushes Org-mode notes | [`defeab6`](https://github.com/anki-editor/anki-editor/tree/defeab6), 2026-10-16 | 29 |  |
 | [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`cba16a6`](https://github.com/ankimcp/anki-mcp-server/tree/cba16a6), 2026-11-30 | 49 |  |
 | [anki.koplugin](https://github.com/Ajatt-Tools/anki.koplugin) | KOReader plugin; mines words while reading | [`55b07ed`](https://github.com/Ajatt-Tools/anki.koplugin/tree/55b07ed), 2026-10-16 | 7 |  |
 | [asbplayer](https://github.com/asbplayer/asbplayer) | Subtitle player; mines sentence cards | [`d568c0f`](https://github.com/asbplayer/asbplayer/tree/d568c0f), 2026-12-01 | 20 |  |
-| [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`45e4a78`](https://github.com/tisfeng/Easydict/tree/45e4a78), 2026-12-01 | 3 |  |
+| [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`8fca323`](https://github.com/tisfeng/Easydict/tree/8fca323), 2026-12-02 | 3 |  |
 | [Flashcards (Obsidian)](https://github.com/reuseman/flashcards-obsidian) | Obsidian plugin; syncs cards from notes | [`2ca53d0`](https://github.com/reuseman/flashcards-obsidian/tree/2ca53d0), 2026-10-16 | 26 |  |
-| [Fushi](https://github.com/hajisensai/Fushi) | Immersion suite: EPUB reader, video subtitles, audiobook sync; mines words | [`f6368e8`](https://github.com/hajisensai/Fushi/tree/f6368e8), 2026-12-01 | 35 | Reordering new cards by frequency uses AnkiConnect's newer /api/v1, which Tsunagi doesn't serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1. |
+| [Fushi](https://github.com/hajisensai/Fushi) | Immersion suite: EPUB reader, video subtitles, audiobook sync; mines words | [`bbbcaed`](https://github.com/hajisensai/Fushi/tree/bbbcaed), 2026-12-02 | 35 | Reordering new cards by frequency uses AnkiConnect's newer /api/v1, which Tsunagi doesn't serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1. |
 | [Game Sentence Miner](https://github.com/bpwhelan/GameSentenceMiner) | Adds audio, screenshots and sentences to mined notes | [`d7fecfc`](https://github.com/bpwhelan/GameSentenceMiner/tree/d7fecfc), 2026-11-30 | 19 | Needs Tsunagi 0.7.5 or newer for media files named with a folder |
-| [GoldenDict-ng](https://github.com/xiaoyifang/goldendict-ng) | Desktop dictionary; sends articles to Anki as notes | [`379769c`](https://github.com/xiaoyifang/goldendict-ng/tree/379769c), 2026-12-01 | 5 |  |
-| [Hachidori](https://github.com/bee-san/hachidori) | Fast Japanese pop-up dictionary extension; mines words | [`4d3d126`](https://github.com/bee-san/hachidori/tree/4d3d126), 2026-11-30 | 38 |  |
+| [GoldenDict-ng](https://github.com/xiaoyifang/goldendict-ng) | Desktop dictionary; sends articles to Anki as notes | [`26565fe`](https://github.com/xiaoyifang/goldendict-ng/tree/26565fe), 2026-12-02 | 5 |  |
+| [Hachidori](https://github.com/bee-san/hachidori) | Fast Japanese pop-up dictionary extension; mines words | [`55af19a`](https://github.com/bee-san/hachidori/tree/55af19a), 2026-12-02 | 38 |  |
 | [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader) | EPUB reader for iOS; mines words | [`0bbdfc2`](https://github.com/Manhhao/Hoshi-Reader/tree/0bbdfc2), 2026-11-30 | 29 |  |
 | [Hoshi Reader Android](https://github.com/HuangAntimony/Hoshi-Reader-Android) | EPUB reader for Android; mines words | [`4ff8210`](https://github.com/HuangAntimony/Hoshi-Reader-Android/tree/4ff8210), 2026-11-30 | 25 |  |
 | [Hoshi Reader Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop) | EPUB reader for macOS and Windows; mines words | [`aa45b02`](https://github.com/Manhhao/Hoshi-Reader-Desktop/tree/aa45b02), 2026-11-30 | 34 |  |
@@ -35,9 +35,9 @@ as opening the Browser, isn't covered.
 | [JL](https://github.com/rampaa/JL) | Pop-up dictionary for Windows; mines words | [`b6ce75c`](https://github.com/rampaa/JL/tree/b6ce75c), 2026-11-30 | 9 |  |
 | [LinguaCafe](https://github.com/simjanos-dev/LinguaCafe) | Self-hosted reading app; adds words to Anki | [`c1ea298`](https://github.com/simjanos-dev/LinguaCafe/tree/c1ea298), 2026-10-16 | 7 |  |
 | [logseq-anki-sync](https://github.com/debanjandhar12/logseq-anki-sync) | Syncs Logseq blocks to Anki notes | [`e353a5e`](https://github.com/debanjandhar12/logseq-anki-sync/tree/e353a5e), 2026-11-30 | 35 |  |
-| [LunaTranslator](https://github.com/HIllya51/LunaTranslator) | Visual novel translator; adds looked-up words | [`1d4480f`](https://github.com/HIllya51/LunaTranslator/tree/1d4480f), 2026-11-30 | 8 | Needs Tsunagi 0.7.5 or newer for all of its requests (it sends them as GET) |
+| [LunaTranslator](https://github.com/HIllya51/LunaTranslator) | Visual novel translator; adds looked-up words | [`24ad4bc`](https://github.com/HIllya51/LunaTranslator/tree/24ad4bc), 2026-12-02 | 8 | Needs Tsunagi 0.7.5 or newer for all of its requests (it sends them as GET) |
 | [LUTE](https://github.com/LuteOrg/lute-v3) | Learning-through-reading app; exports terms as notes | [`933d084`](https://github.com/LuteOrg/lute-v3/tree/933d084), 2026-10-16 | 9 |  |
-| [Manatan](https://github.com/KolbyML/Manatan) | Immersion app for anime, manga and novels; mines words | [`1bd3021`](https://github.com/KolbyML/Manatan/tree/1bd3021), 2026-12-01 | 21 |  |
+| [Manatan](https://github.com/KolbyML/Manatan) | Immersion app for anime, manga and novels; mines words | [`f015092`](https://github.com/KolbyML/Manatan/tree/f015092), 2026-12-02 | 21 |  |
 | [MeguLit](https://github.com/ilynthn/MeguLit) | Visual-novel reader with lookups; mines words and reviews them in Anki | [`439c097`](https://github.com/ilynthn/MeguLit/tree/439c097), 2026-12-01 | 30 |  |
 | [Memento](https://github.com/ripose-jp/Memento) | Video player for learning Japanese; mines words | [`27b786b`](https://github.com/ripose-jp/Memento/tree/27b786b), 2026-11-30 | 12 |  |
 | [mokuro-reader](https://github.com/Gnathonic/mokuro-reader) | Manga reader; makes cards from page crops | [`1b0f755`](https://github.com/Gnathonic/mokuro-reader/tree/1b0f755), 2026-11-30 | 14 |  |
@@ -45,12 +45,12 @@ as opening the Browser, isn't covered.
 | [Nagare](https://github.com/bpwhelan/Nagare) | Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards | [`87f4fd2`](https://github.com/bpwhelan/Nagare/tree/87f4fd2), 2026-12-01 | 12 |  |
 | [Obsidian_to_Anki](https://github.com/ObsidianToAnki/Obsidian_to_Anki) | Syncs Obsidian notes to Anki (plugin and script) | [`feb3db2`](https://github.com/ObsidianToAnki/Obsidian_to_Anki/tree/feb3db2), 2026-10-15 | 34 |  |
 | [Online Dictionary Helper](https://github.com/ninja33/ODH) | Pop-up dictionary extension; adds words as notes | [`8ed596c`](https://github.com/ninja33/ODH/tree/8ed596c), 2026-11-28 | 8 |  |
-| [Raycast Anki](https://github.com/raycast/extensions) | Anki extension for the Raycast launcher (macOS); browses, studies and adds notes | [`1415d9d0`](https://github.com/raycast/extensions/tree/1415d9d0), 2026-12-01 | 32 |  |
+| [Raycast Anki](https://github.com/raycast/extensions) | Anki extension for the Raycast launcher (macOS); browses, studies and adds notes | [`a743c47e`](https://github.com/raycast/extensions/tree/a743c47e), 2026-12-02 | 32 |  |
 | [Saladict](https://github.com/crimx/ext-saladict) | Pop-up dictionary extension; syncs its notebook | [`1673df1`](https://github.com/crimx/ext-saladict/tree/1673df1), 2026-11-25 | 11 |  |
 | [simple-anki-sync](https://github.com/russluber/simple-anki-sync) | Syncs Markdown tables in Obsidian to Anki | [`c352f9f`](https://github.com/russluber/simple-anki-sync/tree/c352f9f), 2026-11-28 | 13 |  |
 | [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`926e6b0`](https://github.com/ksyasuda/SubMiner/tree/926e6b0), 2026-11-30 | 15 |  |
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
-| [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`f8522b7`](https://github.com/kitschpatrol/yanki/tree/f8522b7), 2026-11-25 | 22 |  |
+| [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`0f00347`](https://github.com/kitschpatrol/yanki/tree/0f00347), 2026-12-02 | 22 |  |
 | [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`73badd8`](https://github.com/mcgrizzz/Yomine/tree/73badd8), 2026-11-30 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
 | [Yomitan](https://github.com/yomidevs/yomitan) | Pop-up dictionary extension; mines words | [`dec411cb`](https://github.com/yomidevs/yomitan/tree/dec411cb), 2026-11-30 | 22 |  |
 
