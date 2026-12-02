@@ -1,5 +1,5 @@
 {
- "commit": "4d3d126",
+ "commit": "55af19a",
  "hints": {
   "multi": [
    "benchmark/anki-popup-readiness.mjs:83",
@@ -26,7 +26,7 @@
    "benchmark/anki-popup-readiness.mjs:44",
    "benchmark/anki-popup-readiness.mjs:49",
    "extension/reader-options.js:23",
-   "extension/settings.html:1274"
+   "extension/settings.html:1279"
   ],
   "version": [
    1,
@@ -56,7 +56,7 @@
     "hash": "9d0adeb3ce5c64bb"
    },
    {
-    "at": "extension/content.js:4992",
+    "at": "extension/content.js:5009",
     "hash": "4db88beaf98bd770"
    },
    {
@@ -64,15 +64,15 @@
     "hash": "740dca4bf57193dd"
    },
    {
-    "at": "extension/reader-options.js:59",
+    "at": "extension/reader-options.js:63",
     "hash": "797ee77113e400f1"
    },
    {
-    "at": "extension/reader-options.js:128",
+    "at": "extension/reader-options.js:132",
     "hash": "01c815f5f5178401"
    },
    {
-    "at": "extension/reader-options.js:144",
+    "at": "extension/reader-options.js:148",
     "hash": "511a2f0e3fcd9dfb"
    },
    {
