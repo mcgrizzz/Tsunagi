@@ -23,10 +23,13 @@ def server(col, reset_settings, monkeypatch):
 
     from tsunagi.app import app
     monkeypatch.setattr(aqt.mw, "pm", SimpleNamespace(name="Bench"), raising=False)
+    # The Browser closed, as on the benchmark profile (Game Sentence Miner asks for its selection).
+    monkeypatch.setattr(aqt, "dialogs", SimpleNamespace(_dialogs={"Browser": (None, None)}), raising=False)
     mm = col.models
     for note_type_name in (bw.MODEL, "Kiku+"):   # the profile also has a second note type
         model = mm.new(note_type_name)
-        for name in (bw.TERM_FIELD, "ExpressionReading", "Sentence", "ExpressionAudio", "Picture"):
+        for name in (bw.TERM_FIELD, "ExpressionReading", "Sentence", "ExpressionAudio", "Picture", "SentenceAudio",
+                     "SentenceFurigana", "ExpressionFurigana", "MainDefinition", "MiscInfo"):
             mm.add_field(model, mm.new_field(name))
         template = mm.new_template("Card 1")
         template["qfmt"], template["afmt"] = "{{Expression}}", "{{Sentence}}"
@@ -41,6 +44,13 @@ def server(col, reset_settings, monkeypatch):
     old = col.new_note(mm.by_name("Kiku+"))
     old[bw.TERM_FIELD] = "word3"
     col.add_note(old, mining)
+    # A small Kaishi 1.5k: five cards, three of them reviewed (set due, which logs a review).
+    kaishi = col.decks.id("Kaishi 1.5k")
+    for i in range(5):
+        note = col.new_note(mm.by_name("Basic"))
+        note["Front"], note["Back"] = f"kaishi{i}", f"reading{i}"
+        col.add_note(note, kaishi)
+    col.sched.set_due_date(sorted(col.find_cards('"deck:Kaishi 1.5k"'))[:3], "3")
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
@@ -55,11 +65,15 @@ def server(col, reset_settings, monkeypatch):
     thread.join(5)
 
 
+WORKLOADS = ["mine_session", "client_settings", "sync_notes_batch", "first_page_cards", "known_words_snapshot",
+             "mine_with_media", "enrich_note_nagare", "enrich_note_gsm", "enrich_note_subminer",
+             "popup_mine_hachidori", "popup_mine_hoshi", "stats_refresh", "known_words_import", "mine_episode"]
+
+
 def run(url, implementation, tmp_path):
     report = {"workloads": []}
     args = SimpleNamespace(url=url, profile="Bench", implementation=implementation,
-                           workloads=["mine_session", "client_settings", "sync_notes_batch", "first_page_cards",
-                                      "known_words_snapshot", "mine_with_media"], repeats=1,
+                           workloads=WORKLOADS, repeats=1,
                            api_key_env="TSUNAGI_TEST_NO_KEY", output=tmp_path / f"{implementation}.json")
     asyncio.run(bw.run(args, report))
     assert report["completed"] and not any(report["leftovers"].values())
@@ -68,8 +82,7 @@ def run(url, implementation, tmp_path):
 
 def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp_path):
     native, shim = run(server, "native", tmp_path), run(server, "shim", tmp_path)
-    for name in ("mine_session", "client_settings", "sync_notes_batch", "first_page_cards",
-                 "known_words_snapshot", "mine_with_media"):
+    for name in WORKLOADS:
         assert native[name]["consistent_result"] and shim[name]["consistent_result"]
         assert native[name]["trials"][1].get("part_sha256") == shim[name]["trials"][1].get("part_sha256")
         assert native[name]["trials"][1]["result_sha256"] == shim[name]["trials"][1]["result_sha256"]
@@ -97,22 +110,31 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
     assert (native["first_page_cards"]["trials"][1]["requests"],
             shim["first_page_cards"]["trials"][1]["requests"]) == (2, 2)
     page = native["first_page_cards"]["result_sample"]
-    assert page["total"] == 13 and len(page["cards"]) == 10 and page["cards"][0]["front"] == "word0"
+    assert page["total"] == 15 and len(page["cards"]) == 10 and page["cards"][0]["front"] == "word0"
     # Yomine's vocab: both mapped note types, only the fields it reads, asked for as
     # its Tsunagi mode does: the note IDs, those notes, then the latest intervals.
     assert [r["what"] for r in native["known_words_snapshot"]["trials"][1]["request_log"]] == [
         "POST /v1/notes/query", "POST /v1/notes/query", "POST /v1/reviews/query"]
     vocab = native["known_words_snapshot"]["result_sample"]
     assert len(vocab) == 13 and {v["term"] for v in vocab.values()} == {f"word{i}" for i in range(12)}
+    # Each tool's own requests through AnkiConnect, against the Tsunagi API's for the same goal
+    # (tools/benchmark_workloads.py says which requests each one sends).
+    assert {n: (native[n]["trials"][1]["requests"], shim[n]["trials"][1]["requests"]) for n in WORKLOADS[6:]} == {
+        "enrich_note_nagare": (3, 6), "enrich_note_gsm": (4, 7), "enrich_note_subminer": (2, 5),
+        "popup_mine_hachidori": (3, 3), "popup_mine_hoshi": (6, 6), "stats_refresh": (4, 5),
+        "known_words_import": (2, 2), "mine_episode": (2, 5)}
+    # jiten: the three reviewed Kaishi cards are its known words, each with its review.
+    imported = native["known_words_import"]["result_sample"]
+    assert len(imported["known"]) == 3 and len(imported["reviews"]) == 3
     outcomes = native["sync_notes_batch"]["result_sample"]["outcomes"]
     assert outcomes == ["added"] * 15 + ["duplicate"] * 3 + ["empty", "rejected"]
 
 
 def test_the_collection_size_comes_with_the_results(server, tmp_path):
-    # 12 Kiku notes and the Kiku+ one, one card each, no reviews yet.
+    # 12 Kiku notes, the Kiku+ one and 5 Kaishi ones, one card each; 3 reviewed.
     size = asyncio.run(bw.collection(bw.Client(bw.Endpoint.parse(server), None)))
     assert {k: size[k] for k in ("notes", "cards", "reviews", "media_files")} == {
-        "notes": 13, "cards": 13, "reviews": 0, "media_files": 0}
+        "notes": 18, "cards": 18, "reviews": 3, "media_files": 0}
     assert size["note_types"] >= 2 and size["decks"] >= 2
 
 

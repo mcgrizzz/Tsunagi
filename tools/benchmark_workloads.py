@@ -555,8 +555,9 @@ class MineSession(Workload):
 
 class ClientSettings(Workload):
     name = "client_settings"
-    source = ("Yomitan: opening its Anki settings (anki-controller.js): the deck list, the note "
-              "type list, and the fields of the selected note type")
+    source = ("Yomitan / Nagare: the deck list, the note type list, and the fields of the selected note "
+              "type: Yomitan opening its Anki settings (anki-controller.js), Nagare checking word mining's "
+              "settings (word_mining/jobs.rs validate_settings)")
 
     async def ankiconnect(self, c, ctx, trial):
         decks = await c.action("deckNames")
@@ -742,9 +743,406 @@ class FirstPageCards(Workload):
                       r["ease_factor"]) for r in page]}
 
 
+class EnrichNote(Workload):
+    """A sentence miner fills in the note a dictionary just added: its sentence audio and a
+    picture. The note is added outside the clock, after the tool's last look at today's notes."""
+    writes = True
+    word = "tsunagibench enrich"
+
+    async def setup(self, c, ctx, trial):
+        ctx["known"] = set(await c.action("findNotes", query="added:1"))
+        ctx["created"] = [await c.action("addNote", note={
+            "deckName": DECK, "modelName": MODEL, "tags": [TAG],
+            "fields": {TERM_FIELD: self.word, "Sentence": "before enrich"},
+            "options": {"allowDuplicate": True}})]
+        ctx["media"] = []
+
+    def new_ids(self, ids, ctx):
+        return sorted(set(ids) - ctx["known"])
+
+    async def verify(self, c, ctx, trial):
+        info = (await c.action("notesInfo", notes=ctx["created"]))[0]
+        stored = {name: await c.action("retrieveMediaFile", filename=name) for name in ctx["media"]}
+        return placeholders({"fields": {k: v for k, v in fields_of(info).items() if v},
+                             "tags": sorted(info["tags"]),
+                             "media": {name: hashlib.sha256(base64.b64decode(data)).hexdigest()
+                                       for name, data in stored.items()}}, ctx["media"])
+
+    async def cleanup(self, c, ctx, trial):
+        await delete_created(c, ctx)
+
+
+class EnrichNoteNagare(EnrichNote):
+    name = "enrich_note_nagare"
+    source = ("Nagare: a note added while a show plays gets its subtitle's audio and an animated "
+              "screenshot (anki.rs poll, api.rs perform_enrichment): the poll, the new note and its "
+              "cards, both files, then the fields; default settings, no tags")
+
+    async def ankiconnect(self, c, ctx, trial):
+        new = self.new_ids(await c.action("findNotes", query="added:1"), ctx)
+        note = (await c.action("notesInfo", notes=new))[0]
+        await c.action("findCards", query=f"nid:{note['noteId']}")   # the card ids, for opening it
+        (audio, a), (image, i) = media("audio", trial, 48 * 1024), media("image", trial, 64 * 1024)
+        audio = await c.action("storeMediaFile", filename=audio, data=base64.b64encode(a).decode())
+        image = await c.action("storeMediaFile", filename=image, data=base64.b64encode(i).decode())
+        ctx["media"] = [audio, image]
+        await c.action("updateNoteFields", note={"id": note["noteId"], "fields": {
+            "SentenceAudio": f"[sound:{audio}]", "Picture": f'<img src="{image}">',
+            "Sentence": "benchmark sentence"}})
+
+    async def tsunagi(self, c, ctx, trial):
+        ids = (await c.rest("GET", "/v1/notes", search="added:1", select="id", shape="scalar"))["items"]
+        new = self.new_ids(ids, ctx)
+        # The new note with its cards, in place of notesInfo and findCards.
+        note = (await c.rest("GET", "/v1/notes", where=f"id in {json.dumps(new)}",
+                             select="id,note_type_name,tags,fields,cards"))["items"][0]
+        (audio, a), (image, i) = media("audio", trial, 48 * 1024), media("image", trial, 64 * 1024)
+        # The files travel with the update; the fields were empty, so appending is filling them.
+        patch = attach(attach({"fields": {"Sentence": "benchmark sentence"}}, "audio", audio, a, "SentenceAudio"),
+                       "picture", image, i, "Picture")
+        await c.rest("PATCH", f"/v1/notes/{note['id']}", patch)
+        ctx["media"] = [audio, image]
+
+
+class EnrichNoteGsm(EnrichNote):
+    name = "enrich_note_gsm"
+    source = ("Game Sentence Miner: a note Yomitan added gets the game's audio and screenshot "
+              "(anki.py poll and update_anki_card): the poll, the new note, the picture and the "
+              "audio sent under their local paths, the browser's selected notes, the fields, then "
+              "the game's tags; default settings")
+
+    async def ankiconnect(self, c, ctx, trial):
+        new = self.new_ids(await c.action("findNotes", query="added:1"), ctx)
+        note = (await c.action("notesInfo", notes=new))[0]
+        (image, i), (audio, a) = media("image", trial, 64 * 1024), media("audio", trial, 48 * 1024)
+        # Its temporary files' full paths: Anki keeps the file name.
+        image = await c.action("storeMediaFile", filename=f"/tmp/GameSentenceMiner/{image}",
+                               data=base64.b64encode(i).decode())
+        audio = await c.action("storeMediaFile", filename=f"/tmp/GameSentenceMiner/{audio}",
+                               data=base64.b64encode(a).decode())
+        ctx["media"] = [audio, image]
+        await c.action("guiSelectedNotes")   # whether to show the note in the browser
+        await c.action("updateNoteFields", note={"id": note["noteId"], "fields": {
+            "Sentence": "benchmark sentence", "SentenceFurigana": "benchmark sentence",
+            "Picture": f'<img src="{image}">', "SentenceAudio": f"[sound:{audio}]"}})
+        await c.action("addTags", notes=[note["noteId"]], tags=f"{TAG}::game {TAG}-gsm")
+
+    async def tsunagi(self, c, ctx, trial):
+        ids = (await c.rest("GET", "/v1/notes", search="added:1", select="id", shape="scalar"))["items"]
+        note = (await c.rest("GET", "/v1/notes", where=f"id in {json.dumps(self.new_ids(ids, ctx))}",
+                             select="id,note_type_name,tags,fields,cards"))["items"][0]
+        (image, i), (audio, a) = media("image", trial, 64 * 1024), media("audio", trial, 48 * 1024)
+        await c.rest("GET", "/v1/gui/selected-notes")
+        patch = {"fields": {"Sentence": "benchmark sentence", "SentenceFurigana": "benchmark sentence"},
+                 "add_tags": [f"{TAG}::game", f"{TAG}-gsm"]}
+        await c.rest("PATCH", f"/v1/notes/{note['id']}",
+                     attach(attach(patch, "picture", image, i, "Picture"), "audio", audio, a, "SentenceAudio"))
+        ctx["media"] = [audio, image]
+
+
+class EnrichNoteSubMiner(EnrichNote):
+    name = "enrich_note_subminer"
+    source = ("SubMiner: a note Yomitan added through SubMiner's proxy gets the subtitle's audio "
+              "and a screenshot (note-update-workflow.ts): the note, both files, the fields it has, "
+              "then its tag; the proxy passed on the new note's ID")
+
+    def fields(self, present, audio, image):
+        wanted = {"Sentence": f"benchmark <b>{self.word}</b>", "SentenceAudio": f"[sound:{audio}]",
+                  "Picture": f'<img src="{image}">', "MiscInfo": "[SubMiner] benchmark.mkv (00:01:02)"}
+        return {k: v for k, v in wanted.items() if k in present}
+
+    async def ankiconnect(self, c, ctx, trial):
+        note = (await c.action("notesInfo", notes=ctx["created"]))[0]
+        (audio, a), (image, i) = media("audio", trial, 48 * 1024), media("image", trial, 64 * 1024)
+        audio = await c.action("storeMediaFile", filename=audio, data=base64.b64encode(a).decode())
+        image = await c.action("storeMediaFile", filename=image, data=base64.b64encode(i).decode())
+        ctx["media"] = [audio, image]
+        await c.action("updateNoteFields", note={"id": note["noteId"],
+                                                 "fields": self.fields(note["fields"], audio, image)})
+        await c.action("addTags", notes=[note["noteId"]], tags=f"{TAG}-subminer")
+
+    async def tsunagi(self, c, ctx, trial):
+        note = (await c.rest("GET", "/v1/notes", where=f"id == {ctx['created'][0]}", select="id,tags,fields"))["items"][0]
+        (audio, a), (image, i) = media("audio", trial, 48 * 1024), media("image", trial, 64 * 1024)
+        patch = {"fields": self.fields(fields_of(note), audio, image), "add_tags": [f"{TAG}-subminer"]}
+        await c.rest("PATCH", f"/v1/notes/{note['id']}",
+                     attach(attach(patch, "audio", audio, a, "SentenceAudio"), "picture", image, i, "Picture"))
+        ctx["media"] = [audio, image]
+
+
+def duplicates(checks):
+    """canAddNotesWithErrorDetail's answers, or the Tsunagi API's, as duplicate or not."""
+    return [r["state"] == "duplicate" if "state" in r else
+            "cannot create note because it is a duplicate" in (r.get("error") or "") for r in checks]
+
+
+class PopupMine(Workload):
+    """A pop-up dictionary checks its entries against Anki, mines one, and checks again."""
+    writes = True
+
+    def entries(self, ctx):
+        return ctx["existing_terms"][:2] + ["tsunagibench-popup0", "tsunagibench-popup1"]
+
+    async def verify(self, c, ctx, trial):
+        info = (await c.action("notesInfo", notes=ctx["created"]))[0]
+        stored = {name: await c.action("retrieveMediaFile", filename=name) for name in ctx["media"]}
+        return placeholders({"checks": ctx["checks"], "fields": {k: v for k, v in fields_of(info).items() if v},
+                             "tags": sorted(info["tags"]),
+                             "media": {name: hashlib.sha256(base64.b64decode(data)).hexdigest()
+                                       for name, data in stored.items()}}, ctx["media"])
+
+    async def cleanup(self, c, ctx, trial):
+        await delete_created(c, ctx)
+
+
+class PopupMineHachidori(PopupMine):
+    name = "popup_mine_hachidori"
+    source = ("Hachidori: a popup's four entries checked in one request (anki-duplicates.js), one mined "
+              "with its audio and screenshot in the note (anki-media.js), then the popup checked again; "
+              "the Kiku preset, default duplicate settings")
+    options = {"allowDuplicate": False, "duplicateScope": "collection",
+               "duplicateScopeOptions": {"deckName": None, "checkChildren": False, "checkAllModels": False}}
+
+    def check_notes(self, ctx):
+        return [{"deckName": DECK, "modelName": MODEL, "fields": {TERM_FIELD: w}, "tags": [TAG],
+                 "options": self.options} for w in self.entries(ctx)]
+
+    def note(self, ctx):
+        # Every field of the preset, "" where it renders nothing; the files' fields left "".
+        return {"deckName": DECK, "modelName": MODEL, "tags": [TAG], "options": self.options,
+                "fields": {TERM_FIELD: self.entries(ctx)[2], "ExpressionReading": "",
+                           "Sentence": "benchmark sentence", "ExpressionAudio": "", "Picture": ""}}
+
+    async def ankiconnect(self, c, ctx, trial):
+        first = duplicates(await c.action("canAddNotesWithErrorDetail", notes=self.check_notes(ctx)))
+        (audio, a), (image, i) = media("audio", trial, 24 * 1024), media("image", trial, 64 * 1024)
+        note = self.note(ctx)
+        note["audio"] = [{"filename": audio, "data": base64.b64encode(a).decode(),
+                          "fields": ["ExpressionAudio"], "deleteExisting": False}]
+        note["picture"] = [{"filename": image, "data": base64.b64encode(i).decode(),
+                            "fields": ["Picture"], "deleteExisting": False}]
+        ctx["created"], ctx["media"] = [await c.action("addNote", note=note)], [audio, image]
+        again = duplicates(await c.action("canAddNotesWithErrorDetail", notes=self.check_notes(ctx)))
+        ctx["checks"] = [first, again]
+
+    async def tsunagi(self, c, ctx, trial):
+        body = [tsunagi_note({k: v for k, v in n.items() if k != "options"}) for n in self.check_notes(ctx)]
+        first = duplicates((await c.rest("POST", "/v1/notes:check", body))["results"])
+        (audio, a), (image, i) = media("audio", trial, 24 * 1024), media("image", trial, 64 * 1024)
+        note = self.note(ctx)
+        del note["options"]
+        note = attach(attach(note, "audio", audio, a, "ExpressionAudio"), "picture", image, i, "Picture")
+        note["allowDuplicate"] = False
+        created = await c.rest("POST", "/v1/notes", tsunagi_note(note))
+        ctx["created"], ctx["media"] = [item["id"] for item in created["created"]], [audio, image]
+        again = duplicates((await c.rest("POST", "/v1/notes:check", body))["results"])
+        ctx["checks"] = [first, again]
+
+
+class PopupMineHoshi(PopupMine):
+    name = "popup_mine_hoshi"
+    source = ("Hoshi Reader (iOS): a popup's four entries each checked as they render (AnkiManager.swift), "
+              "one mined with its audio in the note, then that entry checked again; no book cover field")
+
+    def check_note(self, word):
+        return {"deckName": DECK, "modelName": MODEL, "fields": {TERM_FIELD: word},
+                "options": {"duplicateScope": "collection"}}
+
+    async def ankiconnect(self, c, ctx, trial):
+        # Sent at once, unawaited, by the app; one after another here.
+        first = [duplicates(await c.action("canAddNotesWithErrorDetail", notes=[self.check_note(w)]))[0]
+                 for w in self.entries(ctx)]
+        word = self.entries(ctx)[2]
+        audio, a = media("audio", trial, 24 * 1024)
+        ctx["created"] = [await c.action("addNote", note={
+            "deckName": DECK, "modelName": MODEL, "tags": [TAG],
+            "fields": {TERM_FIELD: word, "ExpressionReading": "", "Sentence": "benchmark sentence"},
+            "options": {"duplicateScope": "collection", "allowDuplicate": False},
+            "audio": [{"filename": audio, "data": base64.b64encode(a).decode(), "fields": ["ExpressionAudio"]}]})]
+        ctx["media"] = [audio]
+        again = duplicates(await c.action("canAddNotesWithErrorDetail", notes=[self.check_note(word)]))
+        ctx["checks"] = [first, again]
+
+    async def tsunagi(self, c, ctx, trial):
+        def check(word):
+            return tsunagi_note({"deckName": DECK, "modelName": MODEL, "fields": {TERM_FIELD: word}})
+        first = [duplicates((await c.rest("POST", "/v1/notes:check", [check(w)]))["results"])[0]
+                 for w in self.entries(ctx)]
+        word = self.entries(ctx)[2]
+        audio, a = media("audio", trial, 24 * 1024)
+        note = attach({"deckName": DECK, "modelName": MODEL, "tags": [TAG], "allowDuplicate": False,
+                       "fields": {TERM_FIELD: word, "ExpressionReading": "", "Sentence": "benchmark sentence"}},
+                      "audio", audio, a, "ExpressionAudio")
+        created = await c.rest("POST", "/v1/notes", tsunagi_note(note))
+        ctx["created"], ctx["media"] = [item["id"] for item in created["created"]], [audio]
+        again = duplicates((await c.rest("POST", "/v1/notes:check", [check(word)]))["results"])
+        ctx["checks"] = [first, again]
+
+
+class StatsRefresh(Workload):
+    name = "stats_refresh"
+    source = ("Tabbi: one refresh of its due counts, streak and retention (AnkiSummary.swift): the decks, "
+              "every deck's counts, today's and each day's reviews, then every deck's last 30 days of "
+              "reviews in one multi")
+
+    async def setup(self, c, ctx, trial):
+        # The app takes "30 days ago" at each refresh; fixed here so trials compare.
+        ctx.setdefault("since", int(time.time() * 1000) - 30 * 86_400_000)
+
+    @staticmethod
+    def comparable(answer):
+        # Today's and each day's counts are fetched and timed but not compared: AnkiConnect
+        # counts every review log entry, rescheduling and deleted cards' reviews included;
+        # the Tsunagi API counts answers, as Anki's Statistics screen does. An empty deck
+        # (Default) has no stats in AnkiConnect's answer.
+        decks, _today, _days, reviews = answer
+        return {"decks": {name: n for name, n in decks.items() if any(n)}, "reviews": sorted(reviews)}
+
+    async def ankiconnect(self, c, ctx, trial):
+        ids = await c.action("deckNamesAndIds")
+        names = sorted(ids)
+        stats = await c.action("getDeckStats", decks=names)
+        counts = {s["name"]: [s["new_count"], s["learn_count"], s["review_count"], s["total_in_deck"]]
+                  for s in stats.values()}
+        today = await c.action("getNumCardsReviewedToday")
+        days = await c.action("getNumCardsReviewedByDay")
+        found = await c.action("multi", actions=[
+            {"action": "cardReviews", "version": 6, "params": {"deck": name, "startID": ctx["since"]}}
+            for name in names])
+        # cardReviews rows: id, card, usn, ease, ivl, last ivl, factor, time, type.
+        rows = [[r[1], r[0], r[3], r[4], r[5], r[6], r[7], r[8]]
+                for one in found for r in (one["result"] if isinstance(one, dict) else one)]
+        return Read((counts, today, days, rows), self.comparable)
+
+    async def tsunagi(self, c, ctx, trial):
+        decks = (await c.rest("GET", "/v1/decks",
+                              select="name,new_count,learn_count,review_count,total_in_deck"))["items"]
+        counts = {d["name"]: [d["new_count"], d["learn_count"], d["review_count"], d["total_in_deck"]] for d in decks}
+        today = (await c.rest("GET", "/v1/statistics/today"))["reviews"]
+        days = [[d["date"], d["reviews"]] for d in
+                (await c.rest("GET", "/v1/review-days", select="date,reviews"))["items"]]
+        reviews = (await c.rest("GET", "/v1/reviews", search="deck:*", where=f"id >= {ctx['since']}",
+                                select=REVIEW_FIELDS))["items"]
+        return Read((counts, today, days, review_rows(reviews)), self.comparable)
+
+
+class KnownWordsImport(Workload):
+    name = "known_words_import"
+    source = ("jiten: importing a deck's known words and review history (AnkiConnectImport.vue): each "
+              "chunk of up to 2,000 cards' details with only the fields it reads, then their reviews; "
+              "chunks of 500 with every field where AnkiConnect doesn't take that filter")
+    deck = "Kaishi 1.5k"
+    FIELDS = ["cardId", "due", "queue", "type", "interval", "factor", "reps", "lapses", "mod", "flags",
+              "fields", "modelName", "deckName"]
+    scales_with = "cards"
+
+    async def setup(self, c, ctx, trial):
+        if "jiten" in ctx:
+            return
+        # The deck step, before the import: the deck's cards, and the word and reading
+        # fields picked from a sample (the first two here); then whether cardsInfo
+        # takes a field list, which the app probes once when it connects.
+        cards = await c.action("findCards", query=f'deck:"{self.deck}"')
+        sample = (await c.action("cardsInfo", cards=cards[:20]))[0]["fields"]
+        word, reading = sorted(sample, key=lambda name: sample[name]["order"])[:2]
+        try:
+            await c.action("cardsInfo", cards=[], fields=self.FIELDS)
+            filtered = True
+        except RuntimeError:
+            filtered = False
+        ctx["jiten"] = {"cards": cards, "word": word, "reading": reading, "filtered": filtered}
+
+    def card(self, cid, queue, interval, factor, reps, lapses, due, mod, word, reading):
+        return {"queue": queue, "interval": interval, "factor": factor, "reps": reps, "lapses": lapses,
+                "due": due, "mod": mod, "word": word, "reading": reading}
+
+    async def ankiconnect(self, c, ctx, trial):
+        j = ctx["jiten"]
+        size = 2000 if j["filtered"] else 500
+        known, reviews = {}, {}
+        for start in range(0, len(j["cards"]), size):
+            chunk = j["cards"][start:start + size]
+            extra = {"fields": self.FIELDS} if j["filtered"] else {}
+            for card in await c.action("cardsInfo", cards=chunk, **extra):
+                if card["queue"] in (-1, 0):   # suspended and new cards aren't known
+                    continue
+                fields = card["fields"]
+                known[str(card["cardId"])] = self.card(
+                    card["cardId"], card["queue"], card["interval"], card["factor"], card["reps"], card["lapses"],
+                    card["due"], card["mod"], fields.get(j["word"], {}).get("value"),
+                    fields.get(j["reading"], {}).get("value"))
+            for cid, rows in (await c.action("getReviewsOfCards", cards=chunk)).items():
+                reviews[cid] = [[r["id"], r["ease"], r["time"], r["type"]] for r in rows]
+        return {"known": known, "reviews": {k: sorted(v) for k, v in reviews.items() if v}}
+
+    async def tsunagi(self, c, ctx, trial):
+        j = ctx["jiten"]
+        search = f'"deck:{self.deck}"'
+        names = json.dumps([j["word"], j["reading"]], ensure_ascii=False)
+        cards = (await c.rest("GET", "/v1/cards", search=f"{search} -is:suspended -is:new",
+                              select=f"id,queue,interval,ease_factor,reps,lapses,due,modified,"
+                                     f"fields[name in {names}].(name,value)"))["items"]
+        known = {}
+        for card in cards:
+            fields = fields_of(card)
+            known[str(card["id"])] = self.card(card["id"], card["queue"], card["interval"], card["ease_factor"],
+                                               card["reps"], card["lapses"], card["due"], card["modified"],
+                                               fields.get(j["word"]), fields.get(j["reading"]))
+        reviews = {}
+        for r in (await c.rest("GET", "/v1/reviews", search=search,
+                               select="card_id,id,rating,duration_ms,type"))["items"]:
+            reviews.setdefault(str(r["card_id"]), []).append([r["id"], r["rating"], r["duration_ms"], r["type"]])
+        return {"known": known, "reviews": {k: sorted(v) for k, v in reviews.items()}}
+
+
+class MineEpisode(Workload):
+    name = "mine_episode"
+    source = ("Anki Miner: mining an episode's 150 new words (anki_service.py create_cards_batch): the note "
+              "type's fields, then for each batch of 100 a duplicate check and the notes; no media files")
+    writes = True
+    WORDS = 150
+
+    def notes(self):
+        return [{"deckName": DECK, "modelName": MODEL, "tags": [TAG],
+                 "fields": {TERM_FIELD: f"tsunagibench-episode{i}", "Sentence": f"episode line {i}",
+                            "MainDefinition": f"meaning {i}", "Picture": "", "SentenceAudio": "",
+                            "ExpressionFurigana": f"tsunagibench-episode{i}", "SentenceFurigana": f"episode line {i}"}}
+                for i in range(self.WORDS)]
+
+    async def ankiconnect(self, c, ctx, trial):
+        first = (await c.action("modelFieldNames", modelName=MODEL))[0]
+        created = []
+        for start in range(0, self.WORDS, 100):
+            batch = self.notes()[start:start + 100]
+            checks = await c.action("canAddNotesWithErrorDetail", notes=[
+                {"deckName": n["deckName"], "modelName": n["modelName"], "tags": n["tags"],
+                 "fields": {first: n["fields"][first]}, "options": {"allowDuplicate": False}} for n in batch])
+            if all(duplicates(checks)):
+                continue
+            created += [nid for nid in await c.action("addNotes", notes=batch) if nid]
+        ctx["created"] = created
+
+    async def tsunagi(self, c, ctx, trial):
+        await c.rest("GET", "/v1/note-types", where=f'name=="{MODEL}"', select="fields[].name")
+        # The duplicate check is the add's own: a duplicate comes back failed.
+        result = await c.rest("POST", "/v1/notes", [tsunagi_note({**n, "allowDuplicate": False}) for n in self.notes()])
+        ctx["created"] = [item["id"] for item in result["created"]]
+
+    async def verify(self, c, ctx, trial):
+        notes = []
+        for start in range(0, len(ctx["created"]), 100):
+            notes += await c.action("notesInfo", notes=ctx["created"][start:start + 100])
+        return sorted([fields_of(n)[TERM_FIELD], sorted(n["tags"])] for n in notes)
+
+    async def cleanup(self, c, ctx, trial):
+        await delete_created(c, ctx)
+
+
 WORKLOADS = [LookupDuplicates(), LookupDuplicatesAllModels(), MineWithMedia(), UpdateLastMined(), KnownWordsSnapshot(),
              MinedWordsCache(), ChangePoll(), NoteTypeFields(), ReviewHistory(), ReviewHistoryAll(),
-             MineSession(), ClientSettings(), SyncNotesBatch(), FirstPageCards()]
+             MineSession(), ClientSettings(), SyncNotesBatch(), FirstPageCards(), EnrichNoteNagare(),
+             EnrichNoteGsm(), EnrichNoteSubMiner(), PopupMineHachidori(), PopupMineHoshi(), StatsRefresh(),
+             KnownWordsImport(), MineEpisode()]
 
 
 async def delete_created(c, ctx):

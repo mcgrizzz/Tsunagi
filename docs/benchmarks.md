@@ -91,6 +91,24 @@ Links point to each client at the commit that was read. Where a client's
 behavior depends on settings, the workload uses the defaults unless the row
 says otherwise.
 
+**Not measured yet:** eight workloads from tested tools that had none, read
+from each tool's code at the commit its declaration pins. They run with the
+others in the next run:
+
+- Game Sentence Miner, Nagare and SubMiner: fill in a note just mined with its
+  audio and a screenshot, each the way that tool does it.
+- Hachidori and Hoshi Reader (iOS): check a popup's entries, mine one, check
+  again.
+- Tabbi: one refresh of its due counts and review statistics. Today's and
+  each day's review counts are timed but not compared: AnkiConnect counts
+  every review log entry, while the Tsunagi API counts answers, as Anki's
+  Statistics screen does.
+- jiten: import a deck's known words and review history.
+- Anki Miner: mine an episode's 150 words in batches of 100.
+
+Nagare also checks its word-mining settings exactly as Yomitan opens its
+own, so the settings workload (`client_settings`) now counts for both.
+
 **How to read it:**
 
 - **Request counts come from the clients.** asbplayer fetches card details in
