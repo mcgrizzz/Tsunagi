@@ -1,5 +1,5 @@
 {
- "commit": "e73f144",
+ "commit": "5693aea",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -137,7 +137,7 @@
     "hash": "34fe164bec5450d3"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:876",
+    "at": "common/components/DictionarySettingsTab.tsx:892",
     "hash": "9cbc5565bf7bff05"
    },
    {
@@ -269,7 +269,7 @@
     "hash": "c9cea0812e12ffb5"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:880",
+    "at": "common/components/DictionarySettingsTab.tsx:896",
     "hash": "cfb7f807fa2953e5"
    },
    {
@@ -287,7 +287,7 @@
     "hash": "b8157f41d67e657d"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:877",
+    "at": "common/components/DictionarySettingsTab.tsx:893",
     "hash": "01981bbb8863bdf4"
    },
    {
@@ -399,7 +399,7 @@
     "hash": "b63417edb88236bc"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:803",
+    "at": "common/components/DictionarySettingsTab.tsx:819",
     "hash": "28ef4bc7ffaaa79f"
    },
    {

@@ -17,8 +17,8 @@ CLIENT = {
     "untested": ["guiBrowse", "guiDeckReview", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/raycast/extensions",
     "shared_repo": True,   # every Raycast extension's: its stars aren't this tool's
-    "commit": "d7f73fa4",
-    "read": "2026-12-03",
+    "commit": "ae299371",
+    "read": "2026-12-04",
     "files": [
         "extensions/anki/src/api/ankiClient.ts",
         "extensions/anki/src/api/axios.ts",
