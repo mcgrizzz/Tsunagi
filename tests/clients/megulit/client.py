@@ -21,8 +21,8 @@ CLIENT = {
     "untested": ["guiAnswerCard", "guiCurrentCard", "guiDeckBrowser", "guiDeckOverview", "guiDeckReview",
                  "guiPlayAudio", "guiShowAnswer"],   # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "3cc6f38",
-    "read": "2026-12-03",
+    "commit": "6bd24aca",
+    "read": "2026-12-04",
     "files": [
         "core/anki.cjs",
         "core/anki-process.cjs",
@@ -88,11 +88,13 @@ SENDS = {
         ],
         READS,
     ),
+    # Practice skips a card whose Game field names a hidden game, or whose note is linked only to hidden
+    # words (services/anki-review.cjs sourceHidden).
     "cardsInfo": (
         [{"cards": [int]}],
         ("result[*].cardId", "result[*].type", "result[*].queue", "result[*].interval", "result[*].question",
          "result[*].answer", "result[*].css", "result[*].modelName", "result[*].ord", "result[*].fields.*.value",
-         "result[*].fields.*.order", "error"),
+         "result[*].fields.*.order", "result[*].note", "error"),
     ),
     "createDeck": ([{"deck": str}], DONE),
     "createModel": (
