@@ -66,8 +66,8 @@ def server(col, reset_settings, monkeypatch):
 
 
 WORKLOADS = ["mine_session", "client_settings", "sync_notes_batch", "first_page_cards", "known_words_snapshot",
-             "mine_with_media", "enrich_note_nagare", "enrich_note_gsm", "enrich_note_subminer",
-             "popup_mine_hachidori", "popup_mine_hoshi", "stats_refresh", "known_words_import", "mine_episode"]
+             "mine_with_media", "enrich_mined_note", "popup_mine", "stats_refresh", "known_words_import",
+             "bulk_add_notes"]
 
 
 def run(url, implementation, tmp_path):
@@ -117,12 +117,11 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
         "POST /v1/notes/query", "POST /v1/notes/query", "POST /v1/reviews/query"]
     vocab = native["known_words_snapshot"]["result_sample"]
     assert len(vocab) == 13 and {v["term"] for v in vocab.values()} == {f"word{i}" for i in range(12)}
-    # Each tool's own requests through AnkiConnect, against the Tsunagi API's for the same goal
-    # (tools/benchmark_workloads.py says which requests each one sends).
+    # The fewest AnkiConnect requests a tool was seen to use for each goal, against the
+    # Tsunagi API's (tools/benchmark_workloads.py says which requests each one sends).
     assert {n: (native[n]["trials"][1]["requests"], shim[n]["trials"][1]["requests"]) for n in WORKLOADS[6:]} == {
-        "enrich_note_nagare": (3, 6), "enrich_note_gsm": (4, 7), "enrich_note_subminer": (2, 5),
-        "popup_mine_hachidori": (3, 3), "popup_mine_hoshi": (6, 6), "stats_refresh": (4, 5),
-        "known_words_import": (2, 2), "mine_episode": (2, 5)}
+        "enrich_mined_note": (2, 4), "popup_mine": (3, 3), "stats_refresh": (4, 5),
+        "known_words_import": (2, 2), "bulk_add_notes": (2, 5)}
     # jiten: the three reviewed Kaishi cards are its known words, each with its review.
     imported = native["known_words_import"]["result_sample"]
     assert len(imported["known"]) == 3 and len(imported["reviews"]) == 3

@@ -62,10 +62,14 @@ request and are not in it.
 
 ## Real client workloads
 
-Each workload is one goal from a real AnkiConnect client's source code. For
-AnkiConnect and the AnkiConnect Shim it follows that client's request sequence,
-with the test-profile adjustments listed under **Simplifications** below; for the Tsunagi API it uses the natural `/v1` requests for the same
-goal. Each run records a fingerprint of the answer, and the fingerprints of the
+Each workload is a general goal apps have, taken from real AnkiConnect
+clients' source code. For AnkiConnect and the AnkiConnect Shim it sends a real
+client's requests, with the test-profile adjustments listed under
+**Simplifications** below. Where several clients do the goal, it uses the way
+that asks AnkiConnect least (checks in one request, files inside the note), so
+AnkiConnect gets the benefit of the doubt. The clients a row names do that
+goal, for reference; their own requests can differ. For the Tsunagi API it
+uses the natural `/v1` requests for the same goal. Each run records a fingerprint of the answer, and the fingerprints of the
 three APIs were compared.
 
 Median of ten runs after a first run, in milliseconds, on the `[DEV] Yomine`
@@ -91,20 +95,22 @@ Links point to each client at the commit that was read. Where a client's
 behavior depends on settings, the workload uses the defaults unless the row
 says otherwise.
 
-**Not measured yet:** eight workloads from tested tools that had none, read
-from each tool's code at the commit its declaration pins. They run with the
-others in the next run:
+**Not measured yet:** five more goals, from tested tools that had none. They
+run with the others in the next run:
 
-- Game Sentence Miner, Nagare and SubMiner: fill in a note just mined with its
-  audio and a screenshot, each the way that tool does it.
-- Hachidori and Hoshi Reader (iOS): check a popup's entries, mine one, check
-  again.
-- Tabbi: one refresh of its due counts and review statistics. Today's and
-  each day's review counts are timed but not compared: AnkiConnect counts
-  every review log entry, while the Tsunagi API counts answers, as Anki's
-  Statistics screen does.
-- jiten: import a deck's known words and review history.
-- Anki Miner: mine an episode's 150 words in batches of 100.
+- Fill in a note just mined with its audio and a screenshot (Game Sentence
+  Miner, Nagare, SubMiner, Manatan, mokuro-reader): the newest note, its
+  fields, one update carrying both files, then a tag.
+- A pop-up dictionary checks a popup's entries, mines one and checks again
+  (Hachidori, Hoshi Reader, JL): each check in one request, the files inside
+  the note.
+- A study widget's refresh: due counts and review statistics (Tabbi).
+  Today's and each day's review counts are timed but not compared:
+  AnkiConnect counts every review log entry, while the Tsunagi API counts
+  answers, as Anki's Statistics screen does.
+- Import a deck's known words and review history (Jiten).
+- Add an episode's 150 mined words at once, their files sent by path (Anki
+  Miner).
 
 Nagare also checks its word-mining settings exactly as Yomitan opens its
 own, so the settings workload (`client_settings`) now counts for both.
