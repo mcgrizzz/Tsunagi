@@ -13,8 +13,8 @@ are kept) and sent as "key" in the body, and in post_multi on every sub-action
 too; an empty ?key= sends no key. Anki never sees it in the URL. Without one
 the envelope is version 6, no key.
 
-Card media: when Anki can read the app's files (one storeMediaFile by path,
-tried once per run), screenshots and audio go inside addNotes as note-level
+Card media: when Anki can read the app's files (a multi of storeMediaFile by
+path, tried once per run), screenshots and audio go inside addNotes as note-level
 picture/audio entries by absolute path; otherwise they are stored first,
 storeMediaFile by path in a multi, inline data for the files Anki couldn't
 read, and the fields name them. Dictionary images are stored with

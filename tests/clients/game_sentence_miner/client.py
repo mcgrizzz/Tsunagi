@@ -7,6 +7,10 @@ CLIENT = {
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Adds audio, screenshots and sentences to mined notes",
     "kind": "mining",   # its heading on the site: mining, sync or other
+    # Actions it sends that aren't checked: before each update it asks for the Browser's selected
+    # notes (anki.py update_anki_card) and opens the note there when it was selected; a notification
+    # or session review opens the note's editor; setup can import a deck file.
+    "untested": ["guiBrowse", "guiEditNote", "guiImportFile", "guiSelectedNotes"],
     "needs": ("0.7.5", "for media files named with a folder"),
     "repo": "https://github.com/bpwhelan/GameSentenceMiner",
     "commit": "d7fecfc",
