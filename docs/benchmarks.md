@@ -24,9 +24,9 @@ There are three benchmarks, all with the same testing profile:
   note-ID lookups. AnkiConnect was measured on **2026-09-21**, the other two on
   **2026-09-23**.
 
-The client workloads and complete tasks were measured with Tsunagi 0.7.9 and
-the unreleased changes after it, on Anki 26.09.4, against AnkiConnect as
-AnkiWeb served it on 2026-11-22, after its October 2026 rewrite. All three APIs
+The client workloads and complete tasks were measured with Tsunagi 0.7.10 on
+Anki 26.09.4, against AnkiConnect as AnkiWeb served it on 2026-11-22, after
+its October 2026 rewrite. All three APIs
 ran on the same day in the same conditions: every other add-on off, and Anki
 minimized and not focused. Every run is kept, with its versions, conditions
 and collection, in `website/data/benchmarks.json`, and shown on the

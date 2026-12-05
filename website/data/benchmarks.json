@@ -2,7 +2,7 @@
  "runs": [
   {
    "measured": "2026-12-05",
-   "tsunagi": "0.7.9 with unreleased changes",
+   "tsunagi": "0.7.10",
    "anki": "26.09.4",
    "ankiconnect": "AnkiWeb, 22 Nov 2026",
    "conditions": "Other add-ons off, Anki minimized and not focused. stats_refresh timed again the same day on both Tsunagi APIs, its days compared in any order.",
