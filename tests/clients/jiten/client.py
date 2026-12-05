@@ -30,8 +30,9 @@ ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method"
 # what it reads of the answer).
 SENDS = {
     "cardsInfo": (
-        [{"cards": [], "fields": [str]}, {"cards": [int]}],
-        ("result", "error", "result[*].cardId", "result[*].queue", "result[*].fields", "result[*].interval", "result[*].factor", "result[*].due", "result[*].reps", "result[*].lapses"),
+        [{"cards": [], "fields": [str]}, {"cards": [int], "fields": [str]}, {"cards": [int]}],
+        ("result", "error", "result[*].cardId", "result[*].queue", "result[*].fields", "result[*].interval",
+         "result[*].factor", "result[*].due", "result[*].reps", "result[*].lapses", "result[*].mod"),
     ),
     "deckNamesAndIds": ([{}], ("result", "error")),
     "findCards": ([{"query": str}], ("result", "error")),
@@ -50,4 +51,6 @@ _FIELDS = ("The Shim takes cardsInfo's fields, which AnkiConnect added after the
 ACCEPTS = {
     "cardsInfo fields filter probe (Jiten)": _FIELDS,
     "cardsInfo fields filter probe (Jiten) [Jiten's envelope]": _FIELDS,
+    "cardsInfo with the fields filter (Jiten)": _FIELDS,
+    "cardsInfo with the fields filter (Jiten) [Jiten's envelope]": _FIELDS,
 }

@@ -31,7 +31,7 @@ as opening the Browser, isn't covered.
 | [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader) | EPUB reader for iOS; mines words | [`0bbdfc2`](https://github.com/Manhhao/Hoshi-Reader/tree/0bbdfc2), 2026-11-30 | 29 |  |
 | [Hoshi Reader Android](https://github.com/HuangAntimony/Hoshi-Reader-Android) | EPUB reader for Android; mines words | [`4ff8210`](https://github.com/HuangAntimony/Hoshi-Reader-Android/tree/4ff8210), 2026-11-30 | 25 |  |
 | [Hoshi Reader Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop) | EPUB reader for macOS and Windows; mines words | [`aa45b02`](https://github.com/Manhhao/Hoshi-Reader-Desktop/tree/aa45b02), 2026-11-30 | 34 |  |
-| [Jiten](https://github.com/Sirush/Jiten) | Imports known words and review history (jiten.moe) | [`d62ae140`](https://github.com/Sirush/Jiten/tree/d62ae140), 2026-11-28 | 9 |  |
+| [Jiten](https://github.com/Sirush/Jiten) | Imports known words and review history (jiten.moe) | [`d62ae140`](https://github.com/Sirush/Jiten/tree/d62ae140), 2026-11-28 | 10 |  |
 | [JL](https://github.com/rampaa/JL) | Pop-up dictionary for Windows; mines words | [`b6ce75c`](https://github.com/rampaa/JL/tree/b6ce75c), 2026-11-30 | 9 |  |
 | [LinguaCafe](https://github.com/simjanos-dev/LinguaCafe) | Self-hosted reading app; adds words to Anki | [`c1ea298`](https://github.com/simjanos-dev/LinguaCafe/tree/c1ea298), 2026-10-16 | 7 |  |
 | [logseq-anki-sync](https://github.com/debanjandhar12/logseq-anki-sync) | Syncs Logseq blocks to Anki notes | [`e353a5e`](https://github.com/debanjandhar12/logseq-anki-sync/tree/e353a5e), 2026-11-30 | 35 |  |
