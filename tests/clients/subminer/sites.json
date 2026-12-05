@@ -1,5 +1,5 @@
 {
- "commit": "926e6b0",
+ "commit": "07bfbd0",
  "hints": {
   "multi": [
    "e2e/harness/fake-anki.ts:9",
@@ -11,10 +11,10 @@
    "src/anki-integration/anki-connect-proxy.ts:400"
   ],
   "port_8765": [
-   "config.example.jsonc:894",
-   "config.example.jsonc:900",
-   "docs-site/public/config.example.jsonc:894",
-   "docs-site/public/config.example.jsonc:900",
+   "config.example.jsonc:895",
+   "config.example.jsonc:901",
+   "docs-site/public/config.example.jsonc:895",
+   "docs-site/public/config.example.jsonc:901",
    "scripts/check-hachidori-parser.cjs:271",
    "scripts/check-hachidori-parser.cjs:275",
    "src/config/definitions/defaults-integrations.ts:19",
