@@ -1,5 +1,5 @@
 {
- "commit": "373e36afca",
+ "commit": "2e155ab",
  "hints": {
   "multi": [
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1353",
