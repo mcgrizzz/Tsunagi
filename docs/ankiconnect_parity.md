@@ -45,10 +45,25 @@ Tsunagi handles it.
 Arguments and error messages match AnkiConnect wherever the compatibility
 tests cover them. Inputs or window states they don't cover may still differ.
 
+## Where Tsunagi keeps AnkiConnect's earlier answer
+
+AnkiConnect was rewritten in October 2026, and some tools that worked before
+broke. Tsunagi follows
+AnkiConnect as it is now, except where the rewrite refuses or changes
+something tools sent before it. There, Tsunagi answers as AnkiConnect did
+before the rewrite:
+
+| Request | AnkiConnect now | Tsunagi | Through Tsunagi's API |
+| --- | --- | --- | --- |
+| `notesInfo` with the note id `-1`, which Yomitan's duplicate check sent | Error: "Expected a positive signed 64-bit decimal ID." | `[{}]`, as for any note that doesn't exist | |
+| `setSpecificValueOfCard` on `due` or another scheduling column, as scripts that reorder new cards do | Error: "Use native scheduling commands for protected state." | Writes the value; the columns that needed `warning_check` still do | `POST /v1/cards:reposition` and `POST /v1/cards:set-due-date`, through Anki's own scheduler, with undo |
+| `updateNoteModel` to a note type with more cards, the new fields leaving one empty | Makes that card anyway, from the fields before the change: its front is blank | Writes the new fields first, so only cards with something on their front are made | |
+| `modelFieldNames` with an empty `modelName` | Error naming a parameter of AnkiConnect's new API | Error: "model was not found: " | |
+
 ## How this list is checked
 
 - **Source:** AnkiConnect's *sourcehut* repository
-  (`git.sr.ht/~foosoft/anki-connect`) at commit `de6e6e1b` (2025-12-03). The
+  (`git.sr.ht/~foosoft/anki-connect`) at commit `1f872f9` (2026-11-25). The
   `FooSoft/anki-connect` mirror on GitHub is stale (2023) and disagrees with
   it. Counts come from the `@util.api()` decorators in `plugin/__init__.py`,
   not the README.
@@ -153,7 +168,7 @@ supported behaviour. Actions checked by hand only are marked.
 | `answerCards` | implemented | Uses the Tsunagi API's scheduler answer method. Missing keys and invalid ease preserve preceding answers; earlier invalid ease takes precedence over later missing keys. Responses, review rows and backend undo/redo are compared. |
 | `areDue` | implemented | Batched Tsunagi API reader. A card without review history is answered from its state, and a missing card is named in the error, where upstream fails with "list index out of range" ([above](#where-ankiconnect-is-broken-or-mislabeled)). |
 | `areSuspended` | implemented |  |
-| `cardsInfo` | implemented | Includes `fields`, which AnkiConnect added after `de6e6e1b` (2026-10-12): it picks the record's names to return, and what isn't asked for isn't read (no rendering unless `question` or `answer` is asked for). |
+| `cardsInfo` | implemented | Includes `fields` (AnkiConnect `0a5be02`, 2026-10-12): it picks the record's names to return, and what isn't asked for isn't read (no rendering unless `question` or `answer` is asked for). |
 | `cardsModTime` | implemented |  |
 | `cardsToNotes` | implemented |  |
 | `findCards` | implemented |  |
@@ -309,7 +324,7 @@ and its existing media side effects.
 | `cardReviews` | implemented | Arrays in revlog column order. The AnkiConnect Shim creates a missing deck and returns no rows. Both `deck` and `startID` are required. The cutoff is bound unchanged through Anki’s database API; strings are values, never SQL expressions. Tsunagi API reads create nothing. |
 | `getCollectionStatsHTML` | implemented | Anki's own stats report. |
 | `getLatestReviewID` | implemented | The AnkiConnect Shim creates a missing deck and returns 0; Tsunagi API reads create nothing. |
-| `getNumCardsReviewedByDay` | implemented | Grouped by local study day, using the scheduler's rollover hour. Tsunagi API: GET /v1/review-days (by kind, with time; filter, sort and page like any list). |
-| `getNumCardsReviewedToday` | implemented | Counted from the scheduler's day cutoff. Tsunagi API: GET /v1/statistics/today (by kind, with time and correct answers). |
+| `getNumCardsReviewedByDay` | implemented | Counted as Anki's review graph counts: each day runs from one rollover to the next, and set due date, forget and reschedule entries aren't reviews (AnkiConnect counted them before its rewrite). Tsunagi API: GET /v1/review-days (by kind, with time; filter, sort and page like any list). |
+| `getNumCardsReviewedToday` | implemented | Counted from the day's rollover, as Anki's "Studied today" counts: set due date, forget and reschedule entries aren't reviews (AnkiConnect counted them before its rewrite). Tsunagi API: GET /v1/statistics/today (by kind, with time and correct answers). |
 | `getReviewsOfCards` | implemented | Map of card id to reviews; every requested card gets an entry. |
 | `insertReviews` | implemented | Ordinary integer rows use the Tsunagi API's writer; a scalar-only compatibility path preserves tested SQLite coercion/errors. Duplicate/malformed-row failures are atomic upstream too. SQL-expression values remain outside the scalar contract. Tsunagi API: POST /v1/reviews. |

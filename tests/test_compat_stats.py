@@ -57,6 +57,29 @@ class TestCounts:
     def test_reviewed_by_day_is_empty_without_reviews(self, client):
         assert rpc(client, "getNumCardsReviewedByDay")["result"] == []
 
+    def test_rescheduling_is_not_a_review(self, reviewed, col):
+        # As Anki's statistics count, and AnkiConnect since its rewrite: set due
+        # date and forget leave revlog rows (Manual, Rescheduled) that aren't reviews.
+        cid = col.find_cards('"deck:Other"')[0]
+        col.sched.set_due_date([cid], "3")
+        col.sched.schedule_cards_as_new([cid], restore_position=True, reset_counts=False)
+        assert col.db.scalar("select count() from revlog where type in (4, 5)") >= 2
+        assert rpc(reviewed, "getNumCardsReviewedToday")["result"] == 2
+        assert [count for _day, count in rpc(reviewed, "getNumCardsReviewedByDay")["result"]] == [2]
+
+    def test_a_day_runs_from_rollover_to_rollover(self, reviewed, col):
+        from datetime import date, timedelta
+
+        cutoff = col.sched.day_cutoff
+        today = date.fromtimestamp(cutoff - 86400)
+        cid = col.find_cards('"deck:Other"')[0]
+        # One second before today began: yesterday, whatever the clock's date.
+        col.db.execute("insert into revlog values (?, ?, -1, 3, 1, 0, 2500, 1000, 1)",
+                       (cutoff - 86400 - 1) * 1000, cid)
+        assert rpc(reviewed, "getNumCardsReviewedByDay")["result"] == [
+            [today.isoformat(), 2], [(today - timedelta(days=1)).isoformat(), 1]]
+        assert rpc(reviewed, "getNumCardsReviewedToday")["result"] == 2
+
 
 class TestCollectionStatsHTML:
     def test_returns_html(self, reviewed):

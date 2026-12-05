@@ -6,6 +6,9 @@ tests/clients/catalog/reference.json.
     python tools/record_client_references.py [--checkout ~/refs/anki-connect]
     python tools/record_client_references.py --new   # only entries without a current reference
 
+Run it with the `qt` environment's Python (~/.venvs/tsunagi/qt): AnkiConnect
+imports aqt.
+
 Runs AnkiConnect's action code from the checkout (tools/upstream_reference.py
 checks the commit), each entry on a fresh collection seeded as the tests seed
 the Shim's. Every entry by default; with --new, only those the tests would

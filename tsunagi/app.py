@@ -369,7 +369,7 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     # FastAPI 422 body ({"detail": ...}) sails past their guard and crashes
     # them on the next property access. Errors must use the RPC envelope;
     # successful version <= 4 replies remain bare values.
-    from .http.compat.request_validation import request_error
+    from .http.compat.request_validation import legacy_envelope, request_error
 
     raw_body = await request.body()
     local = is_local_request(request.scope)
@@ -377,7 +377,7 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     try:
         # Upstream decodes UTF-8 explicitly; json.loads(bytes) would also
         # accept UTF-16/32 and silently consume a UTF-8 BOM.
-        body = json.loads(raw_body.decode("utf-8"))
+        body = legacy_envelope(json.loads(raw_body.decode("utf-8")))
     except ValueError as exc:
         body = None
         error = str(exc)

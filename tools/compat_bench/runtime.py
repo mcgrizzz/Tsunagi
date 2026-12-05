@@ -52,8 +52,10 @@ def endpoint(implementation, checkout):
     from clients.support import request_headers
 
     if implementation == "upstream":
+        from fakes.anki_stubs import mw
+
         from tools.upstream_reference import load_reference
-        reference = load_reference(checkout)
+        reference = load_reference(checkout, lambda: mw.col)
         yield lambda method, path, body, params, headers=None: reference.http_raw_request(
             body, method=method, headers=request_headers(headers))
     else:

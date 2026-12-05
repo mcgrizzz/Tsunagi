@@ -36,7 +36,14 @@ ENTRIES = named("Hachidori", [
         {"action": "deckNames", "params": {}, "version": 6},
         {"action": "modelNames", "params": {}, "version": 6},
         {"action": "modelFieldNames", "params": {"modelName": ""}, "version": 6},
-    ]}, reads=READS),
+    ]}, reads=READS,
+        differs=("Only the error's text: since its rewrite AnkiConnect names its new API's parameter "
+                 "({'noteType': {'name': ''}} is not valid ...); the Shim keeps 'model was not found: '",
+                 {"<answer>": {"error": None, "result": [
+                     {"error": None, "result": ["Default"]},
+                     {"error": None, "result": ["Basic", "Basic (and reversed card)", "Basic (optional reversed card)",
+                                                "Basic (type in the answer)", "Cloze", "Image Occlusion"]},
+                     {"error": "model was not found: ", "result": None}]}})),
     # A popup's words, candidates and mature ones (anki-index.js liveMatches).
     case("multi findNotes candidates and mature", "multi", {"actions": [
         {"action": "findNotes", "params": {"query": LOOKUP}, "version": 6},

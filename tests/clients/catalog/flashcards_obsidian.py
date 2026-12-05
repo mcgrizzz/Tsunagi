@@ -22,5 +22,13 @@ ENTRIES = named("Flashcards (Obsidian)", [
     case("updateNoteModel to a two-card type", "updateNoteModel", lambda c: {"note": {
         "id": c["nid"], "modelName": "Basic (and reversed card)", "fields": {"Front": "犬", "Back": ""},
         "tags": ["obsidian"]}}, reads=["error"], effects=True,
-        then=(case("notesInfo after", "notesInfo", lambda c: {"notes": [c["nid"]]}, reads=NOTE_READS),)),
+        then=(case("notesInfo after", "notesInfo", lambda c: {"notes": [c["nid"]]}, reads=NOTE_READS),),
+        differs=("Since its rewrite AnkiConnect converts the note before writing the new fields, so a "
+                 "card whose front is empty with them (here the reverse of an empty Back) is still made, "
+                 "blank; the Shim writes the fields first, as AnkiConnect did before. With a Back, both "
+                 "make the reverse card",
+                 {"effects": {"notes": {"added": [[["犬", ""], ["obsidian"]]],
+                                        "removed": [[["犬", "dog"], ["seeded"]]]},
+                              "tags": {"added": ["obsidian"]}},
+                  "then 1: result[0].cards": [1000000000000]})),
 ])

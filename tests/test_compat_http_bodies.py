@@ -22,7 +22,7 @@ def test_decode_errors_use_upstream_diagnostics(client, content, error):
 
 
 @pytest.mark.parametrize("content", [
-    b"", b"{not json", b'{"action":"requestPermission","params":null}',
+    b"", b"{not json", b'{"action":"requestPermission","params":"x"}',
 ])
 def test_invalid_body_cannot_bypass_origin_gate(client, content):
     response = client.post("/", content=content, headers={"Origin": "https://denied.test"})

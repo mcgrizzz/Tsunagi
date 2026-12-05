@@ -255,28 +255,35 @@ def latest_review_id(col: Collection, deck_name: str) -> int:
         " (select id from cards where did = ?)", int(deck["id"])) or 0)
 
 
+# Manual (set due date, forget) and Rescheduled log rows: Anki's statistics
+# don't count them as reviews (rslib stats/graphs/today.rs, reviews.rs), and
+# neither does AnkiConnect since its rewrite.
+_NOT_REVIEWS = (4, 5)
+
+
 @as_query_op
 def reviews_today(col: Collection) -> int:
-    """Reviews since the last day rollover, per the scheduler's own cutoff."""
+    """Reviews since the last day rollover, counted as Anki's statistics count them."""
     return int(col.db.scalar(
-        "select count() from revlog where id > ?",
-        (col.sched.day_cutoff - 86400) * 1000) or 0)
+        "select count() from revlog where id >= ? and type not in (?, ?)",
+        (col.sched.day_cutoff - 86400) * 1000, *_NOT_REVIEWS) or 0)
 
 
 @as_query_op
 def reviews_by_day(col: Collection) -> List[List[Any]]:
     """
-    [[YYYY-MM-DD, count], ...] newest first, in the collection's local day.
-
-    The offset shifts each row back by the rollover hour so a review answered
-    at 2am belongs to the previous study day, matching Anki's own graphs.
+    [[YYYY-MM-DD, count], ...] newest first, counted as Anki's review graph
+    counts them: each day runs from one rollover to the next.
     """
-    import time as _time
+    from datetime import date, timedelta
 
-    offset = int(_time.strftime("%H", _time.localtime(col.sched.day_cutoff))) * 3600
-    return [list(r) for r in col.db.all(
-        'select date(id/1000 - ?, "unixepoch", "localtime") as day, count()'
-        " from revlog group by day order by day desc", offset)]
+    cutoff = col.sched.day_cutoff
+    today = date.fromtimestamp(cutoff - 86400)
+    # Integer division truncates toward zero, as Anki's does: the 24 hours
+    # before the next rollover are 0 (today), the 24 before those -1.
+    return [[(today + timedelta(days=day)).isoformat(), count] for day, count in col.db.all(
+        "select (id / 1000 - ?) / 86400 as day, count() from revlog where type not in (?, ?)"
+        " group by day order by day desc", cutoff, *_NOT_REVIEWS)]
 
 
 @as_query_op

@@ -36,7 +36,13 @@ from ....adapters.anki.notes import (
     notes_mod_times,
     profile_name,
 )
-from ....adapters.anki.tags import add_tags, all_tags, clear_unused_tags, remove_tags
+from ....adapters.anki.tags import (
+    add_tags,
+    all_tags,
+    clear_unused_tags,
+    delete_tags,
+    remove_tags,
+)
 from ..errors import (
     NOTE_UPDATE_NO_INPUT,
     NOTES_INFO_NO_INPUT,
@@ -182,15 +188,21 @@ def ac_addNote(p: AddNoteParams) -> int:
 def ac_addNotes(p: AddNotesParams) -> List[int]:
     created: List[int] = []
     errors: List[str] = []
+    known = set(all_tags())
     for spec in _iter_notes(p.notes):
         try:
             created.append(ac_add_note(spec, _resolve_note_media(spec)))
         except Exception as e:
             errors.append(str(e))
     if errors:
-        # All-or-nothing: canonical rolls back everything it created.
+        # All-or-nothing: canonical rolls back everything it created, and since
+        # its rewrite the tags those notes put in the tag list too. A tag new to
+        # the list has no older children, so removing it removes only those.
         if created:
             delete_notes(created)
+            added = set(all_tags()) - known
+            if added:
+                delete_tags(" ".join(sorted(added)))
         raise ValueError(str(errors))
     return created
 

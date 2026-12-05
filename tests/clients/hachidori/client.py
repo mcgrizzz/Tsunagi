@@ -156,3 +156,9 @@ SENDS = {
         READS,
     ),
 }
+
+# Deliberate differences from AnkiConnect this client sees, accepted (support.py).
+ACCEPTS = {
+    "multi discover, note types alone (Hachidori)": "discover(\"\") doesn't read modelFieldNames' answer, only the note types",
+    "notesInfo -1": "It sends ids Anki gave it; only -1 is answered differently, as any missing note is",
+}
