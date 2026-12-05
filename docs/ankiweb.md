@@ -53,7 +53,7 @@ Tsunagi (繋ぎ, “connection”) connects Anki Desktop to dictionary tools, mi
 ### Features
 
 * Works with your AnkiConnect tools, and imports AnkiConnect's port, key and allowed websites: [see the tested tools](https://mcgrizzz.github.io/Tsunagi/tools.html) and [what's compatible](https://mcgrizzz.github.io/Tsunagi/parity.html)
-* Faster, even for the same tools: a ten-word mining session from Yomitan takes 1.0 s instead of 6.9 s through AnkiConnect, and 0.3 s through the Tsunagi API ([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html))
+* Faster, even for the same tools: a ten-word mining session from Yomitan takes 0.9 s instead of 7.2 s through AnkiConnect, and 0.3 s through the Tsunagi API ([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html))
 * A key for each app, with a choice of what it may do; turn an app off without deleting it
 * Ask for just the notes, cards and fields you need, using Anki's search
 * Hear about changes to notes, cards and reviews instead of asking again and again
