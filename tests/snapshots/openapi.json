@@ -4847,7 +4847,7 @@
       "Versions": {
         "properties": {
           "addon": {
-            "default": "0.7.9",
+            "default": "0.7.10",
             "description": "Tsunagi release version",
             "type": "string"
           },
