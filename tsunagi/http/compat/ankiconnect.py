@@ -36,6 +36,7 @@ from .errors import (  # noqa: F401  (API_KEY_ERROR re-exported)
     UNSUPPORTED_ACTION,
 )
 from .registry import registry
+from .request_validation import legacy_envelope
 
 _ACTIONS_CACHE = None
 _HTTP_PERMISSION = object()
@@ -139,6 +140,11 @@ def handle_ankiconnect_rpc(
     Returns:
         Bare result (version <= 4 success) or a {"result","error"} envelope.
     """
+    if isinstance(raw, dict):  # a malformed multi entry fails below, as before
+        try:
+            raw = legacy_envelope(raw)
+        except ValueError as e:
+            return _error(str(e))
     action = raw.get("action", "")
     version = raw.get("version", 4)
     params = raw.get("params", {})

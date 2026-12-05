@@ -101,3 +101,8 @@ SENDS = {
         (),
     ),
 }
+
+# Deliberate differences from AnkiConnect this client sees, accepted (support.py).
+ACCEPTS = {
+    "notesInfo -1": "It sends ids Anki gave it; only -1 is answered differently, as any missing note is",
+}

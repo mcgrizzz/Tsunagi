@@ -17,7 +17,7 @@ DOC = Path(__file__).resolve().parent.parent / "docs" / "ankiconnect_parity.md"
 ROW = re.compile(r"^\|\s*`([A-Za-z]+)`\s*\|\s*([A-Za-z0-9-]+)\s*\|(.*)\|\s*$")
 
 # Every action upstream exposes, per the @util.api() decorators in
-# plugin/__init__.py at de6e6e1b. Not the README, which omits six of them.
+# plugin/__init__.py at 1f872f9, as at de6e6e1b. Not the README, which omits six of them.
 UPSTREAM_TOTAL = 122
 VALID_STATUSES = {"implemented", "M6", "out-of-scope"}
 

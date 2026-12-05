@@ -44,13 +44,3 @@ SENDS = {
     "retrieveMediaFile": ([{"filename": str}], ("result", "error")),
     "version": ([{}], ("result", "error")),
 }
-
-# Deliberate differences from AnkiConnect this client sees, accepted (support.py).
-_FIELDS = ("The Shim takes cardsInfo's fields, which AnkiConnect added after the pin (0a5be02, 6.140): "
-           "the probe passes, and Jiten reads in 2000-card chunks")
-ACCEPTS = {
-    "cardsInfo fields filter probe (Jiten)": _FIELDS,
-    "cardsInfo fields filter probe (Jiten) [Jiten's envelope]": _FIELDS,
-    "cardsInfo with the fields filter (Jiten)": _FIELDS,
-    "cardsInfo with the fields filter (Jiten) [Jiten's envelope]": _FIELDS,
-}

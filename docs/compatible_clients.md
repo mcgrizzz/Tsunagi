@@ -8,9 +8,11 @@ expect.
 These tools were checked request by request against Tsunagi. For each one,
 we read its source at the commit shown and listed the requests it sends to
 Anki. On every change, Tsunagi's tests check that each of those requests gets
-the answer AnkiConnect gave before its October 2026 rewrite (`de6e6e1`, the
-last version before it), including for cards that are new, learning, in
-review, relearning, suspended, buried or in a filtered deck.
+the answer AnkiConnect gives (`1f872f9`, November 2026), including for cards
+that are new, learning, in review, relearning, suspended, buried or in a
+filtered deck. Where AnkiConnect's October 2026 rewrite refuses something
+tools sent before it, Tsunagi keeps the earlier answer
+([which ones](ankiconnect_parity.md#where-tsunagi-keeps-ankiconnects-earlier-answer)).
 
 The tools' own code isn't run, so what a tool does with Anki's windows, such
 as opening the Browser, isn't covered.

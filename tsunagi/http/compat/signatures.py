@@ -1,7 +1,7 @@
 """AnkiConnect argument names, isolated from native request validation.
 
-Snapshot: de6e6e1b8aaf4ae195eb1d1ff6db5409b99b2a3e, plus cardsInfo's `fields`
-(0a5be02, 2026-10-12; backlog 6.140).
+Snapshot: 1f872f9ea7149dc29b362971b4e22dc67a22e41a (2026-11-25), the same as
+de6e6e1b (2025-12-05) plus cardsInfo's `fields` (0a5be02, 2026-10-12).
 The differential suite checks this against the pinned upstream methods.
 Only argument binding belongs here; action handlers own value semantics.
 """

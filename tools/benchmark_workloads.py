@@ -867,12 +867,11 @@ class StatsRefresh(Workload):
 
     @staticmethod
     def comparable(answer):
-        # Today's and each day's counts are fetched and timed but not compared: AnkiConnect
-        # counts every review log entry, rescheduling and deleted cards' reviews included;
-        # the Tsunagi API counts answers, as Anki's Statistics screen does. An empty deck
-        # (Default) has no stats in AnkiConnect's answer.
-        decks, _today, _days, reviews = answer
-        return {"decks": {name: n for name, n in decks.items() if any(n)}, "reviews": sorted(reviews)}
+        # An empty deck (Default) has no stats in AnkiConnect's answer; it lists the days
+        # newest first, the Tsunagi API oldest first.
+        decks, today, days, reviews = answer
+        return {"decks": {name: n for name, n in decks.items() if any(n)}, "today": today,
+                "days": sorted(map(list, days)), "reviews": sorted(reviews)}
 
     async def ankiconnect(self, c, ctx, trial):
         names = sorted(await c.action("deckNamesAndIds"))

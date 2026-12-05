@@ -6,6 +6,7 @@ GET /v1/reviews reads through. Two shapes to be careful with, because clients
 depend on both: cardReviews returns ARRAYS in a fixed column order, while
 getReviewsOfCards returns a map of card id to objects.
 """
+import re
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -76,7 +77,9 @@ def ac_getLatestReviewID(p: DeckParams) -> int:
 def ac_getReviewsOfCards(p: GetReviewsOfCardsParams) -> Dict[int, List[Dict[str, Any]]]:
     from ....adapters.anki.compat import reviews_for_raw_ids
 
-    ids = raw_id_list(p.cards)
+    # A decimal string is that card's id, as AnkiConnect reads it since its rewrite (MeguLit sends them).
+    ids = [int(cid) if isinstance(cid, str) and re.fullmatch(r"[0-9]{1,19}", cid) else cid
+           for cid in raw_id_list(p.cards)]
     if any(type(cid) is not int for cid in ids):
         return reviews_for_raw_ids(ids)
     return card_review_map(ids)

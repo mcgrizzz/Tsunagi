@@ -130,10 +130,11 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
 
 
 def test_the_collection_size_comes_with_the_results(server, tmp_path):
-    # 12 Kiku notes, the Kiku+ one and 5 Kaishi ones, one card each; 3 reviewed.
+    # 12 Kiku notes, the Kiku+ one and 5 Kaishi ones, one card each. The 3 given
+    # a due date have review log rows, but Anki doesn't count them as reviews.
     size = asyncio.run(bw.collection(bw.Client(bw.Endpoint.parse(server), None)))
     assert {k: size[k] for k in ("notes", "cards", "reviews", "media_files")} == {
-        "notes": 18, "cards": 18, "reviews": 3, "media_files": 0}
+        "notes": 18, "cards": 18, "reviews": 0, "media_files": 0}
     assert size["note_types"] >= 2 and size["decks"] >= 2
 
 

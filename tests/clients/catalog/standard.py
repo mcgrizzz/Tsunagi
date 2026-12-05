@@ -72,6 +72,13 @@ WHOLE = ("",)
 NEW = note(fields={"Front": "猫", "Back": "cat"})
 
 
+# setSpecificValueOfCard on due: scripts that reorder new cards.
+_RAW_WRITE = ("Since its rewrite AnkiConnect refuses due ('Use native scheduling commands for protected "
+              "state.'); the Shim writes it as AnkiConnect did before, which scripts that reorder new cards "
+              "rely on. Tsunagi's API repositions cards through Anki itself: POST /v1/cards:reposition",
+              {"<answer>": {"error": None, "result": [True]}, "then 1: result[0].due": 5})
+
+
 def _std(name, action, params=None, **kw):
     return case(name, action, {} if params is None else params, reads=WHOLE, **kw)
 
@@ -103,7 +110,11 @@ STANDARD = [
     # Reading notes and cards.
     _std("notesInfo", "notesInfo", lambda c: {"notes": [c["nid"]]}),
     _std("notesInfo with a missing id", "notesInfo", lambda c: {"notes": [c["nid"], 12345]}),
-    _std("notesInfo -1", "notesInfo", {"notes": [-1]}),
+    _std("notesInfo -1", "notesInfo", {"notes": [-1]},
+         differs=("Since its rewrite AnkiConnect refuses -1 ('Expected a positive signed 64-bit decimal "
+                  "ID.') but answers {} for any other note that doesn't exist; the Shim answers {} for -1 "
+                  "too, as AnkiConnect did before: Yomitan's duplicate check sent it",
+                  {"<answer>": {"error": None, "result": [{}]}})),
     _std("notesModTime", "notesModTime", lambda c: {"notes": [c["nid"]]}),
     _std("notesModTime with a missing id", "notesModTime", lambda c: {"notes": [c["nid"], 12345]}),
     _std("cardsInfo new card", "cardsInfo", lambda c: {"cards": [c["cid"]]}),
@@ -164,12 +175,18 @@ STANDARD = [
     # a guarded column needs warning_check.
     _std("setSpecificValueOfCard due of a new card", "setSpecificValueOfCard",
          lambda c: {"card": c["cid"], "keys": ["due"], "newValues": [5]},
-         then=(case("cardsInfo after", "cardsInfo", lambda c: {"cards": [c["cid"]]}, reads=WHOLE),)),
+         then=(case("cardsInfo after", "cardsInfo", lambda c: {"cards": [c["cid"]]}, reads=["result[0].due"]),),
+         differs=_RAW_WRITE),
     _std("setSpecificValueOfCard guarded column", "setSpecificValueOfCard",
          lambda c: {"card": c["cid"], "keys": ["queue"], "newValues": [-1]}),
     _std("setSpecificValueOfCard guarded column, warning_check", "setSpecificValueOfCard",
          lambda c: {"card": c["cid"], "keys": ["queue"], "newValues": [-1], "warning_check": True},
-         then=(case("cardsInfo after", "cardsInfo", lambda c: {"cards": [c["cid"]]}, reads=WHOLE),)),
+         then=(case("cardsInfo after", "cardsInfo", lambda c: {"cards": [c["cid"]]}, reads=["result[0].queue"]),),
+         differs=("Since its rewrite AnkiConnect refuses scheduling columns ('Use native scheduling "
+                  "commands for protected state.'); the Shim writes them as AnkiConnect did before, still "
+                  "only with warning_check. Tsunagi's API changes them through Anki itself: "
+                  "POST /v1/cards:suspend and the scheduling routes",
+                  {"<answer>": {"error": None, "result": [True]}, "then 1: result[0].queue": -1})),
     # Decks.
     _std("createDeck", "createDeck", {"deck": "New::Deck"}, effects=True),
     _std("createDeck existing", "createDeck", {"deck": "Default"}, effects=True),
