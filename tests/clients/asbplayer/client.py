@@ -8,8 +8,8 @@ CLIENT = {
     "about": "Subtitle player; mines sentence cards",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/asbplayer/asbplayer",
-    "commit": "5693aea",
-    "read": "2026-12-04",
+    "commit": "a54d0b5",
+    "read": "2026-12-05",
     "files": [
         "common/anki/anki.ts",
         "common/dictionary-db/dictionary-db-anki.ts",

@@ -1,5 +1,5 @@
 {
- "commit": "55af19a",
+ "commit": "6c208d7",
  "hints": {
   "multi": [
    "benchmark/anki-popup-readiness.mjs:83",
@@ -56,7 +56,7 @@
     "hash": "9d0adeb3ce5c64bb"
    },
    {
-    "at": "extension/content.js:5009",
+    "at": "extension/content.js:5022",
     "hash": "4db88beaf98bd770"
    },
    {
