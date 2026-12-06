@@ -1,11 +1,9 @@
 {
- "commit": "4ff8210",
+ "commit": "4fe1e08",
  "hints": {
   "multi": [],
   "port_8765": [
-   "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectView.kt:82",
-   "app/src/main/java/moe/antimony/hoshi/features/audio/AudioSettings.kt:73",
-   "tools/drive-transfer-fixture.py:13"
+   "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectView.kt:82"
   ],
   "version": []
  },

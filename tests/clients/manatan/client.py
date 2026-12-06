@@ -19,8 +19,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/KolbyML/Manatan",
-    "commit": "183bdea",
-    "read": "2026-12-05",
+    "commit": "ddeb0d3",
+    "read": "2026-12-06",
     "files": [
         "WebUI/src/Manatan/utils/anki.ts",
         "WebUI/src/Manatan/utils/wordAudio.ts",

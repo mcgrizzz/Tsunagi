@@ -13,8 +13,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/crimx/ext-saladict",
-    "commit": "1673df1",
-    "read": "2026-11-25",
+    "commit": "5688d75",
+    "read": "2026-12-06",
     "files": [
         "src/background/sync-manager/services/ankiconnect/index.ts",
         "src/options/components/Entries/Notebook/sync-services/ankiconnect.tsx",

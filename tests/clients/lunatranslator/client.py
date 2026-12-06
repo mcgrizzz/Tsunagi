@@ -7,8 +7,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "needs": ("0.7.5", "for all of its requests (it sends them as GET)"),
     "repo": "https://github.com/HIllya51/LunaTranslator",
-    "commit": "5632e66",
-    "read": "2026-12-05",
+    "commit": "dc5a96b",
+    "read": "2026-12-06",
     "files": [
         "src/LunaTranslator/myutils/ankiconnect.py",
         "src/LunaTranslator/gui/showword.py",
