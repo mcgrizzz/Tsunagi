@@ -1,5 +1,5 @@
 {
- "commit": "2e155ab",
+ "commit": "837b3bf",
  "hints": {
   "multi": [
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1353",
@@ -38,7 +38,7 @@
     "hash": "6c7db0a4f6e1080c"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2235",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2307",
     "hash": "1993a58372b1d219"
    },
    {
@@ -130,11 +130,11 @@
   ],
   "cardsInfo": [
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2362",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2434",
     "hash": "79594959d0657152"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2404",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2476",
     "hash": "ef158d8f29046f9d"
    },
    {
