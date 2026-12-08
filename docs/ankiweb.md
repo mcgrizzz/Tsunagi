@@ -51,10 +51,10 @@ Tsunagi (繋ぎ, “connection”) is an Anki Desktop add-on that gives apps and
 
 ### Features
 
-* **Faster vocabulary mining.** In a [ten-word Yomitan benchmark](https://mcgrizzz.github.io/Tsunagi/benchmarks.html), mining took 7.2 seconds with AnkiConnect, 0.9 seconds with Tsunagi using the same AnkiConnect requests, and 0.3 seconds with Tsunagi’s native API.
+* **Faster vocabulary mining.** Mining [ten words in Yomitan](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/benchmarks.md) took 7.2 seconds with AnkiConnect, 0.9 seconds with Tsunagi using the same AnkiConnect requests, and 0.3 seconds with Tsunagi’s native API.
 * **Undo in Anki.** Use **Edit → Undo** to revert most changes your tools make.
 * **Per-app permissions.** Give a dashboard [read-only access](https://github.com/mcgrizzz/Tsunagi/blob/main/config.md#roles) while letting a mining tool add notes. Each app can have its own key.
-* **Live updates.** Apps can [subscribe to collection changes](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/events.md), so a vocabulary list can update when you edit a note in Anki.
+* **Live updates.** Apps can [subscribe to note-change events](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/events.md), so a vocabulary list updates when you edit a note in Anki.
 * **AnkiConnect compatibility.** Tsunagi implements all 122 AnkiConnect actions. Check the [tested tools](https://mcgrizzz.github.io/Tsunagi/tools.html) and [known differences](https://mcgrizzz.github.io/Tsunagi/parity.html).
 
 ### Getting started
@@ -65,7 +65,15 @@ After installing, restart Anki and open **Tools → 🔗 Tsunagi**.
 
 **Already using AnkiConnect?** Choose **Take over** to import its port, API key, and allowed websites. Your tools can generally keep their current connection settings.
 
-**Building something?** [Connect an external app](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/getting_started.md) or [expose your Anki add-on’s actions and events](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/addon_providers.md). The native Tsunagi API is still experimental. [Browse the API reference](https://mcgrizzz.github.io/Tsunagi/reference/).
+### For developers
+
+[Connect an external app](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/getting_started.md) using the local HTTP API from any language. The optional [TypeScript client](https://github.com/mcgrizzz/Tsunagi/tree/main/packages/typescript) includes typed queries and helpers for watching live data.
+
+Building an Anki add-on? [Expose its actions and events](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/addon_providers.md) through Tsunagi with per-app permissions.
+
+[Browse the API reference →](https://mcgrizzz.github.io/Tsunagi/reference/)
+
+### Links
 
 **[Project site](https://mcgrizzz.github.io/Tsunagi/)** | [Source and documentation](https://github.com/mcgrizzz/Tsunagi) | [Report a problem](https://github.com/mcgrizzz/Tsunagi/issues) | [What's new in {{version}}]({{release_url}})
 ```
