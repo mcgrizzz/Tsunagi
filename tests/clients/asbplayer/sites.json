@@ -1,5 +1,5 @@
 {
- "commit": "a54d0b5",
+ "commit": "f66b0e6",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -61,11 +61,11 @@
     "hash": "328c03f5b3804d41"
    },
    {
-    "at": "common/annotations/anki-annotations.ts:221",
+    "at": "common/annotations/anki-annotations.ts:219",
     "hash": "6944de7c1b546987"
    },
    {
-    "at": "common/annotations/anki-annotations.ts:232",
+    "at": "common/annotations/anki-annotations.ts:230",
     "hash": "84af04a54a4cbc90"
    },
    {
@@ -337,7 +337,7 @@
     "hash": "016ca69b06842cb1"
    },
    {
-    "at": "common/annotations/anki-annotations.ts:128",
+    "at": "common/annotations/anki-annotations.ts:129",
     "hash": "4f8ea67537f3f7b1"
    },
    {
@@ -420,7 +420,7 @@
    },
    {
     "at": "project.json:2",
-    "hash": "cf1d260f4a7965e2"
+    "hash": "a63683e014e23c46"
    },
    {
     "at": "project.json:32",

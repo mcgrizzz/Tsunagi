@@ -19,8 +19,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/bee-san/hachidori",
-    "commit": "6c208d7",
-    "read": "2026-12-05",
+    "commit": "fe5de78",
+    "read": "2026-12-08",
     "files": [
         "extension/anki.js",
         "extension/anki-duplicates.js",

@@ -13,8 +13,8 @@ CLIENT = {
     "untested": ["guiBrowse", "guiEditNote", "guiImportFile", "guiSelectedNotes"],
     "needs": ("0.7.5", "for media files named with a folder"),
     "repo": "https://github.com/bpwhelan/GameSentenceMiner",
-    "commit": "d7fecfc",
-    "read": "2026-11-30",
+    "commit": "c380fb3",
+    "read": "2026-12-08",
     "files": [
         "GameSentenceMiner/anki.py",
         "GameSentenceMiner/anki_setup.py",
