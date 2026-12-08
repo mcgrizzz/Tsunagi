@@ -1,5 +1,5 @@
 {
- "commit": "6c208d7",
+ "commit": "fe5de78",
  "hints": {
   "multi": [
    "benchmark/anki-popup-readiness.mjs:83",
@@ -26,7 +26,7 @@
    "benchmark/anki-popup-readiness.mjs:44",
    "benchmark/anki-popup-readiness.mjs:49",
    "extension/reader-options.js:23",
-   "extension/settings.html:1279"
+   "extension/settings.html:1284"
   ],
   "version": [
    1,
@@ -52,11 +52,11 @@
     "hash": "d0c45558aaa0bf4e"
    },
    {
-    "at": "extension/background.js:597",
+    "at": "extension/background.js:602",
     "hash": "9d0adeb3ce5c64bb"
    },
    {
-    "at": "extension/content.js:5022",
+    "at": "extension/content.js:5136",
     "hash": "4db88beaf98bd770"
    },
    {

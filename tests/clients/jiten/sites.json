@@ -1,13 +1,11 @@
 {
- "commit": "d62ae140",
+ "commit": "885a628",
  "hints": {
   "multi": [
    "Jiten.Web/app/components/AnkiConnectImport.vue:283"
   ],
   "port_8765": [
-   "Jiten.Tests/Integration/MediaListFileImportTests.cs:169",
-   "Jiten.Web/app/components/AnkiConnectImport.vue:149",
-   "Shared/resources/vndb_anime_mal.json:1"
+   "Jiten.Web/app/components/AnkiConnectImport.vue:149"
   ],
   "version": [
    6

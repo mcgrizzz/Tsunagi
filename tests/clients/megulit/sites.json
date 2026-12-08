@@ -1,10 +1,10 @@
 {
- "commit": "b4e997d",
+ "commit": "4e674bf",
  "hints": {
   "multi": [],
   "port_8765": [
-   "core/anki-process.cjs:185",
-   "core/anki-process.cjs:194",
+   "core/anki-process.cjs:188",
+   "core/anki-process.cjs:197",
    "core/v4-config.cjs:2",
    "native/krkrtext/sdk/tp_stub.cpp:436",
    "native/megulithook/MusicaBasicSig.h:16",
@@ -28,8 +28,8 @@
    "validation/helpers/runtime-fixtures.cjs:23",
    "web/anki-review.js:77",
    "web/series-library.js:51",
-   "web/settings-help.js:59",
-   "web/settings-help.js:60"
+   "web/settings-help.js:54",
+   "web/settings-help.js:55"
   ],
   "version": [
    6
@@ -230,7 +230,7 @@
   ],
   "guiDeckBrowser": [
    {
-    "at": "core/anki-process.cjs:321",
+    "at": "core/anki-process.cjs:324",
     "hash": "3f05ae8feef682ee"
    },
    {
@@ -240,7 +240,7 @@
   ],
   "guiDeckOverview": [
    {
-    "at": "core/anki-process.cjs:321",
+    "at": "core/anki-process.cjs:324",
     "hash": "3f05ae8feef682ee"
    }
   ],
@@ -320,7 +320,7 @@
     "hash": "b504691ab6b1f30b"
    },
    {
-    "at": "services/reader.cjs:927",
+    "at": "services/reader.cjs:941",
     "hash": "fa517e5eb755de60"
    }
   ],
@@ -432,13 +432,13 @@
     "hash": "698f807954f1bb14"
    },
    {
-    "at": "services/reader.cjs:918",
+    "at": "services/reader.cjs:932",
     "hash": "8a63908576afc36a"
    }
   ],
   "sync": [
    {
-    "at": "services/reader.cjs:905",
+    "at": "services/reader.cjs:919",
     "hash": "10e1cb764707b805"
    }
   ],
@@ -482,7 +482,7 @@
   ],
   "version": [
    {
-    "at": "core/anki-process.cjs:201",
+    "at": "core/anki-process.cjs:204",
     "hash": "245606ec0a24e240"
    },
    {

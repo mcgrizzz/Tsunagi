@@ -1,9 +1,8 @@
 {
- "commit": "1ef4f54",
+ "commit": "acb7697",
  "hints": {
   "multi": [],
   "port_8765": [
-   ".agents/skills/fireworks-tech-graph/scripts/motion.py:423",
    "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift:164",
    "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift:111"
   ],
@@ -25,10 +24,6 @@
    }
   ],
   "version": [
-   {
-    "at": ".agents/skills/fireworks-tech-graph/scripts/motion.py:1190",
-    "hash": "77761922e6652fcf"
-   },
    {
     "at": "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift:552",
     "hash": "44d6d6fbae951c1e"
