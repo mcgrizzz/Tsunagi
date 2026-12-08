@@ -9,29 +9,44 @@
   <a href="https://mcgrizzz.github.io/Tsunagi/">Project site</a>
 </p>
 
-Tsunagi (繋ぎ, “connection”) is an Anki desktop add-on that can take over from
-AnkiConnect while giving new integrations a richer HTTP API.
+Tsunagi (繋ぎ, “connection”) is an Anki Desktop add-on that gives external apps
+a local HTTP API for your collection. It also speaks the AnkiConnect protocol,
+so existing tools such as Yomitan and asbplayer can keep working.
+
+> [!NOTE]
+> Supports **Anki 26.08+**
 
 ### Already use AnkiConnect?
 
-Install Tsunagi and let it take over AnkiConnect's port, key and allowed
-websites. Yomitan, asbplayer and your other AnkiConnect tools generally keep
-working without changes.
+Install Tsunagi and choose **Take over** to import AnkiConnect’s port, key,
+and allowed websites. Your existing tools can generally keep their current
+connection settings.
 
 **[Switch from AnkiConnect →](#replace-ankiconnect)**
 
 ### Building an Anki integration?
 
-Ask for the data you need instead of chaining narrow actions. Live change
-events, undoable writes, per-app permissions, FSRS tools and a typed
-TypeScript client come with it.
+Use Tsunagi’s local HTTP API from any language to work with Anki Desktop.
+A few examples:
+
+- [Create notes](docs/creating_notes.md) with fields, tags, and media.
+- [Watch for changes](docs/events.md) when someone edits a note in Anki.
+- [Set per-app permissions](config.md#roles) to give a dashboard read-only access.
+
+The optional [TypeScript client](#typescript-client) includes typed queries
+and helpers like `watch()`, which keeps matching results up to date as your
+collection changes.
 
 **[Build your first integration →](docs/getting_started.md)** ·
-**[Browse the API reference](https://mcgrizzz.github.io/Tsunagi/reference/)**
+[API reference](https://mcgrizzz.github.io/Tsunagi/reference/)
 
-> [!NOTE]
-> Experimental. Supports **Anki 26.08 and 26.09** (the current desktop release
-> and the one before it); some features depend on your settings.
+### Building an Anki add-on?
+
+Register your add-on’s actions with Tsunagi so external apps can call them
+over HTTP. You can also publish events for apps to subscribe to. Tsunagi
+handles the endpoints and per-app permissions.
+
+**[Expose your add-on’s actions and events →](docs/addon_providers.md)**
 
 ## Install
 
@@ -151,7 +166,7 @@ await anki.notes.search("deck:Mining").select("id", "firstField").watch({
   ([benchmarks](docs/benchmarks.md)).
 - **Security:** only your computer by default, websites refused unless allowed,
   a role per app ([security model](docs/security.md)).
-- **Tests:** both supported Anki versions on every push, plus checks in a real
+- **Tests:** supported Anki versions on every push, plus checks in a real
   (offscreen) Anki.
 - **Releases:** notes for each one
   ([GitHub Releases](https://github.com/mcgrizzz/Tsunagi/releases)).
