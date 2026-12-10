@@ -7,26 +7,27 @@ CLIENT = {
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Subtitle player; mines sentence cards",
     "kind": "mining",   # its heading on the site: mining, sync or other
+    "untested": ["guiAddCards", "guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/asbplayer/asbplayer",
-    "commit": "f66b0e6",
-    "read": "2026-12-08",
+    "commit": "9725155c",
+    "read": "2026-12-10",
     "files": [
-        "common/anki/anki.ts",
+        "common/integrations/anki/anki.ts",
         "common/dictionary-db/dictionary-db-anki.ts",
         "common/annotations/anki-annotations.ts",
-        "common/components/AnkiSettingsTab.tsx",
-        "common/components/CardSelectView.tsx",
-        "common/components/WordField.tsx",
-        "common/src/fetcher.ts",
+        "common/ui/components/AnkiSettingsTab.tsx",
+        "common/ui/components/CardSelectView.tsx",
+        "common/ui/components/WordField.tsx",
+        "common/fetcher/index.ts",
         "extension/src/handlers/video/http-post-handler.ts",
     ],
-    "uses": "Anki._executeAction (anki.ts L900-924): version 6, key only if set, params left out when null; "
+    "uses": "Anki._executeAction (anki.ts L901-926): version 6, key only if set, params left out when null; "
             "one POST per action, no multi; batches one after another",
     "notes": "Any error throws; an error containing 'duplicate' is a DuplicateNoteError. "
              "The extension proxies only 19 actions (http-post-handler.ts L5-25).",
 }
 
-# common/src/fetcher.ts: fetch with a string body and no Content-Type, so text/plain;charset=UTF-8.
+# common/fetcher/index.ts: fetch with a string body and no Content-Type, so text/plain;charset=UTF-8.
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST", "content_type": "text"}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
