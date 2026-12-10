@@ -21,8 +21,8 @@ CLIENT = {
     "untested": ["guiAnswerCard", "guiCurrentCard", "guiDeckBrowser", "guiDeckOverview", "guiDeckReview",
                  "guiPlayAudio", "guiShowAnswer"],   # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "4e674bf",
-    "read": "2026-12-08",
+    "commit": "60b212b",
+    "read": "2026-12-10",
     "files": [
         "core/anki.cjs",
         "core/anki-process.cjs",
