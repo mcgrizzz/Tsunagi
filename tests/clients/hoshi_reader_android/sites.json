@@ -1,10 +1,10 @@
 {
- "commit": "4ff8210",
+ "commit": "b7afa47",
  "hints": {
   "multi": [],
   "port_8765": [
-   "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectView.kt:82",
-   "app/src/main/java/moe/antimony/hoshi/features/audio/AudioSettings.kt:73",
+   "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectView.kt:80",
+   "app/src/main/java/moe/antimony/hoshi/features/audio/AudioSettings.kt:87",
    "tools/drive-transfer-fixture.py:13"
   ],
   "version": []
@@ -12,77 +12,81 @@
  "sites": {
   "addNote": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiBackend.kt:180",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiBackend.kt:183",
     "hash": "37e6530b2859a7b1"
    },
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:179",
-    "hash": "4aab1339915287a7"
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:183",
+    "hash": "93a09250eabbfc14"
    },
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiRepository.kt:327",
-    "hash": "0fd9af117e85a715"
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiRepository.kt:154",
+    "hash": "5753ea7ba1b2dee4"
+   },
+   {
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiRepository.kt:516",
+    "hash": "4c6d7a3068bdc8b3"
    }
   ],
   "canAddNotesWithErrorDetail": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:131",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:135",
     "hash": "1d2a26590bac8390"
    }
   ],
   "deckNames": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:89",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:93",
     "hash": "409a3d8a02316b7b"
    }
   ],
   "getMediaFilesNames": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:223",
-    "hash": "41e74b445d419182"
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:221",
+    "hash": "dd3985645fbd8dc9"
    }
   ],
   "guiBrowse": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:252",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:250",
     "hash": "ccf3dba5d989e04a"
    }
   ],
   "modelFieldNames": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:98",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:102",
     "hash": "879075e2671113b4"
    }
   ],
   "modelNames": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:96",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:100",
     "hash": "6169f7e77ba66c22"
    }
   ],
   "storeMediaFile": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:206",
-    "hash": "b7b3094a4f861d11"
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:210",
+    "hash": "5b403ed987b8ee3c"
    }
   ],
   "sync": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:233",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:231",
     "hash": "f8ed83f11496a084"
    }
   ],
   "version": [
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:73",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:77",
     "hash": "ca3d440c9854853b"
    },
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:79",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:83",
     "hash": "fd459065f69651d8"
    },
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:315",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt:313",
     "hash": "99b736b8883b7c47"
    }
   ]

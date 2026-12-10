@@ -17,8 +17,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/HuangAntimony/Hoshi-Reader-Android",
-    "commit": "4ff8210",
-    "read": "2026-11-30",
+    "commit": "b7afa47",
+    "read": "2026-12-10",
     "files": [
         "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt",
         "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectUrlValidator.kt",
@@ -30,10 +30,14 @@ CLIENT = {
             "one POST per action, no multi",
     "notes": ("Runs on the phone or tablet: the requests come from another device on the LAN (http is "
               "allowed only to localhost, .local and private addresses) or from anywhere to a remote "
-              "HTTPS host. Every mining and duplicate check starts with version. Duplicates are checked "
+              "HTTPS host. Cards mined are queued on the device and sent when AnkiConnect answers "
+              "version (checked again with backoff while it doesn't): each card's media, then addNote, "
+              "whose result must be a note ID; a note refused as a duplicate leaves the queue. A "
+              "duplicate check starts with version, or uses the queue's last answer. Duplicates are checked "
               "with canAddNotesWithErrorDetail, one note per card format (first field only, "
               "allowDuplicate false), reading result[0].canAdd. Media are stored first with "
-              "storeMediaFile and referenced in the fields; the cover only when getMediaFilesNames "
+              "storeMediaFile, whose result must be the filename sent, and referenced in the fields; "
+              "the cover only when getMediaFilesNames "
               "(the filename as the pattern) doesn't list it. Empty fields are left out of addNote. "
               "'Force Sync' sends sync after each add."),
 }
@@ -64,7 +68,7 @@ SENDS = {
             {"note": {"deckName": str, "fields": {str: str}, "modelName": str,
                       "options": {**COLLECTION, "allowDuplicate": False}}},
         ],
-        ("error",),
+        ("result", "error"),
     ),
     "canAddNotesWithErrorDetail": (
         [{"notes": [{"deckName": str, "fields": {str: str}, "modelName": str,
@@ -75,6 +79,6 @@ SENDS = {
     "getMediaFilesNames": ([{"pattern": str}], ("result", "error")),
     "modelFieldNames": ([{"modelName": str}], ("result", "error")),
     "modelNames": ([{}], ("result", "error")),
-    "storeMediaFile": ([{"data": str, "filename": str}], ("error",)),
+    "storeMediaFile": ([{"data": str, "filename": str}], ("result", "error")),
     "version": ([{}], ("error",)),
 }

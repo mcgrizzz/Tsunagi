@@ -23,8 +23,8 @@ CLIENT = {
             "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "2e155ab",
-    "read": "2026-12-05",
+    "commit": "8ffee8e6a7",
+    "read": "2026-12-10",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
@@ -40,7 +40,8 @@ CLIENT = {
               "but 200, 401 or 403 (Tsunagi's 404) means unsupported, and it never falls back to "
               "setSpecificValueOfCard. When its own review module (and so its compatible server) is on, it "
               "first sends fushiIdentify, without params or key, and takes any answer but its own instance id "
-              "as 'not itself'. Duplicates are asked with canAddNotesWithErrorDetail (the first field only, "
+              "as 'not itself'. Its connection check tells a rejected key by version's exact 'valid api key must "
+              "be provided'. Duplicates are asked with canAddNotesWithErrorDetail (the first field only, "
               "checkAllModels true, 'deck root' scope as the root deck's name) and found by the exact "
               "'cannot create note because it is a duplicate'; on 'unsupported action' it falls back to "
               "findNotes on the first field. Overwriting a card reads notesInfo, then sends every field "

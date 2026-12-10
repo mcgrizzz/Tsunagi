@@ -1,5 +1,5 @@
 {
- "commit": "f66b0e6",
+ "commit": "9725155c",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -15,7 +15,7 @@
  "sites": {
   "addNote": [
    {
-    "at": "common/anki/anki.ts:641",
+    "at": "common/integrations/anki/anki.ts:642",
     "hash": "5b5b2c9ffa186103"
    },
    {
@@ -29,11 +29,11 @@
   ],
   "addTags": [
    {
-    "at": "common/anki/anki.ts:832",
+    "at": "common/integrations/anki/anki.ts:833",
     "hash": "a938a7f28737d549"
    },
    {
-    "at": "common/anki/anki.ts:855",
+    "at": "common/integrations/anki/anki.ts:856",
     "hash": "e2618d9ac41bb5e4"
    },
    {
@@ -43,12 +43,12 @@
   ],
   "areSuspended": [
    {
-    "at": "common/anki/anki.ts:440",
-    "hash": "9a09fdf0cbb61e76"
+    "at": "common/dictionary-db/dictionary-db-anki.ts:517",
+    "hash": "229fb44b43caa235"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:514",
-    "hash": "229fb44b43caa235"
+    "at": "common/integrations/anki/anki.ts:441",
+    "hash": "9a09fdf0cbb61e76"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:6",
@@ -57,36 +57,36 @@
   ],
   "cardsInfo": [
    {
-    "at": "common/anki/anki.ts:408",
-    "hash": "328c03f5b3804d41"
-   },
-   {
-    "at": "common/annotations/anki-annotations.ts:219",
+    "at": "common/annotations/anki-annotations.ts:222",
     "hash": "6944de7c1b546987"
    },
    {
-    "at": "common/annotations/anki-annotations.ts:230",
+    "at": "common/annotations/anki-annotations.ts:233",
     "hash": "84af04a54a4cbc90"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:486",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:489",
     "hash": "37ab830972fdf24f"
    },
    {
-    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:950",
+    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:945",
     "hash": "7885a637f0892ab4"
    },
    {
-    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:960",
+    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:955",
     "hash": "371b763d2aeb3064"
    },
    {
-    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:975",
+    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:970",
     "hash": "b40dc69fa5683459"
    },
    {
-    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:1014",
+    "at": "common/dictionary-statistics/dictionary-statistics-view.ts:1009",
     "hash": "a36dc64d0754b522"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:409",
+    "hash": "328c03f5b3804d41"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:16",
@@ -95,12 +95,12 @@
   ],
   "cardsModTime": [
    {
-    "at": "common/anki/anki.ts:428",
-    "hash": "5f8ebc2c6aaddf16"
+    "at": "common/dictionary-db/dictionary-db-anki.ts:448",
+    "hash": "e875b01664ae6c1c"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:445",
-    "hash": "e875b01664ae6c1c"
+    "at": "common/integrations/anki/anki.ts:429",
+    "hash": "5f8ebc2c6aaddf16"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:17",
@@ -109,35 +109,35 @@
   ],
   "createDeck": [
    {
-    "at": "common/anki/anki.ts:478",
+    "at": "common/integrations/anki/anki.ts:479",
     "hash": "c5496bdac6b7ae4c"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:360",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:360",
     "hash": "3151d949ab74b6bb"
    }
   ],
   "createModel": [
    {
-    "at": "common/anki/anki.ts:483",
+    "at": "common/integrations/anki/anki.ts:484",
     "hash": "12facf6c9dcb6014"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:373",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:373",
     "hash": "6748d5298165c93c"
    }
   ],
   "deckNames": [
    {
-    "at": "common/anki/anki.ts:308",
+    "at": "common/integrations/anki/anki.ts:309",
     "hash": "1a5b22887c5488a5"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:223",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:223",
     "hash": "34fe164bec5450d3"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:892",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:892",
     "hash": "9cbc5565bf7bff05"
    },
    {
@@ -147,48 +147,48 @@
   ],
   "findCards": [
    {
-    "at": "common/anki/anki.ts:323",
-    "hash": "151a208ce7c85d94"
-   },
-   {
-    "at": "common/anki/anki.ts:329",
-    "hash": "a70bf18e60c06468"
-   },
-   {
-    "at": "common/anki/anki.ts:337",
-    "hash": "7297514dd2fb33a5"
-   },
-   {
-    "at": "common/anki/anki.ts:380",
-    "hash": "14bfdbf348c2805c"
-   },
-   {
-    "at": "common/anki/anki.ts:395",
-    "hash": "a4e8983a58aea436"
-   },
-   {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:599",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:602",
     "hash": "90978914594f9865"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:607",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:610",
     "hash": "57c90694571f76c3"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:617",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:620",
     "hash": "ae5fe74b0552f35b"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:622",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:625",
     "hash": "8cb0513bf4d195a9"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:630",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:633",
     "hash": "5f9d81b43437e0c3"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:638",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:641",
     "hash": "1b1c704c3a87a377"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:324",
+    "hash": "151a208ce7c85d94"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:330",
+    "hash": "a70bf18e60c06468"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:338",
+    "hash": "7297514dd2fb33a5"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:381",
+    "hash": "14bfdbf348c2805c"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:396",
+    "hash": "a4e8983a58aea436"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:11",
@@ -197,28 +197,28 @@
   ],
   "findNotes": [
    {
-    "at": "common/anki/anki.ts:344",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:431",
+    "hash": "a3aea5af3f4dcc5d"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:345",
     "hash": "22432c4981cf77a6"
    },
    {
-    "at": "common/anki/anki.ts:353",
+    "at": "common/integrations/anki/anki.ts:354",
     "hash": "2c289656f92b02a9"
    },
    {
-    "at": "common/anki/anki.ts:444",
+    "at": "common/integrations/anki/anki.ts:445",
     "hash": "405fbf943860f41d"
    },
    {
-    "at": "common/anki/anki.ts:574",
+    "at": "common/integrations/anki/anki.ts:575",
     "hash": "a437fd12c2ee2a6f"
    },
    {
-    "at": "common/components/CardSelectView.tsx:111",
+    "at": "common/ui/components/CardSelectView.tsx:111",
     "hash": "b20be17443a276f8"
-   },
-   {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:428",
-    "hash": "a3aea5af3f4dcc5d"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:12",
@@ -233,7 +233,7 @@
   ],
   "guiAddCards": [
    {
-    "at": "common/anki/anki.ts:602",
+    "at": "common/integrations/anki/anki.ts:603",
     "hash": "7c1725480259db4a"
    },
    {
@@ -243,15 +243,15 @@
   ],
   "guiBrowse": [
    {
-    "at": "common/anki/anki.ts:361",
+    "at": "common/integrations/anki/anki.ts:362",
     "hash": "c911a0bdb99b3a3d"
    },
    {
-    "at": "common/anki/anki.ts:877",
+    "at": "common/integrations/anki/anki.ts:878",
     "hash": "12e287090dd5ba3b"
    },
    {
-    "at": "common/anki/anki.ts:878",
+    "at": "common/integrations/anki/anki.ts:879",
     "hash": "67b8a34342e2f27e"
    },
    {
@@ -261,15 +261,15 @@
   ],
   "modelFieldNames": [
    {
-    "at": "common/anki/anki.ts:318",
+    "at": "common/integrations/anki/anki.ts:319",
     "hash": "72f4af09f1720dc7"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:273",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:273",
     "hash": "c9cea0812e12ffb5"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:896",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:896",
     "hash": "cfb7f807fa2953e5"
    },
    {
@@ -279,15 +279,15 @@
   ],
   "modelNames": [
    {
-    "at": "common/anki/anki.ts:313",
+    "at": "common/integrations/anki/anki.ts:314",
     "hash": "a3b8d5d7f2b65e4f"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:224",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:224",
     "hash": "b8157f41d67e657d"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:893",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:893",
     "hash": "01981bbb8863bdf4"
    },
    {
@@ -297,24 +297,24 @@
   ],
   "notesInfo": [
    {
-    "at": "common/anki/anki.ts:454",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:439",
+    "hash": "f7209a5e089fe84f"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:455",
     "hash": "fd8eb9050f71e297"
    },
    {
-    "at": "common/anki/anki.ts:804",
+    "at": "common/integrations/anki/anki.ts:805",
     "hash": "c88b993f8433d721"
    },
    {
-    "at": "common/anki/anki.ts:842",
+    "at": "common/integrations/anki/anki.ts:843",
     "hash": "857a7c9286b288b3"
    },
    {
-    "at": "common/components/CardSelectView.tsx:65",
+    "at": "common/ui/components/CardSelectView.tsx:65",
     "hash": "b64b1c36a80226fe"
-   },
-   {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:436",
-    "hash": "f7209a5e089fe84f"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:18",
@@ -323,7 +323,7 @@
   ],
   "notesModTime": [
    {
-    "at": "common/anki/anki.ts:467",
+    "at": "common/integrations/anki/anki.ts:468",
     "hash": "9513ba2af008f72f"
    },
    {
@@ -333,20 +333,20 @@
   ],
   "requestPermission": [
    {
-    "at": "common/anki/anki.ts:488",
-    "hash": "016ca69b06842cb1"
-   },
-   {
-    "at": "common/annotations/anki-annotations.ts:129",
+    "at": "common/annotations/anki-annotations.ts:132",
     "hash": "4f8ea67537f3f7b1"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:208",
-    "hash": "a4dfdb84076c7f4e"
+    "at": "common/dictionary-db/dictionary-db-anki.ts:84",
+    "hash": "055ccbc290fbc3da"
    },
    {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:81",
-    "hash": "055ccbc290fbc3da"
+    "at": "common/integrations/anki/anki.ts:489",
+    "hash": "016ca69b06842cb1"
+   },
+   {
+    "at": "common/ui/components/AnkiSettingsTab.tsx:208",
+    "hash": "a4dfdb84076c7f4e"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:15",
@@ -355,11 +355,11 @@
   ],
   "storeMediaFile": [
    {
-    "at": "common/anki/anki.ts:81",
+    "at": "common/integrations/anki/anki.ts:82",
     "hash": "2d3b3f093665375d"
    },
    {
-    "at": "common/anki/anki.ts:771",
+    "at": "common/integrations/anki/anki.ts:772",
     "hash": "003ea831f61f7f9d"
    },
    {
@@ -369,11 +369,11 @@
   ],
   "updateNoteFields": [
    {
-    "at": "common/anki/anki.ts:825",
+    "at": "common/integrations/anki/anki.ts:826",
     "hash": "0de3fa6e99630734"
    },
    {
-    "at": "common/anki/anki.ts:852",
+    "at": "common/integrations/anki/anki.ts:853",
     "hash": "489ba8b39eb7fbe9"
    },
    {
@@ -383,28 +383,28 @@
   ],
   "version": [
    {
-    "at": "common/anki/anki.ts:493",
+    "at": "common/dictionary-db/dictionary-db-anki.ts:150",
+    "hash": "c932b2fec272a0c5"
+   },
+   {
+    "at": "common/integrations/anki/anki.ts:494",
     "hash": "f65475854ae3fed3"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:213",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:213",
     "hash": "4c08fad2890bb562"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:215",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:215",
     "hash": "4b953e68c744bea6"
    },
    {
-    "at": "common/components/AnkiSettingsTab.tsx:219",
+    "at": "common/ui/components/AnkiSettingsTab.tsx:219",
     "hash": "b63417edb88236bc"
    },
    {
-    "at": "common/components/DictionarySettingsTab.tsx:819",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:819",
     "hash": "28ef4bc7ffaaa79f"
-   },
-   {
-    "at": "common/dictionary-db/dictionary-db-anki.ts:147",
-    "hash": "c932b2fec272a0c5"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:4",
