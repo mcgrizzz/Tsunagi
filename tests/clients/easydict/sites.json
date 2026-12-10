@@ -1,11 +1,8 @@
 {
- "commit": "acb7697",
+ "commit": "8b5d343",
  "hints": {
   "multi": [],
-  "port_8765": [
-   "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift:164",
-   "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift:111"
-  ],
+  "port_8765": [],
   "version": [
    6
   ]

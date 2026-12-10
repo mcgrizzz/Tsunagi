@@ -1,11 +1,11 @@
 {
- "commit": "885a628",
+ "commit": "5704cb5",
  "hints": {
   "multi": [
-   "Jiten.Web/app/components/AnkiConnectImport.vue:283"
+   "Jiten.Web/app/components/AnkiConnectImport.vue:272"
   ],
   "port_8765": [
-   "Jiten.Web/app/components/AnkiConnectImport.vue:149"
+   "Jiten.Web/app/components/AnkiConnectImport.vue:138"
   ],
   "version": [
    6
@@ -14,57 +14,57 @@
  "sites": {
   "cardsInfo": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:169",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:158",
     "hash": "88fe4b26de6c9896"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:171",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:160",
     "hash": "191b1a39bbdca1f1"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:563",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:552",
     "hash": "59e2b0d1f9a14286"
    }
   ],
   "deckNamesAndIds": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:550",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:539",
     "hash": "73e806e58cad5dbd"
    }
   ],
   "findCards": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:161",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:150",
     "hash": "a4c8424894da393e"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:781",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:770",
     "hash": "c2b8cbfd9118c340"
    }
   ],
   "getReviewsOfCards": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:184",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:173",
     "hash": "af50ff887b8e6a7a"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:572",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:561",
     "hash": "34b0497bdea6fee2"
    }
   ],
   "multi": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:283",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:272",
     "hash": "996fbb45718027e7"
    }
   ],
   "retrieveMediaFile": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:253",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:242",
     "hash": "4bdc1744235c81df"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:284",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:273",
     "hash": "48de8aa4546bf262"
    },
    {
@@ -74,7 +74,7 @@
   ],
   "version": [
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:272",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:261",
     "hash": "ebd843137a00b458"
    }
   ]

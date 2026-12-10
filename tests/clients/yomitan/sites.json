@@ -1,15 +1,15 @@
 {
- "commit": "dec411cb",
+ "commit": "a169a10",
  "hints": {
   "multi": [
    "ext/js/comm/anki-connect.js:541"
   ],
   "port_8765": [
-   "ext/data/schemas/options-schema.json:1020",
+   "ext/data/schemas/options-schema.json:1025",
    "ext/js/data/options-util.js:379",
    "ext/js/pages/settings/backup-controller.js:350",
-   "ext/settings.html:1875",
-   "ext/settings.html:1880"
+   "ext/settings.html:1884",
+   "ext/settings.html:1889"
   ],
   "version": [
    0
@@ -18,15 +18,15 @@
  "sites": {
   "addNote": [
    {
-    "at": "ext/data/schemas/options-schema.json:1338",
+    "at": "ext/data/schemas/options-schema.json:1343",
     "hash": "041d165e0f351c37"
    },
    {
-    "at": "ext/data/schemas/options-schema.json:1339",
+    "at": "ext/data/schemas/options-schema.json:1344",
     "hash": "45d51c93439ed503"
    },
    {
-    "at": "ext/data/schemas/options-schema.json:1340",
+    "at": "ext/data/schemas/options-schema.json:1345",
     "hash": "a53e53dcae358079"
    },
    {
@@ -38,15 +38,15 @@
     "hash": "300153929c342822"
    },
    {
-    "at": "ext/js/data/options-util.js:1727",
+    "at": "ext/js/data/options-util.js:1728",
     "hash": "1547f7d01ff1b52e"
    },
    {
-    "at": "ext/js/data/options-util.js:1731",
+    "at": "ext/js/data/options-util.js:1732",
     "hash": "4599ce6a3a6513b9"
    },
    {
-    "at": "ext/js/data/options-util.js:1735",
+    "at": "ext/js/data/options-util.js:1736",
     "hash": "ef79d431674d8a8b"
    },
    {
