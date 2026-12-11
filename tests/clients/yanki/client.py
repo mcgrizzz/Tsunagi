@@ -59,10 +59,11 @@ SENDS = {
         [
             {"note": {"fields": {str: str}, "id": int}},
             {"note": {"fields": {str: str}, "id": int, "tags": [str]}},
+            {"note": {"fields": {str: str}, "id": int, "tags": []}},   # its last tags removed
             {"note": {"id": int, "tags": [str]}},
             {"note": {"id": int, "tags": []}},
         ],
-        ("error",),
+        ("result", "error"),
     ),
     # Only when a note's type changes; a missing Yanki type is made and the request sent again.
     "updateNoteModel": (

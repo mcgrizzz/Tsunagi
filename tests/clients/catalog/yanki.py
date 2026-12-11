@@ -21,6 +21,9 @@ ENTRIES = named("Yanki", [
         "fields": {"Front": "猫", "Back": "cat"}, "tags": ["y"], "cards": [c["cid"]]}}, effects=True),
     case("updateNoteModel missing model", "updateNoteModel", lambda c: {"note": {
         "id": c["nid"], "modelName": "Yanki - Basic", "fields": {"Front": "猫", "Back": "cat"}, "tags": []}}),
+    # updateNote (3.3.2) when the type stays the same: fields edited and the last tags removed together.
+    case("updateNote fields and no tags", "updateNote", lambda c: {"note": {
+        "id": c["nid"], "fields": {"Front": "猫", "Back": "cat!"}, "tags": []}}, reads=["error", "result"], effects=True),
     # Styling command.
     case("modelStyling missing model", "modelStyling", {"modelName": "Yanki - Basic"}),
     # Media: exists?, then store and compare the returned name.
