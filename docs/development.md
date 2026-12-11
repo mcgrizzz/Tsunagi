@@ -178,11 +178,12 @@ Qt checks with this environment active.
   to merge, a draft when it changes Tsunagi's own code, with anything only
   you can do (a reference to record) in its description. It may only use
   git, gh's PR and issue reads, the repo's own scripts and its file tools,
-  and never runs a tool's code. Each held commit is handed over once.
+  and never runs a tool's code. A tool is handed over once per pin: not
+  again while its pull request is open.
   It needs a lasting sign-in: run `claude setup-token` and put the token in
   `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
-  `TSUNAGI_RECHECK_MODEL` (default `opus`) and `TSUNAGI_RECHECK_BUDGET`
-  (dollars a run, default 20) set it.
+  `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
+  `TSUNAGI_RECHECK_BUDGET` (dollars a run, default 5) set it.
 
   To see how well a model sorts, `tools/eval_tool_checks.py` runs the check
   again on each pin a person moved by hand (`--list` shows them) and scores
