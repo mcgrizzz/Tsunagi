@@ -71,7 +71,7 @@ Missed the offer? Open **Tools → 🔗 Tsunagi → Server → Take over from
 AnkiConnect…**
 
 **Tested tools:** Yomitan, asbplayer, Obsidian_to_Anki and
-[33 more](docs/compatible_clients.md) are checked against Tsunagi request by
+[33 more](https://mcgrizzz.github.io/Tsunagi/tools.html) are checked against Tsunagi request by
 request on every change.
 
 ### Connect a tool without AnkiConnect
@@ -97,7 +97,7 @@ Browse the [API reference](https://mcgrizzz.github.io/Tsunagi/reference/), or op
 ## What you gain with existing tools
 
 - **Compatibility you can check.** All 122 AnkiConnect actions, with the known
-  differences listed in the [compatibility notes](docs/ankiconnect_parity.md).
+  differences listed in the [compatibility notes](https://mcgrizzz.github.io/Tsunagi/parity.html).
 - **A key and a role for each tool.** Limit a tool to reading, adding notes,
   opening Anki's windows or more ([roles](config.md#roles)).
 - **A log of every request.** See which tool asked for what, and why a request
@@ -120,8 +120,8 @@ Each note type comes back with its ID, name and field names. Notes, cards,
 reviews and decks are queried the same way.
 
 Fewer requests add up: in one measured Yomitan workflow, mining ten words, the
-Tsunagi API made 40 requests in 295 ms where AnkiConnect made 80 in 6,869 ms
-([benchmarks](docs/benchmarks.md)).
+Tsunagi API made 40 requests in 331 ms where AnkiConnect made 80 in 7,176 ms
+([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html)).
 
 | | |
 | --- | --- |
@@ -161,9 +161,9 @@ await anki.notes.search("deck:Mining").select("id", "firstField").watch({
 ## Built to be checked
 
 - **Compatibility:** every AnkiConnect action listed and checked in CI
-  ([compatibility notes](docs/ankiconnect_parity.md)).
+  ([compatibility notes](https://mcgrizzz.github.io/Tsunagi/parity.html)).
 - **Benchmarks:** real clients' requests on Anki desktop, slower cases included
-  ([benchmarks](docs/benchmarks.md)).
+  ([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html)).
 - **Security:** only your computer by default, websites refused unless allowed,
   a role per app ([security model](docs/security.md)).
 - **Tests:** supported Anki versions on every push, plus checks in a real
@@ -187,10 +187,10 @@ private note content first.
 
 | Using AnkiConnect tools | Building an integration |
 | --- | --- |
-| [Compatibility notes](docs/ankiconnect_parity.md) | [Build your first integration](docs/getting_started.md) |
+| [Compatibility notes](https://mcgrizzz.github.io/Tsunagi/parity.html) | [Build your first integration](docs/getting_started.md) |
 | [Settings reference](config.md) | [API reference](https://mcgrizzz.github.io/Tsunagi/reference/) ([in Anki](docs/playground.md)) |
 | [Security model](docs/security.md) | [Creating notes](docs/creating_notes.md) · [Events](docs/events.md) |
-| [Benchmarks](docs/benchmarks.md) | [Yomitan case study](docs/api_recipes.md) · [TypeScript client](packages/typescript/README.md) |
+| [Benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html) | [Yomitan case study](docs/api_recipes.md) · [TypeScript client](packages/typescript/README.md) |
 
 [All documentation](docs/README.md) · [Working on Tsunagi](docs/development.md)
 
