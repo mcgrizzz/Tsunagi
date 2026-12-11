@@ -41,6 +41,7 @@ or one it doesn't newly called: movable) on the current branch, which
 must be tools-recheck, in one commit; --pr then pushes that branch (each run
 rebuilds it from main, so by force) and opens its pull request, or updates
 the one open, for the owner to merge. A run that moves no pin pushes nothing.
+--held FILE writes the tools held for a person, for tools/recheck_held.sh.
 --post hands the report to the Tools
 verdict workflow (.github/workflows/tools-verdict.yml), which posts it on the
 open "A tested tool's code changed" issue as github-actions[bot]. A tool's
@@ -533,6 +534,8 @@ def main():
     parser.add_argument("--commit", action="store_true", help=f"move unaffected tools' pins, on branch {BRANCH}")
     parser.add_argument("--post", action="store_true", help="post the report on the open issue, as the bot")
     parser.add_argument("--pr", action="store_true", help="with --commit: push the branch and open or update its PR")
+    parser.add_argument("--held", type=Path, help="write the tools it held for a person, the issue and the report "
+                                                  "to this JSON file, for tools/recheck_held.sh")
     args = parser.parse_args()
     for var in ("TSUNAGI_LLM_URL", "TSUNAGI_LLM_MODEL"):
         if not os.environ.get(var):
@@ -633,6 +636,11 @@ def main():
                            cwd=ROOT, check=True)
             print(f"Handed to the Tools verdict workflow for #{issue}.")
             state["_posted"] = digest
+    if args.held:
+        held = {n: {"read": r["read"], "latest": r["latest"]} for n, r in results.items()
+                if "error" not in r and not r["moved"]}
+        args.held.write_text(json.dumps({"issue": open_issue() if held else None, "report": text, "tools": held},
+                                        indent=1) + "\n", encoding="utf-8")
     save()
     return 0
 

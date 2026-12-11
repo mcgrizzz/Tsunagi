@@ -2,7 +2,8 @@
 # The local AI check of the tested tools (tools/review_tool_changes.py), for a
 # scheduled task: in its own worktree (dist/tool-checks) on the latest main,
 # on the tools-recheck branch, so the checkout you work in is never touched;
-# the pins it moves go to that branch's pull request, for you to merge.
+# the pins it moves go to that branch's pull request, for you to merge, and
+# the tools it holds to tools/recheck_held.sh (Claude, its own pull request).
 # Each run starts that branch again from main: the pins it moved last time
 # are moved again if they're still unmerged. Reads the model's settings from
 # ~/.config/tsunagi/llm.env (docs/development.md), uses gh's login for GitHub,
@@ -34,4 +35,7 @@ else
 fi
 cd "$work"
 echo "== $(date -Iseconds)"
-exec python3 tools/review_tool_changes.py --commit --pr --post "$@"
+held="$HOME/.cache/tsunagi/tool-checks-held.json"
+python3 tools/review_tool_changes.py --commit --pr --post --held "$held" "$@"
+# What it held for a person goes to Claude (/recheck-tool), which opens a pull request.
+exec tools/recheck_held.sh "$held"
