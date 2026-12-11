@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from tools import check_clients as cc
+from tools import eval_tool_checks as ev
 from tools import review_tool_changes as rv
 from tools.scan_client import named_pattern
 
@@ -137,26 +138,66 @@ def test_a_big_piece_keeps_its_changed_lines():
 
 def test_the_declaration_sent_is_the_named_actions():
     module = rv.clients()["anki_mcp_server"]
-    text = rv.declaration("anki_mcp_server", module, ["createDeck", "guiFancy"])
+    text = rv.declaration(module, ["createDeck", "guiFancy"])
     assert 'SENDS["createDeck"] = ([{"deck": str}], ("result", "error"))' in text
-    assert "Not in its declaration: guiFancy" in text and 'SENDS["addNote"]' not in text
-    assert "Actions it sends: addNote, addTags" in rv.declaration("anki_mcp_server", module, [])
+    assert "Named near the diff but not declared: guiFancy" in text and 'SENDS["addNote"]' not in text
+    assert "none; the actions it declares: addNote, addTags" in rv.declaration(module, [])
+    # The same lines in the same order every time, "none" when empty.
+    heads = [line.split(":")[0] for line in text.split("\n") if not line.startswith("SENDS")]
+    assert heads == ["How it sends", "Envelope", "Notes", "Known undeclared actions", "Declared entries near the diff",
+                     "Named near the diff but not declared"]
+    assert "Known undeclared actions: none" in text
+    # An action it's known to send without a declared request isn't new to the model.
+    hoshi = rv.clients()["hoshi_reader_android"]
+    text = rv.declaration(hoshi, ["addNote", "sync"])
+    assert "Known undeclared actions: guiBrowse, sync" in text and "Named near the diff but not declared: none" in text
 
 
-def test_each_piece_gets_a_verdict_within_the_context(monkeypatch):
+def test_each_piece_gets_a_verdict_within_the_context(monkeypatch, tmp_path):
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen")
     module = rv.clients()["anki_mcp_server"]
     asked = []
-    monkeypatch.setattr(rv, "ask", lambda messages: asked.append(messages) or
-                        ('{"verdict": "no_effect", "actions": [], "why": "UI text"}' if len(asked) == 1 else "hm"))
+    monkeypatch.setattr(rv, "ask", lambda messages, tools=None: asked.append(messages) or
+                        {"content": '{"verdict": "no_effect", "actions": [], "why": "UI text"}' if len(asked) == 1
+                         else "hm"})
     packet = {"repo": "https://github.com/ankimcp/anki-mcp-server", "pieces": [
         {"file": "a.ts", "at": "@@ -1 +1 @@", "marks": ["createDeck"], "patch": "-x\n+y"},
         {"file": "b.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "-x\n+y"},
         {"file": "c.ts", "at": "@@ -1 +1 @@", "marks": [cc.NEAR], "patch": "+" + "z" * 200_000}]}
-    out = rv.review("anki_mcp_server", module, packet, context=32768, done={})
+    log = tmp_path / "answers.jsonl"
+    out = rv.review("anki_mcp_server", module, packet, context=32768, done={}, log=log)
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
+    logged = [json.loads(line) for line in log.read_text().splitlines()]   # each prompt asked, with its answer
+    assert [x["verdict"] for x in logged] == ["no_effect", "unsure"] and logged[0]["messages"][0]["content"] == rv.SYSTEM
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
     assert len(asked) == 3   # the second piece asked once more for JSON; the third never sent
     assert out[1]["answer"] == "hm" and "answer" not in out[0]   # the raw answer kept when unsure
+
+
+def test_the_model_can_read_and_search_the_tools_code(monkeypatch, tmp_path):
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/anki.ts").write_text("const a = 1;\ninvoke('addNote', {note});\n")
+    (tmp_path / "secret.txt").write_text("outside")
+    checkout = tmp_path / "src"
+
+    def call(name, **args):
+        return {"id": name, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}
+    replies = [{"content": "", "tool_calls": [call("search", pattern="addNote"), call("read", path="anki.ts", from_line=2)]},
+               {"content": "", "tool_calls": [call("read", path="../secret.txt")]},
+               {"content": '{"verdict": "no_effect", "actions": [], "why": "-"}'}]
+    asked = []
+    monkeypatch.setattr(rv, "ask", lambda messages, tools=None: asked.append(tools) or replies[len(asked) - 1])
+    monkeypatch.setattr(rv, "LOOKUPS", 3)
+    packet = {"repo": "r", "pieces": [{"file": "anki.ts", "at": "@@ -1 +1 @@", "marks": ["addNote"], "patch": "-x\n+y"}]}
+    log = tmp_path / "answers.jsonl"
+    out = rv.review("anki_mcp_server", rv.clients()["anki_mcp_server"], packet, 32768, {}, log=log, checkout=checkout)
+    assert out[0]["verdict"] == "no_effect" and asked == [rv.TOOLS, rv.TOOLS, None]   # its lookups used up
+    messages = json.loads(log.read_text())["messages"]
+    assert messages[-1] == {"role": "user", "content": rv.ENOUGH}
+    looked = [m["content"] for m in messages if m["role"] == "tool"]
+    assert looked == ["anki.ts:2: invoke('addNote', {note});", "2: invoke('addNote', {note});",
+                      "That path is outside the repository."]
 
 
 def test_the_report_puts_what_needs_a_person_first():
@@ -239,6 +280,62 @@ def test_through_llama_swap_a_model_is_loaded_only_onto_free_gpus(monkeypatch):
     assert load("glm") == (True, None, "glm is starting")
 
 
+def test_the_run_names_the_model_as_llama_swap_does(monkeypatch):
+    monkeypatch.setenv("TSUNAGI_LLM_SWAP_URL", "http://swap")
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen38-code")
+    pages = {"http://swap/running": json.dumps({"running": []}),
+             "http://swap/v1/models": json.dumps({"data": [{"id": "qwen38-code", "name": "GPU 2 · Qwen3.8 27B"}]})}
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: pages.get(url))
+    assert rv.describe() == ("GPU 2 · Qwen3.8 27B", "not loaded")
+    pages["http://swap/running"] = json.dumps({"running": [{"model": "qwen38-code", "state": "ready"}]})
+    assert rv.describe() == ("GPU 2 · Qwen3.8 27B", "ready")
+    assert rv.report({}, "qwen38-code", True, "GPU 2 · Qwen3.8 27B").startswith(
+        "**Local AI check** with `qwen38-code` (GPU 2 · Qwen3.8 27B), not reviewed")
+    monkeypatch.delenv("TSUNAGI_LLM_SWAP_URL")
+    assert rv.describe() == (None, None)
+
+
+def test_an_evaluation_case_is_what_the_person_changed_in_the_declaration():
+    before = """CLIENT = {"name": "X", "commit": "aaa"}
+ENVELOPE = {"version": 6}
+SENDS = {
+    "addNote": ([{"note": NOTE}], ("result",)),   # line 12
+    "version": ([{}], ("result",)),
+}"""
+    after = """CLIENT = {"name": "X", "commit": "bbb", "untested": ["guiBrowse"], "files": ["a.ts"]}
+ENVELOPE = {"version": 6}
+SENDS = {
+    "addNote": ([{"note": NOTE}], ("result",)),   # line 14: a comment isn't a change
+    "version": ([{}], ("result", "error")),
+    "sync": ([{}], ("error",)),
+}"""
+    (read, old), (latest, new) = ev.parts(before), ev.parts(after)
+    assert (read, latest) == ("aaa", "bbb")
+    assert sorted(k for k in old.keys() | new.keys() if old.get(k) != new.get(k)) == ["(files)", "(untested)", "sync", "version"]
+    assert ev.score({"expected": ["sync"]}, {"moved": True}) == "MISSED"
+    assert ev.score({"expected": []}, {"moved": False}) == "false alarm"
+    assert ev.score({"expected": []}, {"moved": True}) == "ok"
+
+
+def test_a_pin_moves_unless_an_action_it_sends_may_have_come_or_gone():
+    module = SimpleNamespace(SENDS={"deckNames": ()}, CLIENT={"untested": ["guiBrowse"]})
+    quiet = {"verdicts": [{"verdict": "no_effect"}], "pieces": [{}], "changed": []}
+    assert rv.movable(quiet, module)
+    assert not rv.movable({**quiet, "verdicts": [{"verdict": "unsure"}]}, module)
+    assert not rv.movable({**quiet, "pieces": [{}] * (rv.MAX_PIECES + 1)}, module)   # a rewrite
+    # "suspended" in audio code, in a tool that doesn't send it: Yomitan and Jiten, 2026-11-28.
+    assert rv.movable({**quiet, "changed": [["suspended", "gone"]]}, module)
+    assert not rv.movable({**quiet, "changed": [["deckNames", "gone"]]}, module)       # stopped sending it?
+    assert not rv.movable({**quiet, "changed": [["findCards", "new"]]}, module)        # a new action?
+    assert rv.movable({**quiet, "changed": [["deckNames", "new"], ["guiBrowse", "changed"]]}, module)
+    assert not rv.movable({**quiet, "changed": [["guiBrowse", "gone"]]}, module)
+    # Its code moved (asbplayer, 2026-12-10): the declaration's files need a person.
+    assert not rv.movable({**quiet, "files_gone": ["common/anki/anki.ts"]}, module)
+    there = ["src/tools/a.ts", "src/toolsets.ts", "src/client.ts"]
+    assert cc.gone(["src/client.ts", "src/tools/", "src/tools"], there) == []   # anki-mcp-server lists folders
+    assert cc.gone(["common/anki/anki.ts", "src/tool/"], there) == ["common/anki/anki.ts", "src/tool/"]
+
+
 def test_a_model_name_gives_its_gpus():
     assert rv.gpus("GPU 3 · Qwen") == {3} and rv.gpus("GPUs 0-1 · DeepSeek") == {0, 1}
     assert rv.gpus("GPUs 0-2 · DeepSeek IQ3") == {0, 1, 2} and rv.gpus("Whisper") is None
@@ -253,7 +350,8 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
         if next(free) is Exception:
             raise rv.Busy("the model was in use for 68 minutes")
     monkeypatch.setattr(rv, "wait_for_model", wait)
-    monkeypatch.setattr(rv, "ask", lambda m: asked.append(m) or '{"verdict": "no_effect", "actions": [], "why": "-"}')
+    monkeypatch.setattr(rv, "ask", lambda m, tools=None: asked.append(m) or
+                        {"content": '{"verdict": "no_effect", "actions": [], "why": "-"}'})
     done, saves = {}, []
     with pytest.raises(rv.Busy):
         rv.review("anki_mcp_server", module, packet, context=32768, done=done, saved=lambda: saves.append(len(done)))
