@@ -45,8 +45,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/ksyasuda/SubMiner",
-    "commit": "07bfbd0",
-    "read": "2026-12-05",
+    "commit": "6507b83",
+    "read": "2026-12-11",
     "files": [
         "src/anki-connect.ts",
         "src/anki-integration/anki-connect-proxy.ts",
