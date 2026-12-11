@@ -2,6 +2,7 @@
 local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
 import json
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -47,6 +48,13 @@ diff --git a/src/rpc.dart b/src/rpc.dart
  final rpc = Uri.parse(base);
 +final v1 = rpc.resolve('/api/v1');
 """
+
+
+@pytest.fixture(autouse=True)
+def no_model_settings(monkeypatch):
+    """The model's settings in the environment (llm.env, as tools/tool_checks.sh loads it) aren't the tests'."""
+    for var in [v for v in os.environ if v.startswith("TSUNAGI_LLM_")]:
+        monkeypatch.delenv(var)
 
 
 def test_a_diff_splits_into_pieces_per_file():
