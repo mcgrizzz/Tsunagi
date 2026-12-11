@@ -163,6 +163,22 @@ Qt checks with this environment active.
   the last wait it stops and the next run continues from the last piece
   sorted. To schedule it from Open WebUI, give an automation a machine
   that reaches this repository and have it run `tools/tool_checks.sh`.
+  Each run logs the model it asks (its llama-swap name, so its GPUs, and
+  whether it's loaded) and how long each answer took, in
+  `~/.cache/tsunagi/tool-checks.log`; the issue comment names it too.
+  The model can read and search the tool's code at the new commit (as text,
+  as many lookups as its context holds), so it needs tool calling (llama.cpp's
+  `--jinja`). It's sampled as its server is set up: give a thinking model
+  its own settings there (Qwen's `--temp 1.0 --top-p 0.95 --top-k 20`),
+  since greedy decoding makes it repeat itself.
+
+  To see how well a model sorts, `tools/eval_tool_checks.py` runs the check
+  again on each pin a person moved by hand (`--list` shows them) and scores
+  it against what that person changed in the declaration: a pin it would
+  have moved where the declaration changed is a miss, one it would have held
+  where nothing changed a false alarm. `--model` and `--context` try another
+  model or context; load the model first, since it's never swapped in over
+  another.
 
 ## Try changes in Anki
 

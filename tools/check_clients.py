@@ -226,11 +226,14 @@ def site_lines(sites):
     return out
 
 
-def check(name, module, scratch):
+def check(name, module, scratch, saved=None, at=None):
     """{"latest": commit, "changed": [[action, state], ...], "marked": [file, ...],
-    "pieces": [{file, at, marks, patch}, ...]} or {"error": why}. The
-    checkout stays in `scratch`/`name` for the caller."""
-    saved = json.loads((ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8"))
+    "pieces": [{file, at, marks, patch}, ...], "files_gone": [the declaration's
+    files and folders not at the latest commit]} or {"error": why}. The
+    checkout stays in `scratch`/`name` for the caller. `saved` (the call
+    sites read, sites.json's) and `at` (a commit in place of the latest)
+    replay an earlier check (tools/eval_tool_checks.py)."""
+    saved = saved or json.loads((ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8"))
     checkout = Path(scratch) / name
     only = folder(saved["sites"])
     clone = ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none"]
@@ -248,6 +251,16 @@ def check(name, module, scratch):
         return {"error": "the clone took over 10 minutes"}
     if cloned.returncode != 0:
         return {"error": (cloned.stderr.strip().splitlines() or ["git clone failed"])[-1]}
+    if at:
+        sha = (github(module.CLIENT["repo"], f"/commits/{at}") or {}).get("sha")
+        if not sha:
+            return {"error": f"GitHub doesn't know the commit {at}"}
+        try:
+            for step in (["fetch", "--quiet", "--depth", "1", "--filter=blob:none", "origin", sha],
+                         ["checkout", "--quiet", sha]):
+                subprocess.run(["git", "-C", str(checkout), *step], check=True, **run)
+        except subprocess.CalledProcessError as e:
+            return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     skip = module.CLIENT.get("skip", ())
     sites, _hints = scan(checkout, skip)
     read = (github(module.CLIENT["repo"], f"/commits/{saved['commit']}") or {}).get("sha")
@@ -257,13 +270,22 @@ def check(name, module, scratch):
         subprocess.run(["git", "-C", str(checkout), "fetch", "--quiet", "--depth", "1", "--filter=blob:none",
                         "origin", read], check=True, **run)
         pieces = changes(checkout, read, only, (site_lines(saved["sites"]), site_lines(sites)), skip)
+        files = module.CLIENT.get("files", [])
+        there = subprocess.run(["git", "-C", str(checkout), "ls-tree", "-r", "--name-only", "HEAD", "--", *files],
+                               check=True, **run).stdout.splitlines() if files else []
     except subprocess.CalledProcessError as e:
         return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     except subprocess.TimeoutExpired:
         return {"error": "reading the changes took over 10 minutes"}
     return {"latest": commit(checkout), "changed": [[action, state] for action, state, _ in compare(saved["sites"], sites)],
             "marked": sorted({p["file"] for p in pieces}), "pieces": pieces,
+            "files_gone": gone(files, there),
             "stars": None if module.CLIENT.get("shared_repo") else stars(module.CLIENT["repo"])}
+
+
+def gone(files, there):
+    """The declaration's files and folders ("src/tools/") with no file `there`."""
+    return sorted(f for f in files if not any(t == f or t.startswith(f.rstrip("/") + "/") for t in there))
 
 
 def needs_reading(r):
