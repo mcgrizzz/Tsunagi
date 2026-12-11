@@ -1,12 +1,8 @@
 {
- "commit": "7b9ed6c",
+ "commit": "609a291",
  "hints": {
   "multi": [],
-  "port_8765": [
-   "mpvacious/config/default_config.conf:47",
-   "mpvacious/config/default_config.conf:51",
-   "mpvacious/config/defaults.lua:115"
-  ],
+  "port_8765": [],
   "version": [
    6
   ]
