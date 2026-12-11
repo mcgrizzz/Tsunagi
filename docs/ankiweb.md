@@ -51,7 +51,7 @@ Tsunagi (繋ぎ, “connection”) is an Anki Desktop add-on that gives apps and
 
 ### Features
 
-* **Faster vocabulary mining.** Mining [ten words in Yomitan](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/benchmarks.md) took 7.2 seconds with AnkiConnect, 0.9 seconds with Tsunagi using the same AnkiConnect requests, and 0.3 seconds with Tsunagi’s native API.
+* **Faster vocabulary mining.** Mining [ten words in Yomitan](https://mcgrizzz.github.io/Tsunagi/benchmarks.html) took 7.2 seconds with AnkiConnect, 0.9 seconds with Tsunagi using the same AnkiConnect requests, and 0.3 seconds with Tsunagi’s native API.
 * **Undo in Anki.** Use **Edit → Undo** to revert most changes your tools make.
 * **Per-app permissions.** Give a dashboard [read-only access](https://github.com/mcgrizzz/Tsunagi/blob/main/config.md#roles) while letting a mining tool add notes. Each app can have its own key.
 * **Live updates.** Apps can [subscribe to note-change events](https://github.com/mcgrizzz/Tsunagi/blob/main/docs/events.md), so a vocabulary list updates when you edit a note in Anki.
