@@ -172,6 +172,22 @@ Qt checks with this environment active.
   its own settings there (Qwen's `--temp 1.0 --top-p 0.95 --top-k 20`),
   since greedy decoding makes it repeat itself.
 
+  The tools it holds for a person go to Claude (`tools/recheck_held.sh`):
+  headless, in its own worktree (`dist/recheck`), it runs `/recheck-tool` on
+  them, pushes a `recheck-<tools>` branch and opens a pull request for you
+  to merge, a draft when it changes Tsunagi's own code, with anything only
+  you can do (a reference to record) in its description. It may only use
+  git, gh's PR and issue reads, the repo's own scripts, a few read-only
+  shell commands and its file tools, and never runs a tool's code. Its
+  report and what it used (turns, tokens, the cost at API prices) go to
+  the run log; a recheck of one tool took about 35 turns and $0.30. A tool is handed over once per pin: not
+  again while its pull request is open.
+  It needs a lasting sign-in: run `claude setup-token` and put the token in
+  `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
+  `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
+  `TSUNAGI_RECHECK_BUDGET` (dollars a run at API prices, default 5; on a
+  subscription it comes out of your plan's usage) set it.
+
   To see how well a model sorts, `tools/eval_tool_checks.py` runs the check
   again on each pin a person moved by hand (`--list` shows them) and scores
   it against what that person changed in the declaration: a pin it would
