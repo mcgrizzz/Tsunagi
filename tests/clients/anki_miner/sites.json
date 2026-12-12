@@ -1,5 +1,5 @@
 {
- "commit": "536012e",
+ "commit": "d16e2dc",
  "hints": {
   "multi": [
    "anki_miner/services/_ankiconnect.py:373",
@@ -34,8 +34,8 @@
   ],
   "port_8765": [
    "anki_miner/config/config.py:315",
-   "anki_miner/gui/capabilities.py:1494",
-   "anki_miner/gui/capabilities.py:1504",
+   "anki_miner/gui/capabilities.py:1510",
+   "anki_miner/gui/capabilities.py:1520",
    "anki_miner/gui/widgets/dialogs/setup_wizard/pages.py:596",
    "anki_miner/gui/widgets/panels/anki_settings_panel.py:448",
    "anki_miner/gui/widgets/panels/anki_settings_panel.py:452",
@@ -85,7 +85,7 @@
     "hash": "43c2e48ea3a13b65"
    },
    {
-    "at": "anki_miner/orchestration/episode_processor.py:3391",
+    "at": "anki_miner/orchestration/episode_processor.py:3409",
     "hash": "443fe247eb20f0d5"
    },
    {
@@ -759,13 +759,13 @@
   ],
   "suspend": [
    {
-    "at": "anki_miner/gui/capabilities.py:843",
+    "at": "anki_miner/gui/capabilities.py:859",
     "hash": "3104aa99b1ee6709"
    }
   ],
   "suspended": [
    {
-    "at": "anki_miner/gui/capabilities.py:843",
+    "at": "anki_miner/gui/capabilities.py:859",
     "hash": "3104aa99b1ee6709"
    }
   ],
@@ -775,15 +775,15 @@
     "hash": "f4d80cabc268aabf"
    },
    {
-    "at": "anki_miner/gui/capabilities.py:1400",
+    "at": "anki_miner/gui/capabilities.py:1416",
     "hash": "ded927a023b4bdf1"
    },
    {
-    "at": "anki_miner/gui/capabilities.py:1523",
+    "at": "anki_miner/gui/capabilities.py:1539",
     "hash": "a55fd78967613037"
    },
    {
-    "at": "anki_miner/gui/capabilities.py:1697",
+    "at": "anki_miner/gui/capabilities.py:1713",
     "hash": "9f9a442f58be1fb3"
    },
    {
