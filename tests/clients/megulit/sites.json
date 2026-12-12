@@ -1,5 +1,5 @@
 {
- "commit": "38cea0e",
+ "commit": "0398dae",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -27,7 +27,7 @@
    "validation/helpers/choice-replay/fata.jsonl:14",
    "validation/helpers/runtime-fixtures.cjs:23",
    "web/anki-review.js:77",
-   "web/series-library.js:51",
+   "web/series-library.js:71",
    "web/settings-help.js:54",
    "web/settings-help.js:55"
   ],
@@ -320,7 +320,7 @@
     "hash": "b504691ab6b1f30b"
    },
    {
-    "at": "services/reader.cjs:908",
+    "at": "services/reader.cjs:934",
     "hash": "fa517e5eb755de60"
    }
   ],
@@ -432,13 +432,13 @@
     "hash": "698f807954f1bb14"
    },
    {
-    "at": "services/reader.cjs:899",
+    "at": "services/reader.cjs:925",
     "hash": "8a63908576afc36a"
    }
   ],
   "sync": [
    {
-    "at": "services/reader.cjs:886",
+    "at": "services/reader.cjs:912",
     "hash": "10e1cb764707b805"
    }
   ],
