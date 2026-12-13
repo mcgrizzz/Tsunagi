@@ -1,11 +1,11 @@
 {
- "commit": "b82f8f3",
+ "commit": "133c2a6",
  "hints": {
   "multi": [],
   "port_8765": [
    "src/lib/anki-connect/url-trust.ts:22",
    "src/lib/components/Settings/AnkiConnectSettings.svelte:145",
-   "src/lib/settings/settings.ts:367"
+   "src/lib/settings/settings.ts:369"
   ],
   "version": [
    6
@@ -14,105 +14,105 @@
  "sites": {
   "addNote": [
    {
-    "at": "src/lib/anki-connect/index.ts:919",
+    "at": "src/lib/anki-connect/index.ts:922",
     "hash": "1682b788f16d6392"
    }
   ],
   "addTags": [
    {
-    "at": "src/lib/anki-connect/index.ts:1106",
+    "at": "src/lib/anki-connect/index.ts:1109",
     "hash": "1a00ce595848d7b5"
    }
   ],
   "createDeck": [
    {
-    "at": "src/lib/anki-connect/index.ts:278",
+    "at": "src/lib/anki-connect/index.ts:279",
     "hash": "de041d7f8342d458"
    },
    {
-    "at": "src/lib/anki-connect/index.ts:875",
+    "at": "src/lib/anki-connect/index.ts:878",
     "hash": "a793f429acd58153"
    }
   ],
   "deckNames": [
    {
-    "at": "src/lib/anki-connect/index.ts:253",
+    "at": "src/lib/anki-connect/index.ts:254",
     "hash": "abad5bb9b4f3a9b1"
    },
    {
-    "at": "src/lib/anki-connect/index.ts:865",
+    "at": "src/lib/anki-connect/index.ts:868",
     "hash": "08b380b4ed95ed83"
    }
   ],
   "deleteDecks": [
    {
-    "at": "src/lib/anki-connect/index.ts:285",
+    "at": "src/lib/anki-connect/index.ts:286",
     "hash": "2d21e02798f3d65c"
    }
   ],
   "findNotes": [
    {
-    "at": "src/lib/anki-connect/index.ts:618",
+    "at": "src/lib/anki-connect/index.ts:619",
     "hash": "8430087109e2814b"
    }
   ],
   "modelFieldNames": [
    {
-    "at": "src/lib/anki-connect/index.ts:269",
+    "at": "src/lib/anki-connect/index.ts:270",
     "hash": "ca3687c86681fe6d"
    },
    {
-    "at": "src/lib/anki-connect/index.ts:903",
+    "at": "src/lib/anki-connect/index.ts:906",
     "hash": "a68da491eb46a877"
    },
    {
-    "at": "src/lib/components/Reader/AnkiFieldModal.svelte:308",
+    "at": "src/lib/components/Reader/AnkiFieldModal.svelte:313",
     "hash": "d32c034925b52fa4"
    }
   ],
   "modelNames": [
    {
-    "at": "src/lib/anki-connect/index.ts:260",
+    "at": "src/lib/anki-connect/index.ts:261",
     "hash": "161015484eddb2b9"
    },
    {
-    "at": "src/lib/anki-connect/index.ts:889",
+    "at": "src/lib/anki-connect/index.ts:892",
     "hash": "0e9c57ea5b9178d1"
    }
   ],
   "notesInfo": [
    {
-    "at": "src/lib/anki-connect/index.ts:613",
+    "at": "src/lib/anki-connect/index.ts:614",
     "hash": "3f8e92857eba5a71"
    }
   ],
   "requestPermission": [
    {
-    "at": "src/lib/anki-connect/index.ts:481",
+    "at": "src/lib/anki-connect/index.ts:482",
     "hash": "8fe7e01f0502ffcf"
    },
    {
-    "at": "src/lib/util/sync/providers/filesystem/filesystem-provider.ts:92",
+    "at": "src/lib/util/sync/providers/filesystem/filesystem-provider.ts:112",
     "hash": "ec7d1794cf3fa201"
    },
    {
-    "at": "src/lib/util/sync/providers/filesystem/filesystem-provider.ts:133",
+    "at": "src/lib/util/sync/providers/filesystem/filesystem-provider.ts:158",
     "hash": "fb600397fdcc4874"
    }
   ],
   "updateNoteFields": [
    {
-    "at": "src/lib/anki-connect/index.ts:1097",
+    "at": "src/lib/anki-connect/index.ts:1100",
     "hash": "0b44949374d7dca9"
    }
   ],
   "version": [
    {
-    "at": "src/lib/anki-connect/index.ts:492",
+    "at": "src/lib/anki-connect/index.ts:493",
     "hash": "5276d6111654113d"
    },
    {
-    "at": "src/lib/anki-connect/index.ts:504",
+    "at": "src/lib/anki-connect/index.ts:505",
     "hash": "fe56be2c26dcd25c"
    }
   ]
