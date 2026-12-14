@@ -33,14 +33,14 @@ as opening the Browser, isn't covered.
 | [Hoshi Reader](https://github.com/Manhhao/Hoshi-Reader) | EPUB reader for iOS; mines words | [`0bbdfc2`](https://github.com/Manhhao/Hoshi-Reader/tree/0bbdfc2), 2026-11-30 | 29 |  |
 | [Hoshi Reader Android](https://github.com/HuangAntimony/Hoshi-Reader-Android) | EPUB reader for Android; mines words | [`7e4742f`](https://github.com/HuangAntimony/Hoshi-Reader-Android/tree/7e4742f), 2026-12-14 | 25 |  |
 | [Hoshi Reader Desktop](https://github.com/Manhhao/Hoshi-Reader-Desktop) | EPUB reader for macOS and Windows; mines words | [`d1b9300`](https://github.com/Manhhao/Hoshi-Reader-Desktop/tree/d1b9300), 2026-12-13 | 34 |  |
-| [Jiten](https://github.com/Sirush/Jiten) | Imports known words and review history (jiten.moe) | [`5704cb5`](https://github.com/Sirush/Jiten/tree/5704cb5), 2026-12-10 | 10 |  |
+| [Jiten](https://github.com/Sirush/Jiten) | Imports known words and review history (jiten.moe) | [`4e375cb`](https://github.com/Sirush/Jiten/tree/4e375cb), 2026-12-14 | 10 |  |
 | [JL](https://github.com/rampaa/JL) | Pop-up dictionary for Windows; mines words | [`b6ce75c`](https://github.com/rampaa/JL/tree/b6ce75c), 2026-11-30 | 9 |  |
 | [LinguaCafe](https://github.com/simjanos-dev/LinguaCafe) | Self-hosted reading app; adds words to Anki | [`c1ea298`](https://github.com/simjanos-dev/LinguaCafe/tree/c1ea298), 2026-10-16 | 7 |  |
 | [logseq-anki-sync](https://github.com/debanjandhar12/logseq-anki-sync) | Syncs Logseq blocks to Anki notes | [`d4fb141`](https://github.com/debanjandhar12/logseq-anki-sync/tree/d4fb141), 2026-12-05 | 35 |  |
 | [LunaTranslator](https://github.com/HIllya51/LunaTranslator) | Visual novel translator; adds looked-up words | [`a8775ea`](https://github.com/HIllya51/LunaTranslator/tree/a8775ea), 2026-12-13 | 8 | Needs Tsunagi 0.7.5 or newer for all of its requests (it sends them as GET) |
 | [LUTE](https://github.com/LuteOrg/lute-v3) | Learning-through-reading app; exports terms as notes | [`933d084`](https://github.com/LuteOrg/lute-v3/tree/933d084), 2026-10-16 | 9 |  |
 | [Manatan](https://github.com/KolbyML/Manatan) | Immersion app for anime, manga and novels; mines words | [`ceb2bb1`](https://github.com/KolbyML/Manatan/tree/ceb2bb1), 2026-12-14 | 21 |  |
-| [MeguLit](https://github.com/ilynthn/MeguLit) | Visual-novel reader with lookups; mines words and reviews them in Anki | [`0398dae`](https://github.com/ilynthn/MeguLit/tree/0398dae), 2026-12-12 | 30 |  |
+| [MeguLit](https://github.com/ilynthn/MeguLit) | Visual-novel reader with lookups; mines words and reviews them in Anki | [`4f2e21c`](https://github.com/ilynthn/MeguLit/tree/4f2e21c), 2026-12-14 | 30 |  |
 | [Memento](https://github.com/ripose-jp/Memento) | Video player for learning Japanese; mines words | [`27b786b`](https://github.com/ripose-jp/Memento/tree/27b786b), 2026-11-30 | 12 |  |
 | [mokuro-reader](https://github.com/Gnathonic/mokuro-reader) | Manga reader; makes cards from page crops | [`c12d79b`](https://github.com/Gnathonic/mokuro-reader/tree/c12d79b), 2026-12-14 | 14 |  |
 | [mpvacious](https://github.com/Ajatt-Tools/mpvacious) | mpv script; makes cards from video | [`4ee90b3`](https://github.com/Ajatt-Tools/mpvacious/tree/4ee90b3), 2026-12-12 | 10 |  |
