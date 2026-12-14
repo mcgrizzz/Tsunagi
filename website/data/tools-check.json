@@ -1,11 +1,12 @@
 {
- "checked": "2026-12-10",
+ "checked": "2026-12-14",
  "tools": {
   "anki_editor": {
    "read": "defeab6",
    "latest": "defeab6",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 210
   },
   "anki_koplugin": {
@@ -13,97 +14,111 @@
    "latest": "55b07ed",
    "changed": [],
    "marked": [],
-   "stars": 255
+   "files_gone": [],
+   "stars": 256
   },
   "anki_mcp_server": {
    "read": "cba16a6",
    "latest": "cba16a6",
    "changed": [],
    "marked": [],
-   "stars": 605
+   "files_gone": [],
+   "stars": 608
   },
   "anki_miner": {
-   "read": "536012e",
-   "latest": "536012e",
+   "read": "d16e2dc",
+   "latest": "d16e2dc",
    "changed": [],
    "marked": [],
-   "stars": 150
+   "files_gone": [],
+   "stars": 152
   },
   "asbplayer": {
-   "read": "9725155c",
-   "latest": "9725155",
+   "read": "cd7560e",
+   "latest": "cd7560e",
    "changed": [],
    "marked": [],
-   "stars": 1559
+   "files_gone": [],
+   "stars": 1562
   },
   "easydict": {
-   "read": "8b5d343",
-   "latest": "8b5d343",
+   "read": "f2f2468",
+   "latest": "738389b",
    "changed": [],
    "marked": [],
-   "stars": 15590
+   "files_gone": [],
+   "stars": 15625
   },
   "flashcards_obsidian": {
    "read": "2ca53d0",
    "latest": "2ca53d0",
    "changed": [],
    "marked": [],
-   "stars": 1126
+   "files_gone": [],
+   "stars": 1128
   },
   "fushi": {
-   "read": "8ffee8e6a7",
-   "latest": "8ffee8e",
+   "read": "b6ac061",
+   "latest": "94bcf68",
    "changed": [],
    "marked": [],
-   "stars": 1118
+   "files_gone": [],
+   "stars": 1175
   },
   "game_sentence_miner": {
-   "read": "c380fb3",
-   "latest": "c380fb3",
+   "read": "9aaca66",
+   "latest": "9aaca66",
    "changed": [],
    "marked": [],
-   "stars": 945
+   "files_gone": [],
+   "stars": 954
   },
   "goldendict_ng": {
-   "read": "29dff18",
-   "latest": "29dff18",
+   "read": "ee16cba",
+   "latest": "ee16cba",
    "changed": [],
    "marked": [],
-   "stars": 3237
+   "files_gone": [],
+   "stars": 3243
   },
   "hachidori": {
    "read": "fe5de78",
    "latest": "fe5de78",
    "changed": [],
    "marked": [],
-   "stars": 73
+   "files_gone": [],
+   "stars": 76
   },
   "hoshi_reader": {
    "read": "0bbdfc2",
    "latest": "0bbdfc2",
    "changed": [],
    "marked": [],
-   "stars": 266
+   "files_gone": [],
+   "stars": 268
   },
   "hoshi_reader_android": {
-   "read": "b7afa47",
-   "latest": "b7afa47",
+   "read": "7e4742f",
+   "latest": "7e4742f",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 543
   },
   "hoshi_reader_desktop": {
-   "read": "aa45b02",
-   "latest": "aa45b02",
+   "read": "d1b9300",
+   "latest": "d1b9300",
    "changed": [],
    "marked": [],
-   "stars": 85
+   "files_gone": [],
+   "stars": 86
   },
   "jiten": {
-   "read": "5704cb5",
-   "latest": "5704cb5",
+   "read": "4e375cb",
+   "latest": "4e375cb",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 220
   },
   "jl": {
@@ -111,76 +126,87 @@
    "latest": "b6ce75c",
    "changed": [],
    "marked": [],
-   "stars": 409
+   "files_gone": [],
+   "stars": 408
   },
   "linguacafe": {
    "read": "c1ea298",
    "latest": "c1ea298",
    "changed": [],
    "marked": [],
-   "stars": 1498
+   "files_gone": [],
+   "stars": 1499
   },
   "logseq_anki_sync": {
    "read": "d4fb141",
    "latest": "d4fb141",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 591
   },
   "lunatranslator": {
-   "read": "b0a2b69",
-   "latest": "b0a2b69",
+   "read": "a8775ea",
+   "latest": "a8775ea",
    "changed": [],
    "marked": [],
-   "stars": 14585
+   "files_gone": [],
+   "stars": 14650
   },
   "lute": {
    "read": "933d084",
    "latest": "933d084",
    "changed": [],
    "marked": [],
-   "stars": 1661
+   "files_gone": [],
+   "stars": 1665
   },
   "manatan": {
-   "read": "4e64427",
-   "latest": "4e64427",
+   "read": "ceb2bb1",
+   "latest": "ceb2bb1",
    "changed": [],
    "marked": [],
-   "stars": 640
+   "files_gone": [],
+   "stars": 643
   },
   "megulit": {
-   "read": "60b212b",
-   "latest": "b012594",
+   "read": "4f2e21c",
+   "latest": "e31cfb0",
    "changed": [],
    "marked": [],
-   "stars": 94
+   "files_gone": [],
+   "stars": 98
   },
   "memento": {
    "read": "27b786b",
    "latest": "27b786b",
    "changed": [],
    "marked": [],
-   "stars": 1525
+   "files_gone": [],
+   "stars": 1524
   },
   "mokuro_reader": {
-   "read": "b82f8f3",
-   "latest": "b82f8f3",
+   "read": "c12d79b",
+   "latest": "c12d79b",
    "changed": [],
    "marked": [],
-   "stars": 213
+   "files_gone": [],
+   "stars": 215
   },
   "mpvacious": {
-   "read": "7b9ed6c",
-   "latest": "7b9ed6c",
+   "read": "4ee90b3",
+   "latest": "4ee90b3",
    "changed": [],
    "marked": [],
-   "stars": 911
+   "files_gone": [],
+   "stars": 912
   },
   "nagare": {
    "read": "87f4fd2",
    "latest": "87f4fd2",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 30
   },
   "obsidian_to_anki": {
@@ -188,20 +214,23 @@
    "latest": "feb3db2",
    "changed": [],
    "marked": [],
-   "stars": 2052
+   "files_gone": [],
+   "stars": 2053
   },
   "odh": {
    "read": "8ed596c",
    "latest": "8ed596c",
    "changed": [],
    "marked": [],
-   "stars": 1618
+   "files_gone": [],
+   "stars": 1619
   },
   "raycast_anki": {
-   "read": "6e0786c4",
-   "latest": "a4b2b489",
+   "read": "afd1718a",
+   "latest": "5afc7f3c",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": null
   },
   "saladict": {
@@ -209,27 +238,31 @@
    "latest": "5688d75",
    "changed": [],
    "marked": [],
-   "stars": 13483
+   "files_gone": [],
+   "stars": 13488
   },
   "simple_anki_sync": {
    "read": "c352f9f",
    "latest": "c352f9f",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 0
   },
   "subminer": {
-   "read": "07bfbd0",
-   "latest": "07bfbd0",
+   "read": "2392d36",
+   "latest": "2392d36",
    "changed": [],
    "marked": [],
-   "stars": 159
+   "files_gone": [],
+   "stars": 161
   },
   "tabbi": {
    "read": "0c26aac",
    "latest": "0c26aac",
    "changed": [],
    "marked": [],
+   "files_gone": [],
    "stars": 3
   },
   "yanki": {
@@ -237,21 +270,24 @@
    "latest": "0b20b4c",
    "changed": [],
    "marked": [],
-   "stars": 62
+   "files_gone": [],
+   "stars": 63
   },
   "yomine": {
-   "read": "06098e4",
-   "latest": "06098e4",
+   "read": "ceca600",
+   "latest": "ceca600",
    "changed": [],
    "marked": [],
-   "stars": 69
+   "files_gone": [],
+   "stars": 70
   },
   "yomitan": {
    "read": "a169a10",
    "latest": "a169a10",
    "changed": [],
    "marked": [],
-   "stars": 2991
+   "files_gone": [],
+   "stars": 2997
   }
  }
 }

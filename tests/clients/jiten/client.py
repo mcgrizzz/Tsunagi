@@ -6,8 +6,8 @@ CLIENT = {
     "about": "Imports known words and review history (jiten.moe)",
     "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/Sirush/Jiten",
-    "commit": "5704cb5",
-    "read": "2026-12-10",
+    "commit": "4e375cb",
+    "read": "2026-12-14",
     "files": [
         "Jiten.Web/app/components/AnkiConnectImport.vue",
         "Jiten.Web/app/composables/useAnkiMediaImport.ts",
@@ -20,7 +20,9 @@ CLIENT = {
               "a fields filter is probed with cards: [] and, if it fails, plain cardsInfo is used. "
               "getReviewsOfCards is probed with cards: []. Before importing, findCards with cid:0 checks for "
               "AnkiConnect Android (it must answer a list). findCards runs once per deck the user opens "
-              "(each step-2 load), cardsInfo once per 500 or 2000 cards, multi retrieveMediaFile in batches."),
+              "(each step-2 load), cardsInfo once per 500 or 2000 cards, multi retrieveMediaFile in batches. "
+              "A card's kind comes from both queue and type (utils/ankiCardImport.ts classifyAnkiCard), so "
+              "buried cards keep their underlying state."),
 }
 
 # AnkiConnectImport.vue: fetch with a string body and no Content-Type, so text/plain;charset=UTF-8.
@@ -31,7 +33,7 @@ ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method"
 SENDS = {
     "cardsInfo": (
         [{"cards": [], "fields": [str]}, {"cards": [int], "fields": [str]}, {"cards": [int]}],
-        ("result", "error", "result[*].cardId", "result[*].queue", "result[*].fields", "result[*].interval",
+        ("result", "error", "result[*].cardId", "result[*].queue", "result[*].type", "result[*].fields", "result[*].interval",
          "result[*].factor", "result[*].due", "result[*].reps", "result[*].lapses", "result[*].mod"),
     ),
     "deckNamesAndIds": ([{}], ("result", "error")),
