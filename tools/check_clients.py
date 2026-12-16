@@ -178,7 +178,7 @@ def changes(checkout, read, only, sites, skip=()):
     for start in range(0, len(kept), 200):   # keeps the command line short
         diff = subprocess.run(["git", "-C", str(checkout), "diff", "--no-color", "--no-ext-diff", "--no-renames",
                                "--ignore-blank-lines", "-U10", read, "HEAD", "--"]
-                              + kept[start:start + 200], **run).stdout
+                              + kept[start:start + 200], **run, errors="replace").stdout   # not all code is UTF-8
         pieces += hunks(diff)
     out = []
     for file, at, lines in pieces:
