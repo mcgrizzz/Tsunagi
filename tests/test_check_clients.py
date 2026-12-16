@@ -3,6 +3,7 @@ local AI check reads one piece at a time within the model's context. No
 network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
 import json
 import os
+import subprocess
 from types import SimpleNamespace
 
 import pytest
@@ -106,6 +107,22 @@ def test_a_long_piece_keeps_what_was_marked():
     assert lines[775] in cut and lines[767] in cut and lines[783] in cut and lines[400] not in cut
     assert cut[0] == "... 767 lines" and cut[-1] == "... 72 lines"
     assert cc.excerpt(lines[:10], named_pattern()) == lines[:10]
+
+
+def test_a_change_in_another_encoding_is_read(tmp_path):
+    # Fushi's diff at 996a89f has a Latin-1 byte (0xb0), which stopped the whole run.
+    def git(*args):
+        subprocess.run(["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       check=True, capture_output=True)
+    git("init", "-q")
+    (tmp_path / "anki.dart").write_bytes(b"// 20\xb0C\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "read")
+    (tmp_path / "anki.dart").write_bytes(b"// 21\xb0C\nawait invoke('cardsModTime', cards);\n")
+    git("commit", "-q", "-am", "latest")
+    found = cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
+    assert [(p["file"], p["marks"]) for p in found] == [("anki.dart", ["cardsModTime"])]
+    assert "+// 21\ufffdC" in found[0]["patch"]
 
 
 def test_a_tool_can_leave_out_other_tools_code():
