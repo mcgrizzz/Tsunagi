@@ -1,10 +1,10 @@
 {
- "commit": "2392d36",
+ "commit": "8bde5e8",
  "hints": {
   "multi": [
-   "e2e/harness/fake-anki.ts:9",
-   "e2e/harness/fake-anki.ts:51",
-   "scripts/check-hachidori-parser.cjs:160",
+   "e2e/harness/fake-anki.ts:10",
+   "e2e/harness/fake-anki.ts:53",
+   "scripts/check-hachidori-parser.cjs:180",
    "src/anki-integration/anki-connect-proxy.ts:197",
    "src/anki-integration/anki-connect-proxy.ts:267",
    "src/anki-integration/anki-connect-proxy.ts:283",
@@ -15,8 +15,9 @@
    "config.example.jsonc:901",
    "docs-site/public/config.example.jsonc:895",
    "docs-site/public/config.example.jsonc:901",
-   "scripts/check-hachidori-parser.cjs:271",
-   "scripts/check-hachidori-parser.cjs:275",
+   "scripts/check-hachidori-parser.cjs:113",
+   "scripts/check-hachidori-parser.cjs:339",
+   "scripts/check-hachidori-parser.cjs:343",
    "src/config/definitions/defaults-integrations.ts:19",
    "src/config/definitions/defaults-integrations.ts:25",
    "src/core/services/stats-server/integration-routes.ts:207",
@@ -29,6 +30,7 @@
    "src/main/runtime/yomitan-anki-server.ts:10"
   ],
   "version": [
+   2,
    4,
    6
   ]
@@ -36,8 +38,8 @@
  "sites": {
   "addNote": [
    {
-    "at": "e2e/harness/fake-anki.ts:64",
-    "hash": "c0b9fecfc8e3df84"
+    "at": "e2e/harness/fake-anki.ts:66",
+    "hash": "ac68485a7e9239b1"
    },
    {
     "at": "src/anki-connect.ts:297",
@@ -76,11 +78,11 @@
     "hash": "4e7ab2d8a45a683c"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:735",
+    "at": "src/anki-integration/card-creation.ts:738",
     "hash": "cda8a3c372cbd708"
    },
    {
-    "at": "src/anki-integration.ts:596",
+    "at": "src/anki-integration.ts:597",
     "hash": "db3cfbd251c2c661"
    },
    {
@@ -128,7 +130,7 @@
     "hash": "9cca18d6324b656f"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:196",
+    "at": "src/anki-integration/card-creation.ts:201",
     "hash": "0148fde66bda5c91"
    },
    {
@@ -136,7 +138,7 @@
     "hash": "490f2c4b096a9000"
    },
    {
-    "at": "src/anki-integration.ts:597",
+    "at": "src/anki-integration.ts:598",
     "hash": "d5a46906506e1d1b"
    },
    {
@@ -170,11 +172,11 @@
   ],
   "deckNames": [
    {
-    "at": "e2e/harness/fake-anki.ts:58",
-    "hash": "4382ba5e5a34a367"
+    "at": "e2e/harness/fake-anki.ts:60",
+    "hash": "6bc2d3ba838081d4"
    },
    {
-    "at": "scripts/check-hachidori-parser.cjs:163",
+    "at": "scripts/check-hachidori-parser.cjs:183",
     "hash": "1cf8b30cf6ebd991"
    },
    {
@@ -182,7 +184,19 @@
     "hash": "c4c9a3cb3fe83b2e"
    },
    {
-    "at": "src/main/runtime/config-settings-runtime.ts:251",
+    "at": "src/core/services/tokenizer/anki-setup-backend.ts:100",
+    "hash": "10fa80dfa29e9d54"
+   },
+   {
+    "at": "src/main/runtime/anki-setup.ts:76",
+    "hash": "54dfc9eac679aec5"
+   },
+   {
+    "at": "src/main/runtime/anki-setup.ts:115",
+    "hash": "e62d9d0893798d11"
+   },
+   {
+    "at": "src/main/runtime/config-settings-runtime.ts:227",
     "hash": "373c869078b79391"
    }
   ],
@@ -192,7 +206,7 @@
     "hash": "7c7fb375d4839fa2"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:488",
+    "at": "src/anki-integration/card-creation.ts:492",
     "hash": "f2647c98f38e1093"
    },
    {
@@ -200,11 +214,11 @@
     "hash": "df60f8cba4dee1ed"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:247",
+    "at": "src/anki-integration/note-update-workflow.ts:250",
     "hash": "caeb106bb8f8fee5"
    },
    {
-    "at": "src/anki-integration.ts:605",
+    "at": "src/anki-integration.ts:606",
     "hash": "7579ae9e17506c6a"
    },
    {
@@ -232,7 +246,7 @@
   ],
   "findNotes": [
    {
-    "at": "e2e/harness/fake-anki.ts:95",
+    "at": "e2e/harness/fake-anki.ts:97",
     "hash": "5475fb5f0272ea6e"
    },
    {
@@ -252,11 +266,11 @@
     "hash": "a6a1c18ab3c73ef1"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:258",
+    "at": "src/anki-integration/card-creation.ts:263",
     "hash": "e3d897744c93b29c"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:456",
+    "at": "src/anki-integration/card-creation.ts:460",
     "hash": "5cc365b88bed4ad2"
    },
    {
@@ -288,19 +302,19 @@
     "hash": "378133fcf5cda3c9"
    },
    {
-    "at": "src/anki-integration.ts:503",
+    "at": "src/anki-integration.ts:504",
     "hash": "f438f7d1ffc20d99"
    },
    {
-    "at": "src/anki-integration.ts:517",
+    "at": "src/anki-integration.ts:518",
     "hash": "42858705a705dffa"
    },
    {
-    "at": "src/anki-integration.ts:559",
+    "at": "src/anki-integration.ts:560",
     "hash": "7051e05cf0cbb2bb"
    },
    {
-    "at": "src/anki-integration.ts:603",
+    "at": "src/anki-integration.ts:604",
     "hash": "6c4533e75d63f20b"
    },
    {
@@ -308,11 +322,11 @@
     "hash": "218ff8947ef3fafe"
    },
    {
-    "at": "src/anki-integration.ts:1690",
+    "at": "src/anki-integration.ts:1688",
     "hash": "b8511df9c43e3f1d"
    },
    {
-    "at": "src/anki-integration.ts:1709",
+    "at": "src/anki-integration.ts:1707",
     "hash": "b35c03afc83079a7"
    }
   ],
@@ -328,25 +342,33 @@
   ],
   "modelFieldNames": [
    {
-    "at": "e2e/harness/fake-anki.ts:62",
-    "hash": "568ee1dda9b0382c"
+    "at": "e2e/harness/fake-anki.ts:64",
+    "hash": "a045dc103797de6e"
    },
    {
     "at": "src/anki-connect.ts:190",
-    "hash": "a7c5f5a9f2d37918"
+    "hash": "01802940969a2051"
    },
    {
-    "at": "src/main/runtime/config-settings-runtime.ts:279",
+    "at": "src/core/services/tokenizer/anki-setup-backend.ts:101",
+    "hash": "bb2b0b83d405c668"
+   },
+   {
+    "at": "src/main/runtime/anki-setup.ts:117",
+    "hash": "492afd02a0b0124c"
+   },
+   {
+    "at": "src/main/runtime/config-settings-runtime.ts:255",
     "hash": "30838ba8321925e4"
    }
   ],
   "modelNames": [
    {
-    "at": "e2e/harness/fake-anki.ts:60",
-    "hash": "20b842ca9552074d"
+    "at": "e2e/harness/fake-anki.ts:62",
+    "hash": "fa23cc3fcfff2d48"
    },
    {
-    "at": "scripts/check-hachidori-parser.cjs:165",
+    "at": "scripts/check-hachidori-parser.cjs:185",
     "hash": "6556a1447916e49b"
    },
    {
@@ -354,21 +376,33 @@
     "hash": "b94ceb28e3798568"
    },
    {
-    "at": "src/main/runtime/config-settings-runtime.ts:272",
+    "at": "src/core/services/tokenizer/anki-setup-backend.ts:100",
+    "hash": "10fa80dfa29e9d54"
+   },
+   {
+    "at": "src/main/runtime/anki-setup.ts:76",
+    "hash": "54dfc9eac679aec5"
+   },
+   {
+    "at": "src/main/runtime/anki-setup.ts:116",
+    "hash": "d1541839b99c6939"
+   },
+   {
+    "at": "src/main/runtime/config-settings-runtime.ts:248",
     "hash": "4bf831a817458f60"
    }
   ],
   "multi": [
    {
-    "at": "e2e/harness/fake-anki.ts:9",
-    "hash": "dfd64333a0b80eee"
+    "at": "e2e/harness/fake-anki.ts:10",
+    "hash": "bb26adca1de90de8"
    },
    {
-    "at": "e2e/harness/fake-anki.ts:51",
+    "at": "e2e/harness/fake-anki.ts:53",
     "hash": "74416240ef2ff48a"
    },
    {
-    "at": "scripts/check-hachidori-parser.cjs:160",
+    "at": "scripts/check-hachidori-parser.cjs:180",
     "hash": "34ffd64e3c9a339e"
    },
    {
@@ -390,11 +424,11 @@
   ],
   "notesInfo": [
    {
-    "at": "e2e/harness/fake-anki.ts:41",
-    "hash": "9b257fbb26ffa1a4"
+    "at": "e2e/harness/fake-anki.ts:42",
+    "hash": "97f8504e0bd8a81b"
    },
    {
-    "at": "e2e/harness/fake-anki.ts:76",
+    "at": "e2e/harness/fake-anki.ts:78",
     "hash": "dda7d4de7de9a4b4"
    },
    {
@@ -414,15 +448,15 @@
     "hash": "7ababf4b73e2158c"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:267",
+    "at": "src/anki-integration/card-creation.ts:272",
     "hash": "299e5add66a0e721"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:463",
+    "at": "src/anki-integration/card-creation.ts:467",
     "hash": "299e5add66a0e721"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:771",
+    "at": "src/anki-integration/card-creation.ts:774",
     "hash": "08c87f9b965031d6"
    },
    {
@@ -454,27 +488,27 @@
     "hash": "16766ef3a9b50586"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:182",
-    "hash": "7614432c82c159b0"
+    "at": "src/anki-integration/note-update-workflow.ts:187",
+    "hash": "8c181f02ef7f346d"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:426",
+    "at": "src/anki-integration/note-update-workflow.ts:389",
     "hash": "8eca2358bf5c0bbd"
    },
    {
-    "at": "src/anki-integration/pending-youtube-media-queue.ts:288",
-    "hash": "e61a879a15d97af5"
+    "at": "src/anki-integration/pending-youtube-media-queue.ts:279",
+    "hash": "ae219a7390d5d8e8"
    },
    {
-    "at": "src/anki-integration.ts:430",
+    "at": "src/anki-integration.ts:432",
     "hash": "4a03e920ebb564fc"
    },
    {
-    "at": "src/anki-integration.ts:504",
+    "at": "src/anki-integration.ts:505",
     "hash": "7119eda1fdc23023"
    },
    {
-    "at": "src/anki-integration.ts:598",
+    "at": "src/anki-integration.ts:599",
     "hash": "71aa1ff8c00e4e77"
    },
    {
@@ -490,11 +524,11 @@
     "hash": "20a2380861facba2"
    },
    {
-    "at": "src/anki-integration.ts:1691",
+    "at": "src/anki-integration.ts:1689",
     "hash": "d5871daf5759e348"
    },
    {
-    "at": "src/anki-integration.ts:1710",
+    "at": "src/anki-integration.ts:1708",
     "hash": "59b08f70fc6cc7d7"
    },
    {
@@ -522,11 +556,11 @@
     "hash": "833b776832be8639"
    },
    {
-    "at": "src/anki-integration.ts:604",
+    "at": "src/anki-integration.ts:605",
     "hash": "ed2a8aa905b5aff2"
    },
    {
-    "at": "src/anki-integration.ts:1741",
+    "at": "src/anki-integration.ts:1739",
     "hash": "2223454f60651f9c"
    },
    {
@@ -536,7 +570,7 @@
   ],
   "storeMediaFile": [
    {
-    "at": "e2e/harness/fake-anki.ts:97",
+    "at": "e2e/harness/fake-anki.ts:99",
     "hash": "a10b9c0f0fb9f695"
    },
    {
@@ -548,51 +582,43 @@
     "hash": "80041f6d6394509a"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:330",
+    "at": "src/anki-integration/card-creation.ts:335",
     "hash": "0ac58796500b241c"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:364",
+    "at": "src/anki-integration/card-creation.ts:369",
     "hash": "b2e71ab954244b4d"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:527",
+    "at": "src/anki-integration/card-creation.ts:531",
     "hash": "97e769da63e68dc5"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:552",
+    "at": "src/anki-integration/card-creation.ts:556",
     "hash": "662b3d0f72aa2404"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:848",
+    "at": "src/anki-integration/card-creation.ts:851",
     "hash": "fde2a8581035e254"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:873",
+    "at": "src/anki-integration/card-creation.ts:876",
     "hash": "d8d7cc20d5e3f7a1"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:344",
-    "hash": "ca1c732a8dd561db"
+    "at": "src/anki-integration/note-media.ts:13",
+    "hash": "c53c28c6f5a32610"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:376",
-    "hash": "f29905d74e712a5a"
+    "at": "src/anki-integration/note-media.ts:71",
+    "hash": "1c972d984ac40782"
    },
    {
-    "at": "src/anki-integration/pending-youtube-media-queue.ts:318",
-    "hash": "ebafb3ba948b4374"
-   },
-   {
-    "at": "src/anki-integration/pending-youtube-media-queue.ts:350",
-    "hash": "1d70f84fc74df513"
-   },
-   {
-    "at": "src/anki-integration.ts:432",
+    "at": "src/anki-integration.ts:434",
     "hash": "37873e231c1c2da7"
    },
    {
-    "at": "src/anki-integration.ts:601",
+    "at": "src/anki-integration.ts:602",
     "hash": "5b826f2039429855"
    },
    {
@@ -600,11 +626,11 @@
     "hash": "c701e089ce7942d8"
    },
    {
-    "at": "src/anki-integration.ts:1766",
+    "at": "src/anki-integration.ts:1764",
     "hash": "ca6c13dc6ed646e4"
    },
    {
-    "at": "src/anki-integration.ts:1789",
+    "at": "src/anki-integration.ts:1787",
     "hash": "8ee4c3a727f32c8f"
    },
    {
@@ -626,11 +652,11 @@
   ],
   "updateNoteFields": [
    {
-    "at": "e2e/harness/fake-anki.ts:41",
-    "hash": "9b257fbb26ffa1a4"
+    "at": "e2e/harness/fake-anki.ts:42",
+    "hash": "97f8504e0bd8a81b"
    },
    {
-    "at": "e2e/harness/fake-anki.ts:70",
+    "at": "e2e/harness/fake-anki.ts:72",
     "hash": "9d86c5b03a9f9500"
    },
    {
@@ -650,19 +676,19 @@
     "hash": "c4dfd24d225a7072"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:402",
+    "at": "src/anki-integration/card-creation.ts:407",
     "hash": "d07e7e36bce25fc0"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:573",
+    "at": "src/anki-integration/card-creation.ts:577",
     "hash": "bfb2cc552a09f211"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:790",
+    "at": "src/anki-integration/card-creation.ts:793",
     "hash": "b3ded140c5bb93d9"
    },
    {
-    "at": "src/anki-integration/card-creation.ts:892",
+    "at": "src/anki-integration/card-creation.ts:895",
     "hash": "66b0ac9141429d59"
    },
    {
@@ -670,19 +696,19 @@
     "hash": "dd71c55a9bf2a205"
    },
    {
-    "at": "src/anki-integration/note-update-workflow.ts:417",
-    "hash": "b638a95095887a30"
+    "at": "src/anki-integration/note-update-workflow.ts:369",
+    "hash": "1ce1661ff4149fae"
    },
    {
-    "at": "src/anki-integration/pending-youtube-media-queue.ts:396",
-    "hash": "9153f00126aed2e6"
+    "at": "src/anki-integration/pending-youtube-media-queue.ts:348",
+    "hash": "fd4c55a0ef28e9b0"
    },
    {
-    "at": "src/anki-integration.ts:431",
+    "at": "src/anki-integration.ts:433",
     "hash": "4c5071a1c98181ec"
    },
    {
-    "at": "src/anki-integration.ts:600",
+    "at": "src/anki-integration.ts:601",
     "hash": "14363a606d813cdb"
    },
    {
@@ -712,7 +738,7 @@
   ],
   "version": [
    {
-    "at": "e2e/harness/fake-anki.ts:56",
+    "at": "e2e/harness/fake-anki.ts:58",
     "hash": "e77268c87bc0f6aa"
    }
   ]

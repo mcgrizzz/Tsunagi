@@ -45,8 +45,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/ksyasuda/SubMiner",
-    "commit": "2392d36",
-    "read": "2026-12-13",
+    "commit": "8bde5e8",
+    "read": "2026-12-16",
     "files": [
         "src/anki-connect.ts",
         "src/anki-integration/anki-connect-proxy.ts",
@@ -63,6 +63,8 @@ CLIENT = {
         "src/anki-integration/polling.ts",
         "src/core/services/stats-server/mining-routes.ts",
         "src/core/services/stats-server/integration-routes.ts",
+        "src/main/runtime/anki-setup.ts",
+        "src/core/services/tokenizer/anki-setup-backend.ts",
         "src/main/runtime/config-settings-runtime.ts",
         "src/main/runtime/overlay-notifications-runtime.ts",
         "src/main/runtime/yomitan-anki-server.ts",
@@ -79,7 +81,12 @@ CLIENT = {
               "Field names follow the user's settings (defaults Expression, Sentence, SentenceAudio, "
               "Picture, MiscInfo); the cases use the seeded Basic note. Plugins can send any action "
               "through the plugin API (src/main/assemblies/plugins.ts, no retries): the bundled "
-              "episode-tags plugin sends addTags, anki-sync sends sync."),
+              "episode-tags plugin sends addTags, anki-sync sends sync. The Anki setup assistant "
+              "(anki-setup.ts) lists deckNames, modelNames and modelFieldNames through "
+              "AnkiConnectClient, same envelope; its check of the Yomitan backend "
+              "(anki-setup-backend.ts, run in Yomitan's hidden page, so Yomitan's own request) "
+              "sends those three as version 2 with the Yomitan apiKey as key when one is set, "
+              "and expects a bare list back: Yomitan's envelope, not declared here."),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
