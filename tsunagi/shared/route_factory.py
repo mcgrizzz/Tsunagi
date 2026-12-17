@@ -691,6 +691,12 @@ def _query_page(
         if order or distinct_on:
             return _ordered_query(select, where, shape, limit, cursor, caps, id_getter, search, order, start,
                                   distinct_on or None)
+        if (search and where and caps.sql is not None and caps.sql.search_condition is not None
+                and caps.order is not None and caps.order.by_column):
+            # Reviews: the search and the where clauses in one SQL query, walked by id as order=id
+            # walks them (the same rows, ascending id), instead of every review id the search finds
+            # filtered in chunks: Tabbi's last 30 days, 333 -> 3 ms on 283k reviews (6.170).
+            return _ordered_query(select, where, shape, limit, cursor, caps, id_getter, search, "id", start)
         plan = make_plan(select, where, caps, search)
         wants = _wanted_fields(select, where)
 

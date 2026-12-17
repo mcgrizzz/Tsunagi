@@ -90,6 +90,29 @@ class TestSearch:
         assert reviewed.get("/v1/reviews", params={
             "search": "deck:Other"}).json()["items"] == []
 
+    def test_search_with_where_is_one_sql_query(self, reviewed, monkeypatch):
+        # 6.170: a search with where clauses (Tabbi's last 30 days) walks the
+        # reviews in SQL as order=id does, not every review id the search finds.
+        from tsunagi.shared import route_factory
+
+        def walk(params):
+            seen, cursor = [], None
+            while True:
+                body = reviewed.get("/v1/reviews", params={**params, "limit": 1, **(
+                    {"cursor": cursor} if cursor else {})}).json()
+                seen += [r["id"] for r in body["items"]]
+                cursor = body["next_cursor"]
+                if cursor is None:
+                    return seen
+
+        ids = walk({"search": "deck:JP"})
+        assert len(ids) == 3
+        monkeypatch.setattr(route_factory, "_paged_scan", lambda *a, **k: pytest.fail("ids filtered in chunks"))
+        for where in (f"id>={ids[1]}", "rating>=1", "rating==1"):
+            params = {"search": "deck:JP", "where": where}
+            assert walk(params) == walk({**params, "order": "id"}) == [
+                i for i in ids if where != "rating==1" and i >= (ids[1] if "id" in where else 0)]
+
     def test_search_matching_no_cards_is_empty(self, reviewed):
         assert reviewed.get("/v1/reviews", params={
             "search": "deck:NoSuchDeck"}).json()["items"] == []
