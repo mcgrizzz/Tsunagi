@@ -16,6 +16,7 @@ from pydantic import BaseModel
 from ....adapters.anki.media import (
     delete_media_file,
     list_media,
+    match_media_name,
     media_dir_path,
     resolve_media_path,
     store_media_as_named,
@@ -96,6 +97,10 @@ def ac_retrieveMediaFile(p: FilenameParams) -> Any:
 @registry.register("getMediaFilesNames", params=PatternParams, permission="read:media")
 def ac_getMediaFilesNames(p: PatternParams) -> List[str]:
     import fnmatch
+    if not any(c in p.pattern for c in "*?["):   # a name, often a check before storing
+        found = match_media_name(p.pattern)
+        if found is not None:
+            return found
     return sorted(name for name, _size, _mtime in list_media()
                   if fnmatch.fnmatch(name, p.pattern))
 

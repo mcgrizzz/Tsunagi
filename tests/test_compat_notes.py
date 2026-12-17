@@ -481,6 +481,32 @@ class TestMediaActions:
         assert rpc(client, "getMediaFilesNames", {})["result"] == ["a.png", "b.mp3"]
         assert rpc(client, "getMediaFilesNames", {"pattern": "*.mp3"})["result"] == ["b.mp3"]
 
+    @pytest.mark.parametrize("ignore_case", [False, True])
+    def test_media_file_names_by_name_answer_as_the_listing(self, client, col, monkeypatch, ignore_case):
+        # 6.174: a name without wildcards is one check, not a folder listing;
+        # True stands in for Windows (on this system the stored case is the name's).
+        import fnmatch
+
+        from tsunagi.adapters.anki import media
+        monkeypatch.setattr(media, "_NAMES_IGNORE_CASE", ignore_case)
+        for name in ("a.png", "b.mp3"):
+            rpc(client, "storeMediaFile", {"filename": name, "data": B64})
+        folder = col.media.dir()
+        os.mkdir(os.path.join(folder, "sub"))
+        os.symlink(os.path.join(folder, "a.png"), os.path.join(folder, "link.png"))
+        listed = []
+        real = media.list_media
+        monkeypatch.setattr(media, "list_media", lambda: listed.append(1) or real())
+        for pattern in ("a.png", "A.PNG", "nope.png", "sub", "link.png", "../a.png", "sub/a.png", "", ".", ".."):
+            expected = sorted(n for n, _s, _m in real() if fnmatch.fnmatch(n, pattern))
+            assert rpc(client, "getMediaFilesNames", {"pattern": pattern})["result"] == expected, pattern
+        listed.clear()
+        assert rpc(client, "getMediaFilesNames", {"pattern": "nope.png"})["result"] == []
+        assert listed == []
+        if ignore_case:
+            assert rpc(client, "getMediaFilesNames", {"pattern": "a.png"})["result"] == ["a.png"]
+            assert listed == []
+
     def test_delete_media_file(self, client, col):
         rpc(client, "storeMediaFile", {"filename": "a.png", "data": B64})
         assert rpc(client, "deleteMediaFile", {"filename": "a.png"}) == {"result": None, "error": None}
