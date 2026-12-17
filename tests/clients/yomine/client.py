@@ -14,8 +14,8 @@ CLIENT = {
     # where its README sets it up, and its code.
     "tsunagi": {"docs": "https://github.com/mcgrizzz/Yomine#1-connect-anki", "files": ["src/anki/tsunagi.rs"]},
     "repo": "https://github.com/mcgrizzz/Yomine",
-    "commit": "ceca600",
-    "read": "2026-12-11",
+    "commit": "b6b4082",
+    "read": "2026-12-17",
     "files": [
         "src/anki/ankiconnect.rs",
         "src/anki/client.rs",

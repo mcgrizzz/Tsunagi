@@ -1,5 +1,5 @@
 {
- "commit": "cd7560e",
+ "commit": "d096688",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -137,7 +137,7 @@
     "hash": "34fe164bec5450d3"
    },
    {
-    "at": "common/ui/components/DictionarySettingsTab.tsx:892",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:893",
     "hash": "9cbc5565bf7bff05"
    },
    {
@@ -269,7 +269,7 @@
     "hash": "c9cea0812e12ffb5"
    },
    {
-    "at": "common/ui/components/DictionarySettingsTab.tsx:896",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:897",
     "hash": "cfb7f807fa2953e5"
    },
    {
@@ -287,7 +287,7 @@
     "hash": "b8157f41d67e657d"
    },
    {
-    "at": "common/ui/components/DictionarySettingsTab.tsx:893",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:894",
     "hash": "01981bbb8863bdf4"
    },
    {
@@ -403,7 +403,7 @@
     "hash": "b63417edb88236bc"
    },
    {
-    "at": "common/ui/components/DictionarySettingsTab.tsx:819",
+    "at": "common/ui/components/DictionarySettingsTab.tsx:820",
     "hash": "28ef4bc7ffaaa79f"
    },
    {
@@ -428,55 +428,55 @@
    },
    {
     "at": "project.json:94",
-    "hash": "bff6d6cff25e1692"
+    "hash": "f60d0c970af8755e"
    },
    {
     "at": "project.json:98",
-    "hash": "38d0e701c8a912fa"
+    "hash": "76360fb4336385d5"
    },
    {
     "at": "project.json:102",
-    "hash": "223cb13208ca6fe2"
+    "hash": "f57f83a3327d3e9a"
    },
    {
     "at": "project.json:106",
-    "hash": "1b5aea0538ab1917"
+    "hash": "39e744d69b59c1ac"
    },
    {
     "at": "project.json:110",
-    "hash": "52a9bc7f991d3a3d"
+    "hash": "3b3ff1a6dab099d8"
    },
    {
     "at": "project.json:114",
-    "hash": "046b9f30b25de53e"
+    "hash": "95d2d6766fdae230"
    },
    {
     "at": "project.json:118",
-    "hash": "eeb867fc53ce1699"
+    "hash": "38111ec16c72dbe5"
    },
    {
     "at": "project.json:122",
-    "hash": "04a8ec0068617dd8"
+    "hash": "33e1b19e5c06c9e4"
    },
    {
     "at": "project.json:126",
-    "hash": "93a8ab2e8df12899"
+    "hash": "3967339948c9fd04"
    },
    {
     "at": "project.json:130",
-    "hash": "e9ecafd0aa119466"
+    "hash": "9189f7dfb0ceb5de"
    },
    {
     "at": "project.json:134",
-    "hash": "c13157eaa9e02594"
+    "hash": "d2b4470786688831"
    },
    {
     "at": "project.json:138",
-    "hash": "48a371cbd46fc3dd"
+    "hash": "60608d1999e326ce"
    },
    {
     "at": "project.json:142",
-    "hash": "e4c91436c6eddc4c"
+    "hash": "3da2d5615f016042"
    }
   ]
  }
