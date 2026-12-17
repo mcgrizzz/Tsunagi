@@ -1,13 +1,11 @@
 {
- "commit": "4e375cb6",
+ "commit": "080948b",
  "hints": {
   "multi": [
    "Jiten.Web/app/components/AnkiConnectImport.vue:257"
   ],
   "port_8765": [
-   "Jiten.Tests/Integration/MediaListFileImportTests.cs:169",
-   "Jiten.Web/app/components/AnkiConnectImport.vue:134",
-   "Shared/resources/vndb_anime_mal.json:1"
+   "Jiten.Web/app/components/AnkiConnectImport.vue:134"
   ],
   "version": [
    6
@@ -40,7 +38,7 @@
     "hash": "a4c8424894da393e"
    },
    {
-    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:753",
+    "at": "Jiten.Web/app/components/AnkiConnectImport.vue:757",
     "hash": "c2b8cbfd9118c340"
    }
   ],
