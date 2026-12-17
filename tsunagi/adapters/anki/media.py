@@ -8,6 +8,7 @@ spurious UI refresh on every upload. Anki's own editor calls these the same
 way. QueryOp still gives us the worker thread, the mw.col guard and the
 operation timeout.
 """
+import fnmatch
 import os
 from typing import List, Optional, Tuple
 
@@ -49,6 +50,30 @@ def list_media(col: Collection) -> List[Tuple[str, int, int]]:
             stat = entry.stat()
             out.append((entry.name, int(stat.st_size), int(stat.st_mtime)))
     return out
+
+
+# Windows matches names in any case, and so does fnmatch there (it normalizes both).
+_NAMES_IGNORE_CASE = os.name == "nt"
+
+
+@as_query_op
+def match_media_name(col: Collection, name: str) -> Optional[List[str]]:
+    """list_media()'s names that fnmatch.fnmatch matches with `name`, a pattern
+    without wildcards, without listing the folder when one check can tell
+    (6.174): [] when nothing has that name, [the stored name] for a file
+    found on Windows. None when only the listing can tell: a link, a folder,
+    or a name found elsewhere, where the stored case must match too (macOS'
+    file system finds any case; fnmatch there doesn't)."""
+    if not name or os.sep in name or (os.altsep and os.altsep in name):
+        return []   # the listing's names never hold a separator
+    path = os.path.join(col.media.dir(), name)
+    if not os.path.lexists(path):
+        return []
+    if _NAMES_IGNORE_CASE and os.path.isfile(path) and not os.path.islink(path):
+        stored = os.path.basename(os.path.realpath(path))   # Windows gives the stored case
+        if fnmatch.fnmatch(stored, name):
+            return [stored]
+    return None
 
 
 @as_query_op
