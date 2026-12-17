@@ -1,5 +1,5 @@
 {
- "commit": "d16e2dc",
+ "commit": "35e0122",
  "hints": {
   "multi": [
    "anki_miner/services/_ankiconnect.py:373",
@@ -33,7 +33,7 @@
    "anki_miner/services/anki_service.py:2301"
   ],
   "port_8765": [
-   "anki_miner/config/config.py:315",
+   "anki_miner/config/config.py:317",
    "anki_miner/gui/capabilities.py:1510",
    "anki_miner/gui/capabilities.py:1520",
    "anki_miner/gui/widgets/dialogs/setup_wizard/pages.py:596",
@@ -263,12 +263,12 @@
   ],
   "deckNames": [
    {
-    "at": "anki_miner/gui/widgets/_anki_plan_tab_base.py:302",
-    "hash": "449dd4812396ea05"
+    "at": "anki_miner/gui/widgets/_anki_plan_tab_base.py:315",
+    "hash": "6f73ec2321168a6e"
    },
    {
-    "at": "anki_miner/gui/widgets/reading_deck_tab.py:309",
-    "hash": "b29677414b09905e"
+    "at": "anki_miner/gui/widgets/reading_deck_tab.py:310",
+    "hash": "01af2f1d63dfd751"
    },
    {
     "at": "anki_miner/services/anki_service.py:428",
@@ -397,7 +397,7 @@
   ],
   "guiBrowse": [
    {
-    "at": "anki_miner/gui/widgets/_mining_tab_base.py:591",
+    "at": "anki_miner/gui/widgets/_mining_tab_base.py:589",
     "hash": "60cc6d5357b4f768"
    },
    {
@@ -651,7 +651,7 @@
     "hash": "6dbdaefea80d2519"
    },
    {
-    "at": "anki_miner/services/card_backfiller.py:1382",
+    "at": "anki_miner/services/card_backfiller.py:1397",
     "hash": "1a992d550d0a2d0a"
    }
   ],
@@ -753,7 +753,7 @@
     "hash": "c9d0c615e928c909"
    },
    {
-    "at": "anki_miner/services/card_backfiller.py:225",
+    "at": "anki_miner/services/card_backfiller.py:232",
     "hash": "8c66eb80baf65ffb"
    }
   ],
@@ -771,7 +771,7 @@
   ],
   "sync": [
    {
-    "at": "anki_miner/config/config.py:323",
+    "at": "anki_miner/config/config.py:325",
     "hash": "f4d80cabc268aabf"
    },
    {

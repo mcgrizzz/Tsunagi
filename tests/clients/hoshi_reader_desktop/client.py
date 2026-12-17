@@ -17,8 +17,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
     "repo": "https://github.com/Manhhao/Hoshi-Reader-Desktop",
-    "commit": "d1b9300",
-    "read": "2026-12-13",
+    "commit": "5524ec5",
+    "read": "2026-12-17",
     "files": [
         "src-tauri/src/anki.rs",
     ],
