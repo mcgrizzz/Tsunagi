@@ -44,13 +44,13 @@ as opening the Browser, isn't covered.
 | [Memento](https://github.com/ripose-jp/Memento) | Video player for learning Japanese; mines words | [`27b786b`](https://github.com/ripose-jp/Memento/tree/27b786b), 2026-11-30 | 12 |  |
 | [mokuro-reader](https://github.com/Gnathonic/mokuro-reader) | Manga reader; makes cards from page crops | [`c12d79b`](https://github.com/Gnathonic/mokuro-reader/tree/c12d79b), 2026-12-14 | 14 |  |
 | [mpvacious](https://github.com/Ajatt-Tools/mpvacious) | mpv script; makes cards from video | [`4ee90b3`](https://github.com/Ajatt-Tools/mpvacious/tree/4ee90b3), 2026-12-12 | 10 |  |
-| [Nagare](https://github.com/bpwhelan/Nagare) | Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards | [`87f4fd2`](https://github.com/bpwhelan/Nagare/tree/87f4fd2), 2026-12-01 | 12 |  |
+| [Nagare](https://github.com/bpwhelan/Nagare) | Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards | [`5b7aaa3`](https://github.com/bpwhelan/Nagare/tree/5b7aaa3), 2026-12-16 | 14 |  |
 | [Obsidian_to_Anki](https://github.com/ObsidianToAnki/Obsidian_to_Anki) | Syncs Obsidian notes to Anki (plugin and script) | [`feb3db2`](https://github.com/ObsidianToAnki/Obsidian_to_Anki/tree/feb3db2), 2026-10-15 | 34 |  |
 | [Online Dictionary Helper](https://github.com/ninja33/ODH) | Pop-up dictionary extension; adds words as notes | [`8ed596c`](https://github.com/ninja33/ODH/tree/8ed596c), 2026-11-28 | 8 |  |
 | [Raycast Anki](https://github.com/raycast/extensions) | Anki extension for the Raycast launcher (macOS); browses, studies and adds notes | [`e6febffb`](https://github.com/raycast/extensions/tree/e6febffb), 2026-12-17 | 32 |  |
 | [Saladict](https://github.com/crimx/ext-saladict) | Pop-up dictionary extension; syncs its notebook | [`5688d75`](https://github.com/crimx/ext-saladict/tree/5688d75), 2026-12-08 | 11 |  |
 | [simple-anki-sync](https://github.com/russluber/simple-anki-sync) | Syncs Markdown tables in Obsidian to Anki | [`c352f9f`](https://github.com/russluber/simple-anki-sync/tree/c352f9f), 2026-11-28 | 13 |  |
-| [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`2392d36`](https://github.com/ksyasuda/SubMiner/tree/2392d36), 2026-12-13 | 15 |  |
+| [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`8bde5e8`](https://github.com/ksyasuda/SubMiner/tree/8bde5e8), 2026-12-16 | 15 |  |
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
 | [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`0b20b4c`](https://github.com/kitschpatrol/yanki/tree/0b20b4c), 2026-12-10 | 27 |  |
 | [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`b6b4082`](https://github.com/mcgrizzz/Yomine/tree/b6b4082), 2026-12-17 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |

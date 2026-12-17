@@ -21,10 +21,11 @@ CLIENT = {
     "untested": ["guiAnswerCard", "guiCurrentCard", "guiDeckBrowser", "guiDeckOverview", "guiDeckReview",
                  "guiPlayAudio", "guiShowAnswer"],   # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "4f2e21c",
-    "read": "2026-12-14",
+    "commit": "2325ab24",
+    "read": "2026-12-16",
     "files": [
         "core/anki.cjs",
+        "core/study-anki.cjs",
         "core/anki-process.cjs",
         "core/v4-config.cjs",
         "services/anki-actions.cjs",
@@ -50,7 +51,13 @@ CLIENT = {
               "deck limits through getDeckConfig and saveDeckConfig (the whole preset sent back). Grammar "
               "decks (蓝宝书) are read with findNotes and notesInfo, and a downloaded .apkg imported with "
               "importPackage (on failure, opened with Anki). preserved/app/anki.cjs is an old copy, not loaded; "
-              "the `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action."),
+              "the `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action. "
+              "Words of a study language other than Japanese (core/study-anki.cjs, reached from Anki.sync) "
+              "go to their own deck and note type per language, \"MeguLit · <language>\" and \"MeguLit (<code>)\", "
+              "with modelNames and deckNames checked first, then createModel (once, fields and one template in "
+              "the call), modelFieldNames, modelTemplates, createDeck, and findNotes by tag; an existing note "
+              "is accepted only when its tags hold megulit::<key> (notesInfo) and all its cards' deckName "
+              "is that deck (cardsInfo), then updateNoteFields, else addNote with allowDuplicate true."),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -94,7 +101,7 @@ SENDS = {
         [{"cards": [int]}],
         ("result[*].cardId", "result[*].type", "result[*].queue", "result[*].interval", "result[*].question",
          "result[*].answer", "result[*].css", "result[*].modelName", "result[*].ord", "result[*].fields.*.value",
-         "result[*].fields.*.order", "result[*].note", "error"),
+         "result[*].fields.*.order", "result[*].note", "result[*].deckName", "error"),
     ),
     "createDeck": ([{"deck": str}], DONE),
     "createModel": (
@@ -108,7 +115,12 @@ SENDS = {
     "findCards": ([{"query": str}], READS),
     "findNotes": ([{"query": str}], READS),
     "getDeckConfig": ([{"deck": str}], READS),
-    "getDeckStats": ([{"decks": [str]}], ("result.*.total_in_deck", "error")),
+    # The deck picker's due and new counts (deckCounts), the finished screen's total.
+    "getDeckStats": (
+        [{"decks": [str]}],
+        ("result.*.total_in_deck", "result.*.deck_id", "result.*.name", "result.*.new_count",
+         "result.*.learn_count", "result.*.review_count", "error"),
+    ),
     "getNumCardsReviewedToday": ([{}], READS),
     # core/anki.cjs statsBatch: cardIds.map(String).
     "getReviewsOfCards": ([{"cards": [str]}], ("result.*[*].id", "error")),
@@ -122,7 +134,8 @@ SENDS = {
     "modelTemplates": ([{"modelName": str}], READS),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].cards", "result[*].fields.*.value", "error"),
+        ("result[*].noteId", "result[*].modelName", "result[*].cards", "result[*].tags",
+         "result[*].fields.*.value", "error"),
     ),
     "retrieveMediaFile": ([{"filename": str}], READS),
     "saveDeckConfig": ([{"config": DECK_CONFIG}], READS),

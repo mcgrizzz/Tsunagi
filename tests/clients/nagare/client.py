@@ -34,19 +34,27 @@ CLIENT = {
     "about": "Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/bpwhelan/Nagare",
-    "commit": "87f4fd2",
-    "read": "2026-12-01",
+    "commit": "5b7aaa3",
+    "read": "2026-12-16",
+    # actions it sends that aren't checked: guiSelectedNotes and guiBrowse
+    # (src/anki.rs deselect_for_merge, before a merge writes the original note).
+    "untested": ["guiBrowse", "guiSelectedNotes"],
     "files": [
         "src/anki.rs",
         "src/api.rs",
         "src/word_mining/jobs.rs",
         "src/word_mining/mod.rs",
         "src/config.rs",
+        "src/grouping/merge.rs",
     ],
     # A developer's test script, not part of the app.
     "skip": ["scripts/"],
-    "uses": "reqwest, version 6, params always sent ({} when none), no key setting",
+    "uses": "reqwest, version 6, params always sent ({} when none), key only when configured",
     "notes": ("Field names follow the user's settings; the cases use the seeded Basic note. "
+              "Since 1.5.0 (5b7aaa3) an anki.api_key setting adds a top-level key to every request "
+              "(left out when empty); the cases send none. Kiku grouping (src/grouping/merge.rs) "
+              "also sends getActiveProfile {}, deleteNotes {notes: [id]}, and guiSelectedNotes {} "
+              "then guiBrowse {query: \"nid:1\"} when the original is open in the Browser. "
               "Word mining's own note type, created when missing, has the fields Word, Reading, "
               "Meaning, Sentence, SentenceAudio, Picture and Source."),
 }
@@ -70,11 +78,15 @@ SENDS = {
           "modelName": str}],
         ("error",),
     ),
+    # Kiku grouping: deletes the merged duplicate.
+    "deleteNotes": ([{"notes": [int]}], ("error",)),
     "deckNames": ([{}], ("result", "error")),
     # "nid:N".
     "findCards": ([{"query": str}], ("result", "error")),
     # "added:1" (polling), 'note:"M"', "tag:nagare::word_miner::JOB::N".
     "findNotes": ([{"query": str}], ("result", "error")),
+    # The result must be a non-empty string.
+    "getActiveProfile": ([{}], ("result", "error")),
     "modelFieldNames": ([{"modelName": str}], ("result", "error")),
     "modelNames": ([{}], ("result", "error")),
     "notesInfo": (

@@ -1,10 +1,10 @@
 {
- "commit": "87f4fd2",
+ "commit": "5b7aaa3",
  "hints": {
   "multi": [],
   "port_8765": [
-   "frontend/src/lib/ConfigPage.svelte:1021",
-   "src/config.rs:888"
+   "frontend/src/lib/ConfigPage.svelte:1029",
+   "src/config.rs:964"
   ],
   "version": [
    6
@@ -13,14 +13,22 @@
  "sites": {
   "addNote": [
    {
-    "at": "src/word_mining/jobs.rs:431",
+    "at": "src/word_mining/jobs.rs:433",
     "hash": "ababd6fb9208e871"
    }
   ],
   "addTags": [
    {
-    "at": "src/anki.rs:417",
+    "at": "src/anki.rs:431",
     "hash": "95b87f8a44c41c6c"
+   },
+   {
+    "at": "src/grouping/tests.rs:165",
+    "hash": "505b00ebe8fa64e4"
+   },
+   {
+    "at": "src/grouping/tests.rs:169",
+    "hash": "4e77c8f5b8c06cf3"
    }
   ],
   "createModel": [
@@ -35,24 +43,72 @@
     "hash": "7b0d2fda74b0f909"
    },
    {
-    "at": "src/word_mining/mod.rs:247",
+    "at": "src/word_mining/mod.rs:248",
     "hash": "7c6267748f58293f"
+   }
+  ],
+  "deleteNotes": [
+   {
+    "at": "src/grouping/merge.rs:279",
+    "hash": "ee1bf8c473f8460e"
+   },
+   {
+    "at": "src/grouping/tests.rs:173",
+    "hash": "1bda80d65e4e8f5d"
+   },
+   {
+    "at": "src/grouping/tests.rs:283",
+    "hash": "e800e6fabdfe5a12"
    }
   ],
   "findCards": [
    {
-    "at": "src/anki.rs:310",
+    "at": "src/anki.rs:318",
     "hash": "a3f99b03ef361ce0"
    },
    {
-    "at": "src/api.rs:1062",
+    "at": "src/api.rs:1226",
     "hash": "4e69650e518bf764"
+   },
+   {
+    "at": "src/grouping/tests.rs:154",
+    "hash": "5aa0eaa51e996bdf"
    }
   ],
   "findNotes": [
    {
-    "at": "src/anki.rs:301",
+    "at": "src/anki.rs:309",
     "hash": "3a2884d4979f4a6c"
+   },
+   {
+    "at": "src/grouping/tests.rs:142",
+    "hash": "43ba90161db22ff0"
+   }
+  ],
+  "getActiveProfile": [
+   {
+    "at": "src/grouping/merge.rs:145",
+    "hash": "070cf4954d56b46a"
+   },
+   {
+    "at": "src/grouping/tests.rs:152",
+    "hash": "a16e551389ff8be4"
+   }
+  ],
+  "guiBrowse": [
+   {
+    "at": "src/anki.rs:381",
+    "hash": "9685893d3105fed8"
+   }
+  ],
+  "guiSelectedNotes": [
+   {
+    "at": "src/anki.rs:376",
+    "hash": "58549d87be29da6c"
+   },
+   {
+    "at": "src/grouping/tests.rs:153",
+    "hash": "6b2c1b9301fa09e4"
    }
   ],
   "modelFieldNames": [
@@ -61,11 +117,11 @@
     "hash": "2ac47234d7e440b4"
    },
    {
-    "at": "src/word_mining/mod.rs:251",
+    "at": "src/word_mining/mod.rs:252",
     "hash": "da51c13f95248226"
    },
    {
-    "at": "src/word_mining/mod.rs:269",
+    "at": "src/word_mining/mod.rs:270",
     "hash": "cf84ac2eb5225f19"
    }
   ],
@@ -75,42 +131,54 @@
     "hash": "70751e441a5d9628"
    },
    {
-    "at": "src/word_mining/mod.rs:247",
+    "at": "src/word_mining/mod.rs:248",
     "hash": "7c6267748f58293f"
    }
   ],
   "notesInfo": [
    {
-    "at": "src/anki.rs:324",
+    "at": "src/anki.rs:332",
     "hash": "281b9e3d54f404c8"
+   },
+   {
+    "at": "src/grouping/tests.rs:143",
+    "hash": "5f4aaaf736c5a9cb"
    }
   ],
   "removeTags": [
    {
-    "at": "src/anki.rs:423",
+    "at": "src/anki.rs:437",
     "hash": "240d56583538e843"
    },
    {
-    "at": "src/anki.rs:1127",
-    "hash": "402b1d0e41451fef"
+    "at": "src/anki.rs:1143",
+    "hash": "c7f61638c6d470a0"
    }
   ],
   "storeMediaFile": [
    {
-    "at": "src/anki.rs:405",
+    "at": "src/anki.rs:419",
     "hash": "ed7d849722c84b32"
    }
   ],
   "updateNoteFields": [
    {
-    "at": "src/anki.rs:391",
+    "at": "src/anki.rs:405",
     "hash": "d3a9601323d91754"
+   },
+   {
+    "at": "src/grouping/tests.rs:155",
+    "hash": "8819249bef601abc"
+   },
+   {
+    "at": "src/grouping/tests.rs:279",
+    "hash": "c1bf3e91a2e13219"
    }
   ],
   "version": [
    {
-    "at": "src/anki.rs:249",
-    "hash": "73dc90edb40d4dc0"
+    "at": "src/anki.rs:245",
+    "hash": "1826d10947c6c952"
    }
   ]
  }
