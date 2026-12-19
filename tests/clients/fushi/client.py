@@ -23,8 +23,8 @@ CLIENT = {
             "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "ccfb98a",
-    "read": "2026-12-17",
+    "commit": "2f2f5da",
+    "read": "2026-12-18",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
@@ -35,7 +35,10 @@ CLIENT = {
              "packages/fushi_anki/lib/src/ankidroid/"],
     "uses": "package:http, default branch develop; version 6, params left out when null, key only when set; "
             "Connection: close on every request",
-    "notes": ("Reordering new cards asks POST /api/v1 (JSON-RPC 2.0, Authorization: Bearer <key> when a key "
+    "notes": ("A note handle is (collection, noteId), the collection being host:port/profile from "
+              "getActiveProfile (an 'unsupported action' error means no profile); it asks before addNote and "
+              "before each notesInfo, updateNoteFields, addTags, deleteNotes or guiBrowse on a stored note. "
+              "Reordering new cards asks POST /api/v1 (JSON-RPC 2.0, Authorization: Bearer <key> when a key "
               "is set) for api.describe, then sends batches of scheduling.repositionNewCards there; any status "
               "but 200, 401 or 403 (Tsunagi's 404) means unsupported, and it never falls back to "
               "setSpecificValueOfCard. When its own review module (and so its compatible server) is on, it "
@@ -105,6 +108,9 @@ SENDS = {
     "findNotes": ([{"query": str}], ("result", "error")),
     # _guardSelfLoop, only while its own compatible server is on: not an AnkiConnect action.
     "fushiIdentify": ([{}], ("result",)),
+    # activeProfile: the note handle's collection identity (host:port/profile), asked before reading or
+    # writing a note and before addNote; 'unsupported action' reads as an empty profile.
+    "getActiveProfile": ([{}], ("result", "error")),
     "getMediaDirPath": ([{}], ("result", "error")),
     # mediaFileExists: the exact filename as the pattern, before each media upload.
     "getMediaFilesNames": ([{"pattern": str}], ("result", "error")),
