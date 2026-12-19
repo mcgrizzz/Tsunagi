@@ -84,3 +84,39 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
         owed.deleteLater()
 
     return undo
+
+
+def free_progress_timers(mw: Any) -> Callable[[], None]:
+    """Let Anki's progress timers go with their operation (backlog 6.175).
+
+    For each operation run with progress (every `CollectionOp`, so every Tsunagi
+    write), `ProgressManager.start()` makes two timers as children of the main
+    window, and neither `finish()` nor `_on_show_timer()` deletes them, so they
+    stay until Anki closes: 51 children grew to 49,364 in 75 minutes of writes
+    (Anki 26.11; the same code in 26.8 to 26.12b1). Moved onto the operation's
+    progress window, they are deleted with it: Anki deletes that window
+    (`deleteLater()`) once the operation is done, after it has stopped the
+    timers, and whether or not the window was shown. Only when that window
+    belongs to the main window: one belonging to a dialog that closes first
+    would take the timers with it before Anki stops them."""
+    from aqt.qt import QTimer
+
+    progress = mw.progress
+    original = progress.start
+
+    def start(*args: Any, **kwargs: Any) -> Any:
+        window = original(*args, **kwargs)
+        if window is not None and window.parent() is mw:
+            for name in ("_busy_cursor_timer", "_show_timer"):
+                timer = getattr(progress, name, None)
+                if isinstance(timer, QTimer) and timer.parent() is mw:
+                    timer.setParent(window)
+        return window
+
+    progress.start = start
+
+    def undo() -> None:
+        if progress.__dict__.get("start") is start:
+            del progress.start   # back to the class's own
+
+    return undo
