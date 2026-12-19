@@ -1,5 +1,5 @@
 {
- "commit": "2325ab24",
+ "commit": "eb6cd49",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -21,13 +21,13 @@
    "services/original-engines/cmvs-schemes.json:38",
    "services/original-engines/sys35-commands.json:1",
    "site/public/assets/js/i18n.js:248",
-   "site/public/assets/js/i18n.js:514",
-   "site/public/index.html:525",
+   "site/public/assets/js/i18n.js:547",
+   "site/public/index.html:383",
    "tools/engine-sigs/musica-basic.cjs:8",
    "validation/helpers/choice-replay/fata.jsonl:14",
    "validation/helpers/runtime-fixtures.cjs:23",
-   "web/anki-review.js:83",
-   "web/reader/modules/v4.js:244",
+   "web/anki-review.js:84",
+   "web/reader/modules/v4.js:246",
    "web/series-library.js:71",
    "web/settings-help.js:54",
    "web/settings-help.js:55",
@@ -55,7 +55,7 @@
     "hash": "b9f523b94b7dc8e7"
    },
    {
-    "at": "services/bridge.cjs:1053",
+    "at": "services/bridge.cjs:1081",
     "hash": "adec60754c062fdb"
    }
   ],
@@ -73,11 +73,11 @@
     "hash": "e16ac27b32584e88"
    },
    {
-    "at": "services/anki-review.cjs:108",
+    "at": "services/anki-review.cjs:112",
     "hash": "b30e0352a17aaece"
    },
    {
-    "at": "services/anki-review.cjs:161",
+    "at": "services/anki-review.cjs:165",
     "hash": "ca3a84eb69f0e48a"
    }
   ],
@@ -127,12 +127,12 @@
     "hash": "ac07da4357575d86"
    },
    {
-    "at": "services/anki-review.cjs:26",
+    "at": "services/anki-review.cjs:30",
     "hash": "62bdeef8767bfc0b"
    },
    {
-    "at": "services/anki-review.cjs:59",
-    "hash": "d3cac188e4cfef79"
+    "at": "services/anki-review.cjs:63",
+    "hash": "00ee3d3e543a87d6"
    },
    {
     "at": "services/bluebook.cjs:53",
@@ -141,21 +141,21 @@
   ],
   "deckNamesAndIds": [
    {
-    "at": "services/anki-review.cjs:26",
+    "at": "services/anki-review.cjs:30",
     "hash": "62bdeef8767bfc0b"
    }
   ],
   "findCards": [
    {
-    "at": "services/anki-review.cjs:74",
+    "at": "services/anki-review.cjs:78",
     "hash": "51bfce602c91d04b"
    },
    {
-    "at": "services/anki-review.cjs:75",
+    "at": "services/anki-review.cjs:79",
     "hash": "02c1b9ef4fecd728"
    },
    {
-    "at": "services/anki-review.cjs:157",
+    "at": "services/anki-review.cjs:161",
     "hash": "1ce0f7f2b66c1512"
    }
   ],
@@ -166,7 +166,7 @@
    },
    {
     "at": "core/anki.cjs:92",
-    "hash": "b7a2f93bb87306e9"
+    "hash": "8594af2ddf85bfc8"
    },
    {
     "at": "core/anki.cjs:105",
@@ -174,7 +174,7 @@
    },
    {
     "at": "core/anki.cjs:133",
-    "hash": "875cab3dcd8dff4e"
+    "hash": "de4fb1647639fdd6"
    },
    {
     "at": "core/anki.cjs:143",
@@ -207,31 +207,31 @@
   ],
   "getDeckConfig": [
    {
-    "at": "services/anki-review.cjs:171",
+    "at": "services/anki-review.cjs:175",
     "hash": "f8097a85f1aa9d01"
    },
    {
-    "at": "services/anki-review.cjs:175",
+    "at": "services/anki-review.cjs:179",
     "hash": "53b3ea27860fdf10"
    }
   ],
   "getDeckStats": [
    {
-    "at": "services/anki-review.cjs:29",
+    "at": "services/anki-review.cjs:33",
     "hash": "4f96d0a9ee9a2684"
    },
    {
-    "at": "services/anki-review.cjs:68",
+    "at": "services/anki-review.cjs:72",
     "hash": "0a30468efe8f7972"
    }
   ],
   "getNumCardsReviewedToday": [
    {
-    "at": "services/anki-review.cjs:28",
+    "at": "services/anki-review.cjs:32",
     "hash": "736ba2df03faf172"
    },
    {
-    "at": "services/anki-review.cjs:72",
+    "at": "services/anki-review.cjs:76",
     "hash": "c3c53c08289b01bd"
    }
   ],
@@ -261,25 +261,25 @@
   ],
   "guiAnswerCard": [
    {
-    "at": "services/anki-review.cjs:93",
+    "at": "services/anki-review.cjs:97",
     "hash": "220074437588c429"
    }
   ],
   "guiCurrentCard": [
    {
-    "at": "services/anki-review.cjs:42",
+    "at": "services/anki-review.cjs:46",
     "hash": "90c6c340095e5161"
    },
    {
-    "at": "services/anki-review.cjs:77",
+    "at": "services/anki-review.cjs:81",
     "hash": "37060a4215a9babe"
    },
    {
-    "at": "services/anki-review.cjs:87",
+    "at": "services/anki-review.cjs:91",
     "hash": "5058b57ab0837cad"
    },
    {
-    "at": "services/anki-review.cjs:105",
+    "at": "services/anki-review.cjs:109",
     "hash": "ad9bb3a6f2bd902b"
    }
   ],
@@ -289,7 +289,7 @@
     "hash": "3f05ae8feef682ee"
    },
    {
-    "at": "services/anki-review.cjs:151",
+    "at": "services/anki-review.cjs:155",
     "hash": "21aae68e24b7bd70"
    }
   ],
@@ -301,19 +301,19 @@
   ],
   "guiDeckReview": [
    {
-    "at": "services/anki-review.cjs:61",
+    "at": "services/anki-review.cjs:65",
     "hash": "d9fdd988e01fc240"
    }
   ],
   "guiPlayAudio": [
    {
-    "at": "services/anki-review.cjs:106",
+    "at": "services/anki-review.cjs:110",
     "hash": "2e5c758e468aaaed"
    }
   ],
   "guiShowAnswer": [
    {
-    "at": "services/anki-review.cjs:78",
+    "at": "services/anki-review.cjs:82",
     "hash": "427f7b175786ad0c"
    }
   ],
@@ -368,7 +368,7 @@
    },
    {
     "at": "core/anki.cjs:94",
-    "hash": "714656ba4410262e"
+    "hash": "f22707a1095b5535"
    },
    {
     "at": "core/study-anki.cjs:68",
@@ -387,7 +387,7 @@
     "hash": "ac07da4357575d86"
    },
    {
-    "at": "services/reader.cjs:1084",
+    "at": "services/reader.cjs:1109",
     "hash": "4822234d5f1a8ddc"
    }
   ],
@@ -415,11 +415,11 @@
     "hash": "9d88732c435b95e2"
    },
    {
-    "at": "services/anki-review.cjs:109",
+    "at": "services/anki-review.cjs:113",
     "hash": "4b8556ebd7f7c412"
    },
    {
-    "at": "services/anki-review.cjs:116",
+    "at": "services/anki-review.cjs:120",
     "hash": "b76ccb20f8b8901a"
    }
   ],
@@ -459,13 +459,13 @@
   ],
   "retrieveMediaFile": [
    {
-    "at": "services/anki-review.cjs:114",
+    "at": "services/anki-review.cjs:118",
     "hash": "572a535b55bf827b"
    }
   ],
   "saveDeckConfig": [
    {
-    "at": "services/anki-review.cjs:175",
+    "at": "services/anki-review.cjs:179",
     "hash": "53b3ea27860fdf10"
    }
   ],
@@ -499,15 +499,15 @@
     "hash": "682cb3a4ea023c1b"
    },
    {
-    "at": "services/anki-review.cjs:139",
+    "at": "services/anki-review.cjs:143",
     "hash": "df0abf0b460fcfa9"
    },
    {
-    "at": "services/anki-review.cjs:141",
-    "hash": "698f807954f1bb14"
+    "at": "services/anki-review.cjs:145",
+    "hash": "a76aebe6eb81e902"
    },
    {
-    "at": "services/reader.cjs:1075",
+    "at": "services/reader.cjs:1100",
     "hash": "a8bca9d26ea0ec8b"
    }
   ],
@@ -517,7 +517,7 @@
     "hash": "22ad48847b7947eb"
    },
    {
-    "at": "services/reader.cjs:1054",
+    "at": "services/reader.cjs:1079",
     "hash": "7d1f4ae8fac39954"
    }
   ],
@@ -577,7 +577,7 @@
     "hash": "5e14152c4e6cf1ff"
    },
    {
-    "at": "services/anki-review.cjs:26",
+    "at": "services/anki-review.cjs:30",
     "hash": "62bdeef8767bfc0b"
    },
    {

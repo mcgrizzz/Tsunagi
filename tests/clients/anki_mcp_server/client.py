@@ -8,8 +8,8 @@ CLIENT = {
     "about": "Gives AI assistants tools to read and edit Anki (MCP)",
     "kind": "other",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/ankimcp/anki-mcp-server",
-    "commit": "cba16a6",
-    "read": "2026-11-30",
+    "commit": "b319216",
+    "read": "2026-12-19",
     "files": [
         "src/mcp/clients/anki-connect.client.ts",
         "src/mcp/utils/card-validation.utils.ts",

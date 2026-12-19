@@ -2,6 +2,7 @@
 import json
 import threading
 from dataclasses import dataclass
+from dataclasses import field as _field
 from typing import Any, Callable, Literal, Optional
 
 from fastapi import Depends, FastAPI, Request
@@ -458,6 +459,7 @@ class _ServerState:
     port: Optional[int] = None
     started: bool = False
     host: str = "127.0.0.1"
+    timers: list = _field(default_factory=list)  # the event stream's Qt timers, deleted at stop
 
 _SERVER_STATE = _ServerState()
 
@@ -525,11 +527,13 @@ def start_server(mw) -> None:
 
         from .adapters.change_scan import ChangeScan
         scan_timer = QTimer(mw)
+        _SERVER_STATE.timers.append(scan_timer)
         scan_timer.setSingleShot(True)
         broker.scanner = ChangeScan(mw.col, lambda s: scan_timer.start(int(s * 1000)))
         scan_timer.timeout.connect(broker.scanner.flush)
         from .adapters.day_change import DayWatch
         day_timer = QTimer(mw)
+        _SERVER_STATE.timers.append(day_timer)
         day_timer.setSingleShot(True)
         broker.day_watch = DayWatch(mw.col, lambda s: day_timer.start(int(s * 1000)))
         day_timer.timeout.connect(broker.day_watch.check)
@@ -567,6 +571,7 @@ def start_server(mw) -> None:
     except Exception as e:
         if session_id is not None:
             broker.begin_drain(session_id)
+        _drop_timers()
         log.exception("Server failed to start")
         msg = f"Tsunagi failed to start: {e}"
         try:
@@ -626,8 +631,21 @@ def begin_stop(reason: str = "shutdown") -> Callable[[], bool]:
             st.server = None
             st.port = None
             st.started = False
+            _drop_timers()
             _set_app_nap(allowed=True)
     return lambda: thread is None or not thread.is_alive()
+
+
+def _drop_timers() -> None:
+    """Delete the event stream's timers: children of Anki's main window, they
+    would otherwise stay until Anki closes, two more per server start."""
+    for timer in _SERVER_STATE.timers:
+        try:
+            timer.stop()
+            timer.deleteLater()
+        except RuntimeError:   # already deleted with the window
+            pass
+    _SERVER_STATE.timers.clear()
 
 
 def stop_server_then(mw: Any, then: Callable[[bool], None], reason: str = "shutdown") -> None:

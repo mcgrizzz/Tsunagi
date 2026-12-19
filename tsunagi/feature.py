@@ -38,11 +38,13 @@ class Feature:
         add(getattr(gui_hooks, "sync_did_finish", None), self._sync_finish, "Event: sync finish")
         add(getattr(gui_hooks, "day_did_change", None), self._day_change, "Event: day change")
         self.undo_fixes: list[Callable[[], None]] = []
-        try:
-            from .adapters.anki_fixes import redraw_only_when_seen
-            self.undo_fixes.append(redraw_only_when_seen(mw))
-        except Exception:   # a workaround this Anki can't take costs only its speed-up
-            log.exception("Could not install the minimized-redraw workaround")
+        from .adapters import anki_fixes
+        for name, install in (("minimized-redraw", anki_fixes.redraw_only_when_seen),
+                              ("progress-timer", anki_fixes.free_progress_timers)):
+            try:
+                self.undo_fixes.append(install(mw))
+            except Exception:   # a workaround this Anki can't take costs only what it fixes
+                log.exception("Could not install the %s workaround", name)
         if mw.col is not None:
             self._start_server()   # a reload, with a profile already open
 

@@ -1,5 +1,5 @@
 {
- "commit": "cba16a6",
+ "commit": "b319216",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -1171,7 +1171,7 @@
   "version": [
    {
     "at": "manifest.json:5",
-    "hash": "3e5ff1d95013492d"
+    "hash": "23210f77e18cec32"
    },
    {
     "at": "scripts/e2e-full.sh:47",
