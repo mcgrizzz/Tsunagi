@@ -18,8 +18,8 @@ CLIENT = {
     "kind": "mining",   # its heading on the site: mining, sync or other
     "untested": ["guiBrowse"],   # actions it sends that aren't checked
     "repo": "https://github.com/xiaoyifang/goldendict-ng",
-    "commit": "5fb8335",
-    "read": "2026-12-17",
+    "commit": "e33fecd",
+    "read": "2026-12-19",
     "files": [
         "src/ankiconnector.cc",
         "src/ankiconnector.hh",
