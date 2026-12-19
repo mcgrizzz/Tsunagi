@@ -1,5 +1,5 @@
 {
- "commit": "4b9112a6",
+ "commit": "f9fed70",
  "hints": {
   "multi": [
    "src-tauri/src/anki_connect.rs:14",
@@ -12,7 +12,7 @@
    "native/gsm-text-preview/src/shift_jis_ranges.json:7",
    "native/gsm-text-preview/src/shift_jis_ranges.json:476",
    "native/gsm-web/src/lib.rs:251",
-   "src-tauri/src/app_lifecycle.rs:1752",
+   "src-tauri/src/app_lifecycle.rs:1761",
    "src-tauri/src/overlay_jiten.rs:20"
   ],
   "version": [
@@ -66,7 +66,7 @@
   ],
   "createDeck": [
    {
-    "at": "src-tauri/src/recommended_anki.rs:238",
+    "at": "src-tauri/src/recommended_anki.rs:235",
     "hash": "c0eff38399e0dccc"
    }
   ],
@@ -76,15 +76,15 @@
     "hash": "132fd797ccfce985"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:236",
+    "at": "src-tauri/src/recommended_anki.rs:233",
     "hash": "69f3950b102f0455"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:239",
+    "at": "src-tauri/src/recommended_anki.rs:236",
     "hash": "48e6b07be9591517"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:302",
+    "at": "src-tauri/src/recommended_anki.rs:299",
     "hash": "82108a16362a3096"
    }
   ],
@@ -204,7 +204,7 @@
   ],
   "guiEditNote": [
    {
-    "at": "src-tauri/src/app_lifecycle.rs:1758",
+    "at": "src-tauri/src/app_lifecycle.rs:1767",
     "hash": "f38d8acce24aa7af"
    },
    {
@@ -218,7 +218,7 @@
   ],
   "guiImportFile": [
    {
-    "at": "src-tauri/src/recommended_anki.rs:209",
+    "at": "src-tauri/src/recommended_anki.rs:206",
     "hash": "ba75a8b43e6d8ad4"
    }
   ],
@@ -242,7 +242,7 @@
     "hash": "55e61032dd3c5400"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:216",
+    "at": "src-tauri/src/recommended_anki.rs:213",
     "hash": "16eff4fcba18f718"
    }
   ],
@@ -260,7 +260,7 @@
     "hash": "5f08b50a99fff44a"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:180",
+    "at": "src-tauri/src/recommended_anki.rs:177",
     "hash": "b5803182a272c0a5"
    }
   ],
@@ -436,15 +436,15 @@
     "hash": "4a5b22ad9449dc27"
    },
    {
-    "at": "src-tauri/src/app_lifecycle.rs:963",
-    "hash": "9db1f23549bf2f9a"
+    "at": "src-tauri/src/app_lifecycle.rs:970",
+    "hash": "c9bc6ac2d422db05"
    },
    {
     "at": "src-tauri/src/card_dialog/reviews.rs:33",
     "hash": "eeb5fae3fc4b8d30"
    },
    {
-    "at": "src-tauri/src/recommended_anki.rs:298",
+    "at": "src-tauri/src/recommended_anki.rs:295",
     "hash": "8f7b151fc21b860e"
    }
   ]
