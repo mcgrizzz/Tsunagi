@@ -1,5 +1,5 @@
 {
- "commit": "f9fed70",
+ "commit": "1f667eb",
  "hints": {
   "multi": [
    "src-tauri/src/anki_connect.rs:14",
