@@ -38,7 +38,7 @@ For the final branch, prefixing the maximum with `-` (for example,
 
 ```text
 Branch 1
-Supports: [ 26.08.0 ] - [ 26.09.4 ]
+Supports: [ 26.08.0 ] - [ 26.11.0 ]
 ```
 
 ## Description
