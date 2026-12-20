@@ -366,8 +366,10 @@ a window minimized straight after start as focused (the mining session took
 as they were and starts Anki on that profile.
 To leave your everyday Anki as it is, install stock Anki with pip in a venv of
 its own, copy the profile into a data folder of its own, and pass
-`--base <that folder> --anki-exe <venv>\Scripts\anki.exe`; `--port` names an
-API's port when it isn't the usual one.
+`--base <that folder> --anki-exe <venv>\Scripts\ankiw.exe` (`ankiw.exe` starts
+Anki without a console window). If another program has port 8765, set the
+copy's AnkiConnect `webBindPort` to another port and pass it as
+`--ankiconnect-port`.
 `--workloads` runs a subset, `--repeats` sets the number of timed runs, and
 `--timeout` how many seconds each request may take (120 by default). The
 runner writes to the profile; use a testing profile.

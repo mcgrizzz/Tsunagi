@@ -71,9 +71,9 @@ def ask(api, action, timeout=3.0):
 
 
 def anki_running():
-    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq anki.exe", "/NH"],
-                         capture_output=True, text=True).stdout
-    return "anki.exe" in out.lower()
+    """Anki's own anki.exe, or a pip install's launcher: anki.exe, or ankiw.exe (no console)."""
+    out = subprocess.run(["tasklist", "/NH"], capture_output=True, text=True).stdout.lower()
+    return any(line.startswith(("anki.exe", "ankiw.exe")) for line in out.splitlines())
 
 
 def minimize(profile):
@@ -113,6 +113,38 @@ def minimize(profile):
     return bool(found)
 
 
+def other_windows(profile):
+    """Titles of Anki's other visible windows, such as an update prompt.
+
+    One left open keeps Anki the active app, so it redraws after every
+    operation as if its window had the focus: on 2026-12-17 an unanswered
+    "new version available" prompt added about 20 ms to each Tsunagi write,
+    and nothing to AnkiConnect's, whose writes aren't operations."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    main = user32.FindWindowW(None, f"{profile} - Anki")
+    if not main:
+        return []
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(main, ctypes.byref(pid))
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, title, 512)
+        if owner.value == pid.value and hwnd != main and user32.IsWindowVisible(hwnd) and title.value:
+            found.append(title.value)
+        return True
+
+    user32.EnumWindows(each, 0)
+    return found
+
+
 def wait(check, seconds, what):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -143,13 +175,14 @@ def main():
     parser.add_argument("--profile", default=os.environ.get("TSUNAGI_BENCH_PROFILE"),
                         help="Anki profile to open (or set TSUNAGI_BENCH_PROFILE)")
     parser.add_argument("--anki-exe", type=Path, default=ANKI_EXE)
-    parser.add_argument("--port", type=int, help="the API's port, when it isn't the usual one")
+    parser.add_argument("--ankiconnect-port", type=int,
+                        help="AnkiConnect's port when another program has 8765 (set webBindPort to match)")
     parser.add_argument("--base", type=Path, help="Anki's data folder (Anki's -b); %%APPDATA%%\\Anki2 by default")
     parser.add_argument("--keep-addons", action="store_true",
                         help="leave the other add-ons as they are")
     args = parser.parse_args()
-    if args.port and args.api in PORTS:
-        PORTS[args.api] = args.port
+    if args.ankiconnect_port:
+        PORTS["ankiconnect"] = args.ankiconnect_port
     if args.base:
         global ADDONS, SNAPSHOT
         ADDONS = args.base / "addons21"
@@ -171,7 +204,8 @@ def main():
             time.sleep(0.5)
         if anki_running():
             # A normal close request, as clicking X: Anki unloads the profile itself.
-            subprocess.run(["taskkill", "/IM", "anki.exe"], capture_output=True)
+            for image in ("anki.exe", "ankiw.exe"):
+                subprocess.run(["taskkill", "/IM", image], capture_output=True)
         wait(lambda: not anki_running(), 120,
              "Anki to close. A sync on close can take a while. Closing needs Tsunagi's key "
              "(TSUNAGI_BENCH_API_KEY, with the manage permission) or AnkiConnect's, if it has one "
@@ -222,6 +256,10 @@ def main():
         time.sleep(5)
         print("Anki minimized" if minimize(args.profile)
               else f"Anki's window ({args.profile} - Anki) not found; minimize it yourself")
+        others = other_windows(args.profile)
+        if others:
+            print(f"Anki has other windows open: {others}. Close them (a prompt keeps Anki active, "
+                  "and Tsunagi's writes slower) and minimize Anki again before measuring")
     print(f"Ready: {args.api} on http://127.0.0.1:{port}")
 
 
