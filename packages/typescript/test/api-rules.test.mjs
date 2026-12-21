@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import manifest from "../package.json" with { type: "json" };
 import { Tsunagi, HttpError, ProtocolError, WriteOutcomeUnknownError } from "tsunagi-client";
+
+test("the package exposes only its root entry point", () => {
+  assert.deepEqual(Object.keys(manifest.exports), ["."]);
+});
 
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {

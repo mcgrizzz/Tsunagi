@@ -1,3 +1,4 @@
+import { isArray } from "./array.js";
 import { objectFields } from "./generated.js";
 import { attempts, resenders } from "./resend.js";
 import type { Attempt } from "./resend.js";
@@ -43,7 +44,7 @@ export class HttpError extends TsunagiError {
       typeof data.reason === "string" && Object.hasOwn(reasons, data.reason)
         ? (reasons[data.reason] as HttpError["reason"])
         : undefined;
-    this.errors = Array.isArray(data.errors) ? Object.freeze([...data.errors]) : undefined;
+    this.errors = isArray(data.errors) ? Object.freeze([...data.errors]) : undefined;
   }
 }
 /** Missing/rejected credentials or a No key role without access. */

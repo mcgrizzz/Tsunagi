@@ -41,10 +41,12 @@
     "build": "npm run clean && npm run generate && tsc -p tsconfig.json",
     "check": "npm run build && tsc -p tsconfig.check.json",
     "lint": "oxlint --type-aware --tsconfig tsconfig.check.json --deny-warnings --report-unused-disable-directives src examples test scripts",
-    "test": "npm run cases && npm run check && npm run lint && node --test test/*.test.mjs",
+    "format": "oxfmt src examples test scripts",
+    "test": "npm run format -- --check && npm run cases && npm run check && npm run lint && node --test test/*.test.mjs",
     "prepublishOnly": "npm test"
   },
   "devDependencies": {
+    "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.1.2000",
     "typescript": "7.0.2"

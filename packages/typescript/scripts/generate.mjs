@@ -446,7 +446,8 @@ for (
     }
   }
 }
-unique("object types", [...done].map(typeName));
+const objectNames = [...done].map(typeName);
+unique("object types", objectNames);
 
 const bodyLines = [];
 for (
@@ -473,6 +474,11 @@ out.push(
 );
 out.push(
   `/** Each operation's answers by status, in client names. */\nexport interface Answers {\n${answers.join("\n")}\n}`,
+  "",
+);
+const decoded = objectNames.map((name) => `  ${name}: ${name};`);
+out.push(
+  `/** The result of decoding each named object. */\nexport interface DecodedObjects {\n${decoded.join("\n")}\n}`,
   "",
 );
 out.push(`export const objectFields = {\n${tables.join("\n")}\n} as const;`, "");

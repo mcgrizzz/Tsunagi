@@ -1,4 +1,6 @@
-import { decodeAs } from "./decode.js";
+import { isArray } from "./array.js";
+import { decodeAs, decodeField, object } from "./decode.js";
+import type { FieldDescription } from "./decode.js";
 import {
   AuthenticationError,
   PermissionError,
@@ -43,7 +45,7 @@ export interface Watched {
   /** The resource's event name: the path's last part, with _ for - (note_types). */
   readonly events: string;
   readonly key: string; // client name
-  readonly keyWire: string;
+  readonly keyField: FieldDescription;
   readonly search: string | undefined;
   readonly selected: readonly string[] | null; // client names; null for all
   /** The select's wire names, in order, when they're all plain columns: the events can carry these rows. */
@@ -213,36 +215,31 @@ export function watch<Row, Key>(
     } else if (signal.kind === "gap") {
       pending.reread = true;
     } else if (signal.kind === "message") {
-      gather(signal.message);
+      gather(signal.event, signal.message);
     } else return;
     work();
   };
 
-  const gather = (raw: Readonly<Record<string, unknown>>) => {
-    const type = String(raw.type);
+  const gather = (type: string, raw: Readonly<Record<string, unknown>>) => {
     // Searches relative to today (is:due) match other rows, though none was written.
     if (type === "day.changed") {
+      decodeAs(events["day.changed"].schema, raw);
       pending.reread = true;
       return;
     }
     // Hold changes while Anki syncs, so the app never sees half a sync.
     if (type === "sync") {
-      syncing = raw.phase === "started";
+      syncing = decodeAs(events.sync.schema, raw).phase === "started";
       return;
     }
     const entry = Object.hasOwn(events, type) ? events[type as keyof typeof events] : undefined;
     // The connection is shared: only this watch's resources count.
     if (!entry || !("resource" in entry) || !resources.includes(entry.resource)) return;
-    const message = decodeAs<{
-      ids?: number[];
-      by?: Origin["by"];
-      app?: string | null;
-      decks?: { deckId: number }[];
-    }>(entry.schema, raw);
+    const message = decodeAs(entry.schema, raw);
     const resource = entry.resource;
     const kind = type.slice(resource.length + 1);
-    const origin: Origin = { by: message.by ?? null, app: message.app ?? null };
-    const ids = message.ids ?? [];
+    const origin: Origin = "by" in message ? { by: message.by, app: message.app } : unknown;
+    const ids = "ids" in message ? message.ids : [];
     if (kind === "stale") {
       pending.reread = true;
       return;
@@ -257,10 +254,11 @@ export function watch<Row, Key>(
       } else if (kind === "created" || kind === "updated") {
         // Rows the message carries, by key; a key without one is read (an older server, a failed read).
         const rows = new Map<unknown, unknown>();
-        if (columns && Array.isArray(raw[own])) {
-          for (const row of raw[own] as Record<string, unknown>[]) {
+        if (columns && isArray(raw[own])) {
+          for (const value of raw[own]) {
+            const row = object(value);
             rows.set(
-              row[watched.keyWire],
+              decodeField(watched.keyField, row[watched.keyField.wire]),
               Object.fromEntries(columns.map((column) => [column, row[column]])),
             );
           }
@@ -271,8 +269,8 @@ export function watch<Row, Key>(
           if (rows.has(id)) pending.rows.set(id, rows.get(id));
           else pending.rows.delete(id);
         }
-      } else if (kind === "counts") {
-        for (const deck of message.decks ?? []) pending.check.set(deck.deckId, origin);
+      } else if (kind === "counts" && "decks" in message) {
+        for (const deck of message.decks) pending.check.set(deck.deckId, origin);
       }
     } else if (own === "notes" && resource === "cards") {
       for (const id of ids) pending.viaCards.set(id, origin);
@@ -282,20 +280,16 @@ export function watch<Row, Key>(
     pending.bound();
   };
 
-  /** One request per page: the rows matching the query, plus a key filter. */
-  const read = async (narrow: { where?: readonly string[]; search?: string }) => {
+  /** Both full rows and scalar key lookups page through the watched resource. */
+  const read = async (params: QueryParams) => {
     const rows: unknown[] = [];
     let cursor: string | null = null;
     const seenCursors = new Set<string>();
     do {
-      const page = await watched.protocol.query(
-        watched.path,
-        watched.params(narrow),
-        PAGE,
-        cursor,
-        {},
-      );
-      rows.push(...page.items);
+      const page = await watched.protocol.query(watched.path, params, PAGE, cursor, {});
+      if (params.shape === "scalar") {
+        for (const key of page.items) rows.push(decodeField(watched.keyField, key));
+      } else rows.push(...page.items);
       cursor = page.cursor;
       if (cursor !== null) {
         if (seenCursors.has(cursor)) throw new ProtocolError("Server repeated a pagination cursor");
@@ -303,16 +297,6 @@ export function watch<Row, Key>(
       }
     } while (cursor !== null);
     return rows;
-  };
-  const values = async (path: string, params: QueryParams) => {
-    const out: unknown[] = [];
-    let cursor: string | null = null;
-    do {
-      const page = await watched.protocol.query(path, params, PAGE, cursor, {});
-      out.push(...page.items);
-      cursor = page.cursor;
-    } while (cursor !== null);
-    return out;
   };
   const list = (keys: Iterable<unknown>) =>
     `[${[...keys].map((key) => JSON.stringify(key)).join(",")}]`;
@@ -325,7 +309,7 @@ export function watch<Row, Key>(
     const by = { notes: "nid", cards: "cid" }[own];
     if (watched.search !== undefined && by)
       return { search: `(${watched.search}) ${by}:${[...keys].join(",")}` };
-    return { where: [`${watched.keyWire} in${list(keys)}`] };
+    return { where: [`${watched.keyField.wire} in${list(keys)}`] };
   };
 
   type Changes = {
@@ -386,7 +370,7 @@ export function watch<Row, Key>(
     const found = changes();
     if (batch.reread) {
       const initial = !loaded;
-      compare(found, await read({}), null);
+      compare(found, await read(watched.params({})), null);
       await deliver(found, initial);
       if (initial) {
         loaded = true;
@@ -397,7 +381,7 @@ export function watch<Row, Key>(
     }
     const check = new Map(batch.check);
     if (batch.viaCards.size) {
-      const ids = await values("/v1/notes", {
+      const ids = await read({
         select: "id",
         shape: "scalar",
         where: [],
@@ -407,7 +391,7 @@ export function watch<Row, Key>(
       for (const id of ids) if (!check.has(id) && !batch.deleted.has(id)) check.set(id, origin);
     }
     if (batch.viaNotes.size) {
-      const ids = await values("/v1/cards", {
+      const ids = await read({
         select: "id",
         shape: "scalar",
         where: [`note_id in${list(batch.viaNotes.keys())}`],
@@ -421,9 +405,9 @@ export function watch<Row, Key>(
     if (carriedKeys.size) {
       const matching = filtered
         ? new Set(
-            await values(watched.path, {
+            await read({
               ...watched.params(narrowTo(carriedKeys.keys())),
-              select: watched.keyWire,
+              select: watched.keyField.wire,
               shape: "scalar",
             }),
           )
@@ -433,7 +417,7 @@ export function watch<Row, Key>(
         .map((key) => batch.rows.get(key));
       compare(found, rows, carriedKeys);
     }
-    if (check.size) compare(found, await read(narrowTo(check.keys())), check);
+    if (check.size) compare(found, await read(watched.params(narrowTo(check.keys()))), check);
     for (const [key, origin] of batch.deleted) if (seen.delete(key)) found.removed.set(key, origin);
     await deliver(found, false);
   };

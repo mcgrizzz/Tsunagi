@@ -132,7 +132,81 @@ def wrow(i, text):
     return {"fields": [{"name": "Word", "text": text}], "id": i}
 
 
+def invalid_watch(name, *steps):
+    return {
+        "name": name,
+        "script": start()
+        + list(steps)
+        + [
+            {"heard": "h", "calls": [["error", "protocol"]]},
+            {"settle": "w", "done": True, "result": None},
+        ],
+    }
+
+
+def scalar(search, items, cursor=None, next_cursor=None):
+    query = {"select": "id", "shape": "scalar", "limit": "2000", "search": search}
+    if cursor:
+        query["cursor"] = cursor
+    return {
+        "expect": {"method": "GET", "path": "/v1/notes", "query": query},
+        "response": page(items, next_cursor),
+    }
+
+
 cases = [
+    invalid_watch(
+        "an update with a mismatched event type cannot report a deletion",
+        send({**msg("notes.deleted", [1]), "event": "notes.updated"}),
+    ),
+    invalid_watch(
+        "an unknown sync phase cannot release a pending deletion",
+        send(msg("sync", phase="started"), msg("notes.deleted", [1]), msg("sync", phase="typo")),
+    ),
+    invalid_watch(
+        "a malformed ready after startup ends the watch",
+        send({"event": "ready", "data": {"type": "ready"}}),
+    ),
+    invalid_watch(
+        "a malformed gap cannot trigger a fresh load",
+        send(msg("gap")),
+    ),
+    invalid_watch(
+        "a malformed access change ends the shared stream",
+        send({"event": "access.changed", "data": {"type": "access.changed"}}),
+    ),
+    invalid_watch(
+        "a carried row must be an object",
+        send(msg("notes.updated", [1], notes=[None])),
+    ),
+    invalid_watch(
+        "a carried row with the wrong key type cannot trigger a fallback request",
+        send(msg("notes.updated", [1], notes=[row("1", "apple")])),
+    ),
+    invalid_watch(
+        "a string key in a matching page cannot remove a numeric key",
+        send(msg("notes.updated", [1], notes=[row(1, "apple")])),
+        scalar("(deck:Mining) nid:1", ["1"]),
+    ),
+    invalid_watch(
+        "related card lookups check keys before building a search",
+        send(msg("cards.updated", [11])),
+        scalar("cid:11", ["1 or nid:2"]),
+    ),
+    invalid_watch(
+        "a repeated cursor ends a scalar watch lookup",
+        send(msg("cards.updated", [11])),
+        scalar("cid:11", [1], next_cursor="again"),
+        scalar("cid:11", [2], cursor="again", next_cursor="again"),
+    ),
+    {
+        "name": "an unfamiliar event and extra fields do not interrupt a watch",
+        "script": start()
+        + [
+            send(msg("addons.example.changed", payload={}), msg("notes.deleted", [1], extra=True)),
+            {"heard": "h", "calls": [["removed", [1], unk]]},
+        ],
+    },
     {
         "name": "the first load waits for the connection, reads the query, and comes as added with initial",
         "script": start(),
@@ -343,19 +417,7 @@ cases = [
         "script": start()
         + [
             send(msg("cards.updated", [11, 12], "ui")),
-            {
-                "expect": {
-                    "method": "GET",
-                    "path": "/v1/notes",
-                    "query": {
-                        "select": "id",
-                        "shape": "scalar",
-                        "search": "cid:11,12",
-                        "limit": "2000",
-                    },
-                },
-                "response": page([1]),
-            },
+            scalar("cid:11,12", [1]),
             {"expect": nread(search="(deck:Mining) nid:1"), "response": page([])},
             {"heard": "h", "calls": [["removed", [1], ui]]},
         ],
@@ -770,20 +832,7 @@ cases = [
             send(
                 msg("notes.updated", [1, 2], by="ui", notes=[row(1, "apricot"), row(2, "banana")])
             ),
-            {
-                "expect": {
-                    "method": "GET",
-                    "path": "/v1/notes",
-                    "query": {
-                        "select": "id",
-                        "shape": "scalar",
-                        "limit": "2000",
-                        "search": "(deck:Mining) nid:1,2",
-                    },
-                    "keyed": False,
-                },
-                "response": page([1]),
-            },
+            scalar("(deck:Mining) nid:1,2", [1]),
             {"heard": "h", "calls": [["removed", [2], ui], ["updated", [crow(1, "apricot")], ui]]},
         ],
     },

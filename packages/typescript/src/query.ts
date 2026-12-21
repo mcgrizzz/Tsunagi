@@ -306,7 +306,7 @@ export class Query<
     if (this.state.scalar || (this.state.select && !this.state.select.includes(list))) {
       throw new TypeError(`${list} isn't in the rows: select it before narrow()`);
     }
-    const result: unknown = step(new ElementQuery(objectFields[schema]) as ElementStep<N, K>);
+    const result: unknown = step(new ElementQuery(objectFields[schema]));
     if (!(result instanceof ElementQuery))
       throw new TypeError("narrow()'s step must return its element query");
     return this.with({ narrow: { ...this.state.narrow, [list]: result.state } });
@@ -394,7 +394,7 @@ export class Query<
         path: resources[this.resource].path,
         events: resources[this.resource].path.split("/").at(-1)!.replaceAll("-", "_"),
         key,
-        keyWire: this.fields[key]!.wire,
+        keyField: this.fields[key]!,
         search,
         selected,
         columns:

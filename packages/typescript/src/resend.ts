@@ -3,7 +3,7 @@
  * Resending): the transport records each keyed attempt, and every write
  * method is wrapped so its outcome-unknown error can send it again.
  */
-import { pause } from "./transport.js";
+import { pause } from "./pause.js";
 
 /** A keyed write as it was first sent. */
 export interface Attempt {

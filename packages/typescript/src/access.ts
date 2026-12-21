@@ -1,4 +1,4 @@
-import type { Capabilities, CapabilityState } from "./types.js";
+import type { Capabilities, CapabilityState } from "./generated.js";
 
 export type AccessBatch<T extends Readonly<Record<string, AccessTarget>>> = Readonly<{
   /** True only when every requested check is available. */

@@ -1,6 +1,7 @@
 import type { AccessSnapshot } from "./access.js";
 import { AccessCache } from "./access-cache.js";
 import { registerAccess } from "./access-target.js";
+import { isArray } from "./array.js";
 import {
   ItemRejectedError,
   JobFailedError,
@@ -8,18 +9,21 @@ import {
   PartialWriteError,
   RequestTimeoutError,
 } from "./errors.js";
-import { resources } from "./generated.js";
+import { events as eventTypes, resources } from "./generated.js";
 import type {
   AccessAnswer,
   Answer,
   Card,
   CreatedNote,
   DeckCounts,
-  DecksCounts,
+  Health,
   MediaFailure,
+  NoteCheck,
   NoteFailure,
+  SyncResult,
   UploadedFile,
   UpsertFailure,
+  VerbReport,
 } from "./generated.js";
 import { decodeAs } from "./decode.js";
 import {
@@ -34,26 +38,23 @@ import type { Operation } from "./protocol.js";
 import { Query } from "./query.js";
 import { raw } from "./raw.js";
 import { resendable } from "./resend.js";
-import { deadline, pause, positive, Transport } from "./transport.js";
+import { pause } from "./pause.js";
+import { deadline, positive, Transport } from "./transport.js";
 import type {
   AccessRequestInput,
   AddedNote,
   ClientOptions,
-  Health,
   IfDuplicate,
   ItemReport,
   JobStartOptions,
   MediaInput,
-  NoteCheck,
   NoteInput,
   NotePatch,
   NoteUpsert,
   OpenAddInput,
   Reference,
   RequestOptions,
-  SyncResult,
   UpsertedNote,
-  VerbReport,
   WaitOptions,
   WriteOptions,
 } from "./types.js";
@@ -99,11 +100,11 @@ function single<T, F extends { index: number; code: string; message: string }>(
   return item.value;
 }
 function ids(list: readonly number[]): number[] {
-  if (!Array.isArray(list)) throw new TypeError("Expected a list of ids");
+  if (!isArray(list)) throw new TypeError("Expected a list of ids");
   return list.map(inputId);
 }
 function list<T>(items: readonly T[]): readonly T[] {
-  if (!Array.isArray(items)) throw new TypeError("Expected a list");
+  if (!isArray(items)) throw new TypeError("Expected a list");
   return items;
 }
 const included = (flags: Readonly<Record<string, boolean | undefined>>) =>
@@ -149,8 +150,7 @@ class Resource<N extends WatchResource> extends Query<N> {
             signal.kind === "gap" ||
             (signal.kind === "ready" && dropped) ||
             (signal.kind === "message" &&
-              (String(signal.message.type).startsWith(`${events}.`) ||
-                signal.message.type === "day.changed"))
+              (signal.event.startsWith(`${events}.`) || signal.event === "day.changed"))
           ) {
             dropped = false;
             fire(subscription);
@@ -175,8 +175,8 @@ class Decks extends Resource<"decks"> {
       {
         resource: "decks",
         hear: (signal) => {
-          if (signal.kind !== "message" || signal.message.type !== "decks.counts") return;
-          listener([...decodeAs<DecksCounts>("DecksCounts", signal.message).decks]);
+          if (signal.kind !== "message" || signal.event !== "decks.counts") return;
+          listener([...decodeAs(eventTypes[signal.event].schema, signal.message).decks]);
         },
       },
       () => this.protocol.access(),
@@ -456,8 +456,8 @@ class Cards extends Resource<"cards"> {
       {
         option: "cards.answered",
         hear: (signal) => {
-          if (signal.kind !== "message" || signal.message.type !== "cards.answered") return;
-          listener(decodeAs<Answer>("Answer", signal.message));
+          if (signal.kind !== "message" || signal.event !== "cards.answered") return;
+          listener(decodeAs(eventTypes[signal.event].schema, signal.message));
         },
       },
       () => this.protocol.access(),
@@ -747,9 +747,9 @@ export class Tsunagi {
           {
             option: "sync",
             hear: (signal) => {
-              if (signal.kind !== "message" || signal.message.type !== "sync") return;
-              if (signal.message.phase === "started") handlers.started?.();
-              else if (signal.message.phase === "finished") handlers.finished?.();
+              if (signal.kind !== "message" || signal.event !== "sync") return;
+              const { phase } = decodeAs(eventTypes[signal.event].schema, signal.message);
+              handlers[phase]?.();
             },
           },
           () => this.access(),

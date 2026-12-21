@@ -129,9 +129,15 @@ form can target a route absent from the snapshot.
 
 In [packages/typescript](../packages/typescript/package.json), use Node 22.12 or newer.
 Run `npm ci` after checkout or a lockfile change. **Run `npm test` for a client change.**
-The Python command checks the shared examples. The client command builds the package,
-checks types, runs type-aware lint and executes the examples and Node tests.
+The Python command checks the shared examples. The client command checks formatting,
+builds the package, checks types, runs type-aware lint and executes the Node tests.
 
+- `npm run format` formats source, examples, tests and scripts. The
+  [Oxfmt configuration](../packages/typescript/.oxfmtrc.json) targets 100 columns.
+  Generated files are excluded. Use `npm run format -- --check` for a read-only check.
+  If an example changes, keep its Markdown snippets in sync. The
+  [documentation test](../packages/typescript/test/readme.test.mjs) checks them against
+  the compiled examples.
 - `npm run check` builds from the current API snapshot and checks all TypeScript in
   `src/`, `test/` and `examples/`. The [public type tests](../packages/typescript/test/types.ts)
   import `tsunagi-client` through its package exports. Edit the generator or its inputs
@@ -141,12 +147,43 @@ checks types, runs type-aware lint and executes the examples and Node tests.
   `anki.cards.suspend([1]);` drops the outcome of a write. Use
   `await anki.cards.suspend([1]);` to observe failures or return the promise to the caller.
   A `void` prefix alone still fails.
+- In handwritten client source, typed lint rejects unsafe uses of `any`, redundant casts
+  and some contradictory non-null assertions. Assign untrusted JSON to `unknown` and check
+  it before using it. The [array guard](../packages/typescript/src/array.ts) preserves
+  the element types of read-only inputs while checking JavaScript callers at runtime.
+- [Named decoders](../packages/typescript/src/decode.ts) infer the result from the schema.
+  For example, `decodeAs("SyncResult", payload)` cannot satisfy a parameter of type
+  `Health`. The [generator](../packages/typescript/scripts/generate.mjs) derives this
+  mapping from the same objects as the decoder tables.
 - Use a described `@ts-expect-error` in a negative type test. If an invalid call
   becomes accepted, TypeScript reports the unused directive. Keep runtime checks on
   external data. Type assertions can still be wrong.
 
 After the build, run `python -m pytest -q tests/test_typescript_client.py` from the
 repository root in the Anki development environment for the real-server test.
+
+The [event connection](../packages/typescript/src/events.ts) checks the event name
+against the JSON body before routing it. The [watch](../packages/typescript/src/watch.ts)
+uses the generated key field for both event rows and scalar lookups. Keep valid and
+malformed cases together in the [shared watch tests](../packages/spec/cases/source/watch.py).
+For example, a string `"1"` where the server promised a number must end the watch
+with a protocol error. Reporting note 1 as removed would give the app a false change.
+
+### TypeScript module boundaries
+
+- In `src/`, import names from the module that defines them. Avoid the package root,
+  `index.js`, `dist/` and namespace imports. Use `import type { Health } from "./generated.js"`
+  when you only need the type. With the current compiler settings, an inline type-only
+  import can still load a JavaScript module.
+- The [source lint rules](../packages/typescript/.oxlintrc.json) reject circular imports
+  and Node built-ins in the browser client. Tests and generator scripts may use Node.
+  When two modules need a shared operation, give it a home both can import directly,
+  as with the [cancellable delay](../packages/typescript/src/pause.ts).
+- Consumers import from `tsunagi-client`. Add public values and types by name in
+  [the package entry point](../packages/typescript/src/index.ts). Wildcard re-exports
+  fail lint. A [package test](../packages/typescript/test/api-rules.test.mjs) checks
+  that the manifest exposes only the root. Internal helpers can stay internal even
+  when other source files import them.
 
 ## When a rule should change
 

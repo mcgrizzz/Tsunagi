@@ -1,5 +1,7 @@
 import {
+  AuthenticationError,
   HttpError,
+  PermissionError,
   ProtocolError,
   RequestTimeoutError,
   ResendExpiredError,
@@ -9,7 +11,7 @@ import {
 import { idempotency } from "./generated.js";
 import { resendOf } from "./resend.js";
 import type { Attempt, Resending } from "./resend.js";
-import type { ClientOptions, RequestOptions, WriteOptions } from "./types.js";
+import type { ClientOptions, WriteOptions } from "./types.js";
 
 export function positive(value: number, name: string): number {
   if (!Number.isSafeInteger(value) || value <= 0)
@@ -268,22 +270,3 @@ export class Transport {
     return response.body;
   }
 }
-
-export async function pause(ms: number, options: RequestOptions = {}): Promise<void> {
-  options.signal?.throwIfAborted();
-  await new Promise<void>((resolve, reject) => {
-    const done = () => {
-      options.signal?.removeEventListener("abort", aborted);
-      resolve();
-    };
-    const timer = setTimeout(done, ms);
-    const aborted = () => {
-      clearTimeout(timer);
-      options.signal?.removeEventListener("abort", aborted);
-      reject(options.signal?.reason);
-    };
-    options.signal?.addEventListener("abort", aborted, { once: true });
-    if (options.signal?.aborted) aborted();
-  });
-}
-import { AuthenticationError, PermissionError } from "./errors.js";

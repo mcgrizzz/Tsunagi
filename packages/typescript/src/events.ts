@@ -1,6 +1,6 @@
-import { decodeAs } from "./decode.js";
-import { AuthenticationError, PermissionError } from "./errors.js";
-import type { Close, Ready } from "./generated.js";
+import { decodeAs, object } from "./decode.js";
+import { AuthenticationError, PermissionError, ProtocolError } from "./errors.js";
+import { events } from "./generated.js";
 import type { Transport } from "./transport.js";
 
 /** What a listener needs the connection to carry. */
@@ -25,7 +25,11 @@ function selects(query: URLSearchParams): Map<string, string[]> {
 /** What a listener hears. A data message is the server's JSON, with `type`. */
 export type Signal =
   | { readonly kind: "ready"; readonly resources: readonly string[]; readonly profile: string }
-  | { readonly kind: "message"; readonly message: Readonly<Record<string, unknown>> }
+  | {
+      readonly kind: "message";
+      readonly event: string;
+      readonly message: Readonly<Record<string, unknown>>;
+    }
   | { readonly kind: "gap" }
   | { readonly kind: "accessChanged" }
   /** `deliberate`: the client reconnects on purpose (a new need or key), not a failure. */
@@ -34,7 +38,7 @@ export type Signal =
 export interface Listener {
   readonly need: Need;
   hear(signal: Signal): void;
-  /** The connection can't serve this listener any more (401, or 403 for data). */
+  /** The connection can no longer serve this listener. */
   end(error: unknown): void;
 }
 
@@ -65,7 +69,13 @@ async function* frames(
         let data: unknown = null;
         for (const line of block.split("\n")) {
           if (line.startsWith("event: ")) event = line.slice(7);
-          else if (line.startsWith("data: ")) data = JSON.parse(line.slice(6));
+          else if (line.startsWith("data: ")) {
+            try {
+              data = JSON.parse(line.slice(6));
+            } catch {
+              throw new ProtocolError("Invalid JSON in event stream");
+            }
+          }
         }
         if (event !== null) yield { event, data };
       }
@@ -178,6 +188,9 @@ export class EventConnection {
     } else
       this.running = this.run().finally(() => {
         this.running = null;
+        this.carrying = "";
+        // A listener can rejoin from its rejected done promise before this cleanup runs.
+        if (this.listeners.size) this.update();
       });
   }
 
@@ -202,9 +215,12 @@ export class EventConnection {
         const body = await this.transport.stream("/v1/events", query, connection.signal);
         activity();
         for await (const frame of frames(body, activity)) {
-          const data = (frame.data ?? {}) as Record<string, unknown>;
+          const data = object(frame.data);
+          // The server sends close with just a reason. Other frames repeat the event name.
+          if (data.type !== frame.event && !(frame.event === "close" && data.type === undefined))
+            throw new ProtocolError("Event name and data type disagree");
           if (frame.event === "ready") {
-            const ready = decodeAs<Ready>("Ready", data);
+            const ready = decodeAs(events.ready.schema, data);
             if (ready.heartbeatMs > 0) heartbeat = ready.heartbeatMs;
             activity();
             delay = FIRST_DELAY;
@@ -213,24 +229,27 @@ export class EventConnection {
             this.profile = ready.profile;
             this.tell({ kind: "ready", resources: ready.resources, profile: ready.profile });
           } else if (frame.event === "access.changed") {
+            decodeAs(events["access.changed"].schema, data);
             this.tell({ kind: "accessChanged" });
           } else if (frame.event === "gap") {
+            decodeAs(events.gap.schema, data);
             this.tell({ kind: "gap" });
           } else if (frame.event === "close") {
-            const { reason } = decodeAs<Close>("Close", data);
+            const { reason } = decodeAs(events.close.schema, data);
             error = new Error(`The event stream closed (${reason})`);
             now = reason === "auth";
             break;
           } else {
-            this.tell({ kind: "message", message: data });
+            this.tell({ kind: "message", event: frame.event, message: data });
           }
         }
       } catch (caught) {
-        if (caught instanceof AuthenticationError) {
-          for (const listener of [...this.listeners]) {
-            this.listeners.delete(listener);
-            listener.end(caught);
-          }
+        if (caught instanceof AuthenticationError || caught instanceof ProtocolError) {
+          this.up = false;
+          const ended = [...this.listeners];
+          this.listeners.clear();
+          for (const listener of ended) listener.end(caught);
+          continue;
         } else if (caught instanceof PermissionError) {
           // Only data needs read permission; access.changed alone needs none.
           for (const listener of [...this.listeners]) {

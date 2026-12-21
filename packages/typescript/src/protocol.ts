@@ -4,6 +4,7 @@
  * The friendly inputs (types.ts) map onto the wire bodies here.
  */
 import type { AccessSnapshot } from "./access.js";
+import { isArray } from "./array.js";
 import { decodeAs, deepFreeze, object, wireValue } from "./decode.js";
 import { ProtocolError, WriteOutcomeUnknownError } from "./errors.js";
 import type { EventConnection } from "./events.js";
@@ -13,6 +14,7 @@ import type {
   Answers,
   Capabilities,
   CreatedNote,
+  DecodedObjects,
   DuplicateScopeOptionsBody,
   Health,
   Job,
@@ -109,7 +111,7 @@ function fields(value: Readonly<Record<string, string>>): Record<string, string>
   return Object.fromEntries(Object.entries(value));
 }
 function strings(value: readonly string[], name: string): string[] {
-  if (!Array.isArray(value) || value.some((v) => typeof v !== "string"))
+  if (!isArray(value) || value.some((v) => typeof v !== "string"))
     throw new TypeError(`${name} must be strings`);
   return [...value];
 }
@@ -134,7 +136,7 @@ function attachments(input: NoteInput | NotePatch): Files {
   for (const kind of ["audio", "video", "picture"] as const) {
     const list: readonly Attachment[] | undefined = input[kind];
     if (list === undefined) continue;
-    if (!Array.isArray(list)) throw new TypeError(`${kind} must be a list`);
+    if (!isArray(list)) throw new TypeError(`${kind} must be a list`);
     out[kind] = list.map((file): NoteAttachmentBody => ({
       ...source(file),
       ...(file.filename === undefined ? {} : { filename: string(file.filename) }),
@@ -255,7 +257,7 @@ function items<T, F extends { index: number }>(
 }
 
 export function decodeSync(value: unknown): SyncResult {
-  return decodeAs<SyncResult>("SyncResult", value);
+  return decodeAs("SyncResult", value);
 }
 
 // ----- Requests -----
@@ -295,12 +297,10 @@ export class DraftProtocol {
       ...(body === undefined ? {} : { body }),
     });
     try {
-      const type = (answers as Readonly<Record<string, string | null>>)[String(response.status)];
+      const schemas: Readonly<Record<string, keyof DecodedObjects | null>> = answers;
+      const type = schemas[response.status];
       if (type === undefined) throw new ProtocolError(`Unexpected status ${response.status}`);
-      const value =
-        type === null
-          ? response.data
-          : decodeAs(type as Parameters<typeof decodeAs>[0], response.data);
+      const value = type === null ? response.data : decodeAs(type, response.data);
       return then(response.status, deepFreeze(value) as Answers[O][keyof Answers[O]]);
     } catch (error) {
       if (write)
@@ -333,7 +333,7 @@ export class DraftProtocol {
     const body = { ...spec, limit, ...(cursor === null ? {} : { cursor }) };
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(body)) {
-      if (Array.isArray(value)) for (const clause of value) params.append(key, clause);
+      if (isArray(value)) for (const clause of value) params.append(key, clause);
       else params.set(key, String(value));
     }
     const response =

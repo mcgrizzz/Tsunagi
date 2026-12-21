@@ -1,6 +1,7 @@
 /** Wire values to client values, driven by the generated field tables (packages/spec/behavior.md, Names and values). */
 import { ProtocolError } from "./errors.js";
 import { objectFields } from "./generated.js";
+import type { DecodedObjects } from "./generated.js";
 
 export interface FieldType {
   readonly kind: "number" | "string" | "boolean" | "array" | "map" | "object" | "unknown";
@@ -81,8 +82,12 @@ export function decodeObject(
 }
 
 /** A generated answer type, decoded and checked. */
-export function decodeAs<T>(type: keyof typeof objectFields, value: unknown): T {
-  return decodeObject(objectFields[type], value) as T;
+export function decodeAs<K extends keyof DecodedObjects>(
+  type: K,
+  value: unknown,
+): DecodedObjects[K];
+export function decodeAs(type: keyof typeof objectFields, value: unknown): object {
+  return decodeObject(objectFields[type], value);
 }
 
 /** The wire value for a client value name (a code, or a string). */

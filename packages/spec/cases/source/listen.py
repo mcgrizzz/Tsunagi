@@ -81,6 +81,20 @@ def with_access(**kw):  # the listener checks its option with access(): the cach
 
 cases = [
     {
+        "name": "the same listener can subscribe again after authentication fails",
+        "script": [
+            {"call": {"method": "notes.onChange"}, "as": "first", "listener": "a"},
+            {"expect": events(["notes"]), "response": {"status": 401, "body": {}}},
+            {"settle": "first", "error": {"kind": "authentication"}},
+            {"call": {"method": "notes.onChange"}, "as": "second", "listener": "b"},
+            {"expect": events(["notes"]), "stream": True},
+            ready(["notes"]),
+            {"settle": "second", "ok": True},
+            send(msg("notes.created", ids=[1])),
+            {"heard": "b", "calls": [None]},
+        ],
+    },
+    {
         "name": "onChange is called when something in its resource changes or Anki's day changes, and not for other resources",
         "script": [
             {"call": {"method": "notes.onChange"}, "as": "s", "listener": "c"},
@@ -244,6 +258,24 @@ cases = [
             {"heard": "x", "calls": [["started"]]},
             send(msg("sync", phase="finished")),
             {"heard": "x", "calls": [["finished"]]},
+        ],
+    },
+    {
+        "name": "collection.onSync rejects an invalid phase before another callback",
+        "script": [
+            {"call": {"method": "collection.onSync", "args": []}, "as": "s", "listener": "x"}
+        ]
+        + with_access()
+        + [
+            {"expect": events(types=["sync"]), "stream": True},
+            ready(),
+            {"settle": "s", "ok": True},
+            send(msg("sync", phase="typo"), msg("sync", phase="finished")),
+            # The access cache remains subscribed after the sync listener ends.
+            {"expect": events(), "stream": True},
+            ready(),
+            {"heard": "x", "calls": []},
+            {"settle": "s", "done": True, "error": {"kind": "protocol"}},
         ],
     },
     {
