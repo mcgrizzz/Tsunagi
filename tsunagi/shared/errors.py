@@ -352,7 +352,7 @@ def handle_mutation_errors(
             # Pass through existing HTTPExceptions without wrapping
             return exc
         # Log the real error server-side; don't leak internals to clients.
-        logging.getLogger(__name__).exception("%s failed", operation_name.capitalize())
+        logging.getLogger(__name__).error("%s failed", operation_name.capitalize(), exc_info=exc)
         return HTTPException(status_code=500, detail=f"{operation_name.capitalize()} failed")
 
     def decorator(func: Callable[..., T]) -> Callable[..., T]:
