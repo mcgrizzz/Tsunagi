@@ -52,6 +52,11 @@ answer's `data`, which are the server's names. `{"$bytes": "<base64>"}` in an
 argument is a byte array. `{"$steps": [[method, ...args], ...]}` is a function
 that makes those calls on what it is given, in order: `narrow`'s step.
 
+The builder checks the instructions before running cases, including cases expecting
+an argument error. Both `steps` and nested `$steps` accept an empty list. Each entry
+must be a list starting with a nonblank method name. For example, `[{}]` fails during
+generation. `[["select"]]` reaches the client so a case can test missing arguments.
+
 **`exchanges`**, in order. Each `request` lists:
 
 - `method` and `path` (after the base URL);

@@ -4,8 +4,17 @@
 register it where the application needs it and test what it does. If several similar
 features need changes to a checker, simplify the checker or the application boundary.
 
-Run **`python tools/check.py`** from the repository root. It runs offline after [setup](development.md#set-up).
-Use `--write` to format files after lint and the source checks pass.
+Run **`python tools/check.py --full`** from the repository root for
+[local verification](development.md#tests). It runs the checks below, rebuilds and
+tests the TypeScript client, confirms that deliberate mistakes fail, then runs pytest
+including the live client test. Pytest lists optional skips and expected failures.
+
+For fast feedback, **`python tools/check.py`** runs only the following checks.
+Use `--write` to format Python files after lint, source and type checks pass.
+The quick check compares shared client examples with the saved OpenAPI snapshot. It
+does not start the app. After changing a route or schema, run
+`python -m pytest -q tests/test_openapi_snapshot.py` to compare the snapshot with the
+running API. `--full` includes that test.
 
 | Check | Where to change policy | Also runs on focused pytest runs |
 | --- | --- | --- |
@@ -19,9 +28,125 @@ module imports an adapter. The [pytest hook](../tests/conftest.py) runs these so
 once after otherwise successful tests. Collection alone skips them. See
 [development](development.md#tests) for running real Anki, Qt and client tests.
 
+## What Git checks
+
+The [optional pre-commit hook](development.md#optional-pre-commit-check) exports the
+proposed commit to a temporary directory. It runs the quick check on that snapshot.
+It links the installed dependencies and removes the snapshot on exit. It never
+stashes, stages or formats your working files.
+
+For example, suppose you stage `rights = ["cards" "notes"]`, then insert a comma
+in the editor. The hook still rejects the proposed commit until you stage the fix.
+An unrelated untracked experiment stays outside the snapshot.
+
+Changes under `packages/` or `tests/snapshots/`, or to `pyproject.toml` or
+`tools/check.py`, also run the policy examples and TypeScript suite. Run
+`python tools/check.py --client` to repeat that combination on the working tree.
+The [hook](../tools/hooks/pre-commit) owns this path selection. Changes elsewhere,
+including Markdown outside the packages, get the quick check alone.
+
+The hook does not run pytest. Use `python tools/check.py --full` for final verification,
+including backend and live client tests. A commit alone gives no evidence that
+those ran. Git can skip hooks with `--no-verify`, and uncommitted work can finish
+without triggering Git at all.
+
+## Which Python tests count
+
+`python tools/check.py --full` reads pytest settings from [pyproject.toml](../pyproject.toml)
+and replaces `addopts`. A `pytest.ini`, or a saved `-k`, `-m` or `--ignore`, cannot
+narrow it. Those settings still apply when you run pytest yourself. Put an option
+the full run needs in its own pytest setting, or in the [command](../tools/check.py).
+
+The project configuration turns two pytest warnings into errors. This applies to
+`--full` and to direct pytest runs using this configuration.
+
+| Mistake | Repair |
+| --- | --- |
+| `return a == b` in a test | `assert a == b` |
+| A `Test...` class with `__init__`, whose tests never run | Use a fixture. For a helper, choose a name without the `Test` prefix. |
+
+By default pytest discovers `test_*.py` and `*_test.py`. It silently skips a test
+in `tests/card_checks.py` during discovery. Weakened assertions and deleted tests also
+need a review of the diff.
+
+## Which client tests count
+
+`--client` and `--full` run `npm test` as written in
+[package.json](../packages/typescript/package.json), then require two things.
+
+- **Node reported a test.** Node exits successfully when a glob matches no files. The
+  command requires at least one test case in Node's JUnit report. Node can count a
+  file with no test declarations as a test.
+- **The script catches four known mistakes.** After the real run, four temporary
+  copies run `npm test` in parallel, each with one [deliberate mistake](#checking-the-rules).
+  For example, removing lint lets the dropped promise pass and fails verification.
+
+The extra runs take time. For a faster edit loop, use `npm test` directly in
+`packages/typescript`. It skips these safeguards. During verification the wrapper
+replaces `NODE_OPTIONS` and any npm `node-options` setting, including unrelated options,
+so a saved `--test-only` cannot filter the run.
+
+These cases can still pass.
+
+- a failing `test.todo`, a skipped test, or a test file the glob does not match while others run
+- lint or formatting limited to fewer folders, if the folder holding the example is still covered
+- a filter in the script that happens to keep the example test
+
+If you add `--test-reporter` to the script, also give it a `--test-reporter-destination`.
+Node otherwise rejects the combination with the report this command requests.
+
+## Checking the rules
+
+The [full command](../tools/check.py) copies the client and current configuration to a
+temporary directory and checks these examples. The TypeScript ones go through
+`npm test`. Each tool must reject the example for the expected reason. An unrelated
+failure also stops the run.
+
+| Temporary example | Required diagnostic | Valid code |
+| --- | --- | --- |
+| `rights = ["read:cards" "read:notes"]` | Ruff `ISC004` | `rights = ["read:cards", "read:notes"]` |
+| `name: str = 42` | ty `invalid-assignment` | `name: str = "Ada"` |
+| `export const a = 1` without a semicolon | Oxfmt `Format issues` | `export const a = 1;` |
+| `export const a: string = 1;` in `test/` | TypeScript `TS2322` | `export const a = 1;` |
+| `void Promise.resolve(1);` | Oxlint `no-floating-promises` | `await Promise.resolve(1);` inside an async function |
+| A test in `test/nested/` that throws | Its own error message | A passing test |
+
+Changing a lint setting usually needs one edit to its configuration. If you intentionally
+change one of these behaviors, update its example too. There is no snapshot of the
+complete rule set.
+
 ## Python style
 
-The [local command](../tools/check.py) runs lint before formatting. Direct `ruff format`
+### Which files Ruff checks
+
+The [local command](../tools/check.py) uses one file list for both lint passes and
+formatting. Ruff's [project exclusions](../pyproject.toml) still apply, including
+vendored libraries and build output.
+
+| File in a checkout | Checked and eligible for `--write` |
+| --- | --- |
+| Tracked Python file later covered by an ignore rule | Yes |
+| New Python file visible to Git and Ruff | Yes, even before staging |
+| Untracked file hidden by Git or Ruff | No |
+| File symlink, deleted file or excluded directory | No |
+
+For example, ignoring `tools/draft.py` keeps an untracked draft private. Adding a
+matching pattern after tracking it cannot turn off the missing-comma check.
+Ruff lists candidate paths with ignore rules disabled, then the command checks Git
+ownership and ordinary discovery before giving any files to lint or format.
+This scope applies to Ruff. The architecture and shared type checks have their own scope.
+
+The [hook](#what-git-checks) checks a temporary export of the index. Without Git
+metadata the checker assumes a source export and checks all Ruff candidates,
+including paths matching ignore patterns. It refuses `--write` in that mode.
+Run the local command in a checkout for normal development. Calling Ruff directly
+uses Ruff's own discovery rules.
+
+### Formatting and lint
+
+The [local command](../tools/check.py) passes the root configuration to Ruff and
+bypasses its cache so a nested policy cannot leave a stale pass. It rechecks
+adjacent strings with suppressions disabled before formatting. Direct `ruff format`
 can still merge strings. `ruff check --fix` leaves adjacent strings for you to resolve.
 `ISC001` covers single lines. `ISC004` also checks multiline lists, tuples and sets.
 
@@ -34,7 +159,7 @@ For one long item split over several lines, wrap that item's strings in parenthe
 The pinned Ruff version needs lint preview for `ISC004`. Preview rules require explicit selection.
 
 - Ruff targets 100 columns. When upgrading Ruff, update the [setup command](development.md#set-up)
-  and the dev dependency together. Review `ruff format --diff .` before applying changes.
+  and the dev dependency together. Review the files reported by `python tools/check.py` before using `--write`.
 - Keep callback signatures intact. The [AnkiConnect registry](../tsunagi/http/compat/registry.py)
   supplies one positional argument even to `def count(_params)`. Keep names passed by keyword.
 - Choose `zip(..., strict=True)` for matching inputs and `subprocess.run(..., check=True)`
@@ -47,7 +172,7 @@ The pinned Ruff version needs lint preview for `ISC004`. Preview rules require e
 
 ## Shared Python types
 
-`ty check --error-on-warning` checks all of `tsunagi/shared`, including new files.
+`ty check --error-on-warning --no-respect-ignore-files` checks all of `tsunagi/shared`, including new files.
 It uses the pinned libraries in `lib/shared` and the development interpreter. The
 host-dependent adapters and HTTP layer are outside this check.
 
@@ -106,7 +231,9 @@ total = count()
 | `packages/spec/cases/source/search.py` | Define a nonempty `cases` list with unique names. The [builder](../packages/spec/cases/source/build.py) discovers it. |
 
 The two handler directories use flat files and explicit imports. The [registration tests](../tests/test_registration.py)
-also inspect the loaded app. Use `python tools/check_registration.py --list-qt` to see the
+also check the loaded app for competing routes. Two GET handlers for the same path
+fail even if one calls the parameter `{id}` and the other calls it `{job_id}`.
+GET and POST can share a path. Use `python tools/check_registration.py --list-qt` to see the
 automated checks in execution order. Scripts importing `qt_smoke`, `kiso_dev`, `aqt` or
 `PyQt6` run in individual processes. Review `MANUAL_QT` before adding a check that needs
 manual setup. Stale entries fail verification.
@@ -121,6 +248,10 @@ methods, so test each distinct behavior.
 
 The [case format](../packages/spec/cases/README.md) describes outcomes, scripts and key
 expectations. Run `npm test` in `packages/typescript` to regenerate and execute the cases.
+Case errors point to the Python source and case name. Count script steps and
+exchanges from one, including steps that do not make a request. For example,
+`step 3` in a call, settle, call sequence refers to the second call. Inside a
+query, `steps[0]` uses the ordinary zero-based list index.
 The runner checks subscription startup even when a listener expects no events.
 Keep malformed response bodies when testing a decoder. Only the legacy raw method-and-path
 form can target a route absent from the snapshot.
@@ -129,8 +260,11 @@ form can target a route absent from the snapshot.
 
 In [packages/typescript](../packages/typescript/package.json), use Node 22.12 or newer.
 Run `npm ci` after checkout or a lockfile change. **Run `npm test` for a client change.**
-The Python command checks the shared examples. The client command checks formatting,
-builds the package, checks types, runs type-aware lint and executes the Node tests.
+The client command checks formatting, builds the package, checks types, runs type-aware
+lint and executes `test/**/*.test.mjs` including subdirectories. Oxlint and Oxfmt use
+the package configuration throughout. A [test](../packages/typescript/test/verification.test.mjs)
+checks standalone lint directives. Keep exceptions to one line and name the rule,
+as in the [browser example](../packages/typescript/examples/browser.mjs).
 
 - `npm run format` formats source, examples, tests and scripts. The
   [Oxfmt configuration](../packages/typescript/.oxfmtrc.json) targets 100 columns.
@@ -161,6 +295,9 @@ builds the package, checks types, runs type-aware lint and executes the Node tes
 
 After the build, run `python -m pytest -q tests/test_typescript_client.py` from the
 repository root in the Anki development environment for the real-server test.
+The test gives the server 10 seconds to start. Its 60-second client deadline includes
+waiting for output and process exit. If the client stalls, check the captured output
+and whether the test reached the access watch (`WATCHING`).
 
 The [event connection](../packages/typescript/src/events.ts) checks the event name
 against the JSON body before routing it. The [watch](../packages/typescript/src/watch.ts)
@@ -176,7 +313,9 @@ with a protocol error. Reporting note 1 as removed would give the app a false ch
   when you only need the type. With the current compiler settings, an inline type-only
   import can still load a JavaScript module.
 - The [source lint rules](../packages/typescript/.oxlintrc.json) reject circular imports
-  and Node built-ins in the browser client. Tests and generator scripts may use Node.
+  and Node built-ins in the browser client. If Oxlint suggests an allowlist for a
+  Node import, use a browser API or move the Node work into a script. Tests and
+  generator scripts may use Node.
   When two modules need a shared operation, give it a home both can import directly,
   as with the [cancellable delay](../packages/typescript/src/pause.ts).
 - Consumers import from `tsunagi-client`. Add public values and types by name in

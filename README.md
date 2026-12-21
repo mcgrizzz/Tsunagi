@@ -196,7 +196,7 @@ private note content first.
 | [Security model](docs/security.md) | [Creating notes](docs/creating_notes.md) · [Events](docs/events.md) |
 | [Benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html) | [Yomitan case study](docs/api_recipes.md) · [TypeScript client](packages/typescript/README.md) |
 
-[All documentation](docs/README.md) · [Working on Tsunagi](docs/development.md)
+[All documentation](docs/README.md) · [Working on Tsunagi](docs/development.md) · [Local verification](docs/development.md#tests)
 
 ## Licence
 

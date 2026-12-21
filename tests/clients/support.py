@@ -466,7 +466,7 @@ def pick(value, path: str) -> Dict[str, Any]:
 _MASKS = [
     (re.compile(r"\b1[0-9]{12}\b"), "<id>"),  # note, card, deck and model ids
     (re.compile(r'"(mod|usn)": -?[0-9]+'), r'"\1": <t>'),  # modification times
-    (re.compile(r'"id": -?[0-9]{15,20}'), '"id": <fid>'),  # field and template ids
+    (re.compile(r'"id": -?[0-9]{6,20}'), '"id": <fid>'),  # random field and template ids
     (re.compile(r"\b(127\.0\.0\.1|localhost):[0-9]+"), r"\1:<port>"),  # serve()'s port
     # Anki fuzzes the intervals cardsInfo previews, seeded by the card's id.
     (re.compile(r'"nextReviews": \[[^\]]*\]'), '"nextReviews": <fuzzed>'),

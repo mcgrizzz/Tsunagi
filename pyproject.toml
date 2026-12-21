@@ -15,7 +15,7 @@ requires-python = ">=3.10"
 # CI pins the oldest; this installs the newest.
 [project.optional-dependencies]
 dev = [
-    "pytest", "ruff==0.15.22", "ty==1.5.0", "httpx",
+    "pytest", "pytest-xdist", "ruff==0.15.22", "ty==1.5.0", "httpx",
     "anki>=26.8",
 ]
 
@@ -49,10 +49,14 @@ audit_ignore = [
 testpaths = ["tests"]
 # The repo root is itself the addon package (__init__.py imports aqt);
 # importlib mode stops pytest from importing it as a parent package.
+# tools/check.py --full replaces addopts, so a filter here can't narrow that run.
 addopts = "--import-mode=importlib"
 # Deprecations raised in Tsunagi, Anki or aqt code fail the test; the test
-# client's own libraries have unrelated deprecations.
+# client's own libraries have unrelated deprecations. The pytest warnings mean a
+# test class was never collected, or a comparison was returned, not asserted.
 filterwarnings = [
+    'error::pytest.PytestCollectionWarning',
+    'error::pytest.PytestReturnNotNoneWarning',
     'error::DeprecationWarning:(tsunagi|anki|aqt)(\.|$)',
     'error::PendingDeprecationWarning:(tsunagi|anki|aqt)(\.|$)',
 ]

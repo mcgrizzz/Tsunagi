@@ -162,6 +162,10 @@ def client(col, reset_settings):
 @pytest.hookimpl(trylast=True)
 def pytest_sessionfinish(session, exitstatus):
     """A focused test run must still catch broken registrations and layer violations."""
+    if hasattr(session.config, "workerinput"):  # The main process checks the sources once.
+        kiso = sys.modules.get("kiso_dev.notices")
+        session.config.workeroutput["anki_notices"] = kiso.notices if kiso else []
+        return
     if exitstatus == pytest.ExitCode.OK and not session.config.option.collectonly:
         from tools.check import source_errors
 
@@ -170,3 +174,11 @@ def pytest_sessionfinish(session, exitstatus):
                 "Source checks failed\n" + "\n".join(errors),
                 returncode=pytest.ExitCode.TESTS_FAILED,
             )
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node):
+    """Let Kiso report, or fail on, Anki deprecation notices recorded in xdist workers."""
+    if found := getattr(node, "workeroutput", {}).get("anki_notices"):
+        notices = sys.modules["kiso_dev.notices"].notices
+        notices.extend(notice for notice in found if notice not in notices)

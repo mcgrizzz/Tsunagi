@@ -1,5 +1,6 @@
 """Discover new files independently of what the application and test runners loaded."""
 
+import re
 import sys
 from collections import Counter
 
@@ -12,11 +13,41 @@ from tsunagi.app import app
 from tsunagi.http.compat.registry import registry
 
 
+def assert_unique_routes(routes):
+    handlers = {}
+    for route in routes:
+        # Parameter names don't affect dispatch. Keep the actual converters and suffixes.
+        pattern = re.sub(r"\(\?P<\w+>", "(", route.path_regex.pattern)
+        for method in sorted(route.methods):
+            key = method, pattern
+            handler = f"{route.path} ({route.endpoint.__module__}.{route.endpoint.__qualname__})"
+            assert key not in handlers, f"Duplicate {method} routes: {handlers[key]} and {handler}"
+            handlers[key] = handler
+
+
+def test_overlapping_methods_conflict_even_with_renamed_parameters():
+    def read():
+        pass
+
+    def update():
+        pass
+
+    get = APIRoute("/jobs/{id}", read, methods=["GET"])
+    post = APIRoute("/jobs/{id}", update, methods=["POST"])
+    abort = APIRoute("/jobs/{id}:abort", update, methods=["POST"])
+    assert_unique_routes([get, post, abort])
+    both = APIRoute("/jobs/{job_id:str}", update, methods=["GET", "POST"])
+    with pytest.raises(AssertionError, match="Duplicate GET routes: .*read.*update"):
+        assert_unique_routes([get, both])
+
+
 def test_each_native_route_is_mounted_once():
     def key(route):
         return route.path, frozenset(route.methods), route.endpoint
 
-    mounted = Counter(key(route) for route in app.routes if isinstance(route, APIRoute))
+    routes = [route for route in app.routes if isinstance(route, APIRoute)]
+    assert_unique_routes(routes)
+    mounted = Counter(key(route) for route in routes)
     for path in (checks.ROOT / "tsunagi/http/v1").glob("*.py"):
         if path.name == "__init__.py":
             continue
@@ -40,14 +71,21 @@ def test_every_action_function_is_registered():
                 assert registry._handlers[action][0] is handler, name
 
 
-def test_skipped_imports_and_a_router_imported_but_never_mounted(tmp_path):
+@pytest.fixture
+def http(tmp_path):
     http = tmp_path / "tsunagi/http"
     actions = http / "compat/actions"
     actions.mkdir(parents=True)
+    (actions / "__init__.py").touch()
+    (http / "v1").mkdir()
+    return http
+
+
+def test_skipped_imports_and_a_router_imported_but_never_mounted(tmp_path, http):
+    actions = http / "compat/actions"
     (actions / "__init__.py").write_text("from . import notes\n")
     (actions / "notes.py").touch()
     (actions / "missing.py").touch()
-    (http / "v1").mkdir()
     (http / "v1/cards.py").touch()
     (http / "v1/notes.py").touch()
     (http.parent / "app.py").write_text(
@@ -59,13 +97,31 @@ def test_skipped_imports_and_a_router_imported_but_never_mounted(tmp_path):
     )
     errors = list(checks.check_http(tmp_path))
     assert len(errors) == 2
-    assert "notes.py" in errors[0] and "missing.py" in errors[1]
+    assert "notes.py" in errors[0] and "app.include_router(notes)" in errors[0]
+    assert "missing.py" in errors[1]
 
     for directory in (http / "v1", actions):
         (directory / "nested").mkdir()
         (directory / "nested/cards.py").touch()
     errors = list(checks.check_http(tmp_path))
     assert sum("nested/cards.py" in error for error in errors) == 2
+
+
+def test_router_repair_names_the_missing_import_or_repeated_mount(tmp_path, http):
+    (http / "v1/lookup.py").touch()
+    app_file = http.parent / "app.py"
+    app_file.write_text("from .http.compat import actions\n")
+    (error,) = checks.check_http(tmp_path)
+    assert "from .http.v1.lookup import router as lookup_router" in error
+    assert "app.include_router(lookup_router)" in error
+
+    imports = app_file.read_text() + "from .http.v1.lookup import router as search\n"
+    mount = "app.include_router(search)\n"
+    app_file.write_text(imports + mount * 2)
+    (error,) = checks.check_http(tmp_path)
+    assert "lines 3, 4" in error and "app.include_router(search)" in error
+    app_file.write_text(imports + mount)
+    assert list(checks.check_http(tmp_path)) == []
 
 
 def test_new_qt_checks_run_automatically_except_explicit_manual_checks(tmp_path, monkeypatch):

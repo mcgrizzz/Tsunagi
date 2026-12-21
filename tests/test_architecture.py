@@ -81,6 +81,14 @@ def test_allowed_access(check, path, source):
     assert check(path, source) == []
 
 
+def test_repair_advice_respects_the_callers_layer(check):
+    source = "def count(col):\n    return col.db.scalar('select 1')"
+    shared = check("shared/count.py", source)[0]
+    assert "shared/count.py:2:" in shared and "pass plain values" in shared
+    http = check("http/v1/count.py", source)
+    assert any("http/v1/count.py:2:" in error and "Call the adapter" in error for error in http)
+
+
 def test_settings_exception_is_specific_and_must_still_be_needed(check, monkeypatch):
     path = "adapters/settings_page.py"
     monkeypatch.setattr(architecture, "SETTINGS_IMPORTS", {(path, "app.server_url")})

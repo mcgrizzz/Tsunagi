@@ -6,15 +6,12 @@ nothing; the live desktop run is in docs/benchmarks.md.
 """
 
 import asyncio
-import socket
-import threading
-import time
 from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-import uvicorn
+from live_server import live_server
 
 from tools import benchmark_workloads as bw
 
@@ -66,18 +63,8 @@ def server(col, reset_settings, monkeypatch):
         note["Front"], note["Back"] = f"kaishi{i}", f"reading{i}"
         col.add_note(note, kaishi)
     col.sched.set_due_date(sorted(col.find_cards('"deck:Kaishi 1.5k"'))[:3], "3")
-    sock = socket.socket()
-    sock.bind(("127.0.0.1", 0))
-    port = sock.getsockname()[1]
-    sock.close()
-    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
-    thread = threading.Thread(target=srv.run, daemon=True)
-    thread.start()
-    while not srv.started:
-        time.sleep(0.02)
-    yield f"http://127.0.0.1:{port}"
-    srv.should_exit = True
-    thread.join(5)
+    with live_server(app) as url:
+        yield url
 
 
 WORKLOADS = [

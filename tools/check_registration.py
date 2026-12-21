@@ -2,7 +2,7 @@
 
 import ast
 import sys
-from collections import Counter
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +34,7 @@ def check_http(root: Path):
     app = parse(root / "tsunagi/app.py")
     http = root / "tsunagi/http"
     routers = {}
-    mounts = Counter()
+    mounts = defaultdict(list)
     loads_actions = False
     for node in app.body:
         if isinstance(node, ast.ImportFrom) and node.level == 1:
@@ -46,15 +46,27 @@ def check_http(root: Path):
         if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call):
             call = node.value
             if ast.unparse(call.func) == "app.include_router" and call.args:
-                mounts[ast.unparse(call.args[0])] += 1
+                mounts[ast.unparse(call.args[0])].append(node.lineno)
 
     for path, error in handlers(http / "v1", root):
         if error:
             yield error
             continue
         alias = routers.get(path.stem)
-        if not alias or mounts[alias] != 1:
-            yield f"{path.relative_to(root)}: import its router and include it once in tsunagi/app.py"
+        source = path.relative_to(root)
+        if not alias:
+            yield (
+                f"{source}: In tsunagi/app.py add `from .http.v1.{path.stem} import router "
+                f"as {path.stem}_router` and `app.include_router({path.stem}_router)`."
+            )
+        elif not mounts[alias]:
+            yield f"{source}: Add `app.include_router({alias})` in tsunagi/app.py."
+        elif len(mounts[alias]) > 1:
+            lines = ", ".join(map(str, mounts[alias]))
+            yield (
+                f"tsunagi/app.py:{mounts[alias][1]}: {source} mounted {len(mounts[alias])} times "
+                f"on lines {lines}. Keep one `app.include_router({alias})`."
+            )
 
     actions = http / "compat/actions"
     init = actions / "__init__.py"
@@ -118,4 +130,7 @@ if __name__ == "__main__":
     errors = list(problems())
     if errors:
         sys.exit("\n".join(errors))
-    print("Routes, AnkiConnect actions, Qt checks and the shared client contract passed.")
+    print(
+        "Routes, AnkiConnect actions and Qt checks passed. "
+        "Shared client examples match the saved OpenAPI snapshot."
+    )

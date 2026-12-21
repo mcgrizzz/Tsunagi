@@ -25,9 +25,13 @@ SETTINGS_IMPORTS = {
     ("adapters/settings_page.py", "app.server_url"),
 }
 
-DISPATCH_MESSAGE = "Keep collection operation dispatch in adapters. Call an adapter here."
-DB_MESSAGE = "Move database access to tsunagi/adapters/ and call the adapter here."
-HOST_MESSAGE = "Keep Anki objects in adapters. Pass values or call an adapter operation."
+
+def adapter_message(layer, work):
+    if layer in WIRING or "adapters" in ALLOWED.get(layer, ()):
+        action = "Call the adapter operation here."
+    else:
+        action = "Have the caller pass plain values into this layer."
+    return f"Keep {work} in tsunagi/adapters/. {action}"
 
 
 def imports(node, package):
@@ -44,11 +48,11 @@ def member_error(layer, name):
     if layer == "adapters":
         return None
     if name in {"db", "executemany", "executescript"}:
-        return DB_MESSAGE
+        return adapter_message(layer, "database access")
     if layer in WIRING:
         return None
     if name in {"mw", "col", "_backend", "find_cards", "find_notes"}:
-        return HOST_MESSAGE
+        return adapter_message(layer, "Anki objects")
     if name.startswith(("query_op_", "collection_op_")) or name in {
         "call_on_main",
         "call_on_main_interactive",
@@ -57,7 +61,7 @@ def member_error(layer, name):
         "as_collection_op",
         "__wrapped__",
     }:
-        return DISPATCH_MESSAGE
+        return adapter_message(layer, "collection operation dispatch")
     return None
 
 
@@ -67,9 +71,9 @@ def import_error(path, target, used):
     if external == "PyQt6":
         return "Import Qt through aqt.qt in adapters."
     if layer != "adapters" and layer not in WIRING and external in {"anki", "aqt"}:
-        return HOST_MESSAGE
+        return adapter_message(layer, "Anki objects")
     if layer != "adapters" and external in {"sqlite3", "_sqlite3", "apsw"}:
-        return DB_MESSAGE
+        return adapter_message(layer, "database access")
     if layer == "adapters" and external in {"fastapi", "starlette"}:
         return "Keep HTTP framework imports in the HTTP layer or shared route helpers."
     if layer not in ALLOWED or not target.startswith("tsunagi."):
@@ -82,7 +86,12 @@ def import_error(path, target, used):
         return None
     if dependency.split(".")[0] not in ALLOWED[layer]:
         allowed = ", ".join(sorted(ALLOWED[layer])) or "none"
-        return f"{layer} cannot import {dependency}. Allowed layers: {allowed}."
+        message = f"{layer} cannot import {dependency}. Allowed layers: {allowed}."
+        if layer == "shared":
+            return f"{message} Have the caller pass plain values into shared code."
+        if layer == "adapters":
+            return f"{message} Move reusable logic into tsunagi/shared/."
+        return message
     if layer == "http" and dependency.startswith("http."):
         other = dependency.split(".")[1]
         if other in {"v1", "compat"} and path.parts[1] != other:
@@ -96,7 +105,7 @@ def access_error(layer, node):
             return "Omit skip_undo_entry. Skipping undo can clear the user's entire undo history."
         case ast.Call(func=ast.Attribute(attr="execute")) if node.args or node.keywords:
             # SQL execution needs a statement. A plan.execute() call does not supply one.
-            return DB_MESSAGE if layer != "adapters" else None
+            return adapter_message(layer, "database access") if layer != "adapters" else None
         case ast.Attribute(attr=name):
             return member_error(layer, name)
         case ast.Call(func=ast.Name(id="getattr"), args=[_, ast.Constant(value=str(name)), *_]):
@@ -112,8 +121,9 @@ def problems(package=PACKAGE):
             continue
         if path.parts[0] not in ALLOWED and path.parts[0] not in WIRING:
             yield (
-                f"tsunagi/{path.as_posix()}: Choose http, adapters or shared, or declare a new "
-                "layer in tools/check_architecture.py."
+                f"tsunagi/{path.as_posix()}: Choose http, adapters or shared. "
+                "Put request handlers in http/, Anki operations in adapters/ "
+                "and reusable logic in shared/."
             )
         parent = ".".join(("tsunagi", *path.parent.parts))
         tree = ast.parse(file.read_text(encoding="utf-8"), filename=str(file))
