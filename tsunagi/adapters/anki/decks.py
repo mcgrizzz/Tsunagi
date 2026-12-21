@@ -58,8 +58,8 @@ def _read_desired_retention(col: Collection, deck_id: int) -> Optional[float]:
         deck = col._backend.get_deck(int(deck_id))
         if deck.WhichOneof("kind") == "normal" and deck.normal.HasField("desired_retention"):
             return float(deck.normal.desired_retention)
-    except Exception:
-        pass  # missing deck, filtered deck, or a proto surprise -> null
+    except Exception:  # noqa: S110 (missing decks or unsupported protobuf fields yield null)
+        pass
     return None
 
 

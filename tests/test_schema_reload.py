@@ -23,5 +23,5 @@ def test_schema_modules_survive_a_reload():
     # The vendored libraries (lib/shared) are on this process's path only.
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
     done = subprocess.run([sys.executable, "-c", RELOAD], cwd=REPO, env=env,
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, check=False)
     assert done.returncode == 0, done.stderr

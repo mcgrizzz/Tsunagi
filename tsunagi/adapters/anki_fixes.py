@@ -20,7 +20,7 @@ def unseen(mw: Any) -> bool:
             user32 = ctypes.windll.user32
             window = int(mw.winId())
             return bool(user32.IsIconic(window)) or user32.GetForegroundWindow() != window
-        except Exception:
+        except Exception:  # noqa: S110 (fall back to Qt if the Windows focus check fails)
             pass
     return bool(mw.isMinimized())
 

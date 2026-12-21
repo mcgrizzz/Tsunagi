@@ -42,12 +42,12 @@ class CollectionStatsParams(BaseModel):
 
 
 @registry.register("getNumCardsReviewedToday", permission="read:reviews")
-def ac_getNumCardsReviewedToday(params: Optional[Dict[str, Any]] = None) -> int:
+def ac_getNumCardsReviewedToday(_params: Optional[Dict[str, Any]] = None) -> int:
     return reviews_today()
 
 
 @registry.register("getNumCardsReviewedByDay", permission="read:reviews")
-def ac_getNumCardsReviewedByDay(params: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
+def ac_getNumCardsReviewedByDay(_params: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
     return reviews_by_day()
 
 

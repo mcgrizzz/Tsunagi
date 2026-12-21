@@ -52,7 +52,7 @@ def test_partial_failures_and_collision_names_preserve_input_indexes(client, col
     second = result["created"][1]
     assert second["renamed"] is True
     assert second["filename"] != second["requested_filename"] == "file.png"
-    for item, expected in zip(result["created"], [b"image", b"different", b"image"]):
+    for item, expected in zip(result["created"], [b"image", b"different", b"image"], strict=True):
         assert Path(col.media.dir(), item["filename"]).read_bytes() == expected
 
 

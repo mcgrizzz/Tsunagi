@@ -64,7 +64,7 @@ class SimulateRequest(RequestBody):
     ("no cards to simulate"), so there are no invented defaults here. Empty
     `params` means Anki's built-in FSRS defaults.
     """
-    params: List[float] = []
+    params: List[float] = []  # noqa: RUF012 - Pydantic copies this OpenAPI default.
     desired_retention: float = 0.9
     deck_size: int = 0
     days_to_simulate: int = 365

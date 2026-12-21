@@ -210,7 +210,7 @@ class IdempotencyMiddleware:
     POST /v1/media record their whole response themselves.
     """
 
-    OWN = {("POST", "/v1/notes"), ("POST", "/v1/media")}
+    OWN = frozenset({("POST", "/v1/notes"), ("POST", "/v1/media")})
 
     def __init__(self, app):
         self.app = app

@@ -5,7 +5,16 @@ a schema edit makes those rows drift from ReviewInfo, this fails in CI instead
 of a client receiving a different shape.
 """
 
+import pytest
+
+from tsunagi.adapters.anki.reviews import _row
 from tsunagi.shared.schemas.reviews import ReviewInfo
+
+
+@pytest.mark.parametrize("values", [(42,), (42, 3, 9)])
+def test_incomplete_or_extra_columns_fail(values):
+    with pytest.raises(ValueError):
+        _row(values, names=("id", "rating"))
 
 
 def test_rows_match_review_schema(client, col, answer_cards):

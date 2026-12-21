@@ -23,7 +23,7 @@ class AnkiConnectRegistry:
 
     Example usage:
         @registry.register("deckNames", permission="read:decks")
-        def ac_deckNames(params: Dict[str, Any]) -> List[str]:
+        def ac_deckNames(_params: Dict[str, Any]) -> List[str]:
             ...
 
         class ModelFieldNamesParams(BaseModel):

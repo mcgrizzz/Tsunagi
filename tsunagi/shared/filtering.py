@@ -102,11 +102,10 @@ class _WhereTransformer(Transformer):
         return str(n)
     def nval(self, n):
         txt = str(n)
-        if "." in txt or "e" in txt or "E" in txt:
-            try: return float(txt)
-            except Exception: return txt
-        try: return int(txt)
-        except Exception: return txt
+        try:
+            return float(txt) if "." in txt or "e" in txt or "E" in txt else int(txt)
+        except ValueError:
+            return txt
     def tval(self, _): return True
     def fval(self, _): return False
     def nll(self, _): return None
@@ -230,7 +229,7 @@ def _cmp(vals: Iterable[Any], x: Any, op: str) -> bool:
 
 def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]], bool]:
     if not isinstance(coll, list):
-        return lambda vals: False
+        return lambda _vals: False
 
     def linear(vals: Iterable[Any]) -> bool:
         return any(any(_eq_strict(v, c) for c in coll) for v in vals) != negate

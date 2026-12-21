@@ -32,7 +32,7 @@ def test_query_limit_discovery_has_no_numeric_default_or_maximum(client):
         limits.append(next(p["schema"] for p in parameters(schema, schema["paths"][path]["get"])
                            if p["name"] == "limit"))
     for path, limit in zip(("QueryRequest", "/v1/cards", "/v1/notes", "/v1/note-types", "/v1/decks",
-                            "/v1/reviews", "/v1/media"), limits):
+                            "/v1/reviews", "/v1/media"), limits, strict=True):
         assert limit.get("default") is None
         assert limit["minimum"] == 0, path   # 0: the count alone, with include=total
         assert "maximum" not in limit

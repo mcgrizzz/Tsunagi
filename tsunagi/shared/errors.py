@@ -133,7 +133,7 @@ def register_exception_handlers(app: Any, syncing: Callable[[], bool] = lambda: 
     """
     from fastapi.responses import JSONResponse
 
-    def _unavailable(request: Any, exc: Exception) -> JSONResponse:
+    def _unavailable(_request: Any, exc: Exception) -> JSONResponse:
         reason = "syncing" if syncing() else getattr(exc, "reason", "busy")
         return JSONResponse(status_code=503, content={"detail": str(exc), "reason": reason})
 
@@ -266,7 +266,7 @@ ANKI_CLIENT_ERRORS = frozenset({
 
 # Anki wraps interpolated names in Unicode directional isolates for RTL
 # rendering. They are invisible noise in a JSON error message.
-_ISOLATES = str.maketrans("", "", "⁦⁧⁨⁩")
+_ISOLATES = str.maketrans("", "", "\u2066\u2067\u2068\u2069")
 
 
 def anki_error_detail(exc: Exception) -> str:

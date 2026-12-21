@@ -156,7 +156,7 @@ def read_progress() -> Optional[Dict[str, int]]:
         if active in ("compute_params", "compute_retention"):
             sub = getattr(progress, active)
             return {"current": int(sub.current), "total": int(sub.total)}
-    except Exception:
+    except Exception:  # noqa: S110 (progress is optional even when the UI times out)
         pass
     return None
 

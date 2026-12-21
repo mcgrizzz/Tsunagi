@@ -26,21 +26,25 @@ _NAMES = ("id", "card_id", "usn", "rating", "interval", "last_interval", "ease_f
 
 
 # Every review field is an integer column: all of them can go into the id query.
-REVIEW_SQL = ColumnSource("revlog", {name: Column(column, "int") for column, name in zip(COLUMNS, _NAMES)},
-                          select_ids, rows=select_rows,
-                          search_condition=lambda query: review_search_condition(query))
+REVIEW_SQL = ColumnSource(
+    "revlog",
+    {name: Column(column, "int") for column, name in zip(COLUMNS, _NAMES, strict=True)},
+    select_ids, rows=select_rows,
+    search_condition=lambda query: review_search_condition(query),
+)
 
 
 def _row(values: Sequence[int], names: Sequence[str] = _NAMES) -> Dict[str, int]:
     # Every revlog column is an integer read from Anki's own table, so rows are
     # built with ReviewInfo's names instead of being validated one by one.
     # tests/test_review_rows.py checks they match the schema on each CI runtime.
-    return dict(zip(names, values))
+    return dict(zip(names, values, strict=True))
 
 
 def _rows(col: Collection, where: str = "", wants: Optional[Set[str]] = None) -> List[Dict[str, int]]:
     # Read only the requested fields, plus id for paging; None means all of them.
-    pairs = [(c, n) for c, n in zip(COLUMNS, _NAMES) if wants is None or n == "id" or n in wants]
+    pairs = [(c, n) for c, n in zip(COLUMNS, _NAMES, strict=True)
+             if wants is None or n == "id" or n in wants]
     names = [n for _, n in pairs]
     sql = ("select " + ", ".join(c for c, _ in pairs) + " from revlog"
            + (f" where {where}" if where else "") + " order by id")
@@ -150,7 +154,7 @@ def search_review_rows(col: Collection, query: str,
 def ordered_review_ids(col: Collection, query: str, name: str, descending: bool) -> List[int]:
     """Reviews of the cards a search matches (all reviews for ""), sorted by
     one of their fields; ties in ascending id, as Anki's sorts break them."""
-    column = dict(zip(_NAMES, COLUMNS))[name]
+    column = dict(zip(_NAMES, COLUMNS, strict=True))[name]
     where = ""
     if query and query.strip():
         card_ids = _find_cards(col, query)
@@ -309,7 +313,7 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
     sql = ("select cid, " + ", ".join(keys) + " from revlog where cid in "
            + _in_clause(list(out)) + " order by id")
     for row in col.db.all(sql):
-        out[int(row[0])].append(dict(zip(keys, row[1:])))
+        out[int(row[0])].append(dict(zip(keys, row[1:], strict=True)))
     return out
 
 

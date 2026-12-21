@@ -192,7 +192,7 @@ def reviews_for_raw_ids(col, ids):
                 + ",".join("?" for _ in batch) + ")", *batch,
             )
             for cid, *row in rows:
-                reviews.setdefault(cid, []).append(dict(zip(keys, row)))
+                reviews.setdefault(cid, []).append(dict(zip(keys, row, strict=True)))
         return {cid: reviews.get(cid, []) for cid in ids}
     except Exception as exc:
         raise ValueError(str(exc)) from exc

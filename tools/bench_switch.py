@@ -67,7 +67,7 @@ def ask(api, action, timeout=3.0):
 
 def anki_running():
     out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq anki.exe", "/NH"],
-                         capture_output=True, text=True).stdout
+                         capture_output=True, text=True, check=True).stdout
     return "anki.exe" in out.lower()
 
 
@@ -97,7 +97,7 @@ def minimize(profile):
     user32.EnumWindows(each, 0)
     for hwnd in found:
         # Windows lets a background program set the foreground only right after a key press.
-        alt = lambda: (user32.keybd_event(0x12, 0, 0, 0), user32.keybd_event(0x12, 0, 2, 0))  # noqa: E731
+        alt = lambda: (user32.keybd_event(0x12, 0, 0, 0), user32.keybd_event(0x12, 0, 2, 0))
         alt()
         user32.SetForegroundWindow(hwnd)
         time.sleep(0.5)
@@ -158,7 +158,8 @@ def main():
             time.sleep(0.5)
         if anki_running():
             # A normal close request, as clicking X: Anki unloads the profile itself.
-            subprocess.run(["taskkill", "/IM", "anki.exe"], capture_output=True)
+            # Anki may have exited in the meantime. The process check below decides.
+            subprocess.run(["taskkill", "/IM", "anki.exe"], capture_output=True, check=False)
         wait(lambda: not anki_running(), 120,
              "Anki to close. A sync on close can take a while. Closing needs Tsunagi's key "
              "(TSUNAGI_BENCH_API_KEY, with the manage permission) or AnkiConnect's, if it has one "

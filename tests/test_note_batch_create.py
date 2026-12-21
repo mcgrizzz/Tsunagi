@@ -27,7 +27,7 @@ def test_partial_success_maps_inputs_and_observes_earlier_additions(client, col)
     assert [n["index"] for n in result["created"]] == [0, 4]
     assert [n["index"] for n in result["failed"]] == [1, 2, 3]
     assert [n["code"] for n in result["failed"]] == ["duplicate", "invalid_note", "invalid_note"]
-    for saved, front in zip(result["created"], ["first", "last"]):
+    for saved, front in zip(result["created"], ["first", "last"], strict=True):
         assert col.get_note(saved["id"])["Front"] == front
         assert set(saved) == {"index", "id"}
         assert col.card_ids_of_note(saved["id"])

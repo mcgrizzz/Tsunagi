@@ -195,7 +195,7 @@ def test_set_easy_dates_writes_config_and_applies_them(client, col, helper):
     # The add-on is told, so its in-memory copy cannot save stale dates back.
     assert [c["easy_dates"] for c in helper.manager.updated] == [["2026-09-29", "2026-09-30"]]
     today = col.sched.today
-    _, did, recent, filtered, cids, dues, apply = helper.calls[0]
+    _, did, recent, filtered, _cids, dues, apply = helper.calls[0]
     assert (did, recent, filtered, dues, apply) == (None, False, True, [today + 2, today + 3], True)
     assert snap["result"]["result"] == {"cards": 20, "message": "20 cards rescheduled",
                                         "easy_dates": ["2026-09-29", "2026-09-30"]}

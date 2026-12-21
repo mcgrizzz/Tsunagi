@@ -6,7 +6,7 @@ import pytest
 from tsunagi.shared.pagination import decode_cursor, encode_cursor, paginate_keyset
 
 ROWS = [{"id": i} for i in range(1, 11)]  # ids 1..10
-KEY = lambda r: r["id"]  # noqa: E731
+KEY = lambda r: r["id"]
 
 
 class TestCursor:

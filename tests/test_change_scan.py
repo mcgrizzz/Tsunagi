@@ -147,7 +147,7 @@ def test_api_ops_and_rollover_queue_counts(scan):
 
 
 def test_counts_are_not_computed_without_a_listener(scan, monkeypatch):
-    col, kept, _, _, _ = scan
+    col, _kept, _, _, _ = scan
     scanner = broker.scanner
     broker.start_session(col)  # drop the fixture's catch-all stream
     broker.scanner = scanner

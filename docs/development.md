@@ -13,7 +13,7 @@ git clone https://github.com/mcgrizzz/Tsunagi.git
 cd Tsunagi
 python -m venv .venv
 . .venv/bin/activate                  # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-python -m pip install pytest ruff httpx anki "kiso-anki @ git+https://github.com/mcgrizzz/Kiso.git"
+python -m pip install pytest ruff==0.15.22 httpx anki "kiso-anki @ git+https://github.com/mcgrizzz/Kiso.git"
 kiso vendor
 ```
 
@@ -34,7 +34,7 @@ kiso vendor
 ## Tests
 
 ```sh
-ruff check .
+python tools/check_style.py
 python -m pytest -q
 ```
 
@@ -317,6 +317,48 @@ The [Release workflow](../.github/workflows/release.yml):
   handling.
 - `tools/`: the real-Anki checks, benchmarks, the settings screenshots and
   the lockfile of bundled libraries.
+
+For a new handler, follow [the statistics routes](../tsunagi/http/v1/statistics.py)
+and [their adapter](../tsunagi/adapters/anki/statistics.py). The handler declares
+the permission and calls the adapter. The adapter runs the query through
+`@as_query_op`.
+
+Run `python tools/check_style.py` to lint Python and check formatting offline.
+Use `python tools/check_style.py --write` to apply formatting after lint passes.
+Ruff targets 100 columns. Edit `[tool.ruff]`, `[tool.ruff.format]` and
+`[tool.ruff.lint]` in [pyproject.toml](../pyproject.toml). The
+[guardrail decisions](guardrails.md) include examples and exceptions.
+
+For the host import boundary, `per-file-ignores` scopes TID251 to native routes and AnkiConnect
+actions, and `flake8-tidy-imports.banned-api` lists the restricted imports.
+
+The AnkiConnect registry passes one positional argument to each action. When
+an action takes no fields, name that argument `_params` and keep any default
+used by direct callers. For actions with fields, check for missing handling
+before renaming anything. Ruff flags unused function arguments (ARG001) in
+`tsunagi/http/compat/actions/`. The [dispatcher test](../tests/test_compat_dispatcher.py)
+checks that every registered handler accepts a positional argument.
+
+In `tsunagi/shared/`, Ruff checks unused arguments in functions and lambdas
+(ARG001 and ARG005). Prefix intentionally unused positional callback arguments
+with `_`. Keep names that callers pass by keyword.
+
+- Use `zip(..., strict=True)` when each input needs a corresponding result (B905).
+  For neighboring items use `itertools.pairwise(items)`. Use `strict=False` only
+  when dropping the unmatched tail is intentional.
+- Use `subprocess.run(..., check=True)` when a command must succeed (PLW1510).
+  Choose `check=False` when the caller checks the exit code or verifies the
+  outcome another way.
+- In `tsunagi/`, use immutable class constants such as `frozenset` (RUF012).
+  For per-instance collections use a factory. Check the OpenAPI snapshot before
+  changing a response or request model's defaults.
+
+In `tsunagi/shared/`, catch expected errors by type. Let unexpected failures
+reach the error handler. At a boundary such as an Anki callback or a worker
+thread, a broad catch can be necessary to report the failure to the caller.
+Forward or log it. If an optional operation must fail silently, explain the
+fallback beside a rule-specific `# noqa`. Ruff checks that suppressions are
+specific and still needed. Use a diagnostic code with `# type: ignore` too.
 
 Prefer Anki's public APIs, and keep any direct database access in the adapter
 layer. Account for the running Anki version. Use the existing operation

@@ -152,12 +152,12 @@ def _moved(names: List[str], name: str, index: int) -> List[str]:
 
 
 @registry.register("modelNames", permission="read:note_types")
-def ac_modelNames(params: Dict[str, Any]) -> List[str]:
+def ac_modelNames(_params: Dict[str, Any]) -> List[str]:
     return [d["name"] for d in get_model_names_and_ids()]
 
 
 @registry.register("modelNamesAndIds", permission="read:note_types")
-def ac_modelNamesAndIds(params: Dict[str, Any]) -> Dict[str, int]:
+def ac_modelNamesAndIds(_params: Dict[str, Any]) -> Dict[str, int]:
     return {d["name"]: d["id"] for d in get_model_names_and_ids()}
 
 

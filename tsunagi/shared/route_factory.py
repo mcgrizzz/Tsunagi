@@ -182,7 +182,7 @@ def _finish(
             final_items = page_rows
         else:
             try:
-                final_items = [dict(zip(names, get(r))) for r in page_rows]
+                final_items = [dict(zip(names, get(r), strict=True)) for r in page_rows]
             except KeyError:
                 final_items = None
     if final_items is None:
@@ -638,7 +638,7 @@ def _read_once(fetch_all: Callable) -> Callable:
     rows: List[Row] = []
     done = False
 
-    def fetch(wants: Any = None) -> List[Row]:
+    def fetch(_wants: Any = None) -> List[Row]:
         nonlocal rows, done
         if not done:
             rows, done = fetch_all(None), True
@@ -1257,7 +1257,7 @@ def make_id_getter(id_key: str = "id"):
             )
         try:
             return int(v)
-        except Exception:
+        except (TypeError, ValueError, OverflowError):
             raise HTTPException(
                 status_code=400,
                 detail=f"Field '{id_key}' not int-coercible: {v!r}"

@@ -25,7 +25,7 @@ def bootstrap():
         raise RuntimeError("vendor the dependencies first: kiso vendor --offline")
     for path in (ROOT / "lib/shared", ROOT, ROOT / "tests"):
         sys.path.insert(0, str(path))
-    import anki.collection  # noqa: F401 (initialize before Anki's circular imports)
+    import anki.collection  # Initialize before Anki’s circular imports.
     import anki.lang
     anki.lang.set_lang("en_US")
     from fakes.anki_stubs import install

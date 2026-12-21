@@ -127,7 +127,7 @@ class TestInvalidTemplates:
             "name": "Broken3", "fields": [{"name": "Word"}],
             "templates": [{"name": "Card 1"}],
         }).json()["detail"]
-        assert not set(detail) & set("⁦⁧⁨⁩")
+        assert not set(detail) & set("\u2066\u2067\u2068\u2069")
 
 
 class TestClozeCreation:

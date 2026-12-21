@@ -30,7 +30,7 @@ from ...adapters.dialogs import PermissionDecision
 from ...adapters.settings import from_program
 from ...shared.errors import ValidationError as TsunagiValidationError
 from ...shared.permissions import allows, current_caller, denied_message
-from .errors import (  # noqa: F401  (API_KEY_ERROR re-exported)
+from .errors import (
     ACTION_FAILED,
     API_KEY_ERROR,
     UNSUPPORTED_ACTION,

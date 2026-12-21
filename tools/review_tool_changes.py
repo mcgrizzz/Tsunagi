@@ -143,7 +143,7 @@ def declaration(module, actions):
     entries = {}
     for node in ast.parse(source).body:
         if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "SENDS" for t in node.targets):
-            for key, value in zip(node.value.keys, node.value.values):
+            for key, value in zip(node.value.keys, node.value.values, strict=True):
                 if isinstance(key, ast.Constant):
                     entries[key.value] = ast.get_source_segment(source, value)
     # Actions it's known to send whose requests aren't declared, such as GUI actions: not new.
@@ -510,15 +510,16 @@ def report(results, model, committed, entry=None):
 
 def pull_request(title, body):
     """Push the branch and open its pull request, or update the one open; its link."""
-    run = dict(cwd=ROOT, capture_output=True, text=True, check=True)
-    subprocess.run(["git", "push", "-q", "-f", "origin", BRANCH], **run)
+    run = dict(cwd=ROOT, capture_output=True, text=True)
+    subprocess.run(["git", "push", "-q", "-f", "origin", BRANCH], check=True, **run)
     found = subprocess.run(["gh", "pr", "list", "--head", BRANCH, "--state", "open", "--json", "url",
-                            "--jq", ".[0].url"], **run).stdout.strip()
+                            "--jq", ".[0].url"], check=True, **run).stdout.strip()
     if found:
-        subprocess.run(["gh", "pr", "edit", found, "--title", title, "--body", body], **run)
+        subprocess.run(["gh", "pr", "edit", found, "--title", title, "--body", body],
+                       check=True, **run)
         return found
     return subprocess.run(["gh", "pr", "create", "--base", "main", "--head", BRANCH, "--title", title,
-                           "--body", body], **run).stdout.strip()
+                           "--body", body], check=True, **run).stdout.strip()
 
 
 def open_issue():
@@ -545,7 +546,7 @@ def main():
         parser.error("--pr pushes the pins --commit moves")
     if args.commit:
         branch = subprocess.run(["git", "-C", str(ROOT), "branch", "--show-current"],
-                                capture_output=True, text=True).stdout.strip()
+                                capture_output=True, text=True, check=True).stdout.strip()
         if branch != BRANCH:
             parser.error(f"--commit works on the {BRANCH} branch, not {branch or 'a detached HEAD'}")
     found = clients()

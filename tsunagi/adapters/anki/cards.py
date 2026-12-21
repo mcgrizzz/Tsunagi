@@ -147,7 +147,7 @@ def _card_row(col: Collection, card: Any, deck_names: Dict[int, str],
         model_name = notetype.get("name", "")
         css = notetype.get("css", "")
         fields = [{"name": n, "value": v, "index": i}
-                  for i, (n, v) in enumerate(zip(note.keys(), note.fields))]
+                  for i, (n, v) in enumerate(zip(note.keys(), note.fields, strict=True))]
         if text:
             for field in fields:
                 if text(field):
@@ -287,7 +287,7 @@ def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
         for values in col.db.all(
             f"select {columns} from cards where id in ({placeholders})", *chunk,
         ):
-            row = dict(zip(fields, values))
+            row = dict(zip(fields, values, strict=True))
             for field in ("suspended", "buried"):
                 if field in row:
                     row[field] = bool(row[field])

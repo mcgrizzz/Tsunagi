@@ -1,5 +1,6 @@
 """The shared SQL layer (backlog 9.13) returns exactly what the Python predicate alone returns."""
 import json
+from itertools import pairwise
 
 import pytest
 
@@ -65,14 +66,14 @@ def test_sql_path_matches_the_python_path(client, data, monkeypatch, path):
     caps = {"/v1/cards": cards.caps, "/v1/notes": notes.caps, "/v1/reviews": reviews.caps}[path]
     clauses = CLAUSES[path]
     queries = [{"where": [c]} for c in clauses]
-    queries += [{"where": [a, b]} for a, b in zip(clauses, clauses[1:])]
+    queries += [{"where": [a, b]} for a, b in pairwise(clauses)]
     queries += [{**q, "search": "tag:even"} for q in queries[:6]]
     queries += [{**q, "limit": 3} for q in queries[:6]]
     queries += [{**q, "limit": 2, "search": "deck:Default"} for q in queries[:4]]
     with_sql = [ids(client, path, select="id", **q) for q in queries]
     monkeypatch.setattr(caps, "sql", None)
     without = [ids(client, path, select="id", **q) for q in queries]
-    for query, a, b in zip(queries, with_sql, without):
+    for query, a, b in zip(queries, with_sql, without, strict=True):
         assert a == b, query
     assert any(with_sql), "the fixture should give some matches"
 

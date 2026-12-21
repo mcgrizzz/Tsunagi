@@ -5,6 +5,8 @@ enveloped, multi re-dispatches raw sub-requests with per-sub version/key.
 
 Runs over the real full app (aqt fakes from conftest).
 """
+import inspect
+
 import pytest
 from access import key_required
 
@@ -25,6 +27,14 @@ TIER1 = {
     "storeMediaFile", "retrieveMediaFile", "getMediaFilesNames", "deleteMediaFile",
     "guiBrowse",
 }
+
+
+def test_every_handler_accepts_one_positional_argument():
+    for action, (handler, _) in registry._handlers.items():
+        try:
+            inspect.signature(handler).bind({})
+        except TypeError as exc:
+            pytest.fail(f"{action} must accept the registry's positional argument: {exc}")
 
 
 class TestVersionSemantics:

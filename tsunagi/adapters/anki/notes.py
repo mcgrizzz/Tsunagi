@@ -92,7 +92,7 @@ def _note_row(col: Collection, note: Any, model_names: Dict[int, str],
     if wants is None or "fields" in wants:
         names = list(note.keys())
         fields = [{"name": n, "value": v, "index": i}
-                  for i, (n, v) in enumerate(zip(names, note.fields))]
+                  for i, (n, v) in enumerate(zip(names, note.fields, strict=True))]
         if text:
             for field in fields:
                 if text(field):
@@ -643,10 +643,10 @@ def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[st
     return req, {
         "affected": len(nids),
         "fields": {name: (old_fields[i] if i >= 0 else None)
-                   for name, i in zip(new_fields, req.new_fields)},
+                   for name, i in zip(new_fields, req.new_fields, strict=True)},
         "templates": None if old_cloze or new_cloze else {
             name: (info.old_template_names[i] if i >= 0 else None)
-            for name, i in zip(info.new_template_names, req.new_templates)},
+            for name, i in zip(info.new_template_names, req.new_templates, strict=True)},
         "lost_fields": [name for i, name in enumerate(old_fields) if i not in taken],
         "cards_removed": removed,
     }

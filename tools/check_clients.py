@@ -139,7 +139,7 @@ def numbers(at, lines):
 
 def nearby(file, at, lines, sites):
     """The actions whose call sites are within NEARBY lines of a piece's changes, then or now."""
-    return {action for side, at_side in zip(numbers(at, lines), sites)
+    return {action for side, at_side in zip(numbers(at, lines), sites, strict=True)
             for line, action in at_side.get(file, ()) if any(abs(n - line) <= NEARBY for n in side)}
 
 
@@ -169,16 +169,17 @@ def changes(checkout, read, only, sites, skip=()):
     """The changed pieces since the commit read that are near what the tool
     sends, from the files the scan reads: [{file, at, line, side, marks, near
     (the actions called within NEARBY lines), patch}]."""
-    run = dict(capture_output=True, text=True, check=True, timeout=600)
+    run = dict(capture_output=True, text=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
-                           **run).stdout.split("\n")
+                           check=True, **run).stdout.split("\n")
     kept = [n for n in names if n and not skipped(n, skip)]
     pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):   # keeps the command line short
         diff = subprocess.run(["git", "-C", str(checkout), "diff", "--no-color", "--no-ext-diff", "--no-renames",
                                "--ignore-blank-lines", "-U10", read, "HEAD", "--"]
-                              + kept[start:start + 200], **run, errors="replace").stdout   # not all code is UTF-8
+                              + kept[start:start + 200], check=True, **run,
+                              errors="replace").stdout  # Not all code is UTF-8.
         pieces += hunks(diff)
     out = []
     for file, at, lines in pieces:
@@ -239,12 +240,14 @@ def check(name, module, scratch, saved=None, at=None):
     clone = ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none"]
     run = dict(capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=600)
     try:
-        cloned = subprocess.run(clone + (["--sparse"] if only else []) + [module.CLIENT["repo"], str(checkout)], **run)
+        command = clone + (["--sparse"] if only else []) + [module.CLIENT["repo"], str(checkout)]
+        cloned = subprocess.run(command, check=False, **run)
         if cloned.returncode == 0 and only:
             # Cone mode on every git (older ones default to patterns): the folder, and the files in its
             # parent folders, the same files on the runner as on a computer with an older git.
             for step in (["init", "--cone"], ["set", only]):
-                cloned = subprocess.run(["git", "-C", str(checkout), "sparse-checkout", *step], **run)
+                cloned = subprocess.run(["git", "-C", str(checkout), "sparse-checkout", *step],
+                                        check=False, **run)
                 if cloned.returncode != 0:
                     break
     except subprocess.TimeoutExpired:

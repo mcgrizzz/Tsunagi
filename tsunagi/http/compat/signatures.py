@@ -146,7 +146,7 @@ def validate_arguments(action: str, params: Any) -> None:
             f"AnkiConnect.{action}() argument after ** must be a mapping, "
             f"not {type(params).__name__}"
         )
-    required, optional, variadic, aliases = signature
+    required, optional, _variadic, _aliases = signature
     # The pinned reference has no aliases or variadic public signatures.
     # Snapshot verification requires an explicit update if upstream adds them.
     allowed = required + optional

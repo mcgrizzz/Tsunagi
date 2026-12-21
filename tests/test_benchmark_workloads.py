@@ -8,6 +8,7 @@ import asyncio
 import socket
 import threading
 import time
+from itertools import pairwise
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -93,7 +94,7 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
     # Each timed request is logged in order, by action or path, never with its query.
     log = shim["mine_session"]["trials"][1]["request_log"]
     assert len(log) == 80 and log[0]["what"] == "canAddNotesWithErrorDetail"
-    assert all(a["end_ms"] <= b["start_ms"] for a, b in zip(log, log[1:]))
+    assert all(a["end_ms"] <= b["start_ms"] for a, b in pairwise(log))
     assert {r["what"].split("?")[0] for r in native["mine_session"]["trials"][1]["request_log"]} <= {
         "POST /v1/notes:check", "GET /v1/notes", "POST /v1/notes", "POST /v1/cards:suspend"}
     assert (native["client_settings"]["trials"][1]["requests"],

@@ -240,6 +240,21 @@ class TestQueries:
         resp = client.get("/v1/things")
         assert resp.status_code == 400
 
+    @pytest.mark.parametrize("value", ["not an id", [], float("inf")])
+    def test_invalid_id_is_400(self, store, client, value):
+        store.rows.append({"id": value})
+        assert client.get("/v1/things").status_code == 400
+
+    def test_unexpected_id_conversion_failure_is_internal(self, store, client):
+        class BrokenId:
+            def __int__(self):
+                raise RuntimeError("private failure")
+
+        store.rows.append({"id": BrokenId()})
+        response = client.get("/v1/things")
+        assert response.status_code == 500
+        assert "private failure" not in response.text
+
     def test_internal_error_hides_detail(self):
         caps = SourceCaps(fetch_all=lambda wants=None: (_ for _ in ()).throw(RuntimeError("secret internals")))
         app = FastAPI()

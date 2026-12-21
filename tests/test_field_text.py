@@ -77,6 +77,6 @@ def test_a_filter_on_text(client):
 def test_values_without_html_skip_the_conversion(col):
     from tsunagi.adapters.anki.notes import field_text
     values = ["", "犬", "a b", " a", "a ", " a", "a　", "a\tb", "a]b", "a>b", "&amp;", "a&b", "<b>a</b>",
-              "[sound:a.mp3]", "[[type:Back]]", "a\nb", "a\r\nb", "a<br>b", "\x1ca", "a​", "nbsp", "a\\b"]
+              "[sound:a.mp3]", "[[type:Back]]", "a\nb", "a\r\nb", "a<br>b", "\x1ca", "a\u200b", "nbsp", "a\\b"]
     for value in values:
         assert field_text(col, value) == col._backend.html_to_text_line(text=value, preserve_media_filenames=True), value

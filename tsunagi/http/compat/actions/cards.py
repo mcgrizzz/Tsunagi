@@ -158,9 +158,11 @@ def ac_getIntervals(p: GetIntervalsParams) -> List[Any]:
         if p.complete:
             return histories
         _refuse_missing(ids)
-        now = current_intervals([cid for cid, history in zip(ids, histories) if history == []])
+        now = current_intervals([
+            cid for cid, history in zip(ids, histories, strict=True) if history == []
+        ])
         return [(history[-1] if history else now[cid]) if isinstance(history, list) else history
-                for cid, history in zip(ids, histories)]
+                for cid, history in zip(ids, histories, strict=True)]
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
 
@@ -304,7 +306,7 @@ def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
         if any(key in RISKY_CARD_COLUMNS for key in keys):
             return False
     try:
-        set_card_values(card, dict(zip(keys, new_values)))
+        set_card_values(card, dict(zip(keys, new_values, strict=True)))
         return [True]
     except Exception as e:
         return [[False, str(e)]]

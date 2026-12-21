@@ -28,7 +28,7 @@ def _log_vendor_conflicts() -> None:
             log.warning("Vendored modules already imported from elsewhere, their "
                         "versions win: %s", "; ".join(f"{c.name} ({c.file})" for c in clashes))
     except Exception:
-        pass
+        log.debug("Could not check for conflicting imports", exc_info=True)
 
 # Catches copies loaded by addons that imported before us; runs again at
 # profile open, when every addon has been imported, to catch the rest.

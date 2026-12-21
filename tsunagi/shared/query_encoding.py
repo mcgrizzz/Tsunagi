@@ -14,7 +14,7 @@ class _NeedsFrameworkEncoder(Exception):
     pass
 
 
-def _unsupported(value: Any) -> Any:
+def _unsupported(_value: Any) -> Any:
     raise _NeedsFrameworkEncoder
 
 

@@ -15,7 +15,7 @@ requires-python = ">=3.10"
 # CI pins the oldest; this installs the newest.
 [project.optional-dependencies]
 dev = [
-    "pytest", "ruff", "httpx",
+    "pytest", "ruff==0.15.22", "httpx",
     "anki>=26.8",
 ]
 
@@ -59,16 +59,48 @@ filterwarnings = [
 
 [tool.ruff]
 target-version = "py310"
+line-length = 100
 extend-exclude = ["lib", ".wheelhouse", "dist", "tsunagi/_kiso"]
 
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "auto"
+
 [tool.ruff.lint]
-# Lean ruleset: real defects (F, B, E4/E9 syntax+imports) + import order (I).
-# Style rules (E1/E5/E7) are deliberately excluded to avoid mass reformatting.
-select = ["E4", "E9", "F", "B", "I"]
-ignore = [
-    "E401",  # existing compact style uses `import a, b`
-    "B905",  # zip(strict=) only exists from Python 3.10; existing zips pair equal-length sequences
+select = [
+    "E4", "E9", "F", "B", "I",  # Imports, syntax and common Python errors
+    "E722",   # Bare except
+    "PGH003", "PGH004", "RUF100",  # Specific, necessary suppressions
+    "PLE", "PLW0133",  # Pylint errors and exceptions constructed without raising
+    "ARG001", "ARG005",  # Unused function and lambda arguments, scoped below
+    "PLW1510",  # Explicit subprocess exit handling
+    "RUF059",  # Unused unpacked variables
+    "RUF008", "RUF009", "RUF012", "RUF024",  # Shared mutable defaults
+    "RUF006", "SIM115",  # Unreferenced tasks and unclosed files
+    "S110", "S112", "TRY203",  # Silent pass/continue and redundant re-raises
+    "BLE001",  # Broad catches in shared code, scoped below
+    "T10",    # Debugger calls
+    "ASYNC",  # Blocking calls and other async mistakes
+    "ISC001", # Adjacent strings on one line (often a missing comma)
+    "G010", "LOG",  # Logging mistakes
+    "TID251", # Handler imports, scoped below
 ]
+ignore = [
+    "E401",  # I001 already splits multiple imports on one line.
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A leading ! exempts everything outside the named paths.
+"!tsunagi/{shared,http/compat/actions}/**" = ["ARG001"]
+"!tsunagi/shared/**" = ["ARG005", "BLE001"]
+"!tsunagi/**" = ["RUF012"]
+"!tsunagi/http/{v1,compat/actions}/**" = ["TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"anki" = { msg = "Move collection access into tsunagi/adapters/anki/ and call the adapter here." }
+"aqt" = { msg = "Move Anki UI and operation dispatch into tsunagi/adapters/." }
+"PyQt6" = { msg = "Keep Qt code in tsunagi/adapters/ and import Qt through aqt.qt there." }
 
 [tool.ruff.lint.isort]
 # tsunagi/_kiso exists only once Kiso is bundled (pytest, kiso build); CI lints before that.

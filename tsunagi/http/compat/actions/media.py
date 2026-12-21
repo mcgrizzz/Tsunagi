@@ -112,5 +112,5 @@ def ac_deleteMediaFile(p: FilenameParams) -> None:
 
 
 @registry.register("getMediaDirPath", permission="read:media")
-def ac_getMediaDirPath(params: Any) -> str:
+def ac_getMediaDirPath(_params: Any) -> str:
     return media_dir_path()

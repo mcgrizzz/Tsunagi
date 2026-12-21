@@ -445,7 +445,8 @@ class TestRetrievability:
         # The inputs Anki's formula reads, set directly. FSRS 5's default
         # decay, FSRS 6's, and none stored (Anki uses 0.5).
         for cid, stability, decay, days_ago in zip(
-                col.find_cards(""), (2.5, 40.0, 900.0), (0.5, 0.1542, None), (1, 30, 2000)):
+                col.find_cards(""), (2.5, 40.0, 900.0), (0.5, 0.1542, None), (1, 30, 2000),
+                strict=True):
             card = col.get_card(cid)
             card.memory_state = FsrsMemoryState(stability=stability, difficulty=5.0)
             card.decay = decay

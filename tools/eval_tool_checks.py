@@ -62,7 +62,8 @@ def git(*args):
 
 def shown(commit, path):
     """A file as it was at a commit; None when it wasn't there."""
-    found = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{path}"], capture_output=True, text=True)
+    found = subprocess.run(["git", "-C", str(ROOT), "show", f"{commit}:{path}"],
+                           capture_output=True, text=True, check=False)
     return found.stdout if found.returncode == 0 else None
 
 
@@ -76,13 +77,13 @@ def parts(source):
             continue
         names = {getattr(t, "id", None) for t in node.targets}
         if "CLIENT" in names:
-            for key, value in zip(node.value.keys, node.value.values):
+            for key, value in zip(node.value.keys, node.value.values, strict=True):
                 if isinstance(key, ast.Constant) and key.value == "commit":
                     pin = value.value
                 elif isinstance(key, ast.Constant) and key.value in ("untested", "files"):
                     entries[f"({key.value})"] = ast.dump(value)
         elif "SENDS" in names:
-            for key, value in zip(node.value.keys, node.value.values):
+            for key, value in zip(node.value.keys, node.value.values, strict=True):
                 entries[key.value if isinstance(key, ast.Constant) else f"**{ast.dump(value)}"] = ast.dump(value)
         elif "ENVELOPE" in names:
             entries["(envelope)"] = ast.dump(node.value)

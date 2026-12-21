@@ -1,6 +1,7 @@
 from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 from anki.collection import Collection
+from anki.models import NotetypeId
 
 from ...shared.errors import ResourceNotFoundError, ValidationError
 from ...shared.helpers import (
@@ -56,14 +57,12 @@ def get_models_by_names(col: Collection, names: Sequence[str], wants=None, *,
         by_name = {row["name"]: row for row in _model_counts(col)}
         return [by_name[name] for name in names if name in by_name]
     mm = col.models
-    name_to_id: Dict[str, int] = {}
-    for nt in mm.all_names_and_ids():
-        name_to_id[nt.name] = int(nt.id)
+    name_to_id = {nt.name: NotetypeId(nt.id) for nt in mm.all_names_and_ids()}
 
     out: List[NoteTypeInfo] = []
     for name in names:
         if name in name_to_id:
-            m = mm.get(name_to_id[name]) # type: ignore
+            m = mm.get(name_to_id[name])
             if m:
                 out.append(_model_info(mm, m, wants, include_counts))
     return out

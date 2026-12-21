@@ -270,7 +270,7 @@ class TestAnswerCards:
         assert resp["error"] == "invalid ease"   # anki's own message, verbatim
 
     def test_missing_key_is_a_keyerror_string(self, cards):
-        client, cids = cards
+        client, _cids = cards
         resp = rpc(client, "answerCards", {"answers": [{"ease": 3}]})
         assert resp["result"] is None
         assert resp["error"] == "'cardId'"

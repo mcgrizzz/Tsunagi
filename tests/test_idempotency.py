@@ -115,7 +115,7 @@ def test_keyed_media_keeps_the_callers_permissions(client, col, reset_settings, 
 def test_finished_keys_expire(monkeypatch):
     now = [1000.0]
     monkeypatch.setattr(idempotency.time, "monotonic", lambda: now[0])
-    entry, new = idempotency.store.begin(("app", "r", "k"), "f")
+    entry, _new = idempotency.store.begin(("app", "r", "k"), "f")
     idempotency.store.complete(entry, {"ok": True})
     assert idempotency.store.begin(("app", "r", "k"), "f") == (entry, False)
     now[0] += idempotency.TTL + 1

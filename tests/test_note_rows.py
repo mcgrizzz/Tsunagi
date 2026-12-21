@@ -18,7 +18,7 @@ def test_rows_match_note_schema(client, col):
 
     rows = client.get("/v1/notes").json()["items"]
     assert [row["id"] for row in rows] == [note["id"] for note in saved]
-    for row, note in zip(rows, saved):
+    for row, note in zip(rows, saved, strict=True):
         assert list(row) == list(NoteInfo.__fields__), row
         assert NoteInfo.parse_obj(row).dict() == row
         assert type(row["guid"]) is str and type(row["note_type_name"]) is str

@@ -180,7 +180,7 @@ class LookupDuplicates(Workload):
                               **({"duplicateScopeOptions": self.options} if self.options else {})}}
                  for w in words]
         checks = await c.action("canAddNotesWithErrorDetail", notes=notes)
-        dup = [w for w, r in zip(words, checks)
+        dup = [w for w, r in zip(words, checks, strict=True)
                if r.get("error") and "cannot create note because it is a duplicate" in r["error"]]
         ids = {w: [] for w in dup}
         if dup:
@@ -190,7 +190,8 @@ class LookupDuplicates(Workload):
                 found = await c.action("multi", actions=[
                     {"action": "findNotes", "params": {"query": f"nid:{','.join(map(str, union))} ({q})"}}
                     for q in queries])
-                ids = {w: r["result"] if isinstance(r, dict) else r for w, r in zip(dup, found)}
+                ids = {w: r["result"] if isinstance(r, dict) else r
+                       for w, r in zip(dup, found, strict=True)}
         return {w: {"duplicate": w in ids, "ids": sorted(ids.get(w, []))} for w in words}
 
     async def tsunagi(self, c, ctx, trial):
@@ -202,12 +203,14 @@ class LookupDuplicates(Workload):
             # The check's scope already covers every note type: its IDs are the list.
             results = (await c.rest("POST", "/v1/notes:check", body, include="duplicate_ids"))["results"]
             return {w: {"duplicate": r["state"] == "duplicate",
-                        "ids": sorted(r["duplicate_note_ids"])} for w, r in zip(words, results)}
+                        "ids": sorted(r["duplicate_note_ids"])}
+                    for w, r in zip(words, results, strict=True)}
         # Yomitan decides "duplicate" within the note type but lists every note
         # with the word, whatever its note type (its findNotes search above).
         # So: the check without IDs, then the duplicates' notes by first field.
         results = (await c.rest("POST", "/v1/notes:check", body))["results"]
-        found = {w: {"duplicate": r["state"] == "duplicate", "ids": []} for w, r in zip(words, results)}
+        found = {w: {"duplicate": r["state"] == "duplicate", "ids": []}
+                 for w, r in zip(words, results, strict=True)}
         dup = [w for w in words if found[w]["duplicate"]]
         if dup:
             where = f"first_field in {json.dumps(dup, ensure_ascii=False)}"
@@ -336,7 +339,7 @@ class KnownWordsSnapshot(Workload):
         notes = await c.action("notesInfo", notes=ids)
         vocab = self.vocab((n["noteId"], n["modelName"], fields_of(n), n["cards"]) for n in notes)
         firsts = [v["card"] for v in vocab.values() if v["card"] is not None]
-        intervals = dict(zip(firsts, await c.action("getIntervals", cards=firsts)))
+        intervals = dict(zip(firsts, await c.action("getIntervals", cards=firsts), strict=True))
         for v in vocab.values():
             v["interval"] = intervals.get(v.pop("card"))
         return vocab
@@ -421,7 +424,7 @@ class MinedWordsCache(Workload):
             for info in await c.action("cardsInfo", cards=card_ids[i:i + 10]):
                 cards[info["cardId"]] = {"deck": info["deckName"], "model": info["modelName"],
                                          "due": info["due"], "mod": mods[info["cardId"]]}
-        suspended = dict(zip(card_ids, await c.action("areSuspended", cards=card_ids)))
+        suspended = dict(zip(card_ids, await c.action("areSuspended", cards=card_ids), strict=True))
 
         async def find(query):
             return await c.action("findCards", query=query)
@@ -512,7 +515,7 @@ class MineSession(Workload):
 
     async def ankiconnect(self, c, ctx, trial):
         ctx["duplicates"], ctx["created"], ctx["media"] = [], [], []
-        for i, (entries, word) in enumerate(zip(self.popups(ctx), self.new_words)):
+        for i, (entries, word) in enumerate(zip(self.popups(ctx), self.new_words, strict=True)):
             found = await PopupCheck().ankiconnect(c, {"entries": entries}, trial)
             ctx["duplicates"].append(found)
             if found[word]["duplicate"]:
@@ -529,7 +532,7 @@ class MineSession(Workload):
 
     async def tsunagi(self, c, ctx, trial):
         ctx["duplicates"], ctx["created"], ctx["media"] = [], [], []
-        for i, (entries, word) in enumerate(zip(self.popups(ctx), self.new_words)):
+        for i, (entries, word) in enumerate(zip(self.popups(ctx), self.new_words, strict=True)):
             found = await PopupCheck().tsunagi(c, {"entries": entries}, trial)
             ctx["duplicates"].append(found)
             if found[word]["duplicate"]:
@@ -1007,7 +1010,8 @@ class BulkAddNotes(Workload):
             checks = await c.action("canAddNotesWithErrorDetail", notes=[
                 {"deckName": n["deckName"], "modelName": n["modelName"], "tags": n["tags"],
                  "fields": {first: n["fields"][first]}, "options": {"allowDuplicate": False}} for n in batch])
-            batch = [n for n, duplicate in zip(batch, duplicates(checks)) if not duplicate]
+            batch = [n for n, duplicate in zip(batch, duplicates(checks), strict=True)
+                     if not duplicate]
             if batch:
                 created += [nid for nid in await c.action("addNotes", notes=batch) if nid]
         ctx["created"], ctx["media"] = created, list(ctx["files"])

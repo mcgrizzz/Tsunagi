@@ -21,7 +21,7 @@ for p in (str(_SHARED), str(ROOT), str(ROOT / "tests")):
 # Rust backend, not a hand-written imitation of it. A fake collection hid four
 # return-path bugs across M5 - see the M5c section of the plan.
 try:
-    import anki.collection  # noqa: F401
+    import anki.collection
 except ImportError as exc:  # pragma: no cover - environment guard
     raise RuntimeError(
         "the anki library is missing - tests run against a real collection.\n"

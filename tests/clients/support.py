@@ -432,7 +432,7 @@ def view(c: Case, answer: Dict[str, Any]) -> Dict[str, str]:
     """What the client sees of the answers: each status and read, and the effects if asked."""
     out: Dict[str, str] = {}
     _view_of(c, answer, "", out)
-    for i, (step, got) in enumerate(zip(c.then, answer.get("then", [])), 1):
+    for i, (step, got) in enumerate(zip(c.then, answer.get("then", []), strict=True), 1):
         _view_of(step, got, f"then {i}: ", out)
     if c.effects:
         out["effects"] = mask(answer["effects"])

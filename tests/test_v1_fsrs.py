@@ -9,6 +9,7 @@ main-thread behaviour, covered by the manual smoke checklist instead.
 import pytest
 
 from tsunagi.adapters.jobs import jobs
+from tsunagi.shared.schemas.fsrs import SimulateRequest
 
 
 @pytest.fixture(autouse=True)
@@ -135,6 +136,11 @@ class TestJobRoutes:
 class TestSimulator:
     BODY = {"deck_size": 100, "days_to_simulate": 30,
             "new_limit": 10, "review_limit": 200, "max_interval": 36500}
+
+    def test_simulations_do_not_share_default_params(self):
+        first, second = SimulateRequest(), SimulateRequest()
+        first.params.append(0.5)
+        assert second.params == []
 
     def test_simulate_shapes(self, client):
         response = client.post("/v1/fsrs:simulate", json=self.BODY)

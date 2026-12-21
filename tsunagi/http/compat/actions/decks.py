@@ -75,12 +75,12 @@ class RemoveDeckConfigIdParams(BaseModel):
 
 
 @registry.register("deckNames", permission="read:decks")
-def ac_deckNames(params: Dict[str, Any]) -> List[str]:
+def ac_deckNames(_params: Dict[str, Any]) -> List[str]:
     return [d["name"] for d in get_deck_names_and_ids()]
 
 
 @registry.register("deckNamesAndIds", permission="read:decks")
-def ac_deckNamesAndIds(params: Dict[str, Any]) -> Dict[str, int]:
+def ac_deckNamesAndIds(_params: Dict[str, Any]) -> Dict[str, int]:
     return {d["name"]: d["id"] for d in get_deck_names_and_ids()}
 
 

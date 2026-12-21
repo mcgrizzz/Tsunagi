@@ -581,7 +581,7 @@ def start_server(mw) -> None:
             # warning is actually visible, and keep it up longer.
             QTimer.singleShot(3000, lambda: tooltip(msg, period=8000))
         except Exception:
-            pass  # headless / no Qt available
+            log.debug("Could not show the startup error in Anki", exc_info=True)
 
 def _set_app_nap(*, allowed: bool) -> None:
     """

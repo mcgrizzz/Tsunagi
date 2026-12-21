@@ -86,14 +86,14 @@ def test_id_projection_is_live_and_scalar_on_request(source, method):
     {},
 ])
 def test_other_fields_still_load_records(source, query):
-    client, rows, calls = source
+    client, _rows, calls = source
     page = request(client, "GET", {"search": "even", **query})
     assert len(page["items"]) == 301
     assert calls["hydrate"]
 
 
 def test_requested_ids_are_not_treated_as_existing_ids(source):
-    client, rows, calls = source
+    client, _rows, calls = source
     page = request(client, "GET", {"select": "id", "where": ["id in [2,999999]"]})
     assert page["items"] == [{"id": 2}]
     assert calls["hydrate"]

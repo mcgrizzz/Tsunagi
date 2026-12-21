@@ -373,7 +373,7 @@ def ac_removeTags(p: TagsParams) -> None:
 
 
 @registry.register("getTags", permission="read:tags")
-def ac_getTags(params: Dict[str, Any]) -> List[str]:
+def ac_getTags(_params: Dict[str, Any]) -> List[str]:
     return all_tags()
 
 
@@ -479,7 +479,7 @@ def ac_getNoteTags(p: NoteIdParams) -> List[str]:
 
 
 @registry.register("clearUnusedTags", permission="write:tags")
-def ac_clearUnusedTags(params: Dict[str, Any]) -> None:
+def ac_clearUnusedTags(_params: Dict[str, Any]) -> None:
     # Returns None; the native POST /v1/tags:clear-unused reports a count.
     clear_unused_tags()
 
@@ -499,5 +499,5 @@ def ac_replaceTagsInAllNotes(p: ReplaceTagsAllParams) -> None:
 
 
 @registry.register("removeEmptyNotes", permission="write:notes")
-def ac_removeEmptyNotes(params: Dict[str, Any]) -> None:
+def ac_removeEmptyNotes(_params: Dict[str, Any]) -> None:
     remove_unused_note_types()

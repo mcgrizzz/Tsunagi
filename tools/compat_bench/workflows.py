@@ -68,7 +68,7 @@ class Workflow:
                 {"action": "modelFieldNames", "params": {"modelName": name}} for name in models
             ], kind.endswith("_multi"))
             return [{"id": mid, "name": name, "fields": names}
-                    for (name, mid), names in zip(models.items(), fields)]
+                    for (name, mid), names in zip(models.items(), fields, strict=True)]
         if kind.startswith("duplicate"):
             status_only = kind.endswith("_status")
             if self.native:
@@ -93,7 +93,7 @@ class Workflow:
                 {"action": "findNotes", "params": {"query": f"note:Basic Front:re:^bulk-benchmark-{i}$"}}
                 for i in duplicates
             ], kind.endswith("_multi"))
-            for i, ids in zip(duplicates, matches):
+            for i, ids in zip(duplicates, matches, strict=True):
                 result[i]["duplicate_note_ids"] = ids
             return result
         # A single interactive save, with two generated cards. No bulk-write claim.

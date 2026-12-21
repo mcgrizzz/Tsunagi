@@ -98,7 +98,7 @@ def run_case(args, case, scratch, index):
         try:
             completed = subprocess.run(
                 [sys.executable, str(Path(__file__).resolve()), "--worker-config", str(config_path)],
-                cwd=ROOT, capture_output=True, text=True, timeout=args.worker_timeout,
+                cwd=ROOT, capture_output=True, text=True, timeout=args.worker_timeout, check=False,
             )
         except subprocess.TimeoutExpired as exc:
             progress = Path(str(output_path) + ".progress")
