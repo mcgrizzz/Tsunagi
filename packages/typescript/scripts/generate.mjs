@@ -187,6 +187,7 @@ function wireInterface(schema) {
 
 const routes = [];
 const routeWrites = [];
+const acceptsKey = spec => parametersOf(spec).some(p => p.in === "header" && p.name === "Idempotency-Key");
 for (const [path, item] of Object.entries(api.paths)) {
   if (!path.startsWith("/v1/")) continue;
   for (const [method, spec] of Object.entries(item)) {
@@ -196,7 +197,7 @@ for (const [path, item] of Object.entries(api.paths)) {
       || !answered.every(([, response]) => response.content?.["application/json"])) continue;
     const route = `${method.toUpperCase()} ${path}`;
     const parameters = parametersOf(spec);
-    const keyed = (spec.parameters ?? []).some(p => ref(p) === "IdempotencyKey");
+    const keyed = acceptsKey(spec);
     const group = place => {
       const listed = parameters.filter(p => p.in === place);
       const lines = listed.map(p => `${p.name}${p.required ? "" : "?"}: ${wireType(p.schema ?? {})}`);
@@ -278,7 +279,8 @@ for (const [name, operation] of Object.entries(names.operations)) {
   for (const [, schema] of statuses) if (schema) objects.add(schema);
   answers.push(`  ${name}: { ${statuses.map(([status, schema]) => `${status}: ${schema ? typeName(schema) : "unknown"}`).join("; ")} };`);
   const byStatus = Object.fromEntries(statuses.map(([status, schema]) => [status, schema ? typeName(schema) : null]));
-  operations.push(`  ${name}: { method: ${JSON.stringify(method)}, path: ${JSON.stringify(path)}, answers: ${JSON.stringify(byStatus)} },`);
+  const write = acceptsKey(spec) && !names.readOnlyPosts.includes(name) ? "keyed" : false;
+  operations.push(`  ${name}: { write: ${JSON.stringify(write)}, method: ${JSON.stringify(method)}, path: ${JSON.stringify(path)}, answers: ${JSON.stringify(byStatus)} },`);
 }
 
 // Objects can name further objects; generate until none is new.

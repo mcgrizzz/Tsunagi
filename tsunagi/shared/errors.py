@@ -13,8 +13,8 @@ from typing import (
     Callable,
     Dict,
     FrozenSet,
-    Iterator,
-    List,
+    Generator,
+    Sequence,
     TypeVar,
     Union,
     get_args,
@@ -178,7 +178,7 @@ def register_exception_handlers(app: Any, syncing: Callable[[], bool] = lambda: 
     app.add_exception_handler(RequestValidationError, _invalid)
 
 
-def sent_shape_errors(errors: List[Dict[str, Any]], sent: Any) -> List[Dict[str, Any]]:
+def sent_shape_errors(errors: Sequence[Dict[str, Any]], sent: Any) -> Sequence[Dict[str, Any]]:
     """
     A body that takes one item or an array of them gets errors for both
     shapes from pydantic; keep the ones for the shape that was sent (6.89).
@@ -242,7 +242,7 @@ def _members(types: list) -> list:
     return out
 
 
-def jsonable_errors(errors: list) -> list:
+def jsonable_errors(errors: Sequence[Dict[str, Any]]) -> list:
     """Validation errors as JSON: their context can hold exceptions or other objects."""
     from fastapi.encoders import jsonable_encoder
 
@@ -253,7 +253,7 @@ T = TypeVar("T")
 
 
 @contextmanager
-def track_operation(operation_name: str) -> Iterator[Dict[str, Any]]:
+def track_operation(operation_name: str) -> Generator[Dict[str, Any], None, None]:
     """
     Context manager to track operation timing and metadata.
 

@@ -219,9 +219,8 @@ export class DraftProtocol {
    */
   private async call<O extends Operation, T>(operation: O, { params = {}, query, body, options }: Call<O>,
     then: (status: number, value: Answers[O][keyof Answers[O]]) => T): Promise<T> {
-    const { method, path, answers } = operations[operation];
+    const { method, path, answers, write } = operations[operation];
     const url = path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(String(params[name])));
-    const write = method !== "GET" && operation !== "notesCheck" ? "keyed" as const : false as const;
     const response = await this.transport.request(method, url, {
       ...options, write, query, ...(body === undefined ? {} : { body }),
     });

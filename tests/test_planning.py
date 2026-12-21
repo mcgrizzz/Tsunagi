@@ -1,6 +1,6 @@
 import pytest
 
-from tsunagi.shared.planning import IndexSpec, SearchSpec, SourceCaps, make_plan
+from tsunagi.shared.planning import IdPlan, IndexSpec, SearchSpec, SourceCaps, make_plan
 
 ROWS = [{"id": 1, "name": "Basic"}, {"id": 2, "name": "Cloze"}]
 
@@ -31,9 +31,15 @@ class TestIndexTier:
         calls = []
         plan = make_plan(None, ["id==1"], make_caps(calls))
         assert plan.mode == "index"
-        assert plan.fetch is None
+        assert isinstance(plan, IdPlan)
         plan.hydrate(plan.find_ids(), None)
         assert calls == [[1]]
+
+    def test_raw_id_index_preserves_numeric_strings_until_the_scan(self):
+        caps = SourceCaps(indices=[IndexSpec(("id",), lambda values, wants: [])])
+        plan = make_plan(None, ['id=="7"'], caps)
+        assert isinstance(plan, IdPlan)
+        assert plan.find_ids() == ["7"]
 
     def test_fetch_receives_coerced_deduped_values(self):
         # Regression (P1): the index fetcher must receive the coerced+deduped

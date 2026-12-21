@@ -4,7 +4,7 @@ from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from .wrappers import NULLABLE, RequestBody, coded
+from .wrappers import NULLABLE, AliasedRequestBody, coded
 
 # ----------------- Note types -----------------
 
@@ -96,11 +96,8 @@ ReqEntry = Tuple[int, str, List[int]]
 # They support both clean names and Anki's abbreviated names via aliasing
 
 
-class FieldCreate(RequestBody):
+class FieldCreate(AliasedRequestBody):
     """Schema for creating a field in a note type"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     index: Optional[int] = Field(alias="ord", default=None)
@@ -115,11 +112,8 @@ class FieldCreate(RequestBody):
     prevent_deletion: bool = Field(alias="preventDeletion", default=False)
 
 
-class FieldPatch(RequestBody):
+class FieldPatch(AliasedRequestBody):
     """Schema for patching a field - all fields optional"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     sticky: Optional[bool] = None
@@ -133,11 +127,8 @@ class FieldPatch(RequestBody):
     prevent_deletion: Optional[bool] = Field(alias="preventDeletion", default=None)
 
 
-class TemplateCreate(RequestBody):
+class TemplateCreate(AliasedRequestBody):
     """Schema for creating a template in a note type"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     index: Optional[int] = Field(alias="ord", default=None)
@@ -147,11 +138,8 @@ class TemplateCreate(RequestBody):
     bafmt: Optional[str] = None
 
 
-class TemplatePatch(RequestBody):
+class TemplatePatch(AliasedRequestBody):
     """Schema for patching a template - all fields optional"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     qfmt: Optional[str] = None
@@ -160,11 +148,8 @@ class TemplatePatch(RequestBody):
     bafmt: Optional[str] = None
 
 
-class NoteTypeCreate(RequestBody):
+class NoteTypeCreate(AliasedRequestBody):
     """Schema for creating a note type"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     fields: List[FieldCreate] = Field(alias="flds")
@@ -177,11 +162,8 @@ class NoteTypeCreate(RequestBody):
     type: Optional[int] = None
 
 
-class FindReplaceRequest(RequestBody):
+class FindReplaceRequest(AliasedRequestBody):
     """Literal (non-regex) replace across template sides and styling."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     find: str
     replace: str
@@ -200,11 +182,8 @@ class FindReplaceResult(BaseModel):
     stats: dict
 
 
-class NoteTypePatch(RequestBody):
+class NoteTypePatch(AliasedRequestBody):
     """Schema for patching a note type - all fields optional"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     css: Optional[str] = None

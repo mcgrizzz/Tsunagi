@@ -72,10 +72,12 @@ ENTRIES = named(
                 ),
             ),
             differs=(
-                "Since its rewrite AnkiConnect converts the note before writing the new fields, so a "
-                "card whose front is empty with them (here the reverse of an empty Back) is still made, "
-                "blank; the Shim writes the fields first, as AnkiConnect did before. With a Back, both "
-                "make the reverse card",
+                (
+                    "Since its rewrite AnkiConnect converts the note before writing the new fields, so a "
+                    "card whose front is empty with them (here the reverse of an empty Back) is still made, "
+                    "blank; the Shim writes the fields first, as AnkiConnect did before. With a Back, both "
+                    "make the reverse card"
+                ),
                 {
                     "effects": {
                         "notes": {

@@ -6,7 +6,7 @@ Seed: "Basic" (Front, Back / Card 1) and "Cloze" (Text, Back Extra / Cloze).
 """
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import (
+from tsunagi.shared.compat_errors import (
     CREATE_MODEL_NO_FIELDS,
     CREATE_MODEL_NO_TEMPLATES,
     FIELD_NOT_FOUND,

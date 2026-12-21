@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional
 
 from pydantic import BaseModel, Field, root_validator
 
-from .wrappers import NULLABLE, RequestBody, coded
+from .wrappers import NULLABLE, AliasedRequestBody, coded
 
 # ----------------- Response Schemas -----------------
 
@@ -159,14 +159,11 @@ class DeckInfo(BaseModel):
 # ----------------- Request Schemas -----------------
 
 
-class DeckRequest(RequestBody):
+class DeckRequest(AliasedRequestBody):
     """A deck by name or id (the id when both are sent)."""
 
     deck_id: Optional[int] = Field(None, alias="deckId")
     deck_name: Optional[str] = Field(None, alias="deckName")
-
-    class Config:
-        allow_population_by_field_name = True
 
     @root_validator(skip_on_failure=True, allow_reuse=True)
     def _a_deck(cls, values: Dict[str, Any]) -> Dict[str, Any]:
@@ -192,21 +189,15 @@ class DeckPresetRow(BaseModel):
     )
 
 
-class DeckCreate(RequestBody):
+class DeckCreate(AliasedRequestBody):
     """Schema for creating a deck ("::" nesting allowed)"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     description: Optional[str] = Field(alias="desc", default=None)
 
 
-class DeckPatch(RequestBody):
+class DeckPatch(AliasedRequestBody):
     """Schema for patching a deck - all fields optional"""
-
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     description: Optional[str] = Field(alias="desc", default=None)

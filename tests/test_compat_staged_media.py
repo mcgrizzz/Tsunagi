@@ -18,7 +18,7 @@ def test_storage_result_precedes_next_download(
     action,
     fields,
 ):
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     events = []
     write = col.media.write_data

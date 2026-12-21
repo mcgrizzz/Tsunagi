@@ -9,7 +9,7 @@ from qt_smoke import aqt, run, tsunagi, until, wait_for_editor
 
 
 def check(app, screenshot):
-    downloads = tsunagi("http.compat.downloads")
+    downloads = tsunagi("adapters.downloads")
     actions = tsunagi("http.compat.actions.gui")
     GuiAddCardsParams, GuiAddNoteSetDataParams = (
         actions.GuiAddCardsParams,

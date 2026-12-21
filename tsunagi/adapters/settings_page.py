@@ -62,9 +62,11 @@ AREAS: List[Tuple[str, str, str, str]] = [
         "local_files",
         "Read files on this computer",
         "Local files",
-        "Media uploads that name a file on this computer. Anything with this can make "
-        "Anki read any file your account can read. Programs on this computer have it "
-        "with any role; this is for websites and other devices.",
+        (
+            "Media uploads that name a file on this computer. Anything with this can make "
+            "Anki read any file your account can read. Programs on this computer have it "
+            "with any role; this is for websites and other devices."
+        ),
     ),
     (
         "memory_state",
@@ -107,8 +109,10 @@ NO_KEY_ROWS = [
         "no_key_remote_role",
         "Other devices",
         "Other devices",
-        "Requests without a key from anywhere else, including through Tailscale or "
-        "another proxy. Anyone who can reach the port gets this role.",
+        (
+            "Requests without a key from anywhere else, including through Tailscale or "
+            "another proxy. Anyone who can reach the port gets this role."
+        ),
     ),
 ]
 

@@ -44,7 +44,7 @@ from ....adapters.anki.tags import (
     delete_tags,
     remove_tags,
 )
-from ..errors import (
+from ....shared.compat_errors import (
     NOTE_UPDATE_NO_INPUT,
     NOTES_INFO_NO_INPUT,
     TAGS_MUST_BE_LIST,
@@ -104,8 +104,8 @@ def _resolve_media(
     media before a malformed later entry aborts the enclosing action. When
     supplied, on_resolved stores/checks each entry before the next is fetched.
     """
+    from ....adapters.downloads import download_media
     from ....shared.permissions import current_denial, permitted
-    from ..downloads import download_media
 
     out: List[Dict[str, Any]] = []
     for kind in ("audio", "video", "picture"):

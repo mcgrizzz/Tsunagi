@@ -68,6 +68,7 @@ def render_query_page(page: Any, floatless: bool = False) -> bytes:
     # Fall back for the entire page, not just the special value. Pydantic's
     # recursive dict conversion affects nested model aliases and encoders, so
     # encoding those models individually could change the response.
-    return JSONResponse(
+    response = JSONResponse(
         jsonable_encoder(page, by_alias=True, exclude=None if "total" in body else {"total"})
-    ).body
+    )
+    return bytes(response.body)

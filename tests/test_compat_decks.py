@@ -6,7 +6,7 @@ quoted from canonical (git.sr.ht/~foosoft/anki-connect).
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import DECKS_NEED_CARDS_TOO
+from tsunagi.shared.compat_errors import DECKS_NEED_CARDS_TOO
 
 
 def rpc(client, action, params=None, version=6):

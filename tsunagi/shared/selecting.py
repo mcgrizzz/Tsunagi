@@ -310,17 +310,18 @@ def _project_simple(
             return None
         values = _kept(values, node.where)
         key = node.base[0]
-        if isinstance(node, SelectArrayPluck) and node.child is None:
-            result[key] = values
-            continue
-        if not all(isinstance(value, Mapping) for value in values):
-            return None
         if isinstance(node, SelectArrayPluck):
-            if len(node.child) != 1:
+            if node.child is None:
+                result[key] = values
+                continue
+            if len(node.child) != 1 or not all(isinstance(value, Mapping) for value in values):
                 return None
-            result[key] = [value.get(node.child[0]) for value in values]
+            field = node.child[0]
+            result[key] = [value.get(field) for value in values]
         else:
             if any(len(path) != 1 for path in node.children):
+                return None
+            if not all(isinstance(value, Mapping) for value in values):
                 return None
             result[key] = [
                 {path[0]: value.get(path[0]) for path in node.children} for value in values

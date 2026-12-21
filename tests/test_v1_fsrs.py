@@ -9,6 +9,7 @@ main-thread behaviour, covered by the manual smoke checklist instead.
 
 import pytest
 
+from tsunagi.adapters.anki import fsrs
 from tsunagi.adapters.jobs import jobs
 from tsunagi.shared.schemas.fsrs import SimulateRequest
 
@@ -96,16 +97,14 @@ class TestJobRoutes:
         # and backend entry would be silently erased. The op wrapper must
         # honor the recorded intent itself. Reproduce the race by landing the
         # abort after the job exists but before the op runs.
-        from tsunagi.http.v1 import fsrs as fsrs_router
-
-        real = fsrs_router.query_op_run_async
+        real = fsrs.query_op_run_async
 
         def abort_then_run(fn, *, on_success, on_failure):
             active = next(iter(jobs._jobs.values()))
             jobs.mark_abort_requested(active.id)
             real(fn, on_success=on_success, on_failure=on_failure)
 
-        monkeypatch.setattr(fsrs_router, "query_op_run_async", abort_then_run)
+        monkeypatch.setattr(fsrs, "query_op_run_async", abort_then_run)
         job_id = submit_compute(client).json()["job_id"]
         body = poll(client, job_id).json()
         assert body["status"] == "aborted"
@@ -118,14 +117,12 @@ class TestJobRoutes:
         # finish despite an acknowledged abort. The contract is that a 200
         # from :abort means the job ends aborted - so a result that arrives
         # anyway is discarded (these computations are pure reads).
-        from tsunagi.http.v1 import fsrs as fsrs_router
-
         def compute_that_misses_the_abort(col, req):
             active = next(iter(jobs._jobs.values()))
             jobs.mark_abort_requested(active.id)  # abort lands mid-computation
             return {"params": [1.0], "fsrs_items": 1, "health_check_passed": None}
 
-        monkeypatch.setattr(fsrs_router.f, "compute_params", compute_that_misses_the_abort)
+        monkeypatch.setattr(fsrs, "compute_params", compute_that_misses_the_abort)
         job_id = submit_compute(client).json()["job_id"]
         body = poll(client, job_id).json()
         assert body["status"] == "aborted"

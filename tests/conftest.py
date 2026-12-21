@@ -38,6 +38,7 @@ import anki.lang  # noqa: E402
 
 anki.lang.set_lang("en_US")
 
+
 # Anki prints many deprecation notices instead of raising warnings. Kiso's
 # pytest plugin records each with the test that triggered it, and
 # KISO_STRICT_ANKI_NOTICES=1 (the Anki watch) fails the run when any appear.
@@ -156,3 +157,16 @@ def client(col, reset_settings):
     # From this computer (peer and Host loopback), like a local tool.
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as c:
         yield c
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    """A focused test run must still catch broken registrations and layer violations."""
+    if exitstatus == pytest.ExitCode.OK and not session.config.option.collectonly:
+        from tools.check import source_errors
+
+        if errors := list(source_errors()):
+            pytest.exit(
+                "Source checks failed\n" + "\n".join(errors),
+                returncode=pytest.ExitCode.TESTS_FAILED,
+            )

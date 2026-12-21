@@ -4,7 +4,7 @@ from typing import List
 
 from pydantic import BaseModel, Field, validator
 
-from .wrappers import RequestBody, coded
+from .wrappers import AliasedRequestBody, RequestBody, coded
 
 # ----------------- Response Schemas -----------------
 
@@ -18,7 +18,7 @@ REVIEW_MANUAL = 4
 REVIEW_RESCHEDULED = 5
 
 
-class ReviewInfo(RequestBody):
+class ReviewInfo(AliasedRequestBody):
     """
     One revlog row, with human-readable names (Anki wire names as aliases).
     Not every row is an answer: manual reschedules (type 4) and FSRS
@@ -29,9 +29,6 @@ class ReviewInfo(RequestBody):
     POST /v1/reviews (AnkiConnect's insertReviews), which inserts rows for
     history imports - and reuses this model, so rows round-trip read<->write.
     """
-
-    class Config:
-        allow_population_by_field_name = True
 
     # Epoch milliseconds of the review, and the row's identity. Also the
     # keyset pagination key, which is why pages come back in review order.

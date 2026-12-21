@@ -9,7 +9,7 @@ unsuspend returning null, suspend returning False when there's nothing to do.
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import CARD_NOT_FOUND
+from tsunagi.shared.compat_errors import CARD_NOT_FOUND
 
 MISSING = 999999
 

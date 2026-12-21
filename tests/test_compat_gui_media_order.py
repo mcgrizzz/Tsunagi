@@ -79,7 +79,7 @@ def test_changed_editor_stops_download_chain(
 ):
     from types import SimpleNamespace
 
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     fetch = downloads.download_media
     replacement = col.new_note(col.models.by_name("Basic"))
@@ -128,7 +128,7 @@ def test_gui_storage_result_controls_next_download(
     action,
     fatal,
 ):
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     events = []
     write = col.media.write_data

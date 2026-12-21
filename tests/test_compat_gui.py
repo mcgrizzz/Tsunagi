@@ -186,7 +186,7 @@ def test_gui_edit_note_uses_standalone_but_native_uses_browser(client, col, monk
     opened, browsed = [], []
     monkeypatch.setitem(
         sys.modules,
-        "tsunagi.http.compat.edit_dialog",
+        "tsunagi.adapters.edit_dialog",
         SimpleNamespace(
             open_editor=lambda nid: opened.append(col.get_note(nid).id),
         ),
@@ -221,7 +221,7 @@ def test_gui_edit_note_missing_id_reports_backend_error(client, col, monkeypatch
     from tsunagi.adapters.anki import gui
 
     monkeypatch.setitem(
-        sys.modules, "tsunagi.http.compat.edit_dialog", SimpleNamespace(open_editor=col.get_note)
+        sys.modules, "tsunagi.adapters.edit_dialog", SimpleNamespace(open_editor=col.get_note)
     )
     monkeypatch.setattr(gui, "call_on_main", lambda callback: callback())
     try:

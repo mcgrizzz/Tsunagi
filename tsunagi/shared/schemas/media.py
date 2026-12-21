@@ -8,7 +8,7 @@ from typing import List, Literal, Optional
 from pydantic import BaseModel, Field
 
 from ..errors import ValidationError
-from .creation import CreationFailure, CreationResult
+from .creation import INPUT_INDEX_DESCRIPTION
 from .wrappers import NULLABLE, RequestBody
 
 # Windows reserved device names (a file named CON.png is unopenable there)
@@ -90,14 +90,17 @@ class MediaCreated(MediaStored):
     index: int
 
 
-class MediaCreateFailure(CreationFailure):
+class MediaCreateFailure(BaseModel):
+    index: int = Field(description=INPUT_INDEX_DESCRIPTION)
     code: Literal["invalid_media", "storage_error", "source_error"] = Field(
         description=(
             "invalid_media: the file can't be stored as sent, such as a bad filename or base64 (see "
             "message). storage_error: Anki couldn't write it. source_error: its url or path couldn't be read."
         )
     )
+    message: str
 
 
-class MediaCreateResponse(CreationResult[MediaCreated]):
+class MediaCreateResponse(BaseModel):
+    created: List[MediaCreated] = Field(default_factory=list)
     failed: List[MediaCreateFailure] = Field(default_factory=list)

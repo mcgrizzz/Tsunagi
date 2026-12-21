@@ -5,7 +5,7 @@ from fastapi import Body, Header, Query
 from fastapi.responses import JSONResponse
 
 from ...adapters import idempotency
-from ...adapters.anki.note_batches import create_notes, upsert_notes
+from ...adapters.anki.note_batches import create_notes, submit_create_notes, upsert_notes
 from ...adapters.anki.notes import (
     NOTE_SQL,
     change_note_type,
@@ -19,7 +19,6 @@ from ...adapters.anki.notes import (
     plan_note_type_change,
 )
 from ...adapters.anki.sorting import NOTE_SORTS, find_sorted, sort_names
-from ...adapters.ops import collection_op_run_async
 from ...shared.errors import ValidationError, handle_mutation_errors
 from ...shared.helpers import parse_include
 from ...shared.permissions import requires
@@ -338,8 +337,7 @@ def create(
 
     def start(done, fail):
         # Recorded when the write completes, even after this request's 503.
-        collection_op_run_async(
-            create_notes.__wrapped__,
+        submit_create_notes(
             candidates,
             include_cards=include_cards,
             include_duplicate_ids=include_duplicate_ids,

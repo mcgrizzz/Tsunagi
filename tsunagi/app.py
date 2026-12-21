@@ -54,7 +54,7 @@ from .log import log
 from .shared import pagination
 from .shared.errors import register_exception_handlers
 from .shared.permissions import PUBLIC, requires
-from .shared.schemas.capabilities import CallerInfo, Versions, runtime_versions
+from .shared.schemas.capabilities import CallerInfo, Versions
 from .shared.schemas.creation import IDEMPOTENCY_HELP
 from .shared.schemas.wrappers import NULLABLE, ErrorBody
 from .shared.version import ADDON_VERSION
@@ -547,7 +547,7 @@ def health(request: Request) -> Health:
         ok=True,
         server="tsunagi",
         version=ADDON_VERSION,
-        versions=runtime_versions(),
+        versions=anki_collection.runtime_versions(),
         port=_SERVER_STATE.port or 0,
         collection=CollectionHealth(profile=mw.pm.name, state=anki_collection.collection_state()),
         caller=caller,

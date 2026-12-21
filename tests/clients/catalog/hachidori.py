@@ -60,8 +60,10 @@ ENTRIES = named(
             },
             reads=READS,
             differs=(
-                "Only the error's text: since its rewrite AnkiConnect names its new API's parameter "
-                "({'noteType': {'name': ''}} is not valid ...); the Shim keeps 'model was not found: '",
+                (
+                    "Only the error's text: since its rewrite AnkiConnect names its new API's parameter "
+                    "({'noteType': {'name': ''}} is not valid ...); the Shim keeps 'model was not found: '"
+                ),
                 {
                     "<answer>": {
                         "error": None,

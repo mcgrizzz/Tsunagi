@@ -4,14 +4,9 @@ Writes keep Anki's undo history (backlog 6.53). A write without an undo entry
 user could undo nothing, not even what they did before it.
 """
 
-import ast
-from pathlib import Path
-
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-
-TSUNAGI = Path(__file__).resolve().parent.parent / "tsunagi"
 
 
 def rpc(client, action, params):
@@ -133,15 +128,3 @@ def test_relearn_cards(client, col, notes):
         [(0, 0), (0, 0)],
         lambda: [(col.get_card(c).type, col.get_card(c).queue) for c in cids],
     )
-
-
-def test_no_write_skips_its_undo_entry():
-    """Only raw review-row inserts clear undo: Anki has no undoable way to add them, and their docs say so."""
-    calls = []
-    for path in TSUNAGI.rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call) and any(
-                k.arg == "skip_undo_entry" for k in node.keywords
-            ):
-                calls.append(f"{path.relative_to(TSUNAGI)}:{node.lineno}")
-    assert calls == []

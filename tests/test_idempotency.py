@@ -6,7 +6,6 @@ import pytest
 from access import key_required
 
 from tsunagi.adapters import idempotency, ops
-from tsunagi.http.v1 import notes as notes_route
 
 
 def note(front="hello"):
@@ -49,7 +48,7 @@ def test_a_write_that_completes_after_a_503_is_returned_to_the_retry(client, col
     # still queued and completes later. The retry must not write again.
     queued = []
     monkeypatch.setattr(
-        notes_route,
+        ops,
         "collection_op_run_async",
         lambda fn, *a, on_success, on_failure, **kw: queued.append((fn, a, kw, on_success)),
     )
@@ -103,7 +102,7 @@ def test_a_failed_first_attempt_is_forgotten(client, col, monkeypatch):
         else:
             on_success(fn(col, *a, **kw).value)
 
-    monkeypatch.setattr(notes_route, "collection_op_run_async", flaky)
+    monkeypatch.setattr(ops, "collection_op_run_async", flaky)
     assert post_note(client, note(), "k3").status_code == 500
     assert post_note(client, note(), "k3").status_code == 200
     assert len(calls) == 2 and col.note_count() == 1

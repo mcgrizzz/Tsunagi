@@ -23,6 +23,7 @@ from ...adapters.anki.collection import (
     import_preferences,
     list_profiles,
     load_profile,
+    runtime_versions,
     start_sync,
     submit_import_package,
 )
@@ -33,7 +34,7 @@ from ...shared.errors import (
     handle_mutation_errors,
 )
 from ...shared.permissions import PUBLIC, current_caller, requires
-from ...shared.schemas.capabilities import CallerInfo, Capabilities, runtime_versions
+from ...shared.schemas.capabilities import CallerInfo, Capabilities
 from ...shared.schemas.collection import (
     CollectionActionResult,
     CollectionMeta,
@@ -197,7 +198,7 @@ def sync() -> Union[SyncResult, JSONResponse]:
                 )
 
         jobs.mark_running(job.id)
-        ops.call_on_main(start_sync, on_done)
+        start_sync(on_done)
 
     return _job_answer(jobs.start("sync", submit), SyncResult, start)
 
@@ -232,17 +233,7 @@ def _job_answer(job, result_model, start: float):
 @handle_mutation_errors("export", client_errors=PATH_ERRORS)
 def export(body: ExportRequest = Body(...)) -> CollectionActionResult:
     start = time.perf_counter()
-    # Writes a file outside the collection: one step, so a keyed retry after
-    # a 503 doesn't export again over the file still being written (6.74).
-    ops.recorded(
-        lambda ok, fail: ops.query_op_run_async(
-            lambda col: export_package.__wrapped__(
-                col, body.path, body.deck_id, body.deck_name, body.with_scheduling, body.with_media
-            ),
-            on_success=ok,
-            on_failure=fail,
-        )
-    )
+    export_package(body.path, body.deck_id, body.deck_name, body.with_scheduling, body.with_media)
     return CollectionActionResult(stats=_stats(start))
 
 

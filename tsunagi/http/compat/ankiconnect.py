@@ -29,13 +29,13 @@ from typing import Any, Callable, Dict, Optional
 
 from ...adapters.dialogs import PermissionDecision
 from ...adapters.settings import from_program
-from ...shared.errors import ValidationError as TsunagiValidationError
-from ...shared.permissions import allows, current_caller, denied_message
-from .errors import (
+from ...shared.compat_errors import (
     ACTION_FAILED,
     API_KEY_ERROR,
     UNSUPPORTED_ACTION,
 )
+from ...shared.errors import ValidationError as TsunagiValidationError
+from ...shared.permissions import allows, current_caller, denied_message
 from .registry import registry
 from .request_validation import legacy_envelope
 

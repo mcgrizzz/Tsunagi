@@ -19,7 +19,7 @@ from ....adapters.anki.decks import (
     get_decks_by_ids,
     get_decks_by_names,
 )
-from ..errors import DECK_NOT_FOUND, DECKS_NEED_CARDS_TOO
+from ....shared.compat_errors import DECK_NOT_FOUND, DECKS_NEED_CARDS_TOO
 from ..registry import registry
 
 

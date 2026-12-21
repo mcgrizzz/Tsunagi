@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import inspect
 import json
 import logging
 import re
@@ -53,7 +54,15 @@ from .filtering import build_predicate, parse_where
 from .helpers import parse_include
 from .model_export import model_row_dict
 from .permissions import requires
-from .planning import SourceCaps, _search_hydrator, make_plan
+from .planning import (
+    FetchPlan,
+    FetchValuesFn,
+    IdPlan,
+    PageIdsFn,
+    SourceCaps,
+    _search_hydrator,
+    make_plan,
+)
 from .query_encoding import render_query_page
 from .schemas.notes import FIELD_TEXT, WHOLE_ROW, some_field_text
 from .selecting import (
@@ -165,25 +174,23 @@ def _finish(
     nodes = parse_select_csv(select)
     final_items: Optional[List[ModelRow]] = None
     shape_name = (shape or "object").lower()
-    top_level = all(isinstance(n, SelectScalar) and len(n.path) == 1 for n in nodes) and {
-        type(r) for r in page_rows
-    } <= {dict}
-    if top_level and len(nodes) == 1 and shape_name == "scalar":
+    names = [n.path[0] for n in nodes if isinstance(n, SelectScalar) and len(n.path) == 1]
+    top_level = len(names) == len(nodes) and {type(r) for r in page_rows} <= {dict}
+    if top_level and len(names) == 1 and shape_name == "scalar":
         # One top-level field from plain rows, e.g. select=id: read it directly
         # instead of building a projected dict per row and flattening it back.
         # Exact scalar types only; anything else takes the general path.
-        values = [r.get(nodes[0].path[0]) for r in page_rows]
+        values = [r.get(names[0]) for r in page_rows]
         if {type(v) for v in values} <= _SCALAR_TYPESET:
             final_items = values
     elif top_level and shape_name == "object":
         # Top-level fields: copy them in one C-level pass per row. A row
         # missing a field takes the general path, which fills it with None.
-        names = [n.path[0] for n in nodes]
-        if len(nodes) == 1:
-            one = nodes[0].path[0]
+        if len(names) == 1:
+            one = names[0]
             get = lambda r: (r[one],)  # itemgetter of one key returns the value, not a tuple
         else:
-            get = itemgetter(*(n.path[0] for n in nodes))
+            get = itemgetter(*names)
         if all(list(r) == names for r in page_rows):
             # Sources that read only the selected columns (reviews) already
             # built these rows, keys in this order: copying them again was a
@@ -204,7 +211,7 @@ def _finish(
 
 
 def _rehydrate(
-    plan: Any,
+    hydrate: FetchValuesFn,
     rows: List[Row],
     id_getter: Callable[[Row], int],
     wants: Optional[set],
@@ -220,13 +227,14 @@ def _rehydrate(
     ids = [id_getter(r) for r in rows]
     by_id: Dict[int, Row] = {}
     for i in range(0, len(ids), HYDRATE_CHUNK):
-        for r in plan.hydrate(ids[i : i + HYDRATE_CHUNK], wants):
+        for r in hydrate(ids[i : i + HYDRATE_CHUNK], wants):
             by_id[id_getter(r)] = r
     return [by_id[i] for i in ids if i in by_id]
 
 
 def _keyset_scan(
-    plan: Any,
+    next_ids: PageIdsFn,
+    hydrate: FetchValuesFn,
     limit: Optional[int],
     cursor: Optional[str],
     wants: Optional[set],
@@ -244,11 +252,11 @@ def _keyset_scan(
     last_key = decode_cursor(cursor).get("last_key")
 
     if pred is None and limit is not None:
-        ids = [int(i) for i in plan.page_ids(last_key, limit + 1)]
+        ids = [int(i) for i in next_ids(last_key, limit + 1)]
         page_ids, more = ids[:limit], len(ids) > limit
         rows: List[Row] = []
         for i in range(0, len(page_ids), HYDRATE_CHUNK):
-            rows.extend(plan.hydrate(page_ids[i : i + HYDRATE_CHUNK], wants))
+            rows.extend(hydrate(page_ids[i : i + HYDRATE_CHUNK], wants))
         return rows, (encode_cursor({"last_key": page_ids[-1]}) if more and page_ids else None)
 
     # Build deferred fields for the surviving page, not every rejected row.
@@ -261,12 +269,12 @@ def _keyset_scan(
     exhausted = False
 
     while not exhausted and (limit is None or len(out) < limit):
-        chunk = [int(i) for i in plan.page_ids(key, batch_size)]
+        chunk = [int(i) for i in next_ids(key, batch_size)]
         if not chunk:
             break
         key = chunk[-1]
         exhausted = len(chunk) < batch_size
-        out.extend(r for r in plan.hydrate(chunk, scan_wants) if pred is None or pred(_as_dict(r)))
+        out.extend(r for r in hydrate(chunk, scan_wants) if pred is None or pred(_as_dict(r)))
 
     if limit is not None and len(out) > limit:
         out = out[:limit]
@@ -276,12 +284,12 @@ def _keyset_scan(
     else:
         cur = None
     if two_phase:
-        out = _rehydrate(plan, out, id_getter, wants)
+        out = _rehydrate(hydrate, out, id_getter, wants)
     return out, cur
 
 
 def _paged_scan(
-    plan: Any,
+    plan: IdPlan,
     limit: Optional[int],
     cursor: Optional[str],
     wants: Optional[set],
@@ -299,8 +307,10 @@ def _paged_scan(
     scan would mean "no results" for rows that do exist, and would force
     clients into retry loops. `limit` bounds the results, not the search.
     """
-    if getattr(plan, "page_ids", None) is not None:
-        return _keyset_scan(plan, limit, cursor, wants, id_getter, pred, pred_wants)
+    if plan.page_ids is not None:
+        return _keyset_scan(
+            plan.page_ids, plan.hydrate, limit, cursor, wants, id_getter, pred, pred_wants
+        )
 
     last_key = decode_cursor(cursor).get("last_key")
     ids = sorted({int(i) for i in plan.find_ids()})
@@ -336,24 +346,30 @@ def _paged_scan(
     else:
         cur = None
     if two_phase:
-        out = _rehydrate(plan, out, id_getter, wants)
+        out = _rehydrate(plan.hydrate, out, id_getter, wants)
     return out, cur
 
 
 # ----- PATCH bodies (backlog 6.57) -----
 
 
+def _set_parameters(fn: Callable, parameters: list[inspect.Parameter]) -> None:
+    """FastAPI reads this signature when registering the route."""
+    # Callable omits the signature override that inspect reads on Python functions.
+    signature = inspect.signature(fn).replace(parameters=parameters)
+    fn.__signature__ = signature  # ty: ignore[missing-attribute]
+
+
 def _declare_body(fn: Callable, model: Optional[type], name: str = "updates") -> None:
     """Type fn's body parameter as `model`, so OpenAPI shows it and FastAPI validates it."""
     if model is None:
         return
-    import inspect
-
-    sig = inspect.signature(fn)
-    fn.__signature__ = sig.replace(
-        parameters=[
-            p.replace(annotation=model) if p.name == name else p for p in sig.parameters.values()
-        ]
+    _set_parameters(
+        fn,
+        [
+            p.replace(annotation=model) if p.name == name else p
+            for p in inspect.signature(fn).parameters.values()
+        ],
     )
 
 
@@ -560,7 +576,7 @@ def _ordered_query(
     # Small resources (decks, note types, presets): every matching row, sorted here.
     plan = make_plan(select, where, caps, search)
     need = None if wants is None else wants | {n for n in (name, distinct_on) if n}
-    if plan.fetch is not None:
+    if isinstance(plan, FetchPlan):
         rows = plan.fetch(need)
     else:
         found = [int(i) for i in plan.find_ids()]
@@ -819,13 +835,8 @@ def _query_page(
         plan = make_plan(select, where, caps, search)
         wants = _wanted_fields(select, where)
 
-        if plan.find_ids is not None:
-            if (
-                getattr(plan, "rows", None) is not None
-                and not where
-                and limit is None
-                and cursor is None
-            ):
+        if isinstance(plan, IdPlan):
+            if plan.rows is not None and not where and limit is None and cursor is None:
                 # The complete, unfiltered result: one read instead of
                 # collecting ids and then hydrating them in slices.
                 return _finish(plan.rows(wants), None, select, shape, start)
@@ -875,7 +886,7 @@ def _query_page(
         raise HTTPException(status_code=500, detail="Internal error") from None
 
 
-def documented_rows(row_model: Type[BaseModel], resource_name: str) -> Any:
+def documented_rows(row_model: Type[BaseModel], resource_name: str) -> type[BaseModel]:
     """
     The page a list documents (6.72): its row's fields under their field names,
     every one optional, since `select` keeps only the fields it names. Pages
@@ -885,22 +896,24 @@ def documented_rows(row_model: Type[BaseModel], resource_name: str) -> Any:
     # The row model's schema extras carry over (6.101): x-values says what a
     # coded field's numbers mean, x-nullable that a present field can be null,
     # since every field here is optional.
-    fields = {
+    # The names come from the row model at runtime. Pydantic accepts **field_definitions: Any.
+    fields: dict[str, Any] = {
         f.name: (
             Optional[f.outer_type_],
             Field(None, description=f.field_info.description, **f.field_info.extra),
         )
         for f in row_model.__fields__.values()
     }
-    row = create_model(title, **fields)
+    row: type[BaseModel] = create_model(title, **fields)
     row.__doc__ = (
         f"A {resource_name.replace('_', ' ')} row. Without `select`, every field is "
         "present; with `select`, only those it names. With `shape=scalar`, each "
         "item is the selected field's bare value instead."
     )
     if row_model.__config__.extra == "allow":
-        row.__config__.extra = "allow"
-    return Paginated[row]
+        row.__config__.extra = row_model.__config__.extra
+    # The projected row class only exists at runtime.
+    return Paginated[row]  # ty: ignore[invalid-type-form]
 
 
 def create_resource_routes(
@@ -1157,19 +1170,19 @@ def create_resource_routes(
         )
 
     # Mutation endpoints (if mutations provided)
-    if caps.mutations:
+    if mutations := caps.mutations:
         # POST {path} - Create
-        if caps.mutations.create:
+        if create := mutations.create:
 
             def _create(
                 data: Dict[str, Any] = Body(..., description=f"{resource_label} data to create"),
             ) -> MutationResult[Any]:
                 """Create a new resource."""
                 with track_operation("create") as stats:
-                    result = caps.mutations.create(_sent(data))
+                    result = create(_sent(data))
                     return MutationResult(result=_plain(result), stats=stats)
 
-            _declare_body(_create, caps.mutations.create_body, "data")
+            _declare_body(_create, mutations.create_body, "data")
             router.post(
                 path,
                 response_model=MutationResult[Any],
@@ -1183,7 +1196,7 @@ def create_resource_routes(
             )(handle_mutation_errors("create")(_create))
 
         # PATCH {path}/{id} - Partial update
-        if caps.mutations.patch:
+        if patch := mutations.patch:
 
             def _patch(
                 id: int = Path(..., description=f"{resource_label} ID"),
@@ -1191,14 +1204,14 @@ def create_resource_routes(
             ) -> MutationResult[Any]:
                 """Partially update a resource."""
                 with track_operation("patch") as stats:
-                    result = caps.mutations.patch(id, _sent(updates))
+                    result = patch(id, _sent(updates))
                     if result is None:
                         raise HTTPException(
                             status_code=404, detail=f"{resource_label} with id={id} not found"
                         )
                     return MutationResult(result=_plain(result), stats=stats)
 
-            _declare_body(_patch, caps.mutations.patch_body)
+            _declare_body(_patch, mutations.patch_body)
             router.patch(
                 f"{path}/{{id}}",
                 response_model=MutationResult[Any],
@@ -1211,7 +1224,7 @@ def create_resource_routes(
             )(handle_mutation_errors("update")(_patch))
 
         # DELETE {path}/{id} - Delete
-        if caps.mutations.delete:
+        if delete := mutations.delete:
 
             @router.delete(
                 f"{path}/{{id}}",
@@ -1228,7 +1241,7 @@ def create_resource_routes(
             ) -> DeletionResult:
                 """Delete a resource."""
                 with track_operation("delete") as stats:
-                    success = caps.mutations.delete(id)
+                    success = delete(id)
                     if not success:
                         raise HTTPException(
                             status_code=404, detail=f"{resource_label} with id={id} not found"
@@ -1236,7 +1249,7 @@ def create_resource_routes(
                     return DeletionResult(success=True, affected_ids=[id], stats=stats)
 
         # Subresource routes - pass parent tag to keep all operations under same tag
-        for subres_name, subres_caps in caps.mutations.subresources.items():
+        for subres_name, subres_caps in mutations.subresources.items():
             _add_subresource_routes(
                 router,
                 path,
@@ -1326,10 +1339,8 @@ def _add_subresource_routes(
                     result = caps.create(parent_id, data)
                     return MutationResult(result=_plain(result), stats=stats)
 
-            # Set proper signature for FastAPI
-            import inspect
-
-            handler.__signature__ = inspect.Signature(
+            _set_parameters(
+                handler,
                 [
                     inspect.Parameter(
                         parent_param_name,
@@ -1343,7 +1354,7 @@ def _add_subresource_routes(
                         annotation=caps.create_body or Dict[str, Any],
                         default=Body(..., description="Subresource data"),
                     ),
-                ]
+                ],
             )
             return handler
 
@@ -1374,9 +1385,8 @@ def _add_subresource_routes(
                     result = caps.patch(parent_id, sub_id, updates)
                     return MutationResult(result=_plain(result), stats=stats)
 
-            import inspect
-
-            handler.__signature__ = inspect.Signature(
+            _set_parameters(
+                handler,
                 [
                     inspect.Parameter(
                         parent_param_name,
@@ -1398,7 +1408,7 @@ def _add_subresource_routes(
                         annotation=caps.patch_body or Dict[str, Any],
                         default=Body(..., description="Fields to update"),
                     ),
-                ]
+                ],
             )
             return handler
 
@@ -1427,9 +1437,8 @@ def _add_subresource_routes(
                     result = caps.delete(parent_id, sub_id)
                     return MutationResult(result=_plain(result), stats=stats)
 
-            import inspect
-
-            handler.__signature__ = inspect.Signature(
+            _set_parameters(
+                handler,
                 [
                     inspect.Parameter(
                         parent_param_name,
@@ -1445,7 +1454,7 @@ def _add_subresource_routes(
                             ..., description=f"{sub_resource_singular.title()} identifier"
                         ),
                     ),
-                ]
+                ],
             )
             return handler
 
@@ -1469,7 +1478,7 @@ def _add_subresource_routes(
             @handle_mutation_errors(f"reorder_{subres_name}")
             def handler(**kwargs):
                 parent_id = kwargs.get(parent_param_name)
-                body = kwargs.get("body")
+                body = kwargs["body"]
                 with track_operation(f"reorder_{subres_name}") as stats:
                     order = body.get("order", [])
                     if not order:
@@ -1477,9 +1486,8 @@ def _add_subresource_routes(
                     result = caps.reorder(parent_id, order)
                     return MutationResult(result=_plain(result), stats=stats)
 
-            import inspect
-
-            handler.__signature__ = inspect.Signature(
+            _set_parameters(
+                handler,
                 [
                     inspect.Parameter(
                         parent_param_name,
@@ -1493,7 +1501,7 @@ def _add_subresource_routes(
                         annotation=Dict[str, List[Any]],
                         default=Body(..., description="Order specification"),
                     ),
-                ]
+                ],
             )
             return handler
 

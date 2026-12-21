@@ -77,7 +77,7 @@ class AnkiConnectRegistry:
             ValueError: unknown action, or params failed validation
         """
         if action_name not in self._handlers:
-            from .errors import UNSUPPORTED_ACTION
+            from ...shared.compat_errors import UNSUPPORTED_ACTION
 
             raise ValueError(UNSUPPORTED_ACTION)
 

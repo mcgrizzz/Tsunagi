@@ -808,7 +808,7 @@ def _ac_options(options: Any) -> Dict[str, Any]:
     Parse a note spec's `options`, reproducing canonical's strict bool checks
     (`1` is rejected, not coerced) and its exact messages.
     """
-    from ...http.compat.errors import (
+    from ...shared.compat_errors import (
         OPTION_ALLOW_DUPLICATE_BOOL,
         OPTION_CHECK_ALL_MODELS_BOOL,
         OPTION_CHECK_CHILDREN_BOOL,
@@ -928,7 +928,7 @@ class _CheckLookups:
 
 def _ac_prepare(col: Collection, spec, lookups=None):
     """Resolve and fill raw note input in AnkiConnect's validation order."""
-    from ...http.compat.errors import DECK_NOT_FOUND, MODEL_NOT_FOUND
+    from ...shared.compat_errors import DECK_NOT_FOUND, MODEL_NOT_FOUND
 
     model_name = spec["modelName"]
     model = (
@@ -975,7 +975,7 @@ def ac_validate_note(col: Collection, spec, *, updating: bool = False) -> None:
 def _ac_finish_check(
     col: Collection, note: Any, deck: Dict[str, Any], opts: Dict[str, Any]
 ) -> None:
-    from ...http.compat.errors import NOTE_DUPLICATE, NOTE_EMPTY
+    from ...shared.compat_errors import NOTE_DUPLICATE, NOTE_EMPTY
 
     state = _ac_duplicate_state(col, note, deck, opts)
     if state == EMPTY:
@@ -1085,7 +1085,7 @@ def ac_stage_note_media(
 @as_collection_op
 def ac_add_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> int:
     try:
-        from ...http.compat.errors import EMPTY_QUESTION
+        from ...shared.compat_errors import EMPTY_QUESTION
 
         note, _model, deck, raw_options = _ac_prepare(col, spec)
         _ac_write_media(col, note, media)
@@ -1142,7 +1142,7 @@ def ac_check_notes(col: Collection, specs):
 
 def _ac_prepare_update(col: Collection, note_id: Any, fields: Any, *, fields_missing=False):
     """Apply fields to an unsaved note, shared by preflight and the final write."""
-    from ...http.compat.errors import NOTE_NOT_FOUND
+    from ...shared.compat_errors import NOTE_NOT_FOUND
 
     try:
         note = col.get_note(note_id)
@@ -1168,7 +1168,7 @@ def ac_update_note_fields(
     *,
     fields_missing=False,
 ) -> None:
-    from ...http.compat.errors import NOTE_NOT_FOUND
+    from ...shared.compat_errors import NOTE_NOT_FOUND
 
     try:
         note = _ac_prepare_update(col, note_id, fields, fields_missing=fields_missing)

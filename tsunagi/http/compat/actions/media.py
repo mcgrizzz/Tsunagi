@@ -22,8 +22,8 @@ from ....adapters.anki.media import (
     resolve_media_path,
     store_media_as_named,
 )
+from ....shared.compat_errors import MEDIA_NO_SOURCE
 from ....shared.permissions import current_denial, permitted
-from ..errors import MEDIA_NO_SOURCE
 from ..registry import registry
 
 # Anki's legacy media.stripIllegal character class, which AnkiConnect applies
@@ -65,7 +65,7 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
             with open(p.path, "rb") as fh:
                 data = fh.read()
         else:
-            from ..downloads import download_media
+            from ....adapters.downloads import download_media
 
             data = download_media(p.url)
 

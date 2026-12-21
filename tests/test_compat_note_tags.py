@@ -6,7 +6,7 @@ quoted from canonical (git.sr.ht/~foosoft/anki-connect).
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import (
+from tsunagi.shared.compat_errors import (
     NOTE_NOT_FOUND,
     NOTE_UPDATE_NO_INPUT,
     TAGS_MUST_BE_LIST,

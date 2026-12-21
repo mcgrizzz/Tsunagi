@@ -14,10 +14,18 @@ either.
   they send, the responses they get and what the client must return. Every
   client runs them in its tests.
 - [`names.json`](names.json) is the client vocabulary that every client's
-  generator reads: names and the operations a client sends.
+  generator reads. It names resources and operations. `readOnlyPosts`
+  identifies named operations that use POST for a read even when the raw
+  endpoint accepts an idempotency key.
 - Each client also runs a live test against the real server in Tsunagi's
   CI (`tests/test_<language>_client.py`), covering the scenarios listed at
   the end of this page.
+
+Each named operation needs a shared example that expects its request through the
+client. Each query resource needs an example making its GET or POST query.
+A raw request alone only exercises the transport. Use
+`python tools/check.py` at the repository root to check coverage
+and the [case format](cases/README.md) against the published API snapshot.
 
 A change to client behavior changes this page and the cases in the same
 commit, and every client follows before it lands.

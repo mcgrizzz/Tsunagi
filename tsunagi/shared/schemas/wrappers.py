@@ -1,4 +1,4 @@
-from typing import Dict, Generic, List, Literal, Optional, Sequence, TypeVar, Union
+from typing import Dict, Generic, List, Literal, Optional, Sequence, TypedDict, TypeVar, Union
 
 from pydantic import BaseModel, Field
 from pydantic.generics import GenericModel
@@ -14,6 +14,11 @@ class RequestBody(BaseModel):
         extra = "forbid"
 
 
+class AliasedRequestBody(RequestBody):
+    class Config(RequestBody.Config):
+        allow_population_by_field_name = True
+
+
 # Schema extras for row fields (6.101), passed as Field(..., **extra): what a
 # coded field's numbers mean (short names a client can name its values by;
 # the prose goes in the description), and that a present field can be null.
@@ -21,7 +26,8 @@ def coded(values: Dict[int, str]) -> dict:
     return {"x-values": {str(code): name for code, name in values.items()}}
 
 
-NULLABLE = {"x-nullable": True}
+_Nullable = TypedDict("_Nullable", {"x-nullable": bool})
+NULLABLE: _Nullable = {"x-nullable": True}
 
 
 # A row field built from other resources (a card's deck_name): a change there

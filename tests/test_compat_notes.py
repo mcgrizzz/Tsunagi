@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from tsunagi.http.compat.errors import (
+from tsunagi.shared.compat_errors import (
     DECK_NOT_FOUND,
     MODEL_NOT_FOUND,
     NOTE_DUPLICATE,

@@ -126,7 +126,7 @@ def test_update_reloads_note_after_download(
     monkeypatch,
     removed,
 ):
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     fetch = downloads.download_media
 

@@ -12,6 +12,7 @@ from typing import (
     Sequence,
     Set,
     Tuple,
+    TypeGuard,
     Union,
 )
 
@@ -184,19 +185,27 @@ class SourceCaps:
     searched: Optional[Callable[[str, Wants], List[Row]]] = None
 
 
-@dataclass
-class Plan:
-    mode: str  # 'sql'|'search'|'scan'|'index'|'columns'|'full'
-    fetch: Optional[FetchAllFn] = None  # materialize-everything tiers
-    # Search/scan tiers: enumerate ids cheaply, then hydrate a page at a time.
-    # The caller drives the loop because it owns `where` filtering.
-    find_ids: Optional[BoundIdsFn] = None
-    hydrate: Optional[FetchValuesFn] = None
-    # Scan tier only: keyset id enumeration, so a bare listing (or a
-    # where-filtered one) never materializes the full id list.
+@dataclass(frozen=True)
+class FetchPlan:
+    """Read all matching rows in one call."""
+
+    mode: str
+    fetch: FetchAllFn
+
+
+@dataclass(frozen=True)
+class IdPlan:
+    """Enumerate keys cheaply, then load rows a page at a time."""
+
+    mode: str
+    # An uncoerced ID filter can supply numeric strings, converted by the scan.
+    find_ids: Callable[[], Sequence[str | int | float]]
+    hydrate: FetchValuesFn
     page_ids: Optional[PageIdsFn] = None
-    # Search-backed tiers: every row in one read (see SearchSpec.rows).
-    rows: Optional[Callable[[Optional[Set[str]]], List[Any]]] = None
+    rows: Optional[FetchAllFn] = None
+
+
+Plan = FetchPlan | IdPlan
 
 
 def _dedupe_indices(xs):
@@ -237,6 +246,10 @@ def _index_values(idx: IndexSpec, clause: Any) -> List[Scalar]:
     return _dedupe_indices(scalars)
 
 
+def _non_null_ids(values: Sequence[Scalar]) -> TypeGuard[Sequence[str | int | float]]:
+    return None not in values
+
+
 def _index_plan(caps: SourceCaps, where_params: Optional[List[str]]) -> Optional[Plan]:
     """The first (index, clause) pair with usable values wins."""
     if not (caps.indices and where_params):
@@ -250,12 +263,14 @@ def _index_plan(caps: SourceCaps, where_params: Optional[List[str]]) -> Optional
                 # The values ARE the row keys, so the id-tier machinery can
                 # page and chunk them: `where=id in [10k ids]&limit=50` used
                 # to hydrate all 10k per page; now it hydrates a page.
-                return Plan("index", find_ids=lambda vals=scalars: vals, hydrate=idx.fetch_values)
+                if not _non_null_ids(scalars):
+                    raise TypeError("An index returned a null row ID")
+                return IdPlan("index", find_ids=lambda vals=scalars: vals, hydrate=idx.fetch_values)
             # Secondary index (note_id, card_id, ...): values are not row
             # keys - one value fans out to many rows and the cursor walks
             # ROW ids - so fetch everything and paginate in memory. Result
             # size is bounded by the values the caller listed.
-            return Plan(
+            return FetchPlan(
                 "index",
                 fetch=lambda wants=None, idx=idx, vals=scalars: idx.fetch_values(vals, wants),
             )
@@ -278,7 +293,7 @@ def _columns_plan(
         needed.add(parse_where(w).tokens[0])
     for fs, fetcher in caps.columns_fetchers.items():
         if needed.issubset(fs):
-            return Plan("columns", fetcher)
+            return FetchPlan("columns", fetcher)
     return None
 
 
@@ -294,9 +309,10 @@ def _search_hydrator(spec: SearchSpec) -> FetchValuesFn:
 def _search_rows(
     spec: SearchSpec, query: str
 ) -> Optional[Callable[[Optional[Set[str]]], List[Any]]]:
-    if spec.rows is None:
+    rows = spec.rows
+    if rows is None:
         return None
-    return lambda wants: spec.rows(query, wants)
+    return lambda wants: rows(query, wants)
 
 
 def _sql_plan(
@@ -317,12 +333,12 @@ def _sql_plan(
     hydrate = _search_hydrator(spec)
     if search is not None and search.strip():
         # Anki's search runs first, as in the search tier; SQL narrows its ids.
-        return Plan(
+        return IdPlan(
             "sql",
             find_ids=lambda: filter_ids(source, compiled, spec.find_ids(search)),
             hydrate=hydrate,
         )
-    return Plan(
+    return IdPlan(
         "sql",
         find_ids=lambda: all_ids(source, compiled),
         hydrate=hydrate,
@@ -342,13 +358,14 @@ def make_plan(
     # 0) SEARCH FIRST — a correctness constraint, not a speed heuristic: the
     # other tiers can't evaluate Anki search syntax, so letting one of them win
     # would silently drop the search terms.
+    searched = caps.searched
     if search is not None:
-        if caps.searched is not None:
-            return Plan("full", lambda wants: caps.searched(search, wants))
+        if searched is not None:
+            return FetchPlan("full", lambda wants: searched(search, wants))
         if caps.search is None:
             raise ValueError("search is not supported for this resource")
         spec, q = caps.search, search
-        return Plan(
+        return IdPlan(
             "search",
             find_ids=lambda: spec.find_ids(q),
             hydrate=_search_hydrator(spec),
@@ -367,13 +384,13 @@ def make_plan(
 
     # 3) PAGE BEFORE HYDRATION for resources with a lightweight ID listing.
     if caps.scan is not None:
-        return Plan("scan", find_ids=caps.scan.find_ids, hydrate=caps.scan.hydrate)
+        return IdPlan("scan", find_ids=caps.scan.find_ids, hydrate=caps.scan.hydrate)
 
     # 4) FALLBACK
     if caps.fetch_all is not None:
-        return Plan("full", caps.fetch_all)
-    if caps.searched is not None:
-        return Plan("full", lambda wants: caps.searched("", wants))
+        return FetchPlan("full", caps.fetch_all)
+    if searched is not None:
+        return FetchPlan("full", lambda wants: searched("", wants))
 
     # 5) SCAN — search-backed resources with no fetch_all: a bare listing is
     # the same path as a search, with the empty query (= whole collection).
@@ -381,7 +398,7 @@ def make_plan(
     # the page never materializes the full id list.
     if caps.search is not None:
         spec = caps.search
-        return Plan(
+        return IdPlan(
             "scan",
             find_ids=lambda: spec.find_ids(""),
             hydrate=_search_hydrator(spec),

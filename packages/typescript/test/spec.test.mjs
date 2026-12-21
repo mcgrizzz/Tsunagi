@@ -1,5 +1,7 @@
 // Runs the shared conformance cases (packages/spec/cases) against this client.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
@@ -9,8 +11,15 @@ import {
 } from "../dist/index.js";
 
 const folder = new URL("../../spec/cases/", import.meta.url);
-const files = readdirSync(folder).filter(name => name.endsWith(".json"));
+execFileSync("python3", [fileURLToPath(new URL("source/build.py", folder)), "--check"], { stdio: "inherit" });
+const files = readdirSync(folder).filter(name => name.endsWith(".json")).sort();
 const base = "http://127.0.0.1:7777/";
+
+// A lookup typo must fail the test even when the case expects a TypeError from the client.
+function invoke(owner, method, args) {
+  assert.equal(typeof owner?.[method], "function", `Unknown client method ${method}`);
+  return owner[method](...args);
+}
 
 /**
  * Arguments as this client takes them: {"$bytes": base64} is a Uint8Array,
@@ -21,7 +30,7 @@ function argument(value) {
   if (value && typeof value === "object") {
     if (Object.keys(value).length === 1 && "$bytes" in value) return Uint8Array.from(Buffer.from(value.$bytes, "base64"));
     if (Object.keys(value).length === 1 && "$steps" in value) {
-      return start => value.$steps.reduce((at, [method, ...args]) => at[method](...argument(args)), start);
+      return start => value.$steps.reduce((at, [method, ...args]) => invoke(at, method, argument(args)), start);
     }
     return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, argument(item)]));
   }
@@ -46,7 +55,7 @@ function kind(error) {
 async function run(anki, call) {
   if (call.query) {
     let query = anki[call.query];
-    for (const [method, ...args] of call.steps) query = query[method](...argument(args));
+    for (const [method, ...args] of call.steps) query = invoke(query, method, argument(args));
     const [runner, options = {}] = call.run;
     if (runner === "take") return query.take(options);
     if (runner === "count") return query.count();
@@ -63,27 +72,30 @@ async function run(anki, call) {
     throw new Error(`Unknown runner ${runner}`);
   }
   const path = call.method.split(".");
-  const owner = path.slice(0, -1).reduce((object, key) => object[key], anki);
-  return owner[path.at(-1)](...argument(call.args));
+  const owner = path.slice(0, -1).reduce((object, key) => object?.[key], anki);
+  return invoke(owner, path.at(-1), argument(call.args));
 }
 
 function checkRequest(expected, url, init) {
   if ("key" in expected) assert.equal(init.headers.get("X-Api-Key"), expected.key);
   const actual = new URL(url);
   assert.equal(init.method, expected.method);
-  assert.equal(actual.href.slice(base.length - 1, actual.href.length - actual.search.length), expected.path);
+  assert.equal(actual.origin, new URL(base).origin);
+  assert.equal(actual.pathname, expected.path);
+  assert.equal(actual.hash, "");
   const query = {};
   for (const key of new Set(actual.searchParams.keys())) {
     const values = actual.searchParams.getAll(key);
-    query[key] = Array.isArray(expected.query?.[key]) ? values : values.join("\n");
+    const repeated = Array.isArray(expected.query?.[key]);
+    if (!repeated) assert.equal(values.length, 1, `Unexpected repeated parameter ${key}`);
+    query[key] = repeated ? values : values[0];
   }
   assert.deepEqual(query, expected.query ?? {});
   if ("body" in expected) assert.deepEqual(JSON.parse(init.body), expected.body);
   else assert.equal(init.body, undefined);
   const key = init.headers.get("Idempotency-Key");
   if (expected.keyed === true) assert.ok(key);
-  else if (expected.keyed === false) assert.equal(key, null);
-  else if (typeof expected.keyed === "string") assert.equal(key, expected.keyed);
+  else assert.equal(key, expected.keyed || null);
   assert.equal(init.headers.get("If-Session"), expected.ifSession ?? null);
 }
 
@@ -97,7 +109,10 @@ function outcomeOf(spec, promise) {
 }
 function compare(spec, outcome) {
   if ("error" in spec) assert.deepEqual(outcome, { error: spec.error });
-  else assert.deepEqual(JSON.parse(JSON.stringify({ result: project(outcome.result) ?? null })), { result: spec.result ?? null });
+  else {
+    assert.ok("result" in outcome, `Expected success, got ${JSON.stringify(outcome)}`);
+    assert.deepEqual(JSON.parse(JSON.stringify(project(outcome.result) ?? null)), spec.result);
+  }
 }
 /** An access snapshot is compared as its caller's role, a raw answer as its status and data (cases/README.md). */
 function project(value) {
@@ -108,18 +123,20 @@ function project(value) {
 }
 
 async function runExchanges(spec) {
-  const exchanges = [...spec.exchanges];
+  const requests = [];
   const anki = new Tsunagi({
     baseUrl: base, ...spec.client,
     fetch: async (url, init) => {
-      const exchange = exchanges.shift();
-      assert.ok(exchange, `unexpected request ${init.method} ${url}`);
-      checkRequest(exchange.request, url, init);
+      const exchange = spec.exchanges[requests.length];
+      requests.push({ url, init });
+      if (!exchange) throw new Error(`Unexpected request ${init.method} ${url}`);
       return respond(exchange.response);
     },
   });
   const outcome = await outcomeOf(spec, run(anki, spec.call));
-  assert.equal(exchanges.length, 0, "requests the case expects were not made");
+  // Inside fetch a client can convert a failed assertion into an expected transport error.
+  assert.equal(requests.length, spec.exchanges.length, "unexpected number of requests");
+  requests.forEach(({ url, init }, i) => checkRequest(spec.exchanges[i].request, url, init));
   compare(spec, outcome);
 }
 
@@ -141,8 +158,9 @@ async function runScript(spec, t) {
       }, { once: true });
     }),
   });
-  const calls = {};
-  const heard = {};
+  const calls = Object.create(null);
+  const heard = Object.create(null);
+  const settled = new Set();
   try {
     for (const step of spec.script) {
       await settle();
@@ -161,14 +179,14 @@ async function runScript(spec, t) {
         let root = anki;
         if (step.call.query) {
           root = { query: anki[step.call.query] };
-          for (const [method, ...rest] of step.call.steps ?? []) root.query = root.query[method](...argument(rest));
+          for (const [method, ...rest] of step.call.steps ?? []) root.query = invoke(root.query, method, argument(rest));
         }
         const path = (step.call.query ? "query." : "") + step.call.method;
-        const owner = path.split(".").slice(0, -1).reduce((object, name) => object[name], root);
+        const owner = path.split(".").slice(0, -1).reduce((object, name) => object?.[name], root);
         const method = path.split(".").at(-1);
         let value;
-        try { value = owner[method](...args); } catch (error) { value = Promise.reject(error); }
-        if (value instanceof Promise) value.catch(() => {});  // settled later by a `settle` step
+        try { value = invoke(owner, method, args); } catch (error) { value = Promise.reject(error); }
+        if (value instanceof Promise) value.catch(() => {});  // Checked at settle or script end.
         calls[step.as] = value;
       } else if (step.expect) {
         const at = pending.findIndex(entry => entry.init.method === step.expect.method
@@ -205,6 +223,7 @@ async function runScript(spec, t) {
       } else if (step.quiet) {
         assert.deepEqual(pending.map(entry => `${entry.init.method} ${entry.url}`), []);
       } else if (step.settle) {
+        settled.add(step.settle);
         const call = calls[step.settle];
         const outcome = await outcomeOf(step, step.done ? (await call).done : call);
         if (step.ok) assert.ok(!("error" in outcome), `${step.settle} failed: ${JSON.stringify(outcome)}`);
@@ -222,6 +241,10 @@ async function runScript(spec, t) {
     }
     await settle();
     assert.deepEqual(pending.map(entry => `${entry.init.method} ${entry.url}`), [], "requests the script didn't expect");
+    // An empty "heard" can also mean that subscribing failed. Check startup, not .done.
+    for (const [name, call] of Object.entries(calls)) {
+      if (!settled.has(name)) await call;
+    }
   } finally {
     anki.close();
     stream?.close();
@@ -229,7 +252,52 @@ async function runScript(spec, t) {
 }
 
 for (const file of files) {
-  for (const spec of JSON.parse(readFileSync(new URL(file, folder), "utf8")).cases) {
+  const { cases } = JSON.parse(readFileSync(new URL(file, folder), "utf8"));
+  for (const spec of cases) {
     test(`${file}: ${spec.name}`, t => spec.script ? runScript(spec, t) : runExchanges(spec));
   }
 }
+
+test("runner: an error cannot satisfy an expected void result", async () => {
+  await assert.rejects(runExchanges({
+    call: { method: "health", args: [] },
+    exchanges: [{
+      request: { method: "GET", path: "/v1/health" },
+      response: { status: 403, body: { detail: "denied" } },
+    }],
+    result: null,
+  }), /Expected success/);
+});
+
+test("runner: a misspelled method cannot satisfy an argument error", async () => {
+  await assert.rejects(runExchanges({
+    call: { method: "raw.requset", args: [] }, exchanges: [], error: { kind: "argument" },
+  }), /Unknown client method/);
+});
+
+test("runner: an uncertain write still has to send the expected body", async () => {
+  await assert.rejects(runExchanges({
+    call: { method: "raw.request", args: ["POST", "/v1/notes", { body: [] }] },
+    exchanges: [{
+      request: { method: "POST", path: "/v1/notes", body: [{ unexpected: true }] },
+      response: { status: 503, body: { detail: "busy" } },
+    }],
+    error: { kind: "outcomeUnknown" },
+  }), { code: "ERR_ASSERTION", actual: [], expected: [{ unexpected: true }] });
+});
+
+test("runner: a misspelled listener cannot pass by hearing nothing", async t => {
+  await assert.rejects(runScript({ script: [
+    { call: { method: "onAccessChang" }, as: "sub", listener: "changes" },
+    { heard: "changes", calls: [] },
+  ] }, t), /Unknown client method/);
+});
+
+test("runner: hearing nothing cannot hide a rejected subscription", async t => {
+  await assert.rejects(runScript({ script: [
+    { call: { method: "onAccessChange" }, as: "sub", listener: "changes" },
+    { expect: { method: "GET", path: "/v1/events", query: { types: "access.changed" } },
+      response: { status: 401, body: { detail: "unknown key" } } },
+    { heard: "changes", calls: [] },
+  ] }, t), AuthenticationError);
+});

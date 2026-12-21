@@ -17,18 +17,28 @@ from ...shared.errors import (
     SyncFailedError,
     ValidationError,
 )
+from ...shared.schemas.capabilities import Versions
 from ..ops import (
     ValueWithChanges,
     as_collection_op,
     as_query_op,
     call_on_main,
+    on_main,
     query_op_call,
+    query_op_run_async,
+    recorded,
 )
 
 SYNC_AUTH_MISSING = "sync: auth not configured"
 
 # Set by the sync_will_start/sync_did_finish hooks in the add-on root.
 syncing = False
+
+
+def runtime_versions() -> Versions:
+    from anki.buildinfo import version
+
+    return Versions(anki=version)
 
 
 def collection_state(probe_timeout: float = 1.0) -> str:
@@ -139,6 +149,7 @@ def redraw_main_screen(mw: Any) -> None:
     mw.fade_in_webview()
 
 
+@on_main
 def start_sync(on_done: Callable[[Optional[Dict[str, Any]], Optional[Exception]], None]) -> None:
     """
     Anki's own sync path (mw._sync_collection_and_media) without its dialogs
@@ -201,7 +212,7 @@ def sync_collection() -> Dict[str, Any]:
         box.update(result=result, error=error)
         done.set()
 
-    call_on_main(start_sync, on_done)
+    start_sync(on_done)
     done.wait()
     if box["error"] is not None:
         raise box["error"]
@@ -243,9 +254,7 @@ def check_database() -> bool:
     return call_on_main(_check)
 
 
-@as_query_op
 def export_package(
-    col: Any,
     path: str,
     deck_id: Optional[int] = None,
     deck_name: Optional[str] = None,
@@ -253,18 +262,23 @@ def export_package(
     with_media: bool = True,
 ) -> bool:
     """Export one deck, by id or name (the id when both are given), in Anki's current package format."""
-    deck = (
-        col.decks.get(int(deck_id), default=False)
-        if deck_id is not None
-        else col.decks.by_name(deck_name)
-    )
-    if not deck:
-        raise ResourceNotFoundError("Deck", deck_id if deck_id is not None else deck_name)
 
-    _export_package(
-        col, int(deck["id"]), path, with_scheduling=with_scheduling, with_media=with_media
-    )
-    return True
+    def run(col: Any) -> bool:
+        deck = (
+            col.decks.get(int(deck_id), default=False)
+            if deck_id is not None
+            else col.decks.by_name(deck_name)
+        )
+        if not deck:
+            raise ResourceNotFoundError("Deck", deck_id if deck_id is not None else deck_name)
+
+        _export_package(
+            col, int(deck["id"]), path, with_scheduling=with_scheduling, with_media=with_media
+        )
+        return True
+
+    # A keyed retry after a 503 must not overwrite an export still in progress.
+    return recorded(lambda ok, fail: query_op_run_async(run, on_success=ok, on_failure=fail))
 
 
 def _export_package(

@@ -37,6 +37,19 @@ from .notes import (
 )
 
 
+def submit_create_notes(candidates, *, on_success, on_failure, **options):
+    """Queue a keyed batch so its result can be recorded even after a request timeout."""
+    from ..ops import collection_op_run_async
+
+    collection_op_run_async(
+        create_notes.__wrapped__,
+        candidates,
+        on_success=on_success,
+        on_failure=on_failure,
+        **options,
+    )
+
+
 @as_collection_op
 def create_notes(
     col: Collection,

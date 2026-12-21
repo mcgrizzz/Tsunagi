@@ -351,7 +351,7 @@ def ac_edit_note(note_id: int) -> None:
     def _edit():
         from anki.errors import NotFoundError
 
-        from ...http.compat.edit_dialog import open_editor
+        from ..edit_dialog import open_editor
 
         try:
             open_editor(note_id)

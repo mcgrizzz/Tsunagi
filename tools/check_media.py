@@ -10,7 +10,7 @@ from qt_smoke import run, tsunagi, until
 def check(app, screenshot):
     import aqt
 
-    downloads = tsunagi("http.compat.downloads")
+    downloads = tsunagi("adapters.downloads")
     notes = tsunagi("http.compat.actions.notes")
     AddNoteParams, ac_addNote = notes.AddNoteParams, notes.ac_addNote
     ac_canAddNoteWithErrorDetail = notes.ac_canAddNoteWithErrorDetail

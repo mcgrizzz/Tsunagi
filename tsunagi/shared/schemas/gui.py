@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field, root_validator, validator
 
 from .media import MediaStored
 from .notes import NoteFiles, tags_without_spaces
-from .wrappers import NULLABLE, RequestBody
+from .wrappers import NULLABLE, AliasedRequestBody, RequestBody
 
 
 class GuiResult(BaseModel):
@@ -59,7 +59,7 @@ class NoteIdList(BaseModel):
     stats: Dict[str, Any] = Field(default_factory=dict)
 
 
-class AddCardsNote(RequestBody):
+class AddCardsNote(AliasedRequestBody):
     """A deck and a note type each by name or id (the id when both are sent), as note writes take them."""
 
     deck_id: Optional[int] = Field(None, alias="deckId")
@@ -68,9 +68,6 @@ class AddCardsNote(RequestBody):
     note_type_name: Optional[str] = Field(None, alias="noteTypeName")
     fields: Optional[Dict[str, str]] = None
     tags: Optional[List[str]] = None
-
-    class Config:
-        allow_population_by_field_name = True
 
     _tags = validator("tags", allow_reuse=True)(tags_without_spaces)
 

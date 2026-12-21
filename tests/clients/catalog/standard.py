@@ -89,9 +89,11 @@ NEW = note(fields={"Front": "猫", "Back": "cat"})
 
 # setSpecificValueOfCard on due: scripts that reorder new cards.
 _RAW_WRITE = (
-    "Since its rewrite AnkiConnect refuses due ('Use native scheduling commands for protected "
-    "state.'); the Shim writes it as AnkiConnect did before, which scripts that reorder new cards "
-    "rely on. Tsunagi's API repositions cards through Anki itself: POST /v1/cards:reposition",
+    (
+        "Since its rewrite AnkiConnect refuses due ('Use native scheduling commands for protected "
+        "state.'); the Shim writes it as AnkiConnect did before, which scripts that reorder new cards "
+        "rely on. Tsunagi's API repositions cards through Anki itself: POST /v1/cards:reposition"
+    ),
     {"<answer>": {"error": None, "result": [True]}, "then 1: result[0].due": 5},
 )
 
@@ -136,9 +138,11 @@ STANDARD = [
         "notesInfo",
         {"notes": [-1]},
         differs=(
-            "Since its rewrite AnkiConnect refuses -1 ('Expected a positive signed 64-bit decimal "
-            "ID.') but answers {} for any other note that doesn't exist; the Shim answers {} for -1 "
-            "too, as AnkiConnect did before: Yomitan's duplicate check sent it",
+            (
+                "Since its rewrite AnkiConnect refuses -1 ('Expected a positive signed 64-bit decimal "
+                "ID.') but answers {} for any other note that doesn't exist; the Shim answers {} for -1 "
+                "too, as AnkiConnect did before: Yomitan's duplicate check sent it"
+            ),
             {"<answer>": {"error": None, "result": [{}]}},
         ),
     ),
@@ -317,10 +321,12 @@ STANDARD = [
             ),
         ),
         differs=(
-            "Since its rewrite AnkiConnect refuses scheduling columns ('Use native scheduling "
-            "commands for protected state.'); the Shim writes them as AnkiConnect did before, still "
-            "only with warning_check. Tsunagi's API changes them through Anki itself: "
-            "POST /v1/cards:suspend and the scheduling routes",
+            (
+                "Since its rewrite AnkiConnect refuses scheduling columns ('Use native scheduling "
+                "commands for protected state.'); the Shim writes them as AnkiConnect did before, still "
+                "only with warning_check. Tsunagi's API changes them through Anki itself: "
+                "POST /v1/cards:suspend and the scheduling routes"
+            ),
             {"<answer>": {"error": None, "result": [True]}, "then 1: result[0].queue": -1},
         ),
     ),

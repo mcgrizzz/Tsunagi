@@ -88,12 +88,6 @@ class Capabilities(BaseModel):
     stats: Dict[str, float] = Field(default_factory=dict)
 
 
-def runtime_versions() -> Versions:
-    from anki.buildinfo import version
-
-    return Versions(anki=version)
-
-
 class AccessRequest(RequestBody):
     """What a website or program may suggest when it asks for access (6.124); you decide."""
 

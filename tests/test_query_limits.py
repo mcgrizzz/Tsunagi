@@ -1,10 +1,9 @@
 """Unlimited reads by default, explicit pages, and consistent GET/POST discovery."""
 
-from types import SimpleNamespace
-
 import pytest
 
 from tsunagi.shared.pagination import encode_cursor, paginate_keyset
+from tsunagi.shared.planning import IdPlan
 from tsunagi.shared.route_factory import _paged_scan
 from tsunagi.shared.schemas.wrappers import QueryRequest
 
@@ -102,8 +101,11 @@ def test_omitted_limit_scans_all_remaining_matches_in_chunks(source, filtered, a
         assert size <= 250
         return [i for i in ids if key is None or i > key][:size]
 
-    plan = SimpleNamespace(
-        find_ids=lambda: ids, hydrate=hydrate, page_ids=page_ids if source == "keyset" else None
+    plan = IdPlan(
+        "scan",
+        find_ids=lambda: ids,
+        hydrate=hydrate,
+        page_ids=page_ids if source == "keyset" else None,
     )
     predicate = (lambda row: row["value"] == 0) if filtered else None
     rows, cursor = _paged_scan(

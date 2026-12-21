@@ -14,8 +14,8 @@ from access import key_required
 from tsunagi.adapters.config import DEFAULTS
 from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
 from tsunagi.http.compat.ankiconnect import API_KEY_ERROR, get_available_actions
-from tsunagi.http.compat.errors import UNSUPPORTED_ACTION
 from tsunagi.http.compat.registry import registry
+from tsunagi.shared.compat_errors import UNSUPPORTED_ACTION
 
 TIER1 = {
     "version",

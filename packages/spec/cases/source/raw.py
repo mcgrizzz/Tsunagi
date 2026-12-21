@@ -120,24 +120,24 @@ cases = [
     },
     {
         "name": "an error answer is an error, as for the client's own methods",
-        "call": m("GET /v1/notes/{id}", {"path": {"id": 9}}),
+        "call": m("GET /v1/jobs/{job_id}", {"path": {"job_id": "missing"}}),
         "exchanges": [
             {
-                "request": req("GET", "/v1/notes/9", False),
-                "response": ok({"detail": "Note 9 not found"}, 404),
+                "request": req("GET", "/v1/jobs/missing", False),
+                "response": ok({"detail": "Job missing not found"}, 404),
             }
         ],
         "error": {"kind": "http", "status": 404},
     },
     {
         "name": "a path parameter that would leave its segment is refused before sending",
-        "call": m("GET /v1/notes/{id}", {"path": {"id": ".."}}),
+        "call": m("GET /v1/jobs/{job_id}", {"path": {"job_id": ".."}}),
         "exchanges": [],
         "error": {"kind": "argument"},
     },
     {
         "name": "a missing path parameter is refused before sending",
-        "call": m("GET /v1/notes/{id}", {}),
+        "call": m("GET /v1/jobs/{job_id}", {}),
         "exchanges": [],
         "error": {"kind": "argument"},
     },

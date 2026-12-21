@@ -628,8 +628,10 @@ def report(results, model, committed, entry=None):
     """The issue comment: each tool needing a person first, then the pins moved (or to move).
     `entry`: the model's name in llama-swap."""
     lines = [
-        f"**Local AI check** with `{model}`{f' ({entry})' if entry else ''}, not reviewed by a person "
-        "(`tools/review_tool_changes.py`). Read anything that isn't *no effect*, or run `/recheck-tool`.",
+        (
+            f"**Local AI check** with `{model}`{f' ({entry})' if entry else ''}, not reviewed by a person "
+            "(`tools/review_tool_changes.py`). Read anything that isn't *no effect*, or run `/recheck-tool`."
+        ),
         "",
     ]
     moved = []

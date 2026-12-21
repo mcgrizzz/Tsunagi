@@ -5,7 +5,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, StrictBool, validator
 
 from .notes import NoteField, unique_ids
-from .wrappers import NULLABLE, RequestBody, coded, derived
+from .wrappers import NULLABLE, AliasedRequestBody, RequestBody, coded, derived
 
 # ----------------- Response Schemas -----------------
 
@@ -235,11 +235,8 @@ class CardInfo(BaseModel):
 # ----------------- Scheduling verb requests -----------------
 
 
-class CardIds(RequestBody):
+class CardIds(AliasedRequestBody):
     """Base body for the batch scheduling verbs."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     card_ids: List[int] = Field(
         alias="cardIds", description="A card id sent twice counts once; a missing card is skipped."
@@ -305,10 +302,7 @@ class SetMemoryStateRequest(RequestBody):
     cards: List[MemoryStateEntry]
 
 
-class AnswerEntry(RequestBody):
-    class Config:
-        allow_population_by_field_name = True
-
+class AnswerEntry(AliasedRequestBody):
     card_id: int = Field(alias="cardId")
     # The answer button: 1 again, 2 hard, 3 good, 4 easy.
     rating: int = Field(ge=1, le=4)
@@ -318,10 +312,7 @@ class AnswerRequest(RequestBody):
     answers: List[AnswerEntry]
 
 
-class SetCardValuesRequest(RequestBody):
-    class Config:
-        allow_population_by_field_name = True
-
+class SetCardValuesRequest(AliasedRequestBody):
     card_id: int = Field(alias="cardId")
     # Raw card columns, written as-is: the route lists them; values are integers.
     values: dict
@@ -346,11 +337,8 @@ class BatchResult(BaseModel):
     stats: dict
 
 
-class EmptyCardsRequest(RequestBody):
+class EmptyCardsRequest(AliasedRequestBody):
     """Body for POST /v1/cards:delete-empty (6.119), the options of Anki's Empty Cards window."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     keep_notes: StrictBool = Field(
         True,

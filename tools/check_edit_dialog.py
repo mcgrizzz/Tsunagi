@@ -16,7 +16,7 @@ from anki.lang import set_lang
 from aqt import gui_hooks
 from aqt.qt import QApplication
 
-from tsunagi.http.compat import edit_dialog as dialog
+from tsunagi.adapters import edit_dialog as dialog
 
 
 class Hooks(list):

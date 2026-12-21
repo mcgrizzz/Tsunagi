@@ -6,9 +6,9 @@ from typing import Any, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
 from pydantic import BaseModel, Field, StrictBool, root_validator, validator
 
 # ----------------- Response Schemas -----------------
-from .creation import CreationFailure, CreationResult
+from .creation import INPUT_INDEX_DESCRIPTION
 from .media import MediaStored, MediaUpload
-from .wrappers import NULLABLE, RequestBody, derived
+from .wrappers import NULLABLE, AliasedRequestBody, RequestBody, derived
 
 
 class NoteField(BaseModel):
@@ -121,11 +121,8 @@ class NoteFieldValue(RequestBody):
 FieldsInput = Union[Dict[str, str], List[NoteFieldValue]]
 
 
-class DuplicateScopeOptions(RequestBody):
+class DuplicateScopeOptions(AliasedRequestBody):
     """AnkiConnect's duplicateScopeOptions, with the same names and defaults."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     deck_name: Optional[str] = Field(
         alias="deckName",
@@ -190,8 +187,7 @@ def tags_without_spaces(tags: Optional[List[str]]) -> Optional[List[str]]:
 class NoteInput(RequestBody):
     """A note as creation, checks and upsert take it; NoteCreate adds files."""
 
-    class Config:
-        allow_population_by_field_name = True
+    class Config(AliasedRequestBody.Config):
         # Without smart_union pydantic v1 tries Dict[str, str] first and
         # mangles the array form into a dict of stringified indices.
         smart_union = True
@@ -227,8 +223,7 @@ class NoteCreate(NoteInput, NoteFiles):
 
 
 class NotePatch(NoteFiles):
-    class Config:
-        allow_population_by_field_name = True
+    class Config(AliasedRequestBody.Config):
         smart_union = True
 
     # Partial: only the named fields are overwritten.
@@ -259,11 +254,8 @@ def unique_ids(ids: List[int]) -> List[int]:
     return list(dict.fromkeys(ids))
 
 
-class NoteIds(RequestBody):
+class NoteIds(AliasedRequestBody):
     """Body for the batch note verbs, as CardIds is for cards."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     note_ids: List[int] = Field(
         alias="noteIds", description="A note id sent twice counts once; a missing note is skipped."
@@ -272,12 +264,9 @@ class NoteIds(RequestBody):
     _unique = validator("note_ids", allow_reuse=True)(unique_ids)
 
 
-class NoteTypeChange(RequestBody):
+class NoteTypeChange(AliasedRequestBody):
     """Body for POST /v1/notes:change-note-type (6.118): the new note type by name or id
     (the id when both are sent), and which old field and card template each new one takes."""
-
-    class Config:
-        allow_population_by_field_name = True
 
     note_ids: List[int] = Field(
         alias="noteIds",
@@ -373,7 +362,7 @@ class NoteCheckResponse(BaseModel):
 
 
 class NoteCreated(BaseModel):
-    index: int = Field(description="Zero-based position in the submitted array; 0 for one object.")
+    index: int = Field(description=INPUT_INDEX_DESCRIPTION)
     id: int
     cards: Optional[List[int]] = Field(
         default=None,
@@ -400,7 +389,8 @@ class AttachmentRef(BaseModel):
     )
 
 
-class NoteCreateFailure(CreationFailure):
+class NoteCreateFailure(BaseModel):
+    index: int = Field(description=INPUT_INDEX_DESCRIPTION)
     code: Literal["duplicate", "invalid_note", "invalid_attachment", "anki_error"] = Field(
         description=(
             "duplicate: it duplicates a note (see duplicate_note_ids). invalid_note: it can't be made as "
@@ -408,6 +398,7 @@ class NoteCreateFailure(CreationFailure):
             "invalid_attachment: one of its files (see attachment). anki_error: Anki refused it (see message)."
         )
     )
+    message: str
     duplicate_note_ids: Optional[List[int]] = Field(
         default=None,
         description="For code 'duplicate', with include=duplicate_ids: the existing notes it duplicates.",
@@ -418,7 +409,8 @@ class NoteCreateFailure(CreationFailure):
     )
 
 
-class NoteCreateResponse(CreationResult[NoteCreated]):
+class NoteCreateResponse(BaseModel):
+    created: List[NoteCreated] = Field(default_factory=list)
     failed: List[NoteCreateFailure] = Field(default_factory=list)
 
 
@@ -462,7 +454,8 @@ class NoteUpsert(NoteInput):
     on_match: OnMatch = Field(alias="onMatch", default_factory=OnMatch)
 
 
-class NoteUpsertFailure(CreationFailure):
+class NoteUpsertFailure(BaseModel):
+    index: int = Field(description=INPUT_INDEX_DESCRIPTION)
     code: Literal["duplicate", "invalid_note", "ambiguous", "anki_error"] = Field(
         description=(
             "duplicate: no note matched and the new one would duplicate one. invalid_note: it can't be "
@@ -470,10 +463,11 @@ class NoteUpsertFailure(CreationFailure):
             "more than one note matched. anki_error: Anki refused it (see message)."
         )
     )
+    message: str
 
 
 class NoteUpdated(BaseModel):
-    index: int = Field(description="Zero-based position in the submitted array; 0 for one object.")
+    index: int = Field(description=INPUT_INDEX_DESCRIPTION)
     id: int
     fields_changed: List[str] = Field(
         description="Fields whose value changed; empty when nothing did."

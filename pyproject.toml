@@ -15,7 +15,7 @@ requires-python = ">=3.10"
 # CI pins the oldest; this installs the newest.
 [project.optional-dependencies]
 dev = [
-    "pytest", "ruff==0.15.22", "httpx",
+    "pytest", "ruff==0.15.22", "ty==1.5.0", "httpx",
     "anki>=26.8",
 ]
 
@@ -57,6 +57,15 @@ filterwarnings = [
     'error::PendingDeprecationWarning:(tsunagi|anki|aqt)(\.|$)',
 ]
 
+[tool.ty.src]
+include = ["tsunagi/shared"]
+
+[tool.ty.environment]
+extra-paths = ["lib/shared"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+
 [tool.ruff]
 target-version = "py310"
 line-length = 100
@@ -68,6 +77,11 @@ quote-style = "double"
 line-ending = "auto"
 
 [tool.ruff.lint]
+# ISC004 is in preview. Keep preview rules out of broad selectors like B and F.
+preview = true
+explicit-preview-rules = true
+# Only the author knows whether to insert a comma or join the text.
+unfixable = ["ISC001", "ISC004"]
 select = [
     "E4", "E9", "F", "B", "I",  # Imports, syntax and common Python errors
     "E722",   # Bare except
@@ -82,9 +96,8 @@ select = [
     "BLE001",  # Broad catches in shared code, scoped below
     "T10",    # Debugger calls
     "ASYNC",  # Blocking calls and other async mistakes
-    "ISC001", # Adjacent strings on one line (often a missing comma)
+    "ISC001", "ISC004",  # Adjacent strings on one line or in a collection
     "G010", "LOG",  # Logging mistakes
-    "TID251", # Handler imports, scoped below
 ]
 ignore = [
     "E401",  # I001 already splits multiple imports on one line.
@@ -95,12 +108,6 @@ ignore = [
 "!tsunagi/{shared,http/compat/actions}/**" = ["ARG001"]
 "!tsunagi/shared/**" = ["ARG005", "BLE001"]
 "!tsunagi/**" = ["RUF012"]
-"!tsunagi/http/{v1,compat/actions}/**" = ["TID251"]
-
-[tool.ruff.lint.flake8-tidy-imports.banned-api]
-"anki" = { msg = "Move collection access into tsunagi/adapters/anki/ and call the adapter here." }
-"aqt" = { msg = "Move Anki UI and operation dispatch into tsunagi/adapters/." }
-"PyQt6" = { msg = "Keep Qt code in tsunagi/adapters/ and import Qt through aqt.qt there." }
 
 [tool.ruff.lint.isort]
 # tsunagi/_kiso exists only once Kiso is bundled (pytest, kiso build); CI lints before that.

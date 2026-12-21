@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from ....adapters.anki.models import (
     get_model_names_and_ids,
 )
-from ..errors import (
+from ....shared.compat_errors import (
     FIELD_NOT_FOUND,
     TEMPLATE_NOT_FOUND,
 )

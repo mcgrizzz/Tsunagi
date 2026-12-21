@@ -4,7 +4,7 @@ collection seed (models: Basic/Cloze; decks: Default).
 """
 
 from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
-from tsunagi.http.compat.errors import MODEL_NOT_FOUND
+from tsunagi.shared.compat_errors import MODEL_NOT_FOUND
 
 
 def rpc(client, action, params=None, version=6):

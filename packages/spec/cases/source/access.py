@@ -202,6 +202,7 @@ cases = [
                 "expect": {
                     "method": "PATCH",
                     "path": "/v1/notes/1",
+                    "keyed": True,
                     "body": {"fields": {"Front": "a"}},
                 },
                 "response": {"status": 403, "body": {"detail": "no"}},

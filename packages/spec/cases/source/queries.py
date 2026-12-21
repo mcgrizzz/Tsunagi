@@ -16,6 +16,28 @@ q = lambda resource, steps, run: {"query": resource, "steps": steps, "run": run}
 value = 'Japanese "quotes" \\ slash\n猫'
 cases = [
     {
+        "name": "deck presets use the hyphenated path and decode the selected name",
+        "call": q("deckPresets", [["select", "name"]], ["take", 1]),
+        "exchanges": [
+            {
+                "request": get("/v1/deck-presets", select="name", shape="object", limit="1"),
+                "response": page([{"name": "Default"}]),
+            }
+        ],
+        "result": [{"name": "Default"}],
+    },
+    {
+        "name": "media rows use the filename as their key and return the file size",
+        "call": q("media", [["select", "filename", "size"]], ["take", 1]),
+        "exchanges": [
+            {
+                "request": get("/v1/media", select="filename,size", shape="object", limit="1"),
+                "response": page([{"filename": "猫.jpg", "size": 42}]),
+            }
+        ],
+        "result": [{"filename": "猫.jpg", "size": 42}],
+    },
+    {
         "name": "take sends one bounded GET with the selection, filters and search",
         "call": q(
             "cards",

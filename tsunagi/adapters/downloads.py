@@ -1,7 +1,7 @@
 """AnkiConnect download status/errors, with Tsunagi's configured resource limits."""
 
-from ...adapters.settings import settings
-from .errors import MEDIA_DOWNLOAD_FAILED
+from ..shared.compat_errors import MEDIA_DOWNLOAD_FAILED
+from .settings import settings
 
 
 def download_media(url: str) -> bytes:
