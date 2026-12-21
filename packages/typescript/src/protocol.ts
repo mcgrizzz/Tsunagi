@@ -32,11 +32,6 @@ function number(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value)) throw new ProtocolError("Expected a finite number");
   return value;
 }
-function id(value: unknown): number {
-  const result = number(value);
-  if (!Number.isSafeInteger(result) || result <= 0) throw new ProtocolError("Expected a positive safe integer ID");
-  return result;
-}
 export function inputId(value: number): number {
   if (!Number.isSafeInteger(value) || value <= 0) throw new TypeError("ID must be a positive safe integer");
   return value;

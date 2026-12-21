@@ -1,4 +1,4 @@
-import { ResendExpiredError, Tsunagi, WriteOutcomeUnknownError } from "../src/index.js";
+import { ResendExpiredError, Tsunagi, WriteOutcomeUnknownError } from "tsunagi-client";
 
 const anki = new Tsunagi({ baseUrl: "http://127.0.0.1:12345" });
 

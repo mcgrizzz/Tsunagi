@@ -125,6 +125,29 @@ The runner checks subscription startup even when a listener expects no events.
 Keep malformed response bodies when testing a decoder. Only the legacy raw method-and-path
 form can target a route absent from the snapshot.
 
+## TypeScript client
+
+In [packages/typescript](../packages/typescript/package.json), use Node 22.12 or newer.
+Run `npm ci` after checkout or a lockfile change. **Run `npm test` for a client change.**
+The Python command checks the shared examples. The client command builds the package,
+checks types, runs type-aware lint and executes the examples and Node tests.
+
+- `npm run check` builds from the current API snapshot and checks all TypeScript in
+  `src/`, `test/` and `examples/`. The [public type tests](../packages/typescript/test/types.ts)
+  import `tsunagi-client` through its package exports. Edit the generator or its inputs
+  to change generated code. Each build replaces `src/generated.ts` and `dist/`.
+- [Oxlint](../packages/typescript/.oxlintrc.json) rejects dropped promises, explicit
+  `any` and blanket TypeScript suppressions in handwritten source. For example,
+  `anki.cards.suspend([1]);` drops the outcome of a write. Use
+  `await anki.cards.suspend([1]);` to observe failures or return the promise to the caller.
+  A `void` prefix alone still fails.
+- Use a described `@ts-expect-error` in a negative type test. If an invalid call
+  becomes accepted, TypeScript reports the unused directive. Keep runtime checks on
+  external data. Type assertions can still be wrong.
+
+After the build, run `python -m pytest -q tests/test_typescript_client.py` from the
+repository root in the Anki development environment for the real-server test.
+
 ## When a rule should change
 
 1. Reproduce a real mistake and a nearby legitimate example. Check both.

@@ -148,6 +148,7 @@ await anki.cards.suspend(created.cards ?? []);
 
 // 3. Note types with their fields, for the settings page.
 const noteTypes = await anki.noteTypes.select("id", "name", "fields").take(100);
+console.log(noteTypes);
 ```
 
 ## Try the endpoints

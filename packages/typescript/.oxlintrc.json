@@ -1,0 +1,78 @@
+{
+  "plugins": [
+    "typescript",
+    "oxc",
+    "import",
+    "promise"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "src/generated.ts"
+  ],
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": true
+      }
+    ],
+    "typescript/no-base-to-string": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/require-array-sort-compare": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "ignoreVoid": false
+      }
+    ],
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "import/named": "error"
+  },
+  "overrides": [
+    {
+      "files": [
+        "test/**/*.ts"
+      ],
+      "rules": {
+        "typescript/ban-ts-comment": "error",
+        "no-unused-expressions": "off",
+        "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      "files": [
+        "examples/**/*.mjs"
+      ],
+      "rules": {
+        "no-undef": "error"
+      },
+      "env": {
+        "browser": true
+      }
+    },
+    {
+      "files": [
+        "scripts/**/*.mjs",
+        "test/**/*.mjs"
+      ],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "no-undef": "error"
+      }
+    }
+  ]
+}

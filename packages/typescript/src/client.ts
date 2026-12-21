@@ -342,13 +342,12 @@ export class Tsunagi {
   readonly media: Media;
   readonly collection;
   readonly raw;
-  private readonly transport: Transport;
   private readonly protocol: DraftProtocol;
   private readonly connection: EventConnection;
   private readonly accessCache: AccessCache;
 
   constructor(options: ClientOptions) {
-    const transport = this.transport = new Transport(options);
+    const transport = new Transport(options);
     const protocol = this.protocol = new DraftProtocol(transport);
     this.connection = protocol.connection = new EventConnection(transport);
     const cache = this.accessCache = new AccessCache(protocol, this.connection, options.keepAccess ?? true, () => transport.apiKey());

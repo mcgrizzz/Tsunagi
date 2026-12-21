@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Tsunagi, HttpError, ProtocolError, WriteOutcomeUnknownError } from "../dist/index.js";
+import { Tsunagi, HttpError, ProtocolError, WriteOutcomeUnknownError } from "tsunagi-client";
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json" },

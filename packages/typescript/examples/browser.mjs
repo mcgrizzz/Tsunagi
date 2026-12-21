@@ -8,6 +8,8 @@ const results = document.querySelector("#results");
 let controller;
 
 cancel.addEventListener("click", () => controller?.abort());
+// The submit handler catches request failures and restores the form in finally.
+// oxlint-disable-next-line typescript/no-misused-promises
 form.addEventListener("submit", async event => {
   event.preventDefault();
   controller = new AbortController();

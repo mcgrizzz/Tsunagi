@@ -72,15 +72,11 @@ function fingerprint(row: unknown): number {
 
 /** A handler raised: the watch ends with its error. */
 class HandlerFailure extends Error {
-  constructor(readonly cause: unknown) { super("A watch handler raised"); }
+  constructor(override readonly cause: unknown) { super("A watch handler raised"); }
 }
 
 type Origin = { by: "ui" | "api" | null; app: string | null };
 const unknown: Origin = { by: null, app: null };
-const originOf = (message: Readonly<Record<string, unknown>>): Origin => {
-  const by = message.origin === "ui" || message.origin === "api" ? message.origin : null;
-  return { by, app: by === "api" && typeof message.client === "string" ? message.client : null };
-};
 const tag = (origin: Origin) => `${origin.by}\u0000${origin.app}`;
 
 /** The resources whose events can carry their rows (select=<resource>:<columns>). */

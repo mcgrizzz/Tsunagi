@@ -65,7 +65,7 @@ Qt checks with this environment active.
 | Qt tests and real-Anki checks | a Python with `aqt` and Qt | `tools/qt_checks.sh` (offscreen, what CI runs) |
 | A single Qt check | the same | `python tools/check_add_cards.py`, etc. |
 | Browser check of the API reference | Playwright and Chromium in their own environment | `TSUNAGI_BROWSER_PYTHON=/path/to/python python -m pytest -q tests/test_playground.py` |
-| TypeScript client | Node 22 | `npm ci && npm test` in `packages/typescript`; then `python -m pytest -q tests/test_typescript_client.py` runs the built client against the server (skipped until it's built) |
+| [TypeScript client](guardrails.md#typescript-client) | Node 22.12+ | `npm ci && npm test` in `packages/typescript`; then `python -m pytest -q tests/test_typescript_client.py` runs the built client against the server (skipped until it's built) |
 | Media and FSRS Helper checks | the same; for the second, a copy of FSRS Helper | `python tools/check_media.py`, `FSRS_HELPER_DIR=/path/to/addons21/759844606 python tools/check_fsrs_helper_provider.py` (by hand, not in CI) |
 
 - The real-Anki checks run on Kiso's harness (`tools/qt_smoke.py`): Anki starts
