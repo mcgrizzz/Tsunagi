@@ -19,8 +19,11 @@ const refused = (detail: string) => new PermissionError(403, { detail }, "/v1/ev
  * not receive what it asked for (packages/spec/behavior.md, Listening).
  */
 export async function listen(
-  connection: EventConnection, need: Need, hearing: Hearing,
-  access: () => Promise<AccessSnapshot>, signal?: AbortSignal,
+  connection: EventConnection,
+  need: Need,
+  hearing: Hearing,
+  access: () => Promise<AccessSnapshot>,
+  signal?: AbortSignal,
 ): Promise<Subscription> {
   if (hearing.option) {
     const decision = (await access()).operation("GET /v1/events", hearing.option);
@@ -29,7 +32,9 @@ export async function listen(
   const subscription = new Subscription(signal);
   let started = false;
   let up!: { resolve: () => void; reject: (error: unknown) => void };
-  const ready = new Promise<void>((resolve, reject) => { up = { resolve, reject }; });
+  const ready = new Promise<void>((resolve, reject) => {
+    up = { resolve, reject };
+  });
   const start = (resources: readonly string[]) => {
     if (started) return;
     started = true;
@@ -41,8 +46,11 @@ export async function listen(
   };
   const leave = connection.join({
     need,
-    hear: heard => {
-      if (heard.kind === "ready" && !started) { start(heard.resources); return; }
+    hear: (heard) => {
+      if (heard.kind === "ready" && !started) {
+        start(heard.resources);
+        return;
+      }
       if (heard.kind === "down" && !started && !heard.deliberate) {
         // Never connected: fail the awaited call rather than wait forever.
         started = true;
@@ -51,9 +59,19 @@ export async function listen(
         return;
       }
       if (!started || !subscription.active) return;
-      try { hearing.hear(heard, subscription); } catch (error) { subscription.end(error); }
+      try {
+        hearing.hear(heard, subscription);
+      } catch (error) {
+        subscription.end(error);
+      }
     },
-    end: error => { if (!started) { started = true; up.reject(error); } subscription.end(error); },
+    end: (error) => {
+      if (!started) {
+        started = true;
+        up.reject(error);
+      }
+      subscription.end(error);
+    },
   });
   subscription.onEnd(leave);
   if (connection.carries(need)) start(connection.resources);
@@ -69,14 +87,28 @@ export function coalescing(listener: () => unknown): (subscription: Subscription
   let running = false;
   let again = false;
   const fire = (subscription: Subscription): void => {
-    if (running) { again = true; return; }
+    if (running) {
+      again = true;
+      return;
+    }
     running = true;
     let result: unknown;
-    try { result = listener(); } catch (error) { subscription.end(error); return; }
-    Promise.resolve(result).then(() => {
-      running = false;
-      if (again && subscription.active) { again = false; fire(subscription); }
-    }, error => subscription.end(error));
+    try {
+      result = listener();
+    } catch (error) {
+      subscription.end(error);
+      return;
+    }
+    Promise.resolve(result).then(
+      () => {
+        running = false;
+        if (again && subscription.active) {
+          again = false;
+          fire(subscription);
+        }
+      },
+      (error) => subscription.end(error),
+    );
   };
   return fire;
 }

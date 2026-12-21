@@ -11,8 +11,11 @@ const suspended = await anki.cards.search("deck:Mining").is("suspended").count()
 console.log(suspended);
 
 // Keep a list of the deck's notes current as Anki changes, whoever changes it.
-await anki.notes.search("deck:Mining").select("id", "firstField").watch({
-  added: notes => show(notes),
-  updated: notes => show(notes),
-  removed: ids => hide(ids),
-});
+await anki.notes
+  .search("deck:Mining")
+  .select("id", "firstField")
+  .watch({
+    added: (notes) => show(notes),
+    updated: (notes) => show(notes),
+    removed: (ids) => hide(ids),
+  });

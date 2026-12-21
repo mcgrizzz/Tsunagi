@@ -4,7 +4,21 @@ export { AccessSnapshot } from "./access.js";
 export type { AccessDecision, AccessBatch } from "./access.js";
 export type { AccessTarget } from "./access-target.js";
 export type { Subscription } from "./subscription.js";
-export type { Query, Page, PageOptions, Operator, QueryResource, SearchResource, SortOf, CardState, WatchResource, WatchRow, WatchKey, ListKey, ElementStep } from "./query.js";
+export type {
+  Query,
+  Page,
+  PageOptions,
+  Operator,
+  QueryResource,
+  SearchResource,
+  SortOf,
+  CardState,
+  WatchResource,
+  WatchRow,
+  WatchKey,
+  ListKey,
+  ElementStep,
+} from "./query.js";
 export type { ElementQuery, ElementKey } from "./elements.js";
 export type { Change, WatchHandlers } from "./watch.js";
 export type { RawRoute, RawOptions, RawAnswer } from "./raw.js";

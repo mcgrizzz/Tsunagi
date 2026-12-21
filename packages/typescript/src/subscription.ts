@@ -8,7 +8,7 @@ export class Subscription {
 
   constructor(signal?: AbortSignal) {
     this.done = new Promise<void>((resolve, reject) => {
-      this.settle = error => error === undefined ? resolve() : reject(error);
+      this.settle = (error) => (error === undefined ? resolve() : reject(error));
     });
     // Nobody may wait on `done`; an ending error must not become an unhandled rejection.
     this.done.catch(() => {});
@@ -16,7 +16,9 @@ export class Subscription {
     signal?.addEventListener("abort", () => this.end(), { once: true });
   }
 
-  get active(): boolean { return !this.ended; }
+  get active(): boolean {
+    return !this.ended;
+  }
 
   /** @internal What to undo when it ends. */
   onEnd(cleanup: () => void): void {
@@ -24,7 +26,9 @@ export class Subscription {
     else this.cleanup = cleanup;
   }
 
-  stop(): void { this.end(); }
+  stop(): void {
+    this.end();
+  }
 
   /** @internal */
   end(error?: unknown): void {

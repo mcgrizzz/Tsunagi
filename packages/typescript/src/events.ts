@@ -14,10 +14,12 @@ export interface Need {
 
 /** Each `select=<resource>:<columns>` of a query, as resource -> columns. */
 function selects(query: URLSearchParams): Map<string, string[]> {
-  return new Map(query.getAll("select").map(value => {
-    const [resource, columns] = value.split(":") as [string, string];
-    return [resource, columns.split(",")];
-  }));
+  return new Map(
+    query.getAll("select").map((value) => {
+      const [resource, columns] = value.split(":") as [string, string];
+      return [resource, columns.split(",")];
+    }),
+  );
 }
 
 /** What a listener hears. A data message is the server's JSON, with `type`. */
@@ -36,10 +38,16 @@ export interface Listener {
   end(error: unknown): void;
 }
 
-interface Frame { event: string; data: unknown }
+interface Frame {
+  event: string;
+  data: unknown;
+}
 
 /** Server-Sent Events frames from a fetch body; anything received counts as activity. */
-async function* frames(body: ReadableStream<Uint8Array>, activity: () => void): AsyncGenerator<Frame> {
+async function* frames(
+  body: ReadableStream<Uint8Array>,
+  activity: () => void,
+): AsyncGenerator<Frame> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -62,7 +70,9 @@ async function* frames(body: ReadableStream<Uint8Array>, activity: () => void): 
         if (event !== null) yield { event, data };
       }
     }
-  } finally { reader.releaseLock(); }
+  } finally {
+    reader.releaseLock();
+  }
 }
 
 const FIRST_DELAY = 1_000;
@@ -74,12 +84,12 @@ const LONGEST_DELAY = 30_000;
  */
 export class EventConnection {
   private readonly listeners = new Set<Listener>();
-  private carrying = "";        // the query the open connection was made with
+  private carrying = ""; // the query the open connection was made with
   private current: AbortController | null = null;
   private running: Promise<void> | null = null;
   private wake: (() => void) | null = null;
   private closed = false;
-  private soon = false;         // reconnect without the usual delay
+  private soon = false; // reconnect without the usual delay
   /** True between a `ready` and the connection dropping or being replaced. */
   up = false;
   /** What the last `ready` said the stream carries (resources the app may read). */
@@ -95,17 +105,23 @@ export class EventConnection {
     const resources = query.get("resources")?.split(",") ?? [];
     const types = query.get("types")?.split(",") ?? [];
     const columns = selects(query);
-    return this.up && (need.resources ?? []).every(resource => resources.includes(resource))
-      && (need.types ?? []).every(type => types.includes(type))
-      && Object.entries(need.select ?? {}).every(([resource, wanted]) =>
-        wanted.every(column => columns.get(resource)?.includes(column)));
+    return (
+      this.up &&
+      (need.resources ?? []).every((resource) => resources.includes(resource)) &&
+      (need.types ?? []).every((type) => types.includes(type)) &&
+      Object.entries(need.select ?? {}).every(([resource, wanted]) =>
+        wanted.every((column) => columns.get(resource)?.includes(column)),
+      )
+    );
   }
 
   join(listener: Listener): () => void {
     if (this.closed) throw new TypeError("This client is closed");
     this.listeners.add(listener);
     this.update();
-    return () => { if (this.listeners.delete(listener)) this.update(); };
+    return () => {
+      if (this.listeners.delete(listener)) this.update();
+    };
   }
 
   /** Connect again (a new key): listeners see the drop and the new ready. */
@@ -125,11 +141,11 @@ export class EventConnection {
     const types = new Set<string>();
     const columns = new Map<string, Set<string>>();
     for (const { need } of this.listeners) {
-      need.resources?.forEach(resource => resources.add(resource));
-      need.types?.forEach(type => types.add(type));
+      need.resources?.forEach((resource) => resources.add(resource));
+      need.types?.forEach((type) => types.add(type));
       for (const [resource, wanted] of Object.entries(need.select ?? {})) {
         if (!columns.has(resource)) columns.set(resource, new Set());
-        wanted.forEach(column => columns.get(resource)!.add(column));
+        wanted.forEach((column) => columns.get(resource)!.add(column));
       }
     }
     const query = new URLSearchParams();
@@ -155,9 +171,14 @@ export class EventConnection {
     const wanted = this.query().toString();
     if (wanted === this.carrying) return;
     this.carrying = wanted;
-    this.up = false;  // being replaced: listeners hear a new ready
-    if (this.running) { this.current?.abort(); this.wake?.(); }
-    else this.running = this.run().finally(() => { this.running = null; });
+    this.up = false; // being replaced: listeners hear a new ready
+    if (this.running) {
+      this.current?.abort();
+      this.wake?.();
+    } else
+      this.running = this.run().finally(() => {
+        this.running = null;
+      });
   }
 
   private tell(signal: Signal): void {
@@ -167,7 +188,7 @@ export class EventConnection {
   private async run(): Promise<void> {
     let delay = FIRST_DELAY;
     while (this.listeners.size && !this.closed) {
-      const connection = this.current = new AbortController();
+      const connection = (this.current = new AbortController());
       const query = new URLSearchParams(this.carrying);
       let heartbeat = 15_000;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -176,7 +197,7 @@ export class EventConnection {
         timer = setTimeout(() => connection.abort(new Error("No heartbeat")), heartbeat * 3);
       };
       let error: unknown = new Error("The event stream ended");
-      let now = false;  // reconnect without waiting
+      let now = false; // reconnect without waiting
       try {
         const body = await this.transport.stream("/v1/events", query, connection.signal);
         activity();
@@ -206,11 +227,17 @@ export class EventConnection {
         }
       } catch (caught) {
         if (caught instanceof AuthenticationError) {
-          for (const listener of [...this.listeners]) { this.listeners.delete(listener); listener.end(caught); }
+          for (const listener of [...this.listeners]) {
+            this.listeners.delete(listener);
+            listener.end(caught);
+          }
         } else if (caught instanceof PermissionError) {
           // Only data needs read permission; access.changed alone needs none.
           for (const listener of [...this.listeners]) {
-            if (listener.need.resources?.length || listener.need.types?.length) { this.listeners.delete(listener); listener.end(caught); }
+            if (listener.need.resources?.length || listener.need.types?.length) {
+              this.listeners.delete(listener);
+              listener.end(caught);
+            }
           }
           this.carrying = this.listeners.size ? this.query().toString() : "";
           now = true;
@@ -230,9 +257,12 @@ export class EventConnection {
       if (!now) {
         const wait = delay;
         delay = Math.min(delay * 2, LONGEST_DELAY);
-        await new Promise<void>(resolve => {
+        await new Promise<void>((resolve) => {
           const timeout = setTimeout(resolve, wait);
-          this.wake = () => { clearTimeout(timeout); resolve(); };
+          this.wake = () => {
+            clearTimeout(timeout);
+            resolve();
+          };
         });
         this.wake = null;
       }

@@ -72,8 +72,8 @@ this for you:
 ```ts
 await anki.notes.select("id", "firstField").watch({
   added: (notes, change) => (change.initial ? showAll(notes) : showNotes(notes)),
-  updated: notes => showNotes(notes),
-  removed: ids => removeNotes(ids),
+  updated: (notes) => showNotes(notes),
+  removed: (ids) => removeNotes(ids),
 });
 ```
 

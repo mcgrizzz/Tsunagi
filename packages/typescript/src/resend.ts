@@ -34,16 +34,22 @@ const isUnknown = (error: unknown): error is Error => error instanceof Error && 
  * time up to 30 s, until an answer, the window, a session change or the
  * caller's signal; then it raises what the last attempt gave.
  */
-export function resendable<A extends unknown[], T>(at: number, method: (...args: A) => Promise<T>): (...args: A) => Promise<T> {
+export function resendable<A extends unknown[], T>(
+  at: number,
+  method: (...args: A) => Promise<T>,
+): (...args: A) => Promise<T> {
   return async (...args: A): Promise<T> => {
-    const options = (args[at] ?? {}) as { resendIfUnknown?: unknown; signal?: AbortSignal | undefined };
+    const options = (args[at] ?? {}) as {
+      resendIfUnknown?: unknown;
+      signal?: AbortSignal | undefined;
+    };
     if (options.resendIfUnknown !== undefined && typeof options.resendIfUnknown !== "boolean") {
       throw new TypeError("resendIfUnknown is true or false");
     }
     const send = (attempt?: Attempt): Promise<T> => {
       const next = [...args] as unknown[] as A;
       next[at] = attempt ? { ...options, [resendOf]: attempt } : options;
-      return method(...next).catch(error => {
+      return method(...next).catch((error) => {
         if (isUnknown(error)) {
           const recorded = attempts.get(error)!;
           resenders.set(error, () => send(recorded));
@@ -60,7 +66,11 @@ export function resendable<A extends unknown[], T>(at: number, method: (...args:
         if (!isUnknown(error)) throw error;
         const left = attempts.get(error)!.until - Date.now();
         if (left <= 0) throw error;
-        try { await pause(Math.min(wait, left), { signal: options.signal }); } catch { throw error; }
+        try {
+          await pause(Math.min(wait, left), { signal: options.signal });
+        } catch {
+          throw error;
+        }
         pending = (error as Error & { retry(): Promise<T> }).retry();
       }
     }
