@@ -26,6 +26,7 @@ add-ons' "disabled" flags in their meta.json, starts Anki on the profile and
 waits until the chosen API answers. It never kills Anki: if Anki doesn't
 close, it stops and says so.
 """
+
 import argparse
 import json
 import os
@@ -56,8 +57,9 @@ def ask(api, action, timeout=3.0):
         payload["key"] = key
     elif key:
         headers["X-Api-Key"] = key
-    request = urllib.request.Request(f"http://127.0.0.1:{PORTS[api]}",
-                                     data=json.dumps(payload).encode(), headers=headers)
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{PORTS[api]}", data=json.dumps(payload).encode(), headers=headers
+    )
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
             return json.loads(response.read() or b"null")
@@ -66,8 +68,12 @@ def ask(api, action, timeout=3.0):
 
 
 def anki_running():
-    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq anki.exe", "/NH"],
-                         capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(
+        ["tasklist", "/FI", "IMAGENAME eq anki.exe", "/NH"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
     return "anki.exe" in out.lower()
 
 
@@ -128,18 +134,24 @@ def set_disabled(folder, disabled):
 
 def addon_states():
     """Each add-on folder with a meta.json -> whether it is disabled."""
-    return {path.parent.name: bool(json.loads(path.read_text(encoding="utf-8")).get("disabled", False))
-            for path in sorted(ADDONS.glob("*/meta.json"))}
+    return {
+        path.parent.name: bool(json.loads(path.read_text(encoding="utf-8")).get("disabled", False))
+        for path in sorted(ADDONS.glob("*/meta.json"))
+    }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("api", choices=sorted(PORTS) + ["restore"])
-    parser.add_argument("--profile", default=os.environ.get("TSUNAGI_BENCH_PROFILE"),
-                        help="Anki profile to open (or set TSUNAGI_BENCH_PROFILE)")
+    parser.add_argument(
+        "--profile",
+        default=os.environ.get("TSUNAGI_BENCH_PROFILE"),
+        help="Anki profile to open (or set TSUNAGI_BENCH_PROFILE)",
+    )
     parser.add_argument("--anki-exe", type=Path, default=ANKI_EXE)
-    parser.add_argument("--keep-addons", action="store_true",
-                        help="leave the other add-ons as they are")
+    parser.add_argument(
+        "--keep-addons", action="store_true", help="leave the other add-ons as they are"
+    )
     args = parser.parse_args()
     if not args.profile:
         parser.error("--profile is required (or set TSUNAGI_BENCH_PROFILE)")
@@ -160,10 +172,13 @@ def main():
             # A normal close request, as clicking X: Anki unloads the profile itself.
             # Anki may have exited in the meantime. The process check below decides.
             subprocess.run(["taskkill", "/IM", "anki.exe"], capture_output=True, check=False)
-        wait(lambda: not anki_running(), 120,
-             "Anki to close. A sync on close can take a while. Closing needs Tsunagi's key "
-             "(TSUNAGI_BENCH_API_KEY, with the manage permission) or AnkiConnect's, if it has one "
-             "(ANKICONNECT_API_KEY). Or close Anki yourself and rerun")
+        wait(
+            lambda: not anki_running(),
+            120,
+            "Anki to close. A sync on close can take a while. Closing needs Tsunagi's key "
+            "(TSUNAGI_BENCH_API_KEY, with the manage permission) or AnkiConnect's, if it has one "
+            "(ANKICONNECT_API_KEY). Or close Anki yourself and rerun",
+        )
 
     restoring = args.api == "restore"
     if restoring:
@@ -174,41 +189,64 @@ def main():
         SNAPSHOT.unlink()
         print(f"Add-ons restored ({sum(not d for d in saved.values())} on)")
         # Wait for whichever API is on now; Tsunagi first.
-        args.api = next((api for api, folder in (("tsunagi", TSUNAGI), ("ankiconnect", ANKICONNECT))
-                         if not saved.get(folder, True)), None)
+        args.api = next(
+            (
+                api
+                for api, folder in (("tsunagi", TSUNAGI), ("ankiconnect", ANKICONNECT))
+                if not saved.get(folder, True)
+            ),
+            None,
+        )
     else:
         if not args.keep_addons:
             if not SNAPSHOT.exists():  # the state before the first switch, kept across switches
                 SNAPSHOT.write_text(json.dumps(addon_states(), indent=1), encoding="utf-8")
-            others = [f for f, disabled in addon_states().items()
-                      if not disabled and f not in (ANKICONNECT, TSUNAGI)]
+            others = [
+                f
+                for f, disabled in addon_states().items()
+                if not disabled and f not in (ANKICONNECT, TSUNAGI)
+            ]
             for folder in others:
                 set_disabled(folder, True)
             if others:
                 print(f"{len(others)} other add-ons off until `restore`")
-        print(f"AnkiConnect {set_disabled(ANKICONNECT, args.api != 'ankiconnect')}, "
-              f"Tsunagi {set_disabled(TSUNAGI, args.api != 'tsunagi')}")
+        print(
+            f"AnkiConnect {set_disabled(ANKICONNECT, args.api != 'ankiconnect')}, "
+            f"Tsunagi {set_disabled(TSUNAGI, args.api != 'tsunagi')}"
+        )
     # Anki writes its console output (add-on warnings, tracebacks) to the
     # console of whatever started it. Start it through a short-lived cmd with a
     # hidden console of its own, so none of it lands in this terminal and
     # Ctrl+C here doesn't reach Anki.
-    subprocess.Popen(["cmd", "/c", "start", "", str(args.anki_exe), "-p", args.profile],
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     close_fds=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
-                     | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
+    subprocess.Popen(
+        ["cmd", "/c", "start", "", str(args.anki_exe), "-p", args.profile],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        close_fds=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
+    )
     if args.api is None:
         print(f"Started Anki on {args.profile!r}; neither API is on")
         return
     port = PORTS[args.api]
     print(f"Starting Anki on {args.profile!r}, waiting for {args.api} on port {port}...")
-    wait(lambda: ask(args.api, "version", timeout=1.0) is not None, 120, f"{args.api} to answer on port {port}")
+    wait(
+        lambda: ask(args.api, "version", timeout=1.0) is not None,
+        120,
+        f"{args.api} to answer on port {port}",
+    )
     if not restoring:
         # The window's state changes every timing (see above); minimized is the
         # one a switch can always reach. Anki can take focus after it answers,
         # so wait a little first.
         time.sleep(5)
-        print("Anki minimized" if minimize(args.profile)
-              else f"Anki's window ({args.profile} - Anki) not found; minimize it yourself")
+        print(
+            "Anki minimized"
+            if minimize(args.profile)
+            else f"Anki's window ({args.profile} - Anki) not found; minimize it yourself"
+        )
     print(f"Ready: {args.api} on http://127.0.0.1:{port}")
 
 

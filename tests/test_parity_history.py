@@ -34,7 +34,8 @@ def test_deprecated_select_note_keeps_note_parameter(client, monkeypatch):
 
 def test_add_tags_undocumented_remove_switch(client, col, history_note):
     assert rpc(client, "addTags", notes=[history_note.id], tags="audit_remove", add=False) == {
-        "result": None, "error": None,
+        "result": None,
+        "error": None,
     }
     assert col.get_note(history_note.id).tags == ["audit_keep"]
     assert rpc(client, "addTags", notes=[history_note.id], tags="audit_added")["error"] is None
@@ -68,10 +69,14 @@ def test_add_notes_rolls_back_successes_on_later_error(client, col):
     # f52e0c2 changed addNotes from per-note nulls to error + rollback.
     before = set(col.find_notes(""))
     common = {"deckName": "Default", "fields": {"Front": "history rollback"}}
-    result = rpc(client, "addNotes", notes=[
-        {**common, "modelName": "Basic"},
-        {**common, "modelName": "missing history model"},
-    ])
+    result = rpc(
+        client,
+        "addNotes",
+        notes=[
+            {**common, "modelName": "Basic"},
+            {**common, "modelName": "missing history model"},
+        ],
+    )
     assert result["result"] is None
     assert result["error"] is not None
     assert set(col.find_notes("")) == before
@@ -79,24 +84,39 @@ def test_add_notes_rolls_back_successes_on_later_error(client, col):
 
 def test_note_media_without_target_fields(client, col):
     # b4f26b1 + 068b7ec allow storing media without appending it to fields.
-    result = rpc(client, "addNote", note={
-        "deckName": "Default", "modelName": "Basic",
-        "fields": {"Front": "history media"},
-        "audio": {"filename": "history-media.mp3", "data": base64.b64encode(b"audit").decode()},
-    })
+    result = rpc(
+        client,
+        "addNote",
+        note={
+            "deckName": "Default",
+            "modelName": "Basic",
+            "fields": {"Front": "history media"},
+            "audio": {"filename": "history-media.mp3", "data": base64.b64encode(b"audit").decode()},
+        },
+    )
     assert result["error"] is None
     assert col.get_note(result["result"])["Front"] == "history media"
     assert (Path(col.media.dir()) / "history-media.mp3").read_bytes() == b"audit"
 
 
-@pytest.mark.parametrize("payload", [
-    {"action": {}, "version": 6},
-    {"action": [], "version": 6},
-    {"action": "multi", "version": 6, "params": ["invalid"]},
-    {"action": "multi", "version": 6, "params": {"actions": [
-        {"action": {}, "version": 6}, {"action": "version", "version": 6},
-    ]}},
-])
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"action": {}, "version": 6},
+        {"action": [], "version": 6},
+        {"action": "multi", "version": 6, "params": ["invalid"]},
+        {
+            "action": "multi",
+            "version": 6,
+            "params": {
+                "actions": [
+                    {"action": {}, "version": 6},
+                    {"action": "version", "version": 6},
+                ]
+            },
+        },
+    ],
+)
 def test_malformed_rpc_stays_in_protocol_envelope(client, payload):
     response = client.post("/", json=payload)
     assert response.status_code == 200

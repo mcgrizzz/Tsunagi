@@ -13,7 +13,7 @@ CLIENT = {
     "name": "LinguaCafe",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Self-hosted reading app; adds words to Anki",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/simjanos-dev/LinguaCafe",
     "commit": "c1ea298",
     "read": "2026-10-16",
@@ -23,13 +23,15 @@ CLIENT = {
         "database/seeders/SettingsSeeder.php",
     ],
     "uses": "Laravel Http client from the server, version 6, params always, no key",
-    "notes": ("Runs in Docker and calls host.docker.internal: the request comes from the Docker network, "
-              "addressed to that name, with no key (manual/Setup.md has AnkiConnect bound to 0.0.0.0). "
-              "Errors are matched by text: 'was not found: LinguaCafe' (substring), exactly "
-              "'cannot create note because it is a duplicate' and 'Model name already exists'. "
-              "Word, reading, translation and sentence are pasted into the JSON unescaped, so a '\"', "
-              "'\\' or a line break in them makes the body invalid JSON. The duplicate's lookup is "
-              "deck:LinguaCafe::<Language> word:<word>, unquoted, so a word with a space finds nothing."),
+    "notes": (
+        "Runs in Docker and calls host.docker.internal: the request comes from the Docker network, "
+        "addressed to that name, with no key (manual/Setup.md has AnkiConnect bound to 0.0.0.0). "
+        "Errors are matched by text: 'was not found: LinguaCafe' (substring), exactly "
+        "'cannot create note because it is a duplicate' and 'Model name already exists'. "
+        "Word, reading, translation and sentence are pasted into the JSON unescaped, so a '\"', "
+        "'\\' or a line break in them makes the body invalid JSON. The duplicate's lookup is "
+        "deck:LinguaCafe::<Language> word:<word>, unquoted, so a word with a space finds nothing."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -47,19 +49,35 @@ SENDS = {
     "addNote": (
         [
             {"note": {"deckName": str, "fields": {str: str}, "modelName": str, "options": OPTIONS}},
-            {"note": {"deckName": str, "fields": {str: (str, "")}, "modelName": str, "options": OPTIONS}},
+            {
+                "note": {
+                    "deckName": str,
+                    "fields": {str: (str, "")},
+                    "modelName": str,
+                    "options": OPTIONS,
+                }
+            },
         ],
         ("error",),
     ),
     "createDeck": ([{"deck": str}], ("error",)),
     "createModel": (
-        [{"cardTemplates": [{"Back": str, "Front": str, "Name": str}], "css": str,
-          "inOrderFields": [str], "modelName": str}],
+        [
+            {
+                "cardTemplates": [{"Back": str, "Front": str, "Name": str}],
+                "css": str,
+                "inOrderFields": [str],
+                "modelName": str,
+            }
+        ],
         ("error",),
     ),
     "findNotes": ([{"query": str}], ("result", "error")),
     "updateNoteFields": (
-        [{"note": {"fields": {str: str}, "id": int}}, {"note": {"fields": {str: (str, "")}, "id": int}}],
+        [
+            {"note": {"fields": {str: str}, "id": int}},
+            {"note": {"fields": {str: (str, "")}, "id": int}},
+        ],
         ("error",),
     ),
 }

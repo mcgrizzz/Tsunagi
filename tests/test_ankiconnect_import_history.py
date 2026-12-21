@@ -11,8 +11,9 @@ from tsunagi.adapters.config import _migrate
 from tsunagi.adapters.settings import Settings
 
 
-@pytest.mark.parametrize("offered,installed,opens", [(False, True, True), (True, True, False),
-                                                     (False, False, False)])
+@pytest.mark.parametrize(
+    "offered,installed,opens", [(False, True, True), (True, True, False), (False, False, False)]
+)
 def test_startup_offer_opens_the_takeover_once(monkeypatch, offered, installed, opens):
     import aqt
 
@@ -21,8 +22,15 @@ def test_startup_offer_opens_the_takeover_once(monkeypatch, offered, installed, 
     saved, opened = [], []
     settings = Settings({"ankiconnect_import_offered": offered}, persist=saved.append)
     monkeypatch.setattr(importlib.import_module("tsunagi.adapters.settings"), "settings", settings)
-    monkeypatch.setattr(aqt, "mw", SimpleNamespace(addonManager=SimpleNamespace(
-        getConfig=lambda name: {"webBindPort": 8765} if installed else None)))
+    monkeypatch.setattr(
+        aqt,
+        "mw",
+        SimpleNamespace(
+            addonManager=SimpleNamespace(
+                getConfig=lambda name: {"webBindPort": 8765} if installed else None
+            )
+        ),
+    )
     monkeypatch.setattr(settings_page, "open_settings", lambda mw, **kw: opened.append(kw))
     dialogs.offer_ankiconnect_import()
     assert opened == ([{"offer_takeover": True}] if opens else [])
@@ -42,7 +50,9 @@ def test_saved_reimport_updates_history_without_mutating_preview(monkeypatch):
     monkeypatch.setattr(settings_dialog, "_check_handover_port", lambda cfg: None)
     monkeypatch.setattr(settings_dialog, "apply_config", lambda mw, cfg, **kw: saved.append(cfg))
     preview = {**previous, "api_key": "imported"}
-    settings_dialog.save_settings(SimpleNamespace(addonManager=manager), preview, disable_ankiconnect=True)
+    settings_dialog.save_settings(
+        SimpleNamespace(addonManager=manager), preview, disable_ankiconnect=True
+    )
     assert saved[0]["ankiconnect_imported_at"] != previous["ankiconnect_imported_at"]
     assert saved[0]["ankiconnect_import_offered"] is True
     assert preview["ankiconnect_imported_at"] == previous["ankiconnect_imported_at"]
@@ -59,4 +69,7 @@ def test_history_shows_local_date_and_tolerates_invalid_metadata():
     recorded = "2026-09-11T12:34:00+00:00"
     expected = datetime.fromisoformat(recorded).astimezone().strftime("%d %b %Y at %H:%M")
     assert expected in settings_dialog.import_history_text({"ankiconnect_imported_at": recorded})
-    assert settings_dialog.import_history_text({"ankiconnect_imported_at": "bad date"}) == "Unavailable"
+    assert (
+        settings_dialog.import_history_text({"ankiconnect_imported_at": "bad date"})
+        == "Unavailable"
+    )

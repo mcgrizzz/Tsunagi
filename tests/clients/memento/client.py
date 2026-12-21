@@ -14,7 +14,7 @@ CLIENT = {
     "name": "Memento",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Video player for learning Japanese; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/ripose-jp/Memento",
     "commit": "27b786b",
     "read": "2026-11-30",
@@ -28,8 +28,8 @@ CLIENT = {
     ],
     "uses": "Qt QJsonDocument, version 6, params left out when empty; multi's actions carry no version",
     "notes": "Every answer must be an object with exactly two keys, result and error, or it is refused "
-             "(ankiclient.cpp processReply L882-931); a non-null error is shown as its text. 5 s timeout. "
-             "guiBrowse (openDuplicates) isn't covered.",
+    "(ankiclient.cpp processReply L882-931); a non-null error is shown as its text. 5 s timeout. "
+    "guiBrowse (openDuplicates) isn't covered.",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}

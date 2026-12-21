@@ -6,7 +6,7 @@ CLIENT = {
     "name": "Game Sentence Miner",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Adds audio, screenshots and sentences to mined notes",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     # Actions it sends that aren't checked: before each update it asks for the Browser's selected
     # notes (anki_gui_deselect_if_open) and opens the Browser empty (nid:1) when the note was
     # selected, or on it when open_anki_in_browser is set; a notification or session review opens
@@ -41,22 +41,22 @@ CLIENT = {
     "skip": ["GSM_Overlay/", "scripts/"],
     "uses": "reqwest (Rust, Tauri), version 6, params always sent ({} when none), key only when configured",
     "notes": "Rewritten in Rust since the last read (the Python anki.py and its modules are gone). "
-             "src-tauri/src/anki_connect.rs builds every body ({version, action, params}, a trimmed "
-             "api_key as key when one is set, into each sub-action of a multi too, which it never "
-             "sends) and reads {result, error} with no other key allowed; storeMediaFile "
-             "(anki_media.rs) streams its body from the file and reads the stored name from result. "
-             "The error 'A collection operation is active.' is retried (the rewritten AnkiConnect's); "
-             "Tsunagi never sends it: a request waits for Anki, as before. Field names follow the "
-             "user's settings (defaults Expression, Sentence, SentenceAudio, Picture); the cases map "
-             "the word to Front and the sentence to Back of the seeded Basic note. Media names have "
-             "no folder (<game>_<time>_<hash>.<ext>, gsm_encounter_<hash>_<kind>.<ext>). A mined "
-             "note is written with updateNoteFields, then addTags and removeTags (tag overlay) only "
-             "when there are tags to add or the overlay tag is to go; a note with no field to write "
-             "can still send updateNoteFields with {} fields. Mobile mining (obs/mobile_mine.rs) adds "
-             "a dictionary note from the desktop reader (findNotes tag:..., modelFieldNames, addNote "
-             "with allowDuplicate true); that note's own keys come from the bundled dictionary host "
-             "and aren't read here. The bundled Hachidori and Yomitan extensions in GSM_Overlay are "
-             "separate clients, not covered here.",
+    "src-tauri/src/anki_connect.rs builds every body ({version, action, params}, a trimmed "
+    "api_key as key when one is set, into each sub-action of a multi too, which it never "
+    "sends) and reads {result, error} with no other key allowed; storeMediaFile "
+    "(anki_media.rs) streams its body from the file and reads the stored name from result. "
+    "The error 'A collection operation is active.' is retried (the rewritten AnkiConnect's); "
+    "Tsunagi never sends it: a request waits for Anki, as before. Field names follow the "
+    "user's settings (defaults Expression, Sentence, SentenceAudio, Picture); the cases map "
+    "the word to Front and the sentence to Back of the seeded Basic note. Media names have "
+    "no folder (<game>_<time>_<hash>.<ext>, gsm_encounter_<hash>_<kind>.<ext>). A mined "
+    "note is written with updateNoteFields, then addTags and removeTags (tag overlay) only "
+    "when there are tags to add or the overlay tag is to go; a note with no field to write "
+    "can still send updateNoteFields with {} fields. Mobile mining (obs/mobile_mine.rs) adds "
+    "a dictionary note from the desktop reader (findNotes tag:..., modelFieldNames, addNote "
+    "with allowDuplicate true); that note's own keys come from the bundled dictionary host "
+    "and aren't read here. The bundled Hachidori and Yomitan extensions in GSM_Overlay are "
+    "separate clients, not covered here.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -69,7 +69,19 @@ SENDS = {
     "addTags": ([{"notes": [int], "tags": str}], ("",)),
     "cardsInfo": (
         [{"cards": [int]}],
-        ("result[*].cardId", "result[*].note", "result[*].deckName", "result[*].queue", "result[*].type", "result[*].due", "result[*].interval", "result[*].factor", "result[*].reps", "result[*].lapses", "error"),
+        (
+            "result[*].cardId",
+            "result[*].note",
+            "result[*].deckName",
+            "result[*].queue",
+            "result[*].type",
+            "result[*].due",
+            "result[*].interval",
+            "result[*].factor",
+            "result[*].reps",
+            "result[*].lapses",
+            "error",
+        ),
     ),
     "createDeck": ([{"deck": str}], ("",)),
     "deckNames": ([{}], ("",)),
@@ -87,7 +99,15 @@ SENDS = {
     "modelTemplates": ([{"modelName": str}], ("",)),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].tags", "result[*].fields", "result[*].cards", "result[*].mod", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].tags",
+            "result[*].fields",
+            "result[*].cards",
+            "result[*].mod",
+            "error",
+        ),
     ),
     "removeTags": ([{"notes": [int], "tags": str}], ("",)),
     "storeMediaFile": ([{"data": str, "filename": str}], ("result", "error")),

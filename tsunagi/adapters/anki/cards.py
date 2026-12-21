@@ -7,6 +7,7 @@ and nothing else. Every mutation is a single CollectionOp, which means one
 undo entry per call and - unlike raw SQL - writes that work while the browser
 has the card selected.
 """
+
 import time
 from typing import Any, Dict, List, Optional, Sequence, Set
 
@@ -43,31 +44,54 @@ RENDER_WANTS = frozenset({"question", "answer"})
 # Only stable columns and expressions with the same meaning as _card_info.
 # Newer FSRS properties live in Anki's card data and use the normal reader.
 CARD_COLUMN_SQL = {
-    "id": "id", "note_id": "nid", "deck_id": "did",
-    "original_deck_id": "odid", "template_index": "ord", "modified": "mod", "usn": "usn",
-    "type": "type", "queue": "queue", "due": "due", "original_due": "odue",
-    "interval": "ivl", "ease_factor": "factor", "reps": "reps", "lapses": "lapses",
-    "steps_left": '("left" % 1000)', "flag": "flags & 7",
-    "suspended": "queue = -1", "buried": "queue in (-2, -3)",
+    "id": "id",
+    "note_id": "nid",
+    "deck_id": "did",
+    "original_deck_id": "odid",
+    "template_index": "ord",
+    "modified": "mod",
+    "usn": "usn",
+    "type": "type",
+    "queue": "queue",
+    "due": "due",
+    "original_due": "odue",
+    "interval": "ivl",
+    "ease_factor": "factor",
+    "reps": "reps",
+    "lapses": "lapses",
+    "steps_left": '("left" % 1000)',
+    "flag": "flags & 7",
+    "suspended": "queue = -1",
+    "buried": "queue in (-2, -3)",
 }
 # Names the column reader looks up once per page from the id it reads, as
 # _card_row does: the deck's from `did`, the note type's from the note's `mid`.
 # A card read for these alone loaded its note, ~75 µs a card (backlog 6.165).
 # Rows only: where clauses on them aren't columns of the cards table.
-CARD_NAME_SQL = {"deck_name": "did",
-                 "note_type_name": "(select mid from notes where notes.id = cards.nid)"}
+CARD_NAME_SQL = {
+    "deck_name": "did",
+    "note_type_name": "(select mid from notes where notes.id = cards.nid)",
+}
 
 # The same columns for the shared SQL layer: where clauses on them go into the id query.
-CARD_SQL = ColumnSource("cards", {
-    name: Column(expr, "bool" if name in ("suspended", "buried") else "int")
-    for name, expr in CARD_COLUMN_SQL.items()}, select_ids, rows=select_rows)
+CARD_SQL = ColumnSource(
+    "cards",
+    {
+        name: Column(expr, "bool" if name in ("suspended", "buried") else "int")
+        for name, expr in CARD_COLUMN_SQL.items()
+    },
+    select_ids,
+    rows=select_rows,
+)
 
 
 def _deck_names(col: Collection) -> Dict[int, str]:
     # One call for the whole page; col.decks.get() per card would be a backend
     # round trip each.
-    return {int(d.id): d.name for d in col.decks.all_names_and_ids(
-        skip_empty_default=False, include_filtered=True)}
+    return {
+        int(d.id): d.name
+        for d in col.decks.all_names_and_ids(skip_empty_default=False, include_filtered=True)
+    }
 
 
 def _next_reviews(col: Collection, card_id: int) -> Optional[List[str]]:
@@ -91,12 +115,13 @@ def _retrievabilities(col: Collection, card_ids: Sequence[int]) -> Dict[int, flo
     out: Dict[int, float] = {}
     try:
         for offset in range(0, len(card_ids), 250):
-            chunk = [int(cid) for cid in card_ids[offset:offset + 250]]
+            chunk = [int(cid) for cid in card_ids[offset : offset + 250]]
             placeholders = ",".join("?" for _ in chunk)
             for cid, value in col.db.all(
                 "select id, extract_fsrs_retrievability(data, case when odue != 0 then odue"
                 f" else due end, ivl, ?, ?, ?) from cards where id in ({placeholders})",
-                *args, *chunk,
+                *args,
+                *chunk,
             ):
                 if value is not None:
                     out[int(cid)] = float(value)
@@ -118,9 +143,14 @@ def _memory_state(card: Any) -> Optional[Dict[str, float]]:
     return {"stability": float(state.stability), "difficulty": float(state.difficulty)}
 
 
-def _card_info(col: Collection, card: Any, deck_names: Dict[int, str],
-               retrievability: Dict[int, float], wants: Optional[Set[str]] = None,
-               text: Optional[TextFor] = None) -> CardInfo:
+def _card_info(
+    col: Collection,
+    card: Any,
+    deck_names: Dict[int, str],
+    retrievability: Dict[int, float],
+    wants: Optional[Set[str]] = None,
+    text: Optional[TextFor] = None,
+) -> CardInfo:
     return CardInfo(**_card_row(col, card, deck_names, retrievability, wants, text))
 
 
@@ -128,9 +158,14 @@ def _optional(convert: Any, value: Any) -> Any:
     return None if value is None else convert(value)
 
 
-def _card_row(col: Collection, card: Any, deck_names: Dict[int, str],
-              retrievability: Dict[int, float],
-              wants: Optional[Set[str]] = None, text: Optional[TextFor] = None) -> Dict[str, Any]:
+def _card_row(
+    col: Collection,
+    card: Any,
+    deck_names: Dict[int, str],
+    retrievability: Dict[int, float],
+    wants: Optional[Set[str]] = None,
+    text: Optional[TextFor] = None,
+) -> Dict[str, Any]:
     """
     A card as CardInfo's field names and types, without per-row validation:
     the values come from Anki's own card, note and notetype. The conversions
@@ -146,8 +181,10 @@ def _card_row(col: Collection, card: Any, deck_names: Dict[int, str],
         notetype = note.note_type()
         model_name = notetype.get("name", "")
         css = notetype.get("css", "")
-        fields = [{"name": n, "value": v, "index": i}
-                  for i, (n, v) in enumerate(zip(note.keys(), note.fields, strict=True))]
+        fields = [
+            {"name": n, "value": v, "index": i}
+            for i, (n, v) in enumerate(zip(note.keys(), note.fields, strict=True))
+        ]
         if text:
             for field in fields:
                 if text(field):
@@ -204,6 +241,7 @@ def _card_row(col: Collection, card: Any, deck_names: Dict[int, str],
 # Reads
 # ====================
 
+
 @as_query_op
 def page_card_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
     """
@@ -214,11 +252,13 @@ def page_card_ids(col: Collection, after_id: Optional[int], limit: int) -> List[
     the collection per page request.
     """
     if after_id is None:
-        return [int(i) for i in col.db.list(
-            "select id from cards order by id limit ?", int(limit))]
-    return [int(i) for i in col.db.list(
-        "select id from cards where id > ? order by id limit ?",
-        int(after_id), int(limit))]
+        return [int(i) for i in col.db.list("select id from cards order by id limit ?", int(limit))]
+    return [
+        int(i)
+        for i in col.db.list(
+            "select id from cards where id > ? order by id limit ?", int(after_id), int(limit)
+        )
+    ]
 
 
 @as_query_op
@@ -238,17 +278,20 @@ def find_card_ids(col: Collection, query: str) -> List[int]:
 
 
 @as_query_op
-def get_cards_by_ids(col: Collection, ids: Sequence[int],
-                     wants: Optional[Set[str]] = None) -> List[CardInfo]:
+def get_cards_by_ids(
+    col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[CardInfo]:
     return _get_cards_by_ids(col, ids, wants)
 
 
-def _get_cards_by_ids(col: Collection, ids: Sequence[int],
-                      wants: Optional[Set[str]] = None, build: Any = _card_info) -> List[Any]:
+def _get_cards_by_ids(
+    col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None, build: Any = _card_info
+) -> List[Any]:
     wants, text = text_wants(wants)
     deck_names = _deck_names(col)
-    retrievability = (_retrievabilities(col, ids)
-                      if wants is None or "retrievability" in wants else {})
+    retrievability = (
+        _retrievabilities(col, ids) if wants is None or "retrievability" in wants else {}
+    )
     out: List[Any] = []
     for cid in ids:
         try:
@@ -262,8 +305,9 @@ def _get_cards_by_ids(col: Collection, ids: Sequence[int],
 
 
 @as_query_op
-def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
-                         wants: Optional[Set[str]] = None) -> List[Any]:
+def get_card_rows_by_ids(
+    col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[Any]:
     """Native scalar projections without per-card backend/model round trips.
 
     Keep filtering in the shared DSL, and keep this read inside QueryOp.
@@ -282,10 +326,11 @@ def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
         names["note_type_name"] = _model_names(col)
     by_id: Dict[int, Dict[str, Any]] = {}
     for offset in range(0, len(ordered_ids), 250):
-        chunk = ordered_ids[offset:offset + 250]
+        chunk = ordered_ids[offset : offset + 250]
         placeholders = ",".join("?" for _ in chunk)
         for values in col.db.all(
-            f"select {columns} from cards where id in ({placeholders})", *chunk,
+            f"select {columns} from cards where id in ({placeholders})",
+            *chunk,
         ):
             row = dict(zip(fields, values, strict=True))
             for field in ("suspended", "buried"):
@@ -300,8 +345,9 @@ def get_card_rows_by_ids(col: Collection, ids: Sequence[int],
 
 
 @as_query_op
-def get_cards_of_notes(col: Collection, note_ids: Sequence[int],
-                       wants: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
+def get_cards_of_notes(
+    col: Collection, note_ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[Dict[str, Any]]:
     card_ids = [int(cid) for nid in note_ids for cid in col.card_ids_of_note(int(nid))]
     # Plain rows, as the search hydrator's: a CardInfo would send text: null.
     return _get_cards_by_ids(col, card_ids, wants, _card_row)
@@ -347,8 +393,12 @@ def raw_left_and_flags(col: Collection, card_ids: Sequence[int]) -> Dict[int, Di
     """The `left` and `flags` columns as Anki stores them, for AnkiConnect's
     cardsInfo; v1 rows send `left % 1000` and no `flags`."""
     ids = ",".join(str(int(cid)) for cid in card_ids)
-    return {int(cid): {"left": int(left), "flags": int(flags)}
-            for cid, left, flags in col.db.all(f'select id, "left", flags from cards where id in ({ids})')}
+    return {
+        int(cid): {"left": int(left), "flags": int(flags)}
+        for cid, left, flags in col.db.all(
+            f'select id, "left", flags from cards where id in ({ids})'
+        )
+    }
 
 
 @as_query_op
@@ -382,6 +432,7 @@ def cards_suspended(col: Collection, card_ids: Sequence[int]) -> List[Optional[b
 # ====================
 # Scheduling mutations
 # ====================
+
 
 def _count(changes: Any) -> int:
     """
@@ -424,6 +475,7 @@ def _entry_ids_details(entries: Sequence[Dict[str, Any]], *_a: Any, **_k: Any) -
 # wrapper: the wrapper is the single-verb op, the raw is what batch_cards
 # runs under its one merged undo entry. One implementation, two entry points.
 
+
 def _suspend(col: Collection, card_ids: Sequence[int]) -> Any:
     changes = col.sched.suspend_cards(list(card_ids))
     return _count(changes), changes
@@ -431,8 +483,9 @@ def _suspend(col: Collection, card_ids: Sequence[int]) -> Any:
 
 @as_collection_op(event_details=_ids_details)
 def suspend_cards(col: Collection, card_ids: Sequence[int]) -> int:
-    return ValueWithChanges(*_suspend(col, card_ids),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_suspend(col, card_ids), event_changes=lambda: {"cards": {"updated": list(card_ids)}}
+    )
 
 
 def _unsuspend(col: Collection, card_ids: Sequence[int]) -> Any:
@@ -444,8 +497,9 @@ def _unsuspend(col: Collection, card_ids: Sequence[int]) -> Any:
 
 @as_collection_op(event_details=_ids_details)
 def unsuspend_cards(col: Collection, card_ids: Sequence[int]) -> int:
-    return ValueWithChanges(*_unsuspend(col, card_ids),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_unsuspend(col, card_ids), event_changes=lambda: {"cards": {"updated": list(card_ids)}}
+    )
 
 
 def _bury(col: Collection, card_ids: Sequence[int]) -> Any:
@@ -455,8 +509,9 @@ def _bury(col: Collection, card_ids: Sequence[int]) -> Any:
 
 @as_collection_op(event_details=_ids_details)
 def bury_cards(col: Collection, card_ids: Sequence[int]) -> int:
-    return ValueWithChanges(*_bury(col, card_ids),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_bury(col, card_ids), event_changes=lambda: {"cards": {"updated": list(card_ids)}}
+    )
 
 
 def _unbury(col: Collection, card_ids: Sequence[int]) -> Any:
@@ -466,29 +521,43 @@ def _unbury(col: Collection, card_ids: Sequence[int]) -> Any:
 
 @as_collection_op(event_details=_ids_details)
 def unbury_cards(col: Collection, card_ids: Sequence[int]) -> int:
-    return ValueWithChanges(*_unbury(col, card_ids),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_unbury(col, card_ids), event_changes=lambda: {"cards": {"updated": list(card_ids)}}
+    )
 
 
-def _forget(col: Collection, card_ids: Sequence[int], *,
-            restore_position: bool = False, reset_counts: bool = False) -> Any:
+def _forget(
+    col: Collection,
+    card_ids: Sequence[int],
+    *,
+    restore_position: bool = False,
+    reset_counts: bool = False,
+) -> Any:
     affected = _matching(col, card_ids)
     changes = col.sched.schedule_cards_as_new(
-        list(card_ids), restore_position=restore_position, reset_counts=reset_counts)
+        list(card_ids), restore_position=restore_position, reset_counts=reset_counts
+    )
     return affected, changes
 
 
 @as_collection_op(event_details=_ids_details)
-def forget_cards(col: Collection, card_ids: Sequence[int], *,
-                 restore_position: bool = False, reset_counts: bool = False) -> int:
+def forget_cards(
+    col: Collection,
+    card_ids: Sequence[int],
+    *,
+    restore_position: bool = False,
+    reset_counts: bool = False,
+) -> int:
     before = last_review_id(col)
-    affected, changes = _forget(col, card_ids, restore_position=restore_position,
-                                reset_counts=reset_counts)
+    affected, changes = _forget(
+        col, card_ids, restore_position=restore_position, reset_counts=reset_counts
+    )
     return ValueWithChanges(affected, changes, event_changes=_logged(col, card_ids, before))
 
 
-def _set_due_date(col: Collection, card_ids: Sequence[int], days: str,
-                  config_key: Optional[str] = None) -> Any:
+def _set_due_date(
+    col: Collection, card_ids: Sequence[int], days: str, config_key: Optional[str] = None
+) -> Any:
     affected = _matching(col, card_ids)
     try:
         changes = col.sched.set_due_date(list(card_ids), days, config_key)
@@ -500,15 +569,15 @@ def _set_due_date(col: Collection, card_ids: Sequence[int], days: str,
 
 
 @as_collection_op(event_details=_ids_details)
-def set_due_date(col: Collection, card_ids: Sequence[int], days: str,
-                 config_key: Optional[str] = None) -> int:
+def set_due_date(
+    col: Collection, card_ids: Sequence[int], days: str, config_key: Optional[str] = None
+) -> int:
     before = last_review_id(col)
     affected, changes = _set_due_date(col, card_ids, days, config_key)
     return ValueWithChanges(affected, changes, event_changes=_logged(col, card_ids, before))
 
 
-def _resolve_change_deck(col: Collection, deck_id: Optional[int],
-                         deck_name: Optional[str]) -> int:
+def _resolve_change_deck(col: Collection, deck_id: Optional[int], deck_name: Optional[str]) -> int:
     if deck_id is None and deck_name is None:
         raise ValidationError("one of deck_id or deck_name is required")
     if deck_id is None:
@@ -522,40 +591,72 @@ def _resolve_change_deck(col: Collection, deck_id: Optional[int],
     return int(deck_id)
 
 
-def _change_deck(col: Collection, card_ids: Sequence[int],
-                 deck_id: Optional[int] = None, deck_name: Optional[str] = None) -> Any:
+def _change_deck(
+    col: Collection,
+    card_ids: Sequence[int],
+    deck_id: Optional[int] = None,
+    deck_name: Optional[str] = None,
+) -> Any:
     did = _resolve_change_deck(col, deck_id, deck_name)
     changes = col.set_deck(list(card_ids), did)
     return _count(changes), changes
 
 
 @as_collection_op(event_details=_ids_details)
-def change_deck(col: Collection, card_ids: Sequence[int],
-                deck_id: Optional[int] = None, deck_name: Optional[str] = None) -> int:
-    return ValueWithChanges(*_change_deck(col, card_ids, deck_id, deck_name),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+def change_deck(
+    col: Collection,
+    card_ids: Sequence[int],
+    deck_id: Optional[int] = None,
+    deck_name: Optional[str] = None,
+) -> int:
+    return ValueWithChanges(
+        *_change_deck(col, card_ids, deck_id, deck_name),
+        event_changes=lambda: {"cards": {"updated": list(card_ids)}},
+    )
 
 
-def _reposition(col: Collection, card_ids: Sequence[int], *,
-                starting_from: int = 0, step_size: int = 1,
-                randomize: bool = False, shift_existing: bool = False) -> Any:
+def _reposition(
+    col: Collection,
+    card_ids: Sequence[int],
+    *,
+    starting_from: int = 0,
+    step_size: int = 1,
+    randomize: bool = False,
+    shift_existing: bool = False,
+) -> Any:
     changes = col.sched.reposition_new_cards(
-        list(card_ids), starting_from, step_size, randomize, shift_existing,
+        list(card_ids),
+        starting_from,
+        step_size,
+        randomize,
+        shift_existing,
     )
     return _count(changes), changes
 
 
 @as_collection_op(event_details=_ids_details)
-def reposition_cards(col: Collection, card_ids: Sequence[int], *,
-                     starting_from: int = 0, step_size: int = 1,
-                     randomize: bool = False, shift_existing: bool = False) -> int:
+def reposition_cards(
+    col: Collection,
+    card_ids: Sequence[int],
+    *,
+    starting_from: int = 0,
+    step_size: int = 1,
+    randomize: bool = False,
+    shift_existing: bool = False,
+) -> int:
     # Shifting also moves cards outside the request; report those as a
     # general card change rather than an incomplete ID list.
-    return ValueWithChanges(*_reposition(
-        col, card_ids, starting_from=starting_from, step_size=step_size,
-        randomize=randomize, shift_existing=shift_existing),
-                            event_changes=None if shift_existing
-                            else lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_reposition(
+            col,
+            card_ids,
+            starting_from=starting_from,
+            step_size=step_size,
+            randomize=randomize,
+            shift_existing=shift_existing,
+        ),
+        event_changes=None if shift_existing else lambda: {"cards": {"updated": list(card_ids)}},
+    )
 
 
 def _set_flag(col: Collection, card_ids: Sequence[int], flag: int) -> Any:
@@ -567,8 +668,10 @@ def _set_flag(col: Collection, card_ids: Sequence[int], flag: int) -> Any:
 
 @as_collection_op(event_details=_ids_details)
 def set_flag(col: Collection, card_ids: Sequence[int], flag: int) -> int:
-    return ValueWithChanges(*_set_flag(col, card_ids, flag),
-                            event_changes=lambda: {"cards": {"updated": list(card_ids)}})
+    return ValueWithChanges(
+        *_set_flag(col, card_ids, flag),
+        event_changes=lambda: {"cards": {"updated": list(card_ids)}},
+    )
 
 
 def _existing_card(col: Collection, card_id: Any) -> Any:
@@ -634,9 +737,13 @@ def set_memory_states(col: Collection, entries: Sequence[Dict[str, Any]]) -> Lis
             continue
         if "memory_state" in entry:
             state = entry["memory_state"]
-            card.memory_state = None if state is None else FSRSMemoryState(
-                stability=float(state["stability"]),
-                difficulty=float(state["difficulty"]),
+            card.memory_state = (
+                None
+                if state is None
+                else FSRSMemoryState(
+                    stability=float(state["stability"]),
+                    difficulty=float(state["difficulty"]),
+                )
             )
         if "desired_retention" in entry:
             value = entry["desired_retention"]
@@ -649,8 +756,7 @@ def set_memory_states(col: Collection, entries: Sequence[Dict[str, Any]]) -> Lis
     return ValueWithChanges(out, changes) if changes is not None else out
 
 
-@as_collection_op(event_details=lambda answers: {
-    "card_ids": [int(a["card_id"]) for a in answers]})
+@as_collection_op(event_details=lambda answers: {"card_ids": [int(a["card_id"]) for a in answers]})
 def answer_cards(col: Collection, answers: Sequence[Dict[str, Any]]) -> Any:
     """
     Answer cards through the scheduler, AnkiConnect's answerCards. Entries are
@@ -678,8 +784,11 @@ def answer_cards(col: Collection, answers: Sequence[Dict[str, Any]]) -> Any:
     if changes is None:
         return out
     reviews = reviews_since(col, reviews_before)
-    return ValueWithChanges(out, changes, event_changes=lambda: {
-        "cards": {"updated": answered}, "reviews": {"created": reviews}})
+    return ValueWithChanges(
+        out,
+        changes,
+        event_changes=lambda: {"cards": {"updated": answered}, "reviews": {"created": reviews}},
+    )
 
 
 def last_review_id(col: Collection) -> int:
@@ -700,8 +809,7 @@ def reviews_since(col: Collection, before: int) -> List[int]:
     return [int(r) for r in col.db.list("select id from revlog where id > ? order by id", before)]
 
 
-@as_collection_op(event_details=lambda card_id, values: {
-    "card_ids": [int(card_id)]})
+@as_collection_op(event_details=lambda card_id, values: {"card_ids": [int(card_id)]})
 def set_card_values(col: Collection, card_id: int, values: Dict[str, Any]) -> Any:
     """
     Raw card-column write, AnkiConnect's setSpecificValueOfCard: setattr each
@@ -713,16 +821,31 @@ def set_card_values(col: Collection, card_id: int, values: Dict[str, Any]) -> An
     for key, value in values.items():
         setattr(card, key, value)
     changes = col.update_card(card)
-    return ValueWithChanges(True, changes,
-                            event_changes=lambda: {"cards": {"updated": [int(card.id)]}})
+    return ValueWithChanges(
+        True, changes, event_changes=lambda: {"cards": {"updated": [int(card.id)]}}
+    )
 
 
 # Columns canonical's setSpecificValueOfCard refuses without warning_check:
 # scheduling state and row linkage, where a bad write corrupts the card.
-RISKY_CARD_COLUMNS = frozenset({
-    "did", "id", "ivl", "lapses", "left", "mod", "nid",
-    "odid", "odue", "ord", "queue", "reps", "type", "usn",
-})
+RISKY_CARD_COLUMNS = frozenset(
+    {
+        "did",
+        "id",
+        "ivl",
+        "lapses",
+        "left",
+        "mod",
+        "nid",
+        "odid",
+        "odue",
+        "ord",
+        "queue",
+        "reps",
+        "type",
+        "usn",
+    }
+)
 
 
 # ====================
@@ -736,16 +859,31 @@ BATCH_VERBS: Dict[str, Any] = {
     "unsuspend": (CardIds, lambda col, b: _unsuspend(col, b.card_ids)),
     "bury": (CardIds, lambda col, b: _bury(col, b.card_ids)),
     "unbury": (CardIds, lambda col, b: _unbury(col, b.card_ids)),
-    "forget": (ForgetRequest, lambda col, b: _forget(
-        col, b.card_ids, restore_position=b.restore_position,
-        reset_counts=b.reset_counts)),
-    "set-due-date": (SetDueDateRequest, lambda col, b: _set_due_date(
-        col, b.card_ids, b.days, b.config_key)),
-    "change-deck": (ChangeDeckRequest, lambda col, b: _change_deck(
-        col, b.card_ids, b.deck_id, b.deck_name)),
-    "reposition": (RepositionRequest, lambda col, b: _reposition(
-        col, b.card_ids, starting_from=b.starting_from, step_size=b.step_size,
-        randomize=b.randomize, shift_existing=b.shift_existing)),
+    "forget": (
+        ForgetRequest,
+        lambda col, b: _forget(
+            col, b.card_ids, restore_position=b.restore_position, reset_counts=b.reset_counts
+        ),
+    ),
+    "set-due-date": (
+        SetDueDateRequest,
+        lambda col, b: _set_due_date(col, b.card_ids, b.days, b.config_key),
+    ),
+    "change-deck": (
+        ChangeDeckRequest,
+        lambda col, b: _change_deck(col, b.card_ids, b.deck_id, b.deck_name),
+    ),
+    "reposition": (
+        RepositionRequest,
+        lambda col, b: _reposition(
+            col,
+            b.card_ids,
+            starting_from=b.starting_from,
+            step_size=b.step_size,
+            randomize=b.randomize,
+            shift_existing=b.shift_existing,
+        ),
+    ),
     "set-flag": (SetFlagRequest, lambda col, b: _set_flag(col, b.card_ids, b.flag)),
     "set-ease": (SetEaseRequest, lambda col, b: _ease_affected(col, b)),
 }
@@ -761,8 +899,9 @@ def _batch_card_ids(operations: Sequence[Any], *_a: Any, **_k: Any) -> Dict[str,
     out: List[int] = []
     seen: set = set()
     for _name, body in operations:
-        ids = (list(getattr(body, "card_ids", None) or [])
-               or [e.id for e in getattr(body, "cards", None) or []])
+        ids = list(getattr(body, "card_ids", None) or []) or [
+            e.id for e in getattr(body, "cards", None) or []
+        ]
         for cid in ids:
             cid = int(cid)
             if cid not in seen:
@@ -794,8 +933,7 @@ def batch_cards(col: Collection, operations: Sequence[Any]) -> Any:
         raise ValidationError("at least one operation is required")
     for name, body in operations:
         if name not in BATCH_VERBS:
-            raise ValidationError(
-                f"unknown op '{name}'; expected one of {sorted(BATCH_VERBS)}")
+            raise ValidationError(f"unknown op '{name}'; expected one of {sorted(BATCH_VERBS)}")
         if name == "change-deck":
             # Resolve now so a bad deck fails the batch before any write.
             _resolve_change_deck(col, body.deck_id, body.deck_name)
@@ -821,11 +959,20 @@ def _empty_cards_plan(col: Collection, keep_notes: bool) -> Dict[str, Any]:
         if found.will_delete_note and keep_notes:
             ids = ids[1:]  # the window keeps such a note's first card
         if ids:
-            notes.append({"note_id": int(found.note_id), "card_ids": ids,
-                          "note_deleted": bool(found.will_delete_note and not keep_notes)})
+            notes.append(
+                {
+                    "note_id": int(found.note_id),
+                    "card_ids": ids,
+                    "note_deleted": bool(found.will_delete_note and not keep_notes),
+                }
+            )
             card_ids.extend(ids)
-    return {"notes": notes, "card_ids": card_ids, "affected": len(card_ids),
-            "notes_deleted": sum(n["note_deleted"] for n in notes)}
+    return {
+        "notes": notes,
+        "card_ids": card_ids,
+        "affected": len(card_ids),
+        "notes_deleted": sum(n["note_deleted"] for n in notes),
+    }
 
 
 @as_query_op
@@ -841,5 +988,11 @@ def delete_empty_cards(col: Collection, keep_notes: bool) -> Any:
         return plan  # nothing empty, no write: Anki would still record an empty step
     changes = col.remove_cards_and_orphaned_notes(plan["card_ids"])
     gone = [n["note_id"] for n in plan["notes"] if n["note_deleted"]]
-    return ValueWithChanges(plan, changes, event_changes=lambda: {
-        "cards": {"deleted": list(plan["card_ids"])}, "notes": {"deleted": gone}})
+    return ValueWithChanges(
+        plan,
+        changes,
+        event_changes=lambda: {
+            "cards": {"deleted": list(plan["card_ids"])},
+            "notes": {"deleted": gone},
+        },
+    )

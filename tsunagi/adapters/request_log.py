@@ -12,6 +12,7 @@ Memory only: nothing is written to disk, and keys and bodies are never
 recorded. The settings page reads it over Anki's pycmd bridge, so it is not
 reachable over HTTP.
 """
+
 import threading
 from collections import deque
 from typing import Any, Dict, List, Optional
@@ -47,11 +48,16 @@ def add(entry: Dict[str, Any]) -> None:
     with _lock:
         client = _clients.pop(who["id"], None)
         if client is None:
-            client = {**who, "entries": deque(maxlen=PER_CLIENT), "requests": 0, "failed": 0,
-                      "first": entry.get("time")}
+            client = {
+                **who,
+                "entries": deque(maxlen=PER_CLIENT),
+                "requests": 0,
+                "failed": 0,
+                "first": entry.get("time"),
+            }
             if who["kind"] != "app":
                 keyless = [cid for cid, c in _clients.items() if c["kind"] != "app"]
-                for cid in keyless[:max(0, len(keyless) - MAX_KEYLESS + 1)]:
+                for cid in keyless[: max(0, len(keyless) - MAX_KEYLESS + 1)]:
                     del _clients[cid]
         _clients[who["id"]] = client  # now the most recently seen
         client["entries"].append(entry)
@@ -66,18 +72,28 @@ def clients() -> List[Dict[str, Any]]:
         return [{k: v for k, v in c.items() if k != "entries"} for c in reversed(_clients.values())]
 
 
-def recent(client: Optional[str] = None, failed_only: bool = False, text: str = "") -> List[Dict[str, Any]]:
+def recent(
+    client: Optional[str] = None, failed_only: bool = False, text: str = ""
+) -> List[Dict[str, Any]]:
     """Copies of the matching entries, newest first, at most MAX_SHOWN."""
     with _lock:
-        pools = [_clients[client]] if client in _clients else [] if client else list(_clients.values())
+        pools = (
+            [_clients[client]] if client in _clients else [] if client else list(_clients.values())
+        )
         entries = [e for c in pools for e in c["entries"]]
     needle = text.strip().lower()
     out = []
     for e in sorted(entries, key=lambda e: e.get("time") or 0, reverse=True):
         if failed_only and not failed(e):
             continue
-        if needle and needle not in " ".join(str(e.get(k) or "") for k in (
-                "method", "path", "action", "origin", "app", "error", "status")).lower():
+        if (
+            needle
+            and needle
+            not in " ".join(
+                str(e.get(k) or "")
+                for k in ("method", "path", "action", "origin", "app", "error", "status")
+            ).lower()
+        ):
             continue
         out.append(dict(e))
         if len(out) == MAX_SHOWN:

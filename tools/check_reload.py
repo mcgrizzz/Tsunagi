@@ -36,6 +36,7 @@ def check(app, shots, base):
     def bound():
         with socket.socket() as s:
             return s.connect_ex(("127.0.0.1", port)) == 0
+
     until(app, bound, 30, "the server never took its port")
     box = []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))
@@ -60,7 +61,7 @@ def check(app, shots, base):
     assert shown[0].startswith("Tsunagi: reloaded"), shown
     print("PASS: a reload lets the request in progress finish, without blocking Anki", flush=True)
 
-    server = sys.modules[root.__name__ + ".tsunagi.app"]   # the reloaded module
+    server = sys.modules[root.__name__ + ".tsunagi.app"]  # the reloaded module
     assert server.server_url() == url, server.server_url()
     box = []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))

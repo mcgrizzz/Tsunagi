@@ -2,6 +2,7 @@
 Writes each ../<name>.json from source/<name>.py's `cases`. The JSON is not in
 git: every client's tests build it first (npm test in packages/typescript).
 """
+
 import importlib.util
 import json
 from pathlib import Path

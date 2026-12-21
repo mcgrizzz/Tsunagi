@@ -25,7 +25,7 @@ caps = SourceCaps(
         IndexSpec(
             path=("id",),
             fetch_values=get_decks_by_ids,
-            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None
+            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None,
         ),
         IndexSpec(
             path=("name",),
@@ -51,5 +51,5 @@ router = create_resource_routes(
     resource_plural="decks",
     permission_resource="decks",
     tag="Decks",
-    description="Deck hierarchy (nested names use '::'). Filtered (dynamic) decks appear in reads; mutations operate on normal decks."
+    description="Deck hierarchy (nested names use '::'). Filtered (dynamic) decks appear in reads; mutations operate on normal decks.",
 )

@@ -37,8 +37,12 @@ def check(app, shots, base):
     try:
         with patch.object(aqt.utils, "tooltip", lambda msg, **kw: shown.append(msg)):
             root.reload_addon()
-            until(app, lambda: any(m.startswith("Tsunagi: reloaded") for m in shown), 30,
-                  f"the reload never finished: {shown}")
+            until(
+                app,
+                lambda: any(m.startswith("Tsunagi: reloaded") for m in shown),
+                30,
+                f"the reload never finished: {shown}",
+            )
     finally:
         sys.modules["pydantic"] = real
     # Refused before the server module (and FastAPI with it) was imported again.

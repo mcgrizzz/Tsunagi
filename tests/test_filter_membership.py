@@ -19,7 +19,7 @@ from tsunagi.shared import filtering
         ("value in [true]", {"value": 1}, True),
         ("value in [1]", {"value": 1.0}, True),
         ("value in [false]", {"value": 0}, True),
-        ('value in [1]', {"value": "1"}, False),
+        ("value in [1]", {"value": "1"}, False),
         ('value in ["İ","犬",null,1.5]', {"value": "犬"}, True),
         ('value in ["İ"]', {"value": "i"}, False),
         ("value in [1]", {"value": [1]}, False),

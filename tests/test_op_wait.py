@@ -1,4 +1,5 @@
 """Cross-thread waits: the default deadline, and FOREVER for long work (7.7a)."""
+
 import threading
 
 import pytest
@@ -36,10 +37,12 @@ def test_closing_the_profile_ends_waits_with_a_503(monkeypatch):
         assert caught.value.status_code == 503
     finally:
         ops.closing.clear()
-    assert ops.wait(later(0.05), 1) and not ops.wait(later(1), 0.05)   # otherwise as before
+    assert ops.wait(later(0.05), 1) and not ops.wait(later(1), 0.05)  # otherwise as before
 
 
-def test_a_collection_op_sees_the_requests_caller_on_its_own_thread(col, reset_settings, monkeypatch):
+def test_a_collection_op_sees_the_requests_caller_on_its_own_thread(
+    col, reset_settings, monkeypatch
+):
     # Anki runs CollectionOps on a worker thread, which does not inherit the
     # request's context; what the op publishes (review events) must still
     # know the app that sent it.
@@ -67,8 +70,11 @@ def test_a_collection_op_sees_the_requests_caller_on_its_own_thread(col, reset_s
     token = current_caller.set(reset_settings.resolve_caller("k" * 32, False))
     seen = {}
     try:
-        ops.collection_op_run_async(lambda c: current_caller.get(),
-                                    on_success=lambda v: seen.update(v=v), on_failure=seen.update)
+        ops.collection_op_run_async(
+            lambda c: current_caller.get(),
+            on_success=lambda v: seen.update(v=v),
+            on_failure=seen.update,
+        )
     finally:
         current_caller.reset(token)
     assert seen["v"].name == "Phone"
@@ -85,4 +91,4 @@ def test_only_tsunagis_wrapper_is_unwrapped(col):
     result = Result()
     assert ops.collection_op_call(lambda col: result) is result
     assert ops.collection_op_call(lambda col: ops.ValueWithChanges(5, OpChanges())) == 5
-    assert ops.collection_op_call(lambda col: 7) == 7   # a bare value gets empty changes
+    assert ops.collection_op_call(lambda col: 7) == 7  # a bare value gets empty changes

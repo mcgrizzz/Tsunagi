@@ -1,4 +1,5 @@
 """The same per-input result contract for single and bulk creation."""
+
 from typing import Generic, List, TypeVar
 
 from pydantic import BaseModel, Field
@@ -26,4 +27,5 @@ IDEMPOTENCY_HELP = (
     "a 503 whose write completed later. Keys are per app and kept ten minutes "
     "(x-retention-seconds). To resend later, also send If-Session with the "
     "Tsunagi-Session header of an earlier response: a 412 means Anki restarted or "
-    "switched profile since, so the key is gone; check before writing again.")
+    "switched profile since, so the key is gone; check before writing again."
+)

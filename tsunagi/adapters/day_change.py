@@ -11,6 +11,7 @@ config (Preferences and the reset after a sync both do), and on Anki's hook.
 Every check compares the day number, so each change is sent once, whichever
 check sees it first; a later hour can step the day back, and that is sent too.
 """
+
 from __future__ import annotations
 
 import time

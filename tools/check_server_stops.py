@@ -56,16 +56,26 @@ def check(app, shots, base):
         settings_dialog = sys.modules.get(root.__name__ + ".tsunagi.adapters.settings_dialog")
         if settings_dialog is None:
             import importlib
-            settings_dialog = importlib.import_module(root.__name__ + ".tsunagi.adapters.settings_dialog")
+
+            settings_dialog = importlib.import_module(
+                root.__name__ + ".tsunagi.adapters.settings_dialog"
+            )
         thread, box = waiting_request()
         blocked = timed(lambda: settings_dialog._restart_server(aqt.mw, enabled=True))
         assert blocked < 1, f"the settings restart held Anki's main thread for {blocked:.1f} s"
         until(app, lambda: not thread.is_alive(), 30)
         assert box == [200], f"the waiting request got {box}"
-        until(app, lambda: any(m.startswith("Tsunagi server restarted") for m in shown), 30, f"no restart: {shown}")
+        until(
+            app,
+            lambda: any(m.startswith("Tsunagi server restarted") for m in shown),
+            30,
+            f"no restart: {shown}",
+        )
         assert app_module().server_url()
-        print("PASS: the settings page's restart lets the request in progress finish, without blocking Anki",
-              flush=True)
+        print(
+            "PASS: the settings page's restart lets the request in progress finish, without blocking Anki",
+            flush=True,
+        )
 
         thread, box = waiting_request()
         blocked = timed(root._stop_now)
@@ -75,11 +85,15 @@ def check(app, shots, base):
         until(app, lambda: "Tsunagi's server stopped." in shown, 30, f"no stop: {shown}")
         assert app_module().server_url() is None
         until(app, lambda: not bound(), 30, "the port stayed taken")
-        print("PASS: Stop now lets the request in progress finish, without blocking Anki", flush=True)
+        print(
+            "PASS: Stop now lets the request in progress finish, without blocking Anki", flush=True
+        )
 
     app_module().start_server(aqt.mw)
     thread, box = waiting_request()
-    took = timed(lambda: app_module().stop_server("profile_closed"))   # what closing the profile does
+    took = timed(
+        lambda: app_module().stop_server("profile_closed")
+    )  # what closing the profile does
     until(app, lambda: not thread.is_alive(), 30)
     assert box == [503], f"the waiting request got {box}"
     assert took < 2, f"closing the profile waited {took:.1f} s for the server"

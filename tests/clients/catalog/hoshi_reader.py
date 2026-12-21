@@ -29,14 +29,23 @@ def scope(name, all_models=False, deck="Default"):
 
 def first_field(word="犬", deck="Default", model="Basic", options=None):
     """checkDuplicates: one note per card format, only its first field."""
-    return {"deckName": deck, "modelName": model, "fields": {"Front": word},
-            "options": options or scope("collection")}
+    return {
+        "deckName": deck,
+        "modelName": model,
+        "fields": {"Front": word},
+        "options": options or scope("collection"),
+    }
 
 
 def mined(options=None, allow=False, **over):
     """addNoteAnkiConnect's note: tag hoshi (the format's default), allowDuplicate after the scope."""
-    out = {"deckName": "Default", "modelName": "Basic", "fields": {"Front": "猫", "Back": "cat"},
-           "options": {**(options or scope("collection")), "allowDuplicate": allow}, "tags": ["hoshi"]}
+    out = {
+        "deckName": "Default",
+        "modelName": "Basic",
+        "fields": {"Front": "猫", "Back": "cat"},
+        "options": {**(options or scope("collection")), "allowDuplicate": allow},
+        "tags": ["hoshi"],
+    }
     out.update(over)
     return {"note": out}
 
@@ -76,65 +85,191 @@ SENTENCE_AUDIO = media("sasayaki", ["Sentence Audio"])
 COVER = media("cover", ["Picture"], "png")
 
 
-ENTRIES = named("Hoshi Reader", [
-    # checkDuplicates on every lookup: one note per card format, each scope setting.
-    case("canAddNotesWithErrorDetail collection scope, two formats", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(deck="Other"), first_field("猫")]}, reads=EVERYTHING, setup=other_deck),
-    case("canAddNotesWithErrorDetail deck scope, duplicate in another deck", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(deck="Other", options=scope("deck"))]}, reads=EVERYTHING, setup=other_deck),
-    case("canAddNotesWithErrorDetail deck-root, duplicate in a sibling subdeck", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(deck="Default::B", options=scope("deck-root", deck="Default::B"))]},
-         reads=EVERYTHING, setup=sibling_decks),
-    case("canAddNotesWithErrorDetail collection scope, all note types", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(model=REVERSED, options=scope("collection", True))]}, reads=EVERYTHING),
-    case("canAddNotesWithErrorDetail deck scope, all note types", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(model=REVERSED, options=scope("deck", True))]}, reads=EVERYTHING),
-    case("canAddNotesWithErrorDetail deck-root, all note types", "canAddNotesWithErrorDetail",
-         {"notes": [first_field(deck="Default::B", model=REVERSED,
-                                options=scope("deck-root", True, deck="Default::B"))]},
-         reads=EVERYTHING, setup=sibling_decks),
-    # addNote with the scope settings no other entry sends, refused and allowed.
-    case("addNote deck-root, duplicate in a sibling subdeck", "addNote",
-         mined(scope("deck-root", deck="Default::B"), deckName="Default::B",
-               fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, setup=sibling_decks),
-    case("addNote deck-root, duplicate allowed", "addNote",
-         mined(scope("deck-root", deck="Default::B"), True, deckName="Default::B",
-               fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, effects=True, setup=sibling_decks),
-    case("addNote collection scope, all note types, duplicate", "addNote",
-         mined(scope("collection", True), modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING),
-    case("addNote collection scope, all note types, duplicate allowed", "addNote",
-         mined(scope("collection", True), True, modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, effects=True),
-    case("addNote deck scope, all note types, duplicate", "addNote",
-         mined(scope("deck", True), modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING),
-    case("addNote deck scope, all note types, duplicate allowed", "addNote",
-         mined(scope("deck", True), True, modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, effects=True),
-    case("addNote deck-root, all note types, duplicate", "addNote",
-         mined(scope("deck-root", True, deck="Default::B"), deckName="Default::B", modelName=REVERSED,
-               fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, setup=sibling_decks),
-    case("addNote deck-root, all note types, duplicate allowed", "addNote",
-         mined(scope("deck-root", True, deck="Default::B"), True, deckName="Default::B", modelName=REVERSED,
-               fields={"Front": "犬", "Back": "dog"}),
-         reads=EVERYTHING, effects=True, setup=sibling_decks),
-    # A handlebar with nothing to fill it (no pitch accent, no document title) is sent empty.
-    case("addNote empty field", "addNote", mined(fields={"Front": "猫", "Back": ""}),
-         reads=EVERYTHING, effects=True),
-    # tags is left out when the format's tags are empty.
-    case("addNote no tags", "addNote", {"note": {k: v for k, v in mined()["note"].items() if k != "tags"}},
-         reads=EVERYTHING, effects=True),
-    # A field mapped to {audio} or {book-cover} isn't in fields: only the media's fields name it.
-    case("addNote word audio into a field it doesn't send", "addNote",
-         mined(fields={"Front": "猫"}, audio=[media("audio", ["Back"])]), reads=EVERYTHING, effects=True),
-    case("addNote cover into a field it doesn't send", "addNote",
-         mined(fields={"Front": "猫"}, picture=[media("cover", ["Back"], "png")]), reads=EVERYTHING, effects=True),
-    case("addNote word audio, sentence audio and cover", "addNote",
-         mined(modelName="Hoshi", fields={"Expression": "猫", "Sentence": "<b>猫</b>がいる。"},
-               audio=[WORD_AUDIO, SENTENCE_AUDIO], picture=[COVER]),
-         reads=EVERYTHING, effects=True, setup=hoshi_model),
-])
+ENTRIES = named(
+    "Hoshi Reader",
+    [
+        # checkDuplicates on every lookup: one note per card format, each scope setting.
+        case(
+            "canAddNotesWithErrorDetail collection scope, two formats",
+            "canAddNotesWithErrorDetail",
+            {"notes": [first_field(deck="Other"), first_field("猫")]},
+            reads=EVERYTHING,
+            setup=other_deck,
+        ),
+        case(
+            "canAddNotesWithErrorDetail deck scope, duplicate in another deck",
+            "canAddNotesWithErrorDetail",
+            {"notes": [first_field(deck="Other", options=scope("deck"))]},
+            reads=EVERYTHING,
+            setup=other_deck,
+        ),
+        case(
+            "canAddNotesWithErrorDetail deck-root, duplicate in a sibling subdeck",
+            "canAddNotesWithErrorDetail",
+            {
+                "notes": [
+                    first_field(deck="Default::B", options=scope("deck-root", deck="Default::B"))
+                ]
+            },
+            reads=EVERYTHING,
+            setup=sibling_decks,
+        ),
+        case(
+            "canAddNotesWithErrorDetail collection scope, all note types",
+            "canAddNotesWithErrorDetail",
+            {"notes": [first_field(model=REVERSED, options=scope("collection", True))]},
+            reads=EVERYTHING,
+        ),
+        case(
+            "canAddNotesWithErrorDetail deck scope, all note types",
+            "canAddNotesWithErrorDetail",
+            {"notes": [first_field(model=REVERSED, options=scope("deck", True))]},
+            reads=EVERYTHING,
+        ),
+        case(
+            "canAddNotesWithErrorDetail deck-root, all note types",
+            "canAddNotesWithErrorDetail",
+            {
+                "notes": [
+                    first_field(
+                        deck="Default::B",
+                        model=REVERSED,
+                        options=scope("deck-root", True, deck="Default::B"),
+                    )
+                ]
+            },
+            reads=EVERYTHING,
+            setup=sibling_decks,
+        ),
+        # addNote with the scope settings no other entry sends, refused and allowed.
+        case(
+            "addNote deck-root, duplicate in a sibling subdeck",
+            "addNote",
+            mined(
+                scope("deck-root", deck="Default::B"),
+                deckName="Default::B",
+                fields={"Front": "犬", "Back": "dog"},
+            ),
+            reads=EVERYTHING,
+            setup=sibling_decks,
+        ),
+        case(
+            "addNote deck-root, duplicate allowed",
+            "addNote",
+            mined(
+                scope("deck-root", deck="Default::B"),
+                True,
+                deckName="Default::B",
+                fields={"Front": "犬", "Back": "dog"},
+            ),
+            reads=EVERYTHING,
+            effects=True,
+            setup=sibling_decks,
+        ),
+        case(
+            "addNote collection scope, all note types, duplicate",
+            "addNote",
+            mined(
+                scope("collection", True), modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}
+            ),
+            reads=EVERYTHING,
+        ),
+        case(
+            "addNote collection scope, all note types, duplicate allowed",
+            "addNote",
+            mined(
+                scope("collection", True),
+                True,
+                modelName=REVERSED,
+                fields={"Front": "犬", "Back": "dog"},
+            ),
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        case(
+            "addNote deck scope, all note types, duplicate",
+            "addNote",
+            mined(scope("deck", True), modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}),
+            reads=EVERYTHING,
+        ),
+        case(
+            "addNote deck scope, all note types, duplicate allowed",
+            "addNote",
+            mined(
+                scope("deck", True), True, modelName=REVERSED, fields={"Front": "犬", "Back": "dog"}
+            ),
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        case(
+            "addNote deck-root, all note types, duplicate",
+            "addNote",
+            mined(
+                scope("deck-root", True, deck="Default::B"),
+                deckName="Default::B",
+                modelName=REVERSED,
+                fields={"Front": "犬", "Back": "dog"},
+            ),
+            reads=EVERYTHING,
+            setup=sibling_decks,
+        ),
+        case(
+            "addNote deck-root, all note types, duplicate allowed",
+            "addNote",
+            mined(
+                scope("deck-root", True, deck="Default::B"),
+                True,
+                deckName="Default::B",
+                modelName=REVERSED,
+                fields={"Front": "犬", "Back": "dog"},
+            ),
+            reads=EVERYTHING,
+            effects=True,
+            setup=sibling_decks,
+        ),
+        # A handlebar with nothing to fill it (no pitch accent, no document title) is sent empty.
+        case(
+            "addNote empty field",
+            "addNote",
+            mined(fields={"Front": "猫", "Back": ""}),
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        # tags is left out when the format's tags are empty.
+        case(
+            "addNote no tags",
+            "addNote",
+            {"note": {k: v for k, v in mined()["note"].items() if k != "tags"}},
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        # A field mapped to {audio} or {book-cover} isn't in fields: only the media's fields name it.
+        case(
+            "addNote word audio into a field it doesn't send",
+            "addNote",
+            mined(fields={"Front": "猫"}, audio=[media("audio", ["Back"])]),
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        case(
+            "addNote cover into a field it doesn't send",
+            "addNote",
+            mined(fields={"Front": "猫"}, picture=[media("cover", ["Back"], "png")]),
+            reads=EVERYTHING,
+            effects=True,
+        ),
+        case(
+            "addNote word audio, sentence audio and cover",
+            "addNote",
+            mined(
+                modelName="Hoshi",
+                fields={"Expression": "猫", "Sentence": "<b>猫</b>がいる。"},
+                audio=[WORD_AUDIO, SENTENCE_AUDIO],
+                picture=[COVER],
+            ),
+            reads=EVERYTHING,
+            effects=True,
+            setup=hoshi_model,
+        ),
+    ],
+)

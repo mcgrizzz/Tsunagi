@@ -5,6 +5,7 @@ Pure translation over adapters/anki/gui.py, which the /v1/gui:* routes use
 too. The adapter owns the aqt work and keeps its imports function-local, so
 this module stays importable with no Qt present.
 """
+
 from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -81,6 +82,7 @@ def _media_of(note: Any, *, on_resolved=None) -> List[Dict[str, Any]]:
 # Browser
 # ====================
 
+
 @registry.register("guiBrowse", params=GuiBrowseParams, permission="gui")
 def ac_guiBrowse(p: GuiBrowseParams) -> List[int]:
     return g.ac_browse(p.query, p.reorderCards)
@@ -115,11 +117,13 @@ def ac_guiEditNote(p: NoteParams) -> None:
 # Add Cards
 # ====================
 
+
 @registry.register("guiAddCards", params=GuiAddCardsParams, permission="gui")
 def ac_guiAddCards(p: GuiAddCardsParams) -> int:
     try:
-        return g.add_cards(p.note, _compat=True,
-                           _load_media=lambda consume: _media_of(p.note, on_resolved=consume))
+        return g.add_cards(
+            p.note, _compat=True, _load_media=lambda consume: _media_of(p.note, on_resolved=consume)
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -129,8 +133,12 @@ def ac_guiAddNoteSetData(p: GuiAddNoteSetDataParams) -> Any:
     if not g.add_note_dialog_open():
         return dict(g.ADD_DIALOG_CLOSED)
     try:
-        return g.set_add_note_data(p.note, p.append, _compat=True,
-                                   _load_media=lambda consume: _media_of(p.note, on_resolved=consume))
+        return g.set_add_note_data(
+            p.note,
+            p.append,
+            _compat=True,
+            _load_media=lambda consume: _media_of(p.note, on_resolved=consume),
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -138,6 +146,7 @@ def ac_guiAddNoteSetData(p: GuiAddNoteSetDataParams) -> Any:
 # ====================
 # Reviewer
 # ====================
+
 
 @registry.register("guiReviewActive", permission="gui")
 def ac_guiReviewActive(_params: Optional[Dict[str, Any]] = None) -> bool:
@@ -186,6 +195,7 @@ def ac_guiPlayAudio(_params: Optional[Dict[str, Any]] = None) -> bool:
 # ====================
 # Navigation and windows
 # ====================
+
 
 @registry.register("guiDeckBrowser", permission="gui")
 def ac_guiDeckBrowser(_params: Optional[Dict[str, Any]] = None) -> None:

@@ -32,7 +32,7 @@ DEFAULTS = {
     "allowed_hosts": [],
     "log_level": "warning",
     "op_timeout_seconds": 15,
-    "media_max_bytes": 67108864,          # 64 MiB
+    "media_max_bytes": 67108864,  # 64 MiB
     "media_fetch_timeout_seconds": 30,
     # While Anki's window is minimized or behind other windows, a change marks
     # the deck list out of date instead of redrawing it (adapters/anki_fixes.py).
@@ -41,7 +41,7 @@ DEFAULTS = {
     # Switches about the server rather than a caller; what callers may do is
     # set by roles. Read live, so toggling takes effect without a restart.
     "gates": {
-        "anki_page_scripts": False,           # card templates and add-on pages
+        "anki_page_scripts": False,  # card templates and add-on pages
     },
     "ankiconnect_import_offered": False,
     "ankiconnect_imported_at": None,
@@ -100,8 +100,12 @@ def _v5(cfg: dict) -> None:
 
 
 # v6: the API took Anki's names for note types and deck presets (backlog 6.115).
-_V6_GRANTS = {"read:models": "read:note_types", "write:models": "write:note_types",
-              "read:deck_configs": "read:deck_presets", "write:deck_configs": "write:deck_presets"}
+_V6_GRANTS = {
+    "read:models": "read:note_types",
+    "write:models": "write:note_types",
+    "read:deck_configs": "read:deck_presets",
+    "write:deck_configs": "write:deck_presets",
+}
 
 
 def _v6(cfg: dict) -> None:
@@ -119,14 +123,21 @@ def _migrate(cfg: dict) -> Tuple[dict, bool]:
     # v1 auto-minted a "token" nobody ever saw or validated; copying it into
     # api_key would silently turn auth ON and break existing clients. Drop it.
     had_token = "token" in cfg
-    migrated, changed = kiso_config.migrate({k: v for k, v in cfg.items() if k != "token"}, DEFAULTS,
-                                            CONFIG_VERSION, [(3, _v3), (4, _v4), (5, _v5), (6, _v6)], FREE_FORM)
+    migrated, changed = kiso_config.migrate(
+        {k: v for k, v in cfg.items() if k != "token"},
+        DEFAULTS,
+        CONFIG_VERSION,
+        [(3, _v3), (4, _v4), (5, _v5), (6, _v6)],
+        FREE_FORM,
+    )
     return migrated, changed or had_token
 
 
 def load_config() -> dict:
     from aqt import mw
+
     return kiso_config.load(mw.addonManager, ADDON_PACKAGE, _migrate)
+
 
 def _bindable(host: str, port: int) -> bool:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -143,14 +154,17 @@ def _bindable(host: str, port: int) -> bool:
     finally:
         s.close()
 
+
 def choose_port(cfg: dict) -> int:
     host = cfg["host"]
     explicit = int(cfg.get("port") or 0)
     prefer = int(cfg.get("prefer_port") or 8765)
     if explicit > 0:
-        if _bindable(host, explicit): return explicit
+        if _bindable(host, explicit):
+            return explicit
         raise RuntimeError(f"Configured port {explicit} is busy")
-    if _bindable(host, prefer): return prefer
+    if _bindable(host, prefer):
+        return prefer
     # No silent ephemeral fallback: clients are configured for the preferred
     # port, so a random one just hides the conflict.
     raise RuntimeError(f"Port {prefer} is busy (another server or addon using it?)")

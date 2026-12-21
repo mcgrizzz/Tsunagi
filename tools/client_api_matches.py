@@ -5,6 +5,7 @@ release of the same major.minor:
 
     python tools/client_api_matches.py v0.6.0
 """
+
 import copy
 import json
 import subprocess
@@ -40,13 +41,22 @@ def matches(released: dict, current: dict) -> bool:
 
 
 def main(tag: str) -> int:
-    shown = subprocess.run(["git", "show", f"{tag}:{SNAPSHOT}"], cwd=ROOT, check=True,
-                           capture_output=True, text=True, encoding="utf-8")
+    shown = subprocess.run(
+        ["git", "show", f"{tag}:{SNAPSHOT}"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
     released = json.loads(shown.stdout)
     current = json.loads((ROOT / SNAPSHOT).read_text(encoding="utf-8"))
     if not matches(released, current):
-        print(f"The API description differs from {tag}'s beyond its wording: "
-              "this client needs an add-on release.", file=sys.stderr)
+        print(
+            f"The API description differs from {tag}'s beyond its wording: "
+            "this client needs an add-on release.",
+            file=sys.stderr,
+        )
         return 1
     print(f"The API description matches {tag}'s, apart from wording.")
     return 0

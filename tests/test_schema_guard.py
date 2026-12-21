@@ -9,14 +9,14 @@ The restructured tables (decks, notetypes, deck configs, tags) are reached
 through Python APIs only. This test runs against every pinned Anki version,
 so bumping a pin turns any future drift into red CI instead of user reports.
 """
+
 import pytest
 
 # table -> columns our SQL names (selects, where clauses, inserts)
 RAW_SQL_SURFACE = {
     "cards": {"id", "nid", "ord", "did", "type", "queue"},
     "notes": {"id", "mod", "mid"},
-    "revlog": {"id", "cid", "usn", "ease", "ivl", "lastIvl", "factor",
-               "time", "type"},
+    "revlog": {"id", "cid", "usn", "ease", "ivl", "lastIvl", "factor", "time", "type"},
     "col": {"mod"},
 }
 

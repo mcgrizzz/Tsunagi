@@ -7,6 +7,7 @@ rows behind its back discards the undo history and cached study queues (Anki's
 own dbproxy behaviour) - the write exists for history imports, not for
 recording reviews.
 """
+
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 from anki.collection import Collection
@@ -22,14 +23,25 @@ from .id_queries import select_ids, select_rows
 COLUMNS = ("id", "cid", "usn", "ease", "ivl", "lastIvl", "factor", "time", "type")
 _SELECT = "select " + ", ".join(COLUMNS) + " from revlog"
 # ReviewInfo's field names for COLUMNS, in the same order.
-_NAMES = ("id", "card_id", "usn", "rating", "interval", "last_interval", "ease_factor", "duration_ms", "type")
+_NAMES = (
+    "id",
+    "card_id",
+    "usn",
+    "rating",
+    "interval",
+    "last_interval",
+    "ease_factor",
+    "duration_ms",
+    "type",
+)
 
 
 # Every review field is an integer column: all of them can go into the id query.
 REVIEW_SQL = ColumnSource(
     "revlog",
     {name: Column(column, "int") for column, name in zip(COLUMNS, _NAMES, strict=True)},
-    select_ids, rows=select_rows,
+    select_ids,
+    rows=select_rows,
     search_condition=lambda query: review_search_condition(query),
 )
 
@@ -41,13 +53,23 @@ def _row(values: Sequence[int], names: Sequence[str] = _NAMES) -> Dict[str, int]
     return dict(zip(names, values, strict=True))
 
 
-def _rows(col: Collection, where: str = "", wants: Optional[Set[str]] = None) -> List[Dict[str, int]]:
+def _rows(
+    col: Collection, where: str = "", wants: Optional[Set[str]] = None
+) -> List[Dict[str, int]]:
     # Read only the requested fields, plus id for paging; None means all of them.
-    pairs = [(c, n) for c, n in zip(COLUMNS, _NAMES, strict=True)
-             if wants is None or n == "id" or n in wants]
+    pairs = [
+        (c, n)
+        for c, n in zip(COLUMNS, _NAMES, strict=True)
+        if wants is None or n == "id" or n in wants
+    ]
     names = [n for _, n in pairs]
-    sql = ("select " + ", ".join(c for c, _ in pairs) + " from revlog"
-           + (f" where {where}" if where else "") + " order by id")
+    sql = (
+        "select "
+        + ", ".join(c for c, _ in pairs)
+        + " from revlog"
+        + (f" where {where}" if where else "")
+        + " order by id"
+    )
     return [_row(r, names) for r in col.db.all(sql)]
 
 
@@ -78,24 +100,30 @@ def page_review_ids(col: Collection, after_id: Optional[int], limit: int) -> Lis
     the whole revlog again.
     """
     if after_id is None:
-        return [int(i) for i in col.db.list(
-            "select id from revlog order by id limit ?", int(limit))]
-    return [int(i) for i in col.db.list(
-        "select id from revlog where id > ? order by id limit ?",
-        int(after_id), int(limit))]
+        return [
+            int(i) for i in col.db.list("select id from revlog order by id limit ?", int(limit))
+        ]
+    return [
+        int(i)
+        for i in col.db.list(
+            "select id from revlog where id > ? order by id limit ?", int(after_id), int(limit)
+        )
+    ]
 
 
 @as_query_op
-def get_reviews_by_ids(col: Collection, ids: Sequence[int],
-                       wants: Optional[Set[str]] = None) -> List[Dict[str, int]]:
+def get_reviews_by_ids(
+    col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[Dict[str, int]]:
     if not ids:
         return []
     return _rows(col, f"id in {_in_clause(ids)}", wants)
 
 
 @as_query_op
-def get_reviews_of_cards(col: Collection, card_ids: Sequence[int],
-                         wants: Optional[Set[str]] = None) -> List[Dict[str, int]]:
+def get_reviews_of_cards(
+    col: Collection, card_ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[Dict[str, int]]:
     if not card_ids:
         return []
     return _rows(col, f"cid in {_in_clause(card_ids)}", wants)
@@ -130,13 +158,18 @@ def find_review_ids(col: Collection, query: str) -> List[int]:
     card_ids = _find_cards(col, query)
     if not card_ids:
         return []
-    return [int(i) for i in col.db.list(
-        f"select id from revlog where cid in {_in_clause(card_ids)} order by id")]
+    return [
+        int(i)
+        for i in col.db.list(
+            f"select id from revlog where cid in {_in_clause(card_ids)} order by id"
+        )
+    ]
 
 
 @as_query_op
-def search_review_rows(col: Collection, query: str,
-                       wants: Optional[Set[str]] = None) -> List[Dict[str, int]]:
+def search_review_rows(
+    col: Collection, query: str, wants: Optional[Set[str]] = None
+) -> List[Dict[str, int]]:
     """
     Every review find_review_ids would return, read in one query: reviews of
     the cards the search matches (all reviews for the empty query), ascending
@@ -162,7 +195,10 @@ def ordered_review_ids(col: Collection, query: str, name: str, descending: bool)
             return []
         where = f" where cid in {_in_clause(card_ids)}"
     direction = "desc" if descending else "asc"
-    return [int(i) for i in col.db.list(f"select id from revlog{where} order by {column} {direction}, id")]
+    return [
+        int(i)
+        for i in col.db.list(f"select id from revlog{where} order by {column} {direction}, id")
+    ]
 
 
 @as_query_op
@@ -176,25 +212,39 @@ def review_search_condition(col: Collection, query: str) -> Tuple[str, List[Any]
 def current_intervals(col: Collection, ids: Sequence[int]) -> Dict[int, int]:
     """Each card's interval as the card holds it now: what getIntervals
     answers for a card that has no review history (backlog 6.158)."""
-    return {int(i): int(v) for i, v in col.db.all(f"select id, ivl from cards where id in {_in_clause(ids)}")} if ids else {}
+    return (
+        {
+            int(i): int(v)
+            for i, v in col.db.all(f"select id, ivl from cards where id in {_in_clause(ids)}")
+        }
+        if ids
+        else {}
+    )
 
 
 @as_query_op
 def missing_card_ids(col: Collection, ids: Sequence[int]) -> List[int]:
     """Which of `ids` are not cards."""
-    found = set(col.db.list(f"select id from cards where id in {_in_clause(ids)}")) if ids else set()
+    found = (
+        set(col.db.list(f"select id from cards where id in {_in_clause(ids)}")) if ids else set()
+    )
     return sorted({int(i) for i in ids} - found)
 
 
 @as_query_op
 def existing_review_ids(col: Collection, ids: Sequence[int]) -> List[int]:
     """Which of `ids` are already review rows."""
-    return [int(i) for i in col.db.list(f"select id from revlog where id in {_in_clause(ids)}")] if ids else []
+    return (
+        [int(i) for i in col.db.list(f"select id from revlog where id in {_in_clause(ids)}")]
+        if ids
+        else []
+    )
 
 
 # ====================
 # The one write
 # ====================
+
 
 @as_collection_op
 def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
@@ -208,8 +258,8 @@ def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
     for i, row in enumerate(rows):
         if not isinstance(row, (list, tuple)) or len(row) != len(COLUMNS):
             raise ValueError(
-                f"review {i} must have {len(COLUMNS)} values in the order "
-                f"({', '.join(COLUMNS)})")
+                f"review {i} must have {len(COLUMNS)} values in the order ({', '.join(COLUMNS)})"
+            )
         try:
             clean.append([int(v) for v in row])
         except (TypeError, ValueError) as e:
@@ -218,8 +268,13 @@ def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
         return 0
 
     def _insert() -> None:
-        sql = ("insert into revlog(" + ",".join(COLUMNS) + ") values ("
-               + ",".join("?" * len(COLUMNS)) + ")")
+        sql = (
+            "insert into revlog("
+            + ",".join(COLUMNS)
+            + ") values ("
+            + ",".join("?" * len(COLUMNS))
+            + ")"
+        )
         for row in clean:
             col.db.execute(sql, *row)
 
@@ -231,9 +286,11 @@ def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
 # Aggregates
 # ====================
 
+
 @as_query_op
-def reviews_of_deck(col: Collection, deck_name: str,
-                    after_id: Any = 0, *, _compat: bool = False) -> List[List[Any]]:
+def reviews_of_deck(
+    col: Collection, deck_name: str, after_id: Any = 0, *, _compat: bool = False
+) -> List[List[Any]]:
     """
     Rows for one existing deck, as arrays, excluding its subdecks.
 
@@ -243,9 +300,14 @@ def reviews_of_deck(col: Collection, deck_name: str,
     deck = col.decks.by_name(deck_name)
     if deck is None:
         return []
-    return [list(r) for r in col.db.all(
-        _SELECT + " where id > ? and cid in (select id from cards where did = ?)"
-        " order by id", after_id if _compat else int(after_id), int(deck["id"]))]
+    return [
+        list(r)
+        for r in col.db.all(
+            _SELECT + " where id > ? and cid in (select id from cards where did = ?) order by id",
+            after_id if _compat else int(after_id),
+            int(deck["id"]),
+        )
+    ]
 
 
 @as_query_op
@@ -254,9 +316,13 @@ def latest_review_id(col: Collection, deck_name: str) -> int:
     deck = col.decks.by_name(deck_name)
     if deck is None:
         return 0
-    return int(col.db.scalar(
-        "select max(id) from revlog where cid in"
-        " (select id from cards where did = ?)", int(deck["id"])) or 0)
+    return int(
+        col.db.scalar(
+            "select max(id) from revlog where cid in (select id from cards where did = ?)",
+            int(deck["id"]),
+        )
+        or 0
+    )
 
 
 # Manual (set due date, forget) and Rescheduled log rows: Anki's statistics
@@ -268,9 +334,14 @@ _NOT_REVIEWS = (4, 5)
 @as_query_op
 def reviews_today(col: Collection) -> int:
     """Reviews since the last day rollover, counted as Anki's statistics count them."""
-    return int(col.db.scalar(
-        "select count() from revlog where id >= ? and type not in (?, ?)",
-        (col.sched.day_cutoff - 86400) * 1000, *_NOT_REVIEWS) or 0)
+    return int(
+        col.db.scalar(
+            "select count() from revlog where id >= ? and type not in (?, ?)",
+            (col.sched.day_cutoff - 86400) * 1000,
+            *_NOT_REVIEWS,
+        )
+        or 0
+    )
 
 
 @as_query_op
@@ -285,9 +356,15 @@ def reviews_by_day(col: Collection) -> List[List[Any]]:
     today = date.fromtimestamp(cutoff - 86400)
     # Integer division truncates toward zero, as Anki's does: the 24 hours
     # before the next rollover are 0 (today), the 24 before those -1.
-    return [[(today + timedelta(days=day)).isoformat(), count] for day, count in col.db.all(
-        "select (id / 1000 - ?) / 86400 as day, count() from revlog where type not in (?, ?)"
-        " group by day order by day desc", cutoff, *_NOT_REVIEWS)]
+    return [
+        [(today + timedelta(days=day)).isoformat(), count]
+        for day, count in col.db.all(
+            "select (id / 1000 - ?) / 86400 as day, count() from revlog where type not in (?, ?)"
+            " group by day order by day desc",
+            cutoff,
+            *_NOT_REVIEWS,
+        )
+    ]
 
 
 @as_query_op
@@ -306,12 +383,17 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
     Every requested card gets an entry, empty when it has no reviews, and each
     review omits `cid` - the key already carries it. Canonical's shape.
     """
-    keys = COLUMNS[:1] + COLUMNS[2:]          # everything except cid
+    keys = COLUMNS[:1] + COLUMNS[2:]  # everything except cid
     out: Dict[int, List[Dict[str, Any]]] = {int(c): [] for c in card_ids}
     if not out:
         return out
-    sql = ("select cid, " + ", ".join(keys) + " from revlog where cid in "
-           + _in_clause(list(out)) + " order by id")
+    sql = (
+        "select cid, "
+        + ", ".join(keys)
+        + " from revlog where cid in "
+        + _in_clause(list(out))
+        + " order by id"
+    )
     for row in col.db.all(sql):
         out[int(row[0])].append(dict(zip(keys, row[1:], strict=True)))
     return out
@@ -323,6 +405,7 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
 # They answer questions about cards rather than about reviews, but they are
 # revlog reads, so they live here - one module owns the revlog SQL.
 # ====================
+
 
 def _scoped_card_ids(col: Collection, card_ids: Sequence[int], state: str) -> Set[int]:
     """
@@ -338,8 +421,7 @@ def _scoped_card_ids(col: Collection, card_ids: Sequence[int], state: str) -> Se
 
 
 @as_query_op
-def card_intervals(col: Collection, card_ids: Sequence[int],
-                   complete: bool = False) -> List[Any]:
+def card_intervals(col: Collection, card_ids: Sequence[int], complete: bool = False) -> List[Any]:
     """
     Intervals a card has been given, newest last. 0 for an unseen card -
     including a card put in the review queue without ever being answered.
@@ -350,8 +432,8 @@ def card_intervals(col: Collection, card_ids: Sequence[int],
     seen = [c for c in ids if c not in new_ids]
     if seen:
         for cid, ivl in col.db.all(
-                "select cid, ivl from revlog where cid in "
-                + _in_clause(seen) + " order by id"):
+            "select cid, ivl from revlog where cid in " + _in_clause(seen) + " order by id"
+        ):
             ivls.setdefault(int(cid), []).append(int(ivl))
     out: List[Any] = []
     for cid in ids:
@@ -384,9 +466,11 @@ def cards_are_due(col: Collection, card_ids: Sequence[int]) -> List[bool]:
     seen = [c for c in ids if c not in new_ids]
     if seen:
         for cid, date, ivl in col.db.all(
-                "select cid, id/1000.0, ivl from revlog where cid in "
-                + _in_clause(seen) + " order by id"):
-            last[int(cid)] = (float(date), int(ivl))   # newest row wins
+            "select cid, id/1000.0, ivl from revlog where cid in "
+            + _in_clause(seen)
+            + " order by id"
+        ):
+            last[int(cid)] = (float(date), int(ivl))  # newest row wins
     need_due = [c for c in seen if c not in last or last[c][1] >= -1200]
     due_ids = _scoped_card_ids(col, need_due, "is:due")
 

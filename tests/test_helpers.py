@@ -72,9 +72,7 @@ class TestSubresourceHelpers:
     def test_order_valid(self):
         validate_subresource_order(self.PARENT, "flds", ["Back", "Front"])
 
-    @pytest.mark.parametrize(
-        "order", [["Front"], ["Front", "Back", "Extra"], ["Front", "Front"]]
-    )
+    @pytest.mark.parametrize("order", [["Front"], ["Front", "Back", "Extra"], ["Front", "Front"]])
     def test_order_invalid(self, order):
         with pytest.raises(TsunagiValidationError):
             validate_subresource_order(self.PARENT, "flds", order)

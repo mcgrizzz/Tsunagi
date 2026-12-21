@@ -12,6 +12,7 @@ global to the backend, so concurrent computations could not be told apart or
 aborted individually anyway. Import jobs share this slot so a pending FSRS
 abort cannot target an import; imports themselves do not support API abort.
 """
+
 from __future__ import annotations
 
 import threading
@@ -53,12 +54,11 @@ class JobStore:
             for job in self._jobs.values():
                 if job.status in ACTIVE_STATUSES:
                     raise JobConflictError(
-                        f"job {job.id} ({job.kind}) is already {job.status}; "
-                        "wait for it to finish"
+                        f"job {job.id} ({job.kind}) is already {job.status}; wait for it to finish"
                     )
             # Keep the store bounded: drop the oldest finished jobs.
             finished = [j for j in self._jobs.values() if j.status in TERMINAL_STATUSES]
-            for stale in finished[:max(0, len(finished) - (MAX_JOBS - 1))]:
+            for stale in finished[: max(0, len(finished) - (MAX_JOBS - 1))]:
                 del self._jobs[stale.id]
             job = Job(id=uuid.uuid4().hex[:12], kind=kind)
             self._jobs[job.id] = job
@@ -107,8 +107,14 @@ class JobStore:
                 job.result = result
                 job.ended.set()
 
-    def fail(self, job_id: str, error: str, *, aborted: bool = False,
-             exception: Optional[BaseException] = None) -> None:
+    def fail(
+        self,
+        job_id: str,
+        error: str,
+        *,
+        aborted: bool = False,
+        exception: Optional[BaseException] = None,
+    ) -> None:
         with self._lock:
             job = self._jobs.get(job_id)
             if job is not None:
@@ -138,8 +144,13 @@ class JobStore:
             job = self._jobs.get(job_id)
             if job is None:
                 return None
-            return {"id": job.id, "kind": job.kind, "status": job.status,
-                    "result": job.result, "error": job.error}
+            return {
+                "id": job.id,
+                "kind": job.kind,
+                "status": job.status,
+                "result": job.result,
+                "error": job.error,
+            }
 
     def reset(self) -> None:
         """Test helper - drop everything."""

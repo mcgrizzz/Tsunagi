@@ -8,6 +8,7 @@ model - which would also break saveDeckConfig's read-modify-write round trip.
 The query DSL filters plain Mappings, so select/where still work over the
 nested new/rev/lapse objects.
 """
+
 import copy
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -56,8 +57,9 @@ def list_deck_configs(col: Collection, wants=None) -> List[Dict[str, Any]]:
 
 
 @as_query_op
-def get_deck_configs_by_ids(col: Collection, ids: Sequence[int],
-                            wants=None) -> List[Dict[str, Any]]:
+def get_deck_configs_by_ids(
+    col: Collection, ids: Sequence[int], wants=None
+) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for cid in ids:
         conf = _config(col, int(cid))
@@ -93,15 +95,17 @@ def create_deck_config(col: Collection, data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @as_collection_op
-def patch_deck_config(col: Collection, config_id: int,
-                      updates: Dict[str, Any]) -> Dict[str, Any]:
+def patch_deck_config(col: Collection, config_id: int, updates: Dict[str, Any]) -> Dict[str, Any]:
     conf = _config(col, int(config_id))
     if conf is None:
         raise ResourceNotFoundError("Deck preset", int(config_id))
     merged = _merge(conf, updates)
     if merged.get("name") != conf.get("name"):
-        ensure_name_free("Preset", merged.get("name"),
-                         [c["name"] for c in col.decks.all_config() if int(c["id"]) != int(config_id)])
+        ensure_name_free(
+            "Preset",
+            merged.get("name"),
+            [c["name"] for c in col.decks.all_config() if int(c["id"]) != int(config_id)],
+        )
     # The id is the resource's identity, not a settable property.
     merged["id"] = int(config_id)
     col.decks.update_config(merged)

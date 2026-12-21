@@ -10,8 +10,8 @@ CLIENT = {
     "name": "Saladict",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary extension; syncs its notebook",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["sync"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/crimx/ext-saladict",
     "commit": "5688d75",
     "read": "2026-12-08",
@@ -22,9 +22,9 @@ CLIENT = {
     ],
     "uses": "axios, default branch dev",
     "notes": "Defaults: deck 'Saladict', note type 'Saladict Word' (a Cloze type), no tags. After adding, it sends "
-             "sync if 'syncServer' is on, and ignores its errors. A note type that isn't Cloze (made by an "
-             "older Saladict) stops syncing until migrated; the migration uses AnkiConnect's JSON-RPC API "
-             "(/api/v1), which Tsunagi answers 404, so Saladict says migration is unsupported.",
+    "sync if 'syncServer' is on, and ignores its errors. A note type that isn't Cloze (made by an "
+    "older Saladict) stops syncing until migrated; the migration uses AnkiConnect's JSON-RPC API "
+    "(/api/v1), which Tsunagi answers 404, so Saladict says migration is unsupported.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "null", "method": "POST"}

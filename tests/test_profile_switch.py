@@ -38,8 +38,7 @@ def profile_ui(monkeypatch):
         state.visible = True
 
     mw = SimpleNamespace(
-        pm=SimpleNamespace(name="Source", profiles=lambda: ["Source", "Target"],
-                           load=load),
+        pm=SimpleNamespace(name="Source", profiles=lambda: ["Source", "Target"], load=load),
         isVisible=lambda: state.visible,
         unloadProfileAndShowProfileManager=unload,
         loadProfile=show,

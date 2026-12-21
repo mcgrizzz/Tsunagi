@@ -1,6 +1,7 @@
 """
 Full-app tests for the /v1/decks resource over the fake collection.
 """
+
 import pytest
 
 
@@ -30,21 +31,25 @@ class TestStats:
 
     def _seed(self, client):
         client.post("/v1/decks", json={"name": "JP"})
-        did = [d["id"] for d in client.get("/v1/decks").json()["items"]
-               if d["name"] == "JP"][0]
+        did = [d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
         for i in range(3):
-            client.post("/v1/notes", json={
-                "noteTypeName": "Basic", "deckName": "JP",
-                "fields": {"Front": f"card{i}"}})
+            client.post(
+                "/v1/notes",
+                json={"noteTypeName": "Basic", "deckName": "JP", "fields": {"Front": f"card{i}"}},
+            )
         return did
 
     def test_counts_returned_when_selected(self, client):
         did = self._seed(client)
-        body = client.get("/v1/decks", params={
-            "select": "id,name,new_count,total_in_deck",
-            "where": f"id=={did}", "shape": "object"}).json()
-        assert body["items"] == [
-            {"id": did, "name": "JP", "new_count": 3, "total_in_deck": 3}]
+        body = client.get(
+            "/v1/decks",
+            params={
+                "select": "id,name,new_count,total_in_deck",
+                "where": f"id=={did}",
+                "shape": "object",
+            },
+        ).json()
+        assert body["items"] == [{"id": did, "name": "JP", "new_count": 3, "total_in_deck": 3}]
 
     def test_counts_skipped_when_not_asked_for(self, client, col):
         self._seed(client)
@@ -53,37 +58,49 @@ class TestStats:
         col.sched.deck_due_tree = lambda: calls.append(1) or original()
 
         client.get("/v1/decks", params={"select": "id,name"})
-        assert calls == []                      # no tree walk for a cheap select
+        assert calls == []  # no tree walk for a cheap select
 
         client.get("/v1/decks", params={"select": "id,new_count"})
-        assert len(calls) == 1                  # ...and exactly one for the page
+        assert len(calls) == 1  # ...and exactly one for the page
 
     def test_bare_listing_includes_counts(self, client):
         self._seed(client)
         jp = [d for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
-        assert jp["new_count"] == 3             # no select means the whole record
+        assert jp["new_count"] == 3  # no select means the whole record
 
     def test_deck_absent_from_the_tree_reports_zeros(self, client, col):
         # Regression: Anki drops the Default deck from deck_due_tree() while
         # it's empty and other decks exist, and a deck with no node was
         # reporting null counts - "unknown" where zero is the truth.
-        self._seed(client)                       # a second deck, so Default is dropped
+        self._seed(client)  # a second deck, so Default is dropped
+
         def tree_ids(node):
             return {int(node.deck_id)} | {i for c in node.children for i in tree_ids(c)}
+
         assert 1 not in tree_ids(col.sched.deck_due_tree())
 
-        empty = client.get("/v1/decks", params={
-            "select": "name,new_count,review_count,total_in_deck",
-            "where": "name==Default", "shape": "object"}).json()["items"][0]
-        assert empty == {"name": "Default", "new_count": 0,
-                         "review_count": 0, "total_in_deck": 0}
+        empty = client.get(
+            "/v1/decks",
+            params={
+                "select": "name,new_count,review_count,total_in_deck",
+                "where": "name==Default",
+                "shape": "object",
+            },
+        ).json()["items"][0]
+        assert empty == {"name": "Default", "new_count": 0, "review_count": 0, "total_in_deck": 0}
 
     def test_parent_aggregates_children(self, client):
         client.post("/v1/decks", json={"name": "A::B"})
-        client.post("/v1/notes", json={
-            "noteTypeName": "Basic", "deckName": "A::B", "fields": {"Front": "x"}})
-        decks = {d["name"]: d for d in client.get(
-            "/v1/decks", params={"select": "name,total_in_deck", "shape": "object"}).json()["items"]}
+        client.post(
+            "/v1/notes",
+            json={"noteTypeName": "Basic", "deckName": "A::B", "fields": {"Front": "x"}},
+        )
+        decks = {
+            d["name"]: d
+            for d in client.get(
+                "/v1/decks", params={"select": "name,total_in_deck", "shape": "object"}
+            ).json()["items"]
+        }
         assert decks["A::B"]["total_in_deck"] == 1
         # Anki rolls the DUE counts up into a parent but not total_in_deck,
         # which counts only the cards sitting directly in that deck.
@@ -115,8 +132,9 @@ class TestMutations:
 
     def test_patch_rename_children_follow(self, client):
         deck_id = client.post("/v1/decks", json={"name": "A::B"}).json()["result"]["id"]
-        parent_id = next(d["id"] for d in client.get("/v1/decks").json()["items"]
-                         if d["name"] == "A")
+        parent_id = next(
+            d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "A"
+        )
         resp = client.patch(f"/v1/decks/{parent_id}", json={"name": "X"})
         assert resp.status_code == 200
         names = {d["id"]: d["name"] for d in client.get("/v1/decks").json()["items"]}
@@ -145,6 +163,7 @@ class TestMutations:
 def _retention_supported():
     # Pure proto import - safe without aqt, and what the adapter itself checks.
     from anki import decks_pb2
+
     return "desired_retention" in decks_pb2.Deck.Normal.DESCRIPTOR.fields_by_name
 
 
@@ -155,16 +174,18 @@ class TestDesiredRetention:
         return client.post("/v1/decks", json={"name": name}).json()["result"]["id"]
 
     def _read(self, client, deck_id):
-        return next(d["desired_retention"] for d in
-                    client.get("/v1/decks").json()["items"] if d["id"] == deck_id)
+        return next(
+            d["desired_retention"]
+            for d in client.get("/v1/decks").json()["items"]
+            if d["id"] == deck_id
+        )
 
     def test_null_when_never_set(self, client):
         assert self._read(client, self._make(client)) is None
 
     def test_patch_round_trips_or_501(self, client):
         deck_id = self._make(client)
-        resp = client.patch(f"/v1/decks/{deck_id}",
-                            json={"desired_retention": 0.85})
+        resp = client.patch(f"/v1/decks/{deck_id}", json={"desired_retention": 0.85})
         if _retention_supported():
             assert resp.status_code == 200
             assert resp.json()["result"]["desired_retention"] == pytest.approx(0.85)
@@ -177,8 +198,7 @@ class TestDesiredRetention:
     def test_explicit_null_clears(self, client):
         deck_id = self._make(client)
         client.patch(f"/v1/decks/{deck_id}", json={"desired_retention": 0.85})
-        resp = client.patch(f"/v1/decks/{deck_id}",
-                            json={"desired_retention": None})
+        resp = client.patch(f"/v1/decks/{deck_id}", json={"desired_retention": None})
         assert resp.status_code == 200
         assert self._read(client, deck_id) is None
 

@@ -1,4 +1,5 @@
 """POST /v1/notes:upsert (backlog 7.1): create, or merge into the one match."""
+
 import pytest
 
 
@@ -17,8 +18,12 @@ def vocab(col):
 
 
 def item(expression="食べる", **fields):
-    return {"noteTypeName": "Mining", "deckName": "Default", "tags": ["mined"],
-            "fields": {"Expression": expression, **fields}}
+    return {
+        "noteTypeName": "Mining",
+        "deckName": "Default",
+        "tags": ["mined"],
+        "fields": {"Expression": expression, **fields},
+    }
 
 
 def existing(col, expression="食べる", tags=("old",), deck="Default", **fields):
@@ -46,11 +51,17 @@ def test_no_match_creates(client, vocab):
 
 def test_one_match_merges_by_the_rules(client, vocab):
     nid = existing(vocab, Sentence="s1", Audio="")
-    out = upsert(client, {**item(Sentence="s2", Audio="[sound:a.mp3]"),
-                          "onMatch": {"fields": {"Sentence": "append"}}})
+    out = upsert(
+        client,
+        {
+            **item(Sentence="s2", Audio="[sound:a.mp3]"),
+            "onMatch": {"fields": {"Sentence": "append"}},
+        },
+    )
     assert out["created"] == []
-    assert out["updated"] == [{"index": 0, "id": nid, "fields_changed": ["Sentence", "Audio"],
-                               "tags_changed": True}]
+    assert out["updated"] == [
+        {"index": 0, "id": nid, "fields_changed": ["Sentence", "Audio"], "tags_changed": True}
+    ]
     note = vocab.get_note(nid)
     assert (note["Sentence"], note["Audio"]) == ("s1<br>s2", "[sound:a.mp3]")
     assert sorted(note.tags) == ["mined", "old"]
@@ -63,10 +74,17 @@ def test_default_rule_only_fills_empty_fields(client, vocab):
     assert (note["Sentence"], note["Audio"]) == ("mine", "new.mp3")
 
 
-@pytest.mark.parametrize("rule, new, result", [
-    ("keep", "new", "old"), ("replace", "new", "new"), ("replace", "", "old"),
-    ("replace_if_empty", "new", "old"), ("append", "new", "old|new"), ("append", "old", "old"),
-])
+@pytest.mark.parametrize(
+    "rule, new, result",
+    [
+        ("keep", "new", "old"),
+        ("replace", "new", "new"),
+        ("replace", "", "old"),
+        ("replace_if_empty", "new", "old"),
+        ("append", "new", "old|new"),
+        ("append", "old", "old"),
+    ],
+)
 def test_each_field_rule(client, vocab, rule, new, result):
     nid = existing(vocab, Sentence="old")
     upsert(client, {**item(Sentence=new), "onMatch": {"fields": {"*": rule}, "separator": "|"}})
@@ -78,11 +96,15 @@ def test_repeating_an_append_changes_nothing(client, vocab):
     body = {**item(Sentence="s2"), "onMatch": {"fields": {"Sentence": "append"}}}
     upsert(client, body)
     again = upsert(client, body)
-    assert again["updated"][0]["fields_changed"] == [] and again["updated"][0]["tags_changed"] is False
+    assert (
+        again["updated"][0]["fields_changed"] == [] and again["updated"][0]["tags_changed"] is False
+    )
     assert vocab.get_note(nid)["Sentence"] == "s1<br>s2"
 
 
-@pytest.mark.parametrize("mode, tags", [("union", ["mined", "old"]), ("replace", ["mined"]), ("keep", ["old"])])
+@pytest.mark.parametrize(
+    "mode, tags", [("union", ["mined", "old"]), ("replace", ["mined"]), ("keep", ["old"])]
+)
 def test_tag_modes(client, vocab, mode, tags):
     nid = existing(vocab)
     upsert(client, {**item(), "onMatch": {"tags": mode}})
@@ -90,7 +112,9 @@ def test_tag_modes(client, vocab, mode, tags):
 
 
 def test_default_match_is_ankis_duplicate_check(client, vocab):
-    nid = existing(vocab, expression="<b>食べる</b>")  # HTML ignored, as Anki's duplicate check does
+    nid = existing(
+        vocab, expression="<b>食べる</b>"
+    )  # HTML ignored, as Anki's duplicate check does
     out = upsert(client, item(Sentence="s"))
     assert [u["id"] for u in out["updated"]] == [nid]
 

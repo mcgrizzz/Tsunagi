@@ -1,6 +1,7 @@
 """Keys and cursors belong to a profile's collection (6.120): after a switch, a
 keyed retry is a new request and an old cursor is refused; on the same profile
 reopened, both still work."""
+
 import pytest
 from anki.collection import Collection
 from fakes.anki_stubs import mw
@@ -52,7 +53,6 @@ def test_a_write_retried_after_a_switch_is_made_in_the_new_profile(client, switc
     again = client.post("/v1/decks", json={"name": "Mined"}, headers={"Idempotency-Key": "k1"})
     assert "idempotent-replayed" not in again.headers
     assert other.decks.id_for_name("Mined")
-
 
 
 def test_a_retry_on_the_same_profile_reopened_is_still_replayed(client, col):

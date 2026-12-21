@@ -18,21 +18,27 @@ ANKI_CONSOLE_EXE = Path(r"C:\Users\Andrew\AppData\Local\Programs\Anki\anki-conso
 
 # --- Helpers ------------------------------------------------------------------
 
+
 def sh(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
     print("+", " ".join(cmd))
     return subprocess.run(cmd, check=check)
 
+
 def kill_process(image_name: str) -> None:
     """Silently kill a process by name if running (Windows)."""
     try:
-        subprocess.run(["taskkill", "/IM", image_name, "/F", "/T"], check=False, capture_output=True)
+        subprocess.run(
+            ["taskkill", "/IM", image_name, "/F", "/T"], check=False, capture_output=True
+        )
     except Exception as e:
         print(f"Ignored taskkill error: {e}")
+
 
 def latest_zip(dist_dir: Path) -> Optional[Path]:
     """Return the newest built add-on (a zip under an .ankiaddon name)."""
     zips = sorted(dist_dir.glob("*.ankiaddon"), key=lambda p: p.stat().st_mtime, reverse=True)
     return zips[0] if zips else None
+
 
 def extract_zip(src: Path, dest: Path) -> None:
     """Wipe destination and extract ZIP there."""
@@ -42,7 +48,9 @@ def extract_zip(src: Path, dest: Path) -> None:
     with zipfile.ZipFile(src) as z:
         z.extractall(dest)
 
+
 # --- Main ---------------------------------------------------------------------
+
 
 def main() -> int:
     print("== Step 1: Building add-on ==")
@@ -71,6 +79,7 @@ def main() -> int:
 
     print("Done.")
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())

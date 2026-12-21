@@ -10,7 +10,13 @@ from test_compat_downloads import download_url as download_url
 @pytest.mark.parametrize("action", ["addNote", "updateNoteFields", "canAddNoteWithErrorDetail"])
 @pytest.mark.parametrize("fields", [None, [], {"Back": 1}])
 def test_storage_result_precedes_next_download(
-    client, col, monkeypatch, download_url, download_requests, action, fields,
+    client,
+    col,
+    monkeypatch,
+    download_url,
+    download_requests,
+    action,
+    fields,
 ):
     from tsunagi.http.compat import downloads
 
@@ -31,13 +37,16 @@ def test_storage_result_precedes_next_download(
     monkeypatch.setattr(col.media, "write_data", record_write)
     monkeypatch.setattr(downloads, "download_media", record_fetch)
     spec = {
-        "modelName": "Basic", "deckName": "Default",
+        "modelName": "Basic",
+        "deckName": "Default",
         "fields": {"Front": "staged media probe", "Back": "updated"},
         "audio": [
             {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
             {"filename": "failed.mp3", "data": "YXVkaW8=", "fields": fields},
         ],
-        "video": [{"filename": "suffix.mp3", "url": download_url + "/200/declared", "fields": ["Back"]}],
+        "video": [
+            {"filename": "suffix.mp3", "url": download_url + "/200/declared", "fields": ["Back"]}
+        ],
     }
     if action == "updateNoteFields":
         note = col.new_note(col.models.by_name("Basic"))
@@ -80,15 +89,33 @@ def test_storage_result_precedes_next_download(
 
 
 def test_field_append_failure_stops_download_after_storing_file(
-    client, col, download_url, download_requests,
+    client,
+    col,
+    download_url,
+    download_requests,
 ):
-    reply = client.post("/", json={"action": "canAddNoteWithErrorDetail", "version": 6, "params": {"note": {
-        "modelName": "Basic", "deckName": "Default", "fields": {"Front": "bad field probe", "Back": None},
-        "audio": [
-            {"filename": "stored.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
-            {"filename": "suffix.mp3", "url": download_url + "/200/declared", "fields": ["Back"]},
-        ],
-    }}}).json()
+    reply = client.post(
+        "/",
+        json={
+            "action": "canAddNoteWithErrorDetail",
+            "version": 6,
+            "params": {
+                "note": {
+                    "modelName": "Basic",
+                    "deckName": "Default",
+                    "fields": {"Front": "bad field probe", "Back": None},
+                    "audio": [
+                        {"filename": "stored.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
+                        {
+                            "filename": "suffix.mp3",
+                            "url": download_url + "/200/declared",
+                            "fields": ["Back"],
+                        },
+                    ],
+                }
+            },
+        },
+    ).json()
     assert reply["error"] is None
     assert reply["result"]["canAdd"] is False
     assert "NoneType" in reply["result"]["error"]

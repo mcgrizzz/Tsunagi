@@ -106,11 +106,14 @@ def decks_for_cards(col, cards):
         return result
     deck_ids = {}
     for offset in range(0, len(cards), 250):
-        batch = cards[offset:offset + 250]
+        batch = cards[offset : offset + 250]
         placeholders = ",".join("?" for _ in batch)
-        deck_ids.update(col.db.all(
-            f"select id, did from cards where id in ({placeholders})", *batch,
-        ))
+        deck_ids.update(
+            col.db.all(
+                f"select id, did from cards where id in ({placeholders})",
+                *batch,
+            )
+        )
     result = {}
     for card in cards:
         name = col.decks.get(deck_ids.get(card))["name"]
@@ -133,9 +136,11 @@ def validate_object_ids(col, ids, *, notes=False, note_cards=False):
         if note_cards:
             # notesInfo binds IDs to its card lookup before loading note objects.
             for offset in range(0, len(ids), 999):
-                batch = ids[offset:offset + 999]
-                col.db.all("select id from cards where nid in ("
-                           + ",".join("?" for _ in batch) + ")", *batch)
+                batch = ids[offset : offset + 999]
+                col.db.all(
+                    "select id from cards where nid in (" + ",".join("?" for _ in batch) + ")",
+                    *batch,
+                )
         load = col.get_note if notes else col.get_card
         resolved = []
         for value in ids:
@@ -165,10 +170,14 @@ def raw_card_schedule(col, ids, *, due=False, complete=False):
                 result.append(True if due else 0)
             elif due:
                 reviewed, interval = col.db.all(
-                    "select id/1000.0, ivl from revlog where cid = ?", cid,
+                    "select id/1000.0, ivl from revlog where cid = ?",
+                    cid,
                 )[-1]
-                result.append(bool(col.find_cards(f"cid:{cid} is:due")) if interval >= -1200
-                              else reviewed - interval <= time.time())
+                result.append(
+                    bool(col.find_cards(f"cid:{cid} is:due"))
+                    if interval >= -1200
+                    else reviewed - interval <= time.time()
+                )
             else:
                 history = col.db.list("select ivl from revlog where cid = ?", cid)
                 result.append(history if complete else history[-1])
@@ -186,10 +195,14 @@ def reviews_for_raw_ids(col, ids):
     try:
         reviews = {}
         for offset in range(0, len(ids), 999):
-            batch = ids[offset:offset + 999]
+            batch = ids[offset : offset + 999]
             rows = col.db.all(
-                "select cid, " + ", ".join(keys) + " from revlog where cid in ("
-                + ",".join("?" for _ in batch) + ")", *batch,
+                "select cid, "
+                + ", ".join(keys)
+                + " from revlog where cid in ("
+                + ",".join("?" for _ in batch)
+                + ")",
+                *batch,
             )
             for cid, *row in rows:
                 reviews.setdefault(cid, []).append(dict(zip(keys, row, strict=True)))
@@ -249,8 +262,9 @@ def bulk_note_tags(col, notes, tags, add=True):
     try:
         operation = col.tags.bulk_add if add else col.tags.bulk_remove
         changes = operation(notes, tags)
-        return ValueWithChanges(None, changes,
-                                event_changes=lambda: {"notes": {"updated": list(notes)}})
+        return ValueWithChanges(
+            None, changes, event_changes=lambda: {"notes": {"updated": list(notes)}}
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -352,8 +366,16 @@ def _legacy_field_changes():
     """The legacy saving methods discard the backend's change report."""
     from anki.collection import OpChanges
 
-    return OpChanges(notetype=True, note=True, card=True, browser_table=True,
-                     browser_sidebar=True, note_text=True, study_queues=True, mtime=True)
+    return OpChanges(
+        notetype=True,
+        note=True,
+        card=True,
+        browser_table=True,
+        browser_sidebar=True,
+        note_text=True,
+        study_queues=True,
+        mtime=True,
+    )
 
 
 @as_collection_op
@@ -417,7 +439,9 @@ def mutate_model_field_raw(col, model_name, action, name, value=None, index=None
 
 
 @as_collection_op
-def mutate_model_template_raw(col, model_name, action, name=None, value=None, index=None, spec=None):
+def mutate_model_template_raw(
+    col, model_name, action, name=None, value=None, index=None, spec=None
+):
     """Preserve raw template values and upstream's unsaved existing-template path."""
     from .models import template_cards
 
@@ -529,10 +553,14 @@ def reschedule_cards_raw(col, cards, action, days=None):
     try:
         if action == "forget":
             changes = col.sched.schedule_cards_as_new(
-                cards, restore_position=True, reset_counts=False)
+                cards, restore_position=True, reset_counts=False
+            )
         elif action == "relearn":
             # Upstream's raw UPDATE, as a card update: raw SQL would wipe Anki's undo history.
-            found = [col.get_card(cid) for cid in col.db.list("select id from cards where id in " + _sql_ids(cards))]
+            found = [
+                col.get_card(cid)
+                for cid in col.db.list("select id from cards where id in " + _sql_ids(cards))
+            ]
             if not found:
                 return None
             for card in found:
@@ -542,8 +570,11 @@ def reschedule_cards_raw(col, cards, action, days=None):
             changes = col.sched.set_due_date(cards, days, config_key=None)
         else:
             raise ValueError(f"unknown scheduling action: {action}")
-        return ValueWithChanges(None, changes.changes if hasattr(changes, "changes") else changes,
-                                event_changes=_logged(col, cards, before))
+        return ValueWithChanges(
+            None,
+            changes.changes if hasattr(changes, "changes") else changes,
+            event_changes=_logged(col, cards, before),
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -582,8 +613,7 @@ def suspend_cards_raw(col, cards, suspend=True):
                 cards.remove(cid)
         if len(cards) == 0:
             return False
-        changes = (col.sched.suspend_cards(cards) if suspend
-                   else col.sched.unsuspend_cards(cards))
+        changes = col.sched.suspend_cards(cards) if suspend else col.sched.unsuspend_cards(cards)
         return ValueWithChanges(True, changes.changes if hasattr(changes, "changes") else changes)
     except Exception as exc:
         raise ValueError(str(exc)) from exc
@@ -624,8 +654,11 @@ def answer_cards_raw(col, answers):
     if not saved:
         return value
     reviews = reviews_since(col, reviews_before)
-    return ValueWithChanges(value, changes, event_changes=lambda: {
-        "cards": {"updated": answered}, "reviews": {"created": reviews}})
+    return ValueWithChanges(
+        value,
+        changes,
+        event_changes=lambda: {"cards": {"updated": answered}, "reviews": {"created": reviews}},
+    )
 
 
 @as_query_op
@@ -686,9 +719,15 @@ def export_package_legacy(col, deck_name, path, include_sched=False):
         else:
             from .collection import _export_package
 
-            _export_package(col, int(deck["id"]), path,
-                            with_scheduling=include_sched, with_media=True,
-                            legacy=True, with_deck_configs=include_sched)
+            _export_package(
+                col,
+                int(deck["id"]),
+                path,
+                with_scheduling=include_sched,
+                with_media=True,
+                legacy=True,
+                with_deck_configs=include_sched,
+            )
         return True
     except Exception as exc:
         raise ValueError(str(exc)) from exc
@@ -709,21 +748,35 @@ def import_package_legacy(col, path):
 
             # Match Anki's replacement wrapper exactly. Native imports instead
             # start with the user's saved choices and accept explicit overrides.
-            result = col.import_anki_package(ImportAnkiPackageRequest(
-                package_path=path,
-                options=ImportAnkiPackageOptions(
-                    merge_notetypes=True, with_scheduling=True, with_deck_configs=True),
-            ))
+            result = col.import_anki_package(
+                ImportAnkiPackageRequest(
+                    package_path=path,
+                    options=ImportAnkiPackageOptions(
+                        merge_notetypes=True, with_scheduling=True, with_deck_configs=True
+                    ),
+                )
+            )
             return ValueWithChanges(True, result.changes)
 
         importer_class(col, path).run()
         # The old importer doesn't return change metadata. Import may alter
         # notes, models, scheduling, decks and presets, so refresh those views.
-        return ValueWithChanges(True, OpChanges(
-            card=True, note=True, notetype=True, deck=True, deck_config=True,
-            tag=True, mtime=True, browser_table=True, browser_sidebar=True,
-            note_text=True, study_queues=True,
-        ))
+        return ValueWithChanges(
+            True,
+            OpChanges(
+                card=True,
+                note=True,
+                notetype=True,
+                deck=True,
+                deck_config=True,
+                tag=True,
+                mtime=True,
+                browser_table=True,
+                browser_sidebar=True,
+                note_text=True,
+                study_queues=True,
+            ),
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 

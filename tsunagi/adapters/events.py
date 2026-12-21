@@ -12,6 +12,7 @@ and a consumer that falls behind gets a `gap` replacing its incomplete
 backlog on the next drain. Collection notifications describe each affected
 resource with a named event, before subscriber filtering and queueing.
 """
+
 from __future__ import annotations
 
 import threading
@@ -25,13 +26,27 @@ from ..shared.permissions import allows, current_caller
 MAX_QUEUED = 500  # per subscriber; beyond this the oldest events drop
 
 
-CHANGE_RESOURCES = frozenset({
-    "notes", "cards", "note_types", "decks", "tags", "reviews", "scheduler", "config",
-})
-DATA_EVENT_TYPES = (frozenset(f"{resource}.stale" for resource in CHANGE_RESOURCES)
-                    | frozenset(f"{resource}.{kind}" for resource in ("notes", "cards")
-                                for kind in ("created", "updated", "deleted"))
-                    | {"reviews.created", "decks.counts"})
+CHANGE_RESOURCES = frozenset(
+    {
+        "notes",
+        "cards",
+        "note_types",
+        "decks",
+        "tags",
+        "reviews",
+        "scheduler",
+        "config",
+    }
+)
+DATA_EVENT_TYPES = (
+    frozenset(f"{resource}.stale" for resource in CHANGE_RESOURCES)
+    | frozenset(
+        f"{resource}.{kind}"
+        for resource in ("notes", "cards")
+        for kind in ("created", "updated", "deleted")
+    )
+    | {"reviews.created", "decks.counts"}
+)
 # access.changed is a connection message, like ready and gap: every stream
 # gets it, and types=access.changed asks for nothing else (6.100).
 ACCESS_CHANGED = "access.changed"
@@ -48,8 +63,9 @@ ADDON_EVENT_PREFIX = ADDONS + "."
 def _collection_events(payload: dict, *, broad: bool = False) -> List[dict]:
     """Describe each resource once, using confirmed results where available."""
     affected = payload.get("affected")
-    resources = (CHANGE_RESOURCES if broad or not affected or "collection" in affected
-                 else set(affected))
+    resources = (
+        CHANGE_RESOURCES if broad or not affected or "collection" in affected else set(affected)
+    )
     results = {} if broad else payload.get("changes", {})
     metadata = {key: payload[key] for key in ("by", "app", "anki") if key in payload}
     events = []
@@ -59,8 +75,13 @@ def _collection_events(payload: dict, *, broad: bool = False) -> List[dict]:
                 if ids:
                     events.append({**metadata, "type": f"{resource}.{kind}", "ids": ids})
         else:
-            events.append({**metadata, "type": f"{resource}.stale",
-                           "reason": "collection" if broad else "details_unavailable"})
+            events.append(
+                {
+                    **metadata,
+                    "type": f"{resource}.stale",
+                    "reason": "collection" if broad else "details_unavailable",
+                }
+            )
     return events
 
 
@@ -74,10 +95,16 @@ class ApiOp:
     concurrent ops. After a dev reload an in-flight op still holding the old
     module's class maps to origin "ui" - harmless.
     """
+
     __slots__ = ("details", "collection", "changes", "client")
 
-    def __init__(self, details: Optional[Dict[str, Any]] = None, *,
-                 collection: Any = None, client: Optional[str] = None) -> None:
+    def __init__(
+        self,
+        details: Optional[Dict[str, Any]] = None,
+        *,
+        collection: Any = None,
+        client: Optional[str] = None,
+    ) -> None:
         self.details = dict(details or {})
         self.collection = collection
         self.changes: Dict[str, Any] = {}
@@ -87,11 +114,17 @@ class ApiOp:
 class _Subscriber:
     __slots__ = ("queue", "dropped", "ready", "types", "resources", "grants", "wake")
 
-    def __init__(self, session_id: str, after_seq: int, *, profile: str,
-                 types: Optional[FrozenSet[str]],
-                 resources: Optional[FrozenSet[str]],
-                 grants: Optional[FrozenSet[str]],
-                 wake: Callable[[], None]) -> None:
+    def __init__(
+        self,
+        session_id: str,
+        after_seq: int,
+        *,
+        profile: str,
+        types: Optional[FrozenSet[str]],
+        resources: Optional[FrozenSet[str]],
+        grants: Optional[FrozenSet[str]],
+        wake: Callable[[], None],
+    ) -> None:
         self.wake = wake  # tells the stream to drain; must not block
         self.types = types
         self.resources = resources
@@ -100,8 +133,13 @@ class _Subscriber:
         self.dropped = 0
         # Registration and its boundary are captured under the publish lock.
         # Kept outside the bounded queue, so overflow cannot displace ready.
-        self.ready = {"type": "ready", "session_id": session_id, "profile": profile,
-                      "after_seq": after_seq, "ts": int(time.time() * 1000)}
+        self.ready = {
+            "type": "ready",
+            "session_id": session_id,
+            "profile": profile,
+            "after_seq": after_seq,
+            "ts": int(time.time() * 1000),
+        }
 
     def accepts(self, type: str) -> bool:
         if self.grants is not None and not event_permitted(self.grants, type):
@@ -118,8 +156,7 @@ class _Subscriber:
         if self.types is not None and type not in self.types:
             if not (is_data and "change" in self.types):
                 return False
-        return (not is_data or self.resources is None
-                or type.split(".", 1)[0] in self.resources)
+        return not is_data or self.resources is None or type.split(".", 1)[0] in self.resources
 
 
 class EventBroker:
@@ -155,10 +192,14 @@ class EventBroker:
             self._fsrs = _fsrs_enabled(collection)
             return self._session_id
 
-    def subscribe(self, *, types: Optional[FrozenSet[str]] = None,
-                  resources: Optional[FrozenSet[str]] = None,
-                  grants: Optional[FrozenSet[str]] = None,
-                  wake: Callable[[], None] = lambda: None) -> Optional[int]:
+    def subscribe(
+        self,
+        *,
+        types: Optional[FrozenSet[str]] = None,
+        resources: Optional[FrozenSet[str]] = None,
+        grants: Optional[FrozenSet[str]] = None,
+        wake: Callable[[], None] = lambda: None,
+    ) -> Optional[int]:
         """`grants`: the caller's; None (internal use and tests) sends every kind."""
         with self._lock:
             if self._draining or self._session_id is None:
@@ -169,8 +210,14 @@ class EventBroker:
             token = self._next_token
             self._next_token += 1
             self._subscribers[token] = _Subscriber(
-                self._session_id, self._seq, profile=self._profile, types=types, resources=resources,
-                grants=grants, wake=wake)
+                self._session_id,
+                self._seq,
+                profile=self._profile,
+                types=types,
+                resources=resources,
+                grants=grants,
+                wake=wake,
+            )
             return token
 
     def ready(self, token: int) -> Optional[Dict[str, Any]]:
@@ -196,17 +243,21 @@ class EventBroker:
     def has_change_subscribers(self) -> bool:
         """Avoid preparing changed IDs for answer/sync-only listeners."""
         with self._lock:
-            return any(sub.types is None or "change" in sub.types
-                       or bool(sub.types & DATA_EVENT_TYPES)
-                       for sub in self._subscribers.values())
+            return any(
+                sub.types is None or "change" in sub.types or bool(sub.types & DATA_EVENT_TYPES)
+                for sub in self._subscribers.values()
+            )
 
     def publish(self, type: str, *, collection: Any = None, **payload: Any) -> None:
         """Fan out live events; reject a late operation from an old collection."""
         with self._lock:
             if self._draining:
                 return
-            if (collection is not None and self._collection is not None
-                    and collection is not self._collection):
+            if (
+                collection is not None
+                and self._collection is not None
+                and collection is not self._collection
+            ):
                 return
             if type in ("change", "reset"):
                 for event in _collection_events(payload, broad=type == "reset"):
@@ -216,8 +267,13 @@ class EventBroker:
 
     def _enqueue_locked(self, type: str, payload: dict) -> None:
         self._seq += 1
-        event = {**payload, "type": type, "seq": self._seq,
-                 "session_id": self._session_id, "ts": int(time.time() * 1000)}
+        event = {
+            **payload,
+            "type": type,
+            "seq": self._seq,
+            "session_id": self._session_id,
+            "ts": int(time.time() * 1000),
+        }
         for sub in self._subscribers.values():
             if not sub.accepts(type):
                 continue
@@ -262,10 +318,16 @@ class EventBroker:
                 sub.dropped = 0
                 # Connection-local control: no global event ID. The boundary
                 # and discard happen under the same lock as live publication.
-                return [{"type": "gap", "after_seq": self._seq,
-                         "session_id": self._session_id,
-                         "ts": int(time.time() * 1000), "reason": "lagged",
-                         "discarded": discarded}]
+                return [
+                    {
+                        "type": "gap",
+                        "after_seq": self._seq,
+                        "session_id": self._session_id,
+                        "ts": int(time.time() * 1000),
+                        "reason": "lagged",
+                        "discarded": discarded,
+                    }
+                ]
             return events
 
     def begin_drain(self, session_id: Optional[str] = None, reason: str = "shutdown") -> None:
@@ -314,8 +376,7 @@ def event_permitted(grants: FrozenSet[str], type: str) -> bool:
         return allows(grants, "events:reviews")
     if type.startswith(ADDON_EVENT_PREFIX):
         return allows(grants, "read:addons")
-    return (type not in DATA_EVENT_TYPES | {DAY_CHANGED}
-            or allows(grants, "events:changes"))
+    return type not in DATA_EVENT_TYPES | {DAY_CHANGED} or allows(grants, "events:changes")
 
 
 # Module singleton, mirroring adapters.jobs.jobs.
@@ -355,8 +416,11 @@ def _changed_flags(changes: Any) -> List[str]:
     """True flags of an OpChanges, by descriptor - version-proof. The "kind"
     skip mirrors Anki's own op_made_changes (defensive; no such field on
     either pinned version)."""
-    return [f.name for f in changes.DESCRIPTOR.fields
-            if f.name != "kind" and getattr(changes, f.name, False)]
+    return [
+        f.name
+        for f in changes.DESCRIPTOR.fields
+        if f.name != "kind" and getattr(changes, f.name, False)
+    ]
 
 
 # Ordinary UI text edits use these flags. Keep API writes, untagged undo,
@@ -415,12 +479,15 @@ def dispatch_op(changes: Any, handler: Any, label: Optional[str] = None) -> None
     record_changes = handler.changes if api else {}
     if scanner is not None and record_changes:
         scanner.reported(record_changes)
-    broker.publish("change",
-                   **({"changes": record_changes} if record_changes else {}),
-                   collection=handler.collection if api else None,
-                   by=origin, affected=affected_resources(flags),
-                   **({"app": handler.client} if api and handler.client else {}),
-                   anki=anki)
+    broker.publish(
+        "change",
+        **({"changes": record_changes} if record_changes else {}),
+        collection=handler.collection if api else None,
+        by=origin,
+        affected=affected_resources(flags),
+        **({"app": handler.client} if api and handler.client else {}),
+        anki=anki,
+    )
 
 
 def publish_review(card: Any, ease: int, *, origin: str = "ui", collection: Any = None) -> None:
@@ -428,12 +495,20 @@ def publish_review(card: Any, ease: int, *, origin: str = "ui", collection: Any 
     state costs no extra read; fields match /v1/cards rows."""
     state = getattr(card, "memory_state", None)
     caller = current_caller.get() if origin == "api" else None
-    broker.publish("cards.answered", collection=collection, by=origin,
-                   **({"app": caller.name} if caller else {}),
-                   card_id=int(card.id), rating=int(ease), interval=int(card.ivl),
-                   due=int(card.due), queue=int(card.queue),
-                   memory_state=None if state is None else {
-                       "stability": state.stability, "difficulty": state.difficulty})
+    broker.publish(
+        "cards.answered",
+        collection=collection,
+        by=origin,
+        **({"app": caller.name} if caller else {}),
+        card_id=int(card.id),
+        rating=int(ease),
+        interval=int(card.ivl),
+        due=int(card.due),
+        queue=int(card.queue),
+        memory_state=None
+        if state is None
+        else {"stability": state.stability, "difficulty": state.difficulty},
+    )
 
 
 def publish_sync(phase: str) -> None:

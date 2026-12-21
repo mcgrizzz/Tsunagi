@@ -28,8 +28,9 @@ NOTE_NOT_FOUND = "Note was not found: {}"
 CARD_NOT_FOUND = "Card was not found: {}"
 
 # deleteDecks refuses without cardsToo - the wording is canonical's
-DECKS_NEED_CARDS_TOO = ("Since Anki 2.1.28 it's not possible "
-                        "to delete decks without deleting cards as well")
+DECKS_NEED_CARDS_TOO = (
+    "Since Anki 2.1.28 it's not possible to delete decks without deleting cards as well"
+)
 
 # createNote outcomes
 NOTE_EMPTY = "cannot create note because it is empty"
@@ -40,8 +41,12 @@ EMPTY_QUESTION = "The field values you have provided would make an empty questio
 
 # Note option validation (canonical rejects non-bools rather than coercing)
 OPTION_ALLOW_DUPLICATE_BOOL = 'option parameter "allowDuplicate" must be boolean'
-OPTION_CHECK_CHILDREN_BOOL = 'option parameter "duplicateScopeOptions.checkChildren" must be boolean'
-OPTION_CHECK_ALL_MODELS_BOOL = 'option parameter "duplicateScopeOptions.checkAllModels" must be boolean'
+OPTION_CHECK_CHILDREN_BOOL = (
+    'option parameter "duplicateScopeOptions.checkChildren" must be boolean'
+)
+OPTION_CHECK_ALL_MODELS_BOOL = (
+    'option parameter "duplicateScopeOptions.checkAllModels" must be boolean'
+)
 
 # notesInfo
 NOTES_INFO_NO_INPUT = 'Must provide either "notes" or a "query"'

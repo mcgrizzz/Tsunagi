@@ -4,6 +4,7 @@ AnkiConnect compatibility handlers for deck actions.
 Shared adapters handle ordinary deck operations. Dedicated compatibility
 operations preserve legacy lookup, configuration and due-tree behavior.
 """
+
 from typing import Any, Dict, List
 
 from pydantic import BaseModel
@@ -150,14 +151,18 @@ def ac_setDeckConfigId(p: SetDeckConfigIdParams) -> bool:
     return set_deck_config_legacy(p.decks, p.configId)
 
 
-@registry.register("cloneDeckConfigId", params=CloneDeckConfigIdParams, permission="write:deck_presets")
+@registry.register(
+    "cloneDeckConfigId", params=CloneDeckConfigIdParams, permission="write:deck_presets"
+)
 def ac_cloneDeckConfigId(p: CloneDeckConfigIdParams):
     from ....adapters.anki.compat import clone_deck_config_legacy
 
     return clone_deck_config_legacy(p.name, p.cloneFrom)
 
 
-@registry.register("removeDeckConfigId", params=RemoveDeckConfigIdParams, permission="write:deck_presets")
+@registry.register(
+    "removeDeckConfigId", params=RemoveDeckConfigIdParams, permission="write:deck_presets"
+)
 def ac_removeDeckConfigId(p: RemoveDeckConfigIdParams) -> bool:
     from ....adapters.anki.compat import remove_deck_config_legacy
 
@@ -173,5 +178,8 @@ def ac_getDeckStats(p: DeckStatsParams) -> Dict[int, Dict[str, Any]]:
 
     decks = resolve_deck_names(p.decks)
     names = deck_tree_names()
-    return {did: dict(stats, name=names[did])
-            for did, stats in get_deck_stats(decks).items() if did in names}
+    return {
+        did: dict(stats, name=names[did])
+        for did, stats in get_deck_stats(decks).items()
+        if did in names
+    }

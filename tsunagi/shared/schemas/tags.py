@@ -8,6 +8,7 @@ from .wrappers import RequestBody
 
 class TagRow(BaseModel):
     """A row of GET /v1/tags."""
+
     name: str = Field(description='Tag name; "::" separates levels of a hierarchical tag.')
 
 
@@ -22,5 +23,6 @@ class TagBulkRequest(NoteIds):
 
 class TagMutationResult(BaseModel):
     """`affected` counts NOTES changed, which is what Anki's ops report."""
+
     affected: int
     stats: dict

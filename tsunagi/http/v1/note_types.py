@@ -78,7 +78,7 @@ mutation_caps = MutationCaps(
             delete=delete_template,
             reorder=reorder_templates,
         ),
-    }
+    },
 )
 
 caps = SourceCaps(
@@ -88,7 +88,7 @@ caps = SourceCaps(
         IndexSpec(
             path=("id",),
             fetch_values=partial(get_models_by_ids, include_counts=True),
-            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None
+            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None,
         ),
         # Same as above but 1 total extra query
         IndexSpec(
@@ -99,7 +99,9 @@ caps = SourceCaps(
         ),
     ],
     columns_fetchers={
-        frozenset({"id", "name"}): get_model_names_and_ids,  # Fastest because this only runs 1 SQL query under the hood
+        frozenset(
+            {"id", "name"}
+        ): get_model_names_and_ids,  # Fastest because this only runs 1 SQL query under the hood
         frozenset({"id", "name", "note_count"}): get_model_names_and_counts,
     },
     mutations=mutation_caps,
@@ -120,9 +122,9 @@ router = create_resource_routes(
     permission_resource="note_types",
     tag="Note Types",
     description="Note types define the structure of cards in Anki. Select note_count "
-                "for the live number of notes using each type across all decks, or "
-                "filter with where=note_count>0. Counts are included in full native "
-                "query results; name/ID-only queries do not calculate them."
+    "for the live number of notes using each type across all decks, or "
+    "filter with where=note_count>0. Counts are included in full native "
+    "query results; name/ID-only queries do not calculate them.",
 )
 
 
@@ -139,7 +141,12 @@ router = create_resource_routes(
 def find_replace(body: FindReplaceRequest = Body(...)) -> FindReplaceResult:
     start = time.perf_counter()
     affected = find_and_replace_in_models(
-        body.find, body.replace, body.note_type_name, body.front, body.back, body.css,
+        body.find,
+        body.replace,
+        body.note_type_name,
+        body.front,
+        body.back,
+        body.css,
         note_type_id=body.note_type_id,
     )
     return FindReplaceResult(

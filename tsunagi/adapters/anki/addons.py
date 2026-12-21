@@ -4,6 +4,7 @@ thread). Settings are not exposed: add-ons offer data and actions through the
 provider framework instead. Enabling, disabling and deleting add-ons stay out
 of scope (they need a restart and Anki's own prompts).
 """
+
 from typing import Any, Dict, List
 
 from ...shared.errors import ResourceNotFoundError
@@ -13,6 +14,7 @@ from ..ops import call_on_main
 
 def _manager() -> Any:
     from aqt import mw
+
     return mw.addonManager
 
 
@@ -41,6 +43,7 @@ def list_addons() -> List[Dict[str, Any]]:
     def _read() -> List[Dict[str, Any]]:
         mgr = _manager()
         return [_info(mgr, meta) for meta in sorted(mgr.all_addon_meta(), key=lambda m: m.dir_name)]
+
     return call_on_main(_read)
 
 
@@ -49,4 +52,5 @@ def get_addon(addon_id: str) -> Dict[str, Any]:
         mgr = _manager()
         _require(mgr, addon_id)
         return _info(mgr, mgr.addon_meta(addon_id))
+
     return call_on_main(_read)

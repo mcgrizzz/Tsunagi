@@ -2,6 +2,7 @@
 Schemas for the native FSRS surface. Native-only: AnkiConnect exposes no FSRS,
 so there are no wire-name aliases to carry.
 """
+
 from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
@@ -26,11 +27,17 @@ class JobInfo(BaseModel):
     kind: str
     status: JobStatus
     progress: Optional[JobProgress] = Field(
-        None, description="Best-effort progress, only while running; null otherwise", **NULLABLE)
+        None, description="Best-effort progress, only while running; null otherwise", **NULLABLE
+    )
     result: Optional[Dict[str, Any]] = Field(
-        None, description="When done: the result, shaped by the job's kind (see the route that started it); "
-                          "null before", **NULLABLE)
-    error: Optional[str] = Field(None, description="When failed or aborted: why; null otherwise", **NULLABLE)
+        None,
+        description="When done: the result, shaped by the job's kind (see the route that started it); "
+        "null before",
+        **NULLABLE,
+    )
+    error: Optional[str] = Field(
+        None, description="When failed or aborted: why; null otherwise", **NULLABLE
+    )
     stats: dict
 
 
@@ -64,6 +71,7 @@ class SimulateRequest(RequestBody):
     ("no cards to simulate"), so there are no invented defaults here. Empty
     `params` means Anki's built-in FSRS defaults.
     """
+
     params: List[float] = []  # noqa: RUF012 - Pydantic copies this OpenAPI default.
     desired_retention: float = 0.9
     deck_size: int = 0
@@ -87,6 +95,7 @@ class SimulateResult(BaseModel):
 
 class WorkloadResult(BaseModel):
     """Maps keyed by desired-retention percent, as Anki returns them."""
+
     cost: Dict[int, float]
     memorized: Dict[int, float]
     # Scalar: cards still memorized at the end with no further reviews.

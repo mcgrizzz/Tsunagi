@@ -12,7 +12,7 @@ CLIENT = {
     "name": "Obsidian_to_Anki",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Obsidian notes to Anki (plugin and script)",
-    "kind": "sync",   # its heading on the site: mining, sync or other
+    "kind": "sync",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/ObsidianToAnki/Obsidian_to_Anki",
     "commit": "feb3db2",
     "read": "2026-10-15",
@@ -25,14 +25,22 @@ CLIENT = {
         "main.ts",
         "obsidian_to_anki.py",
     ],
-    "notes": ("No requestPermission, no key; README asks users to allow app://obsidian.md. "
-              "Plugin media goes by local path (storeMediaFile {filename, path}); the script "
-              "sends base64 data. New notes without a FILE TAGS line get the tag ''."),
+    "notes": (
+        "No requestPermission, no key; README asks users to allow app://obsidian.md. "
+        "Plugin media goes by local path (storeMediaFile {filename, path}); the script "
+        "sends base64 data. New notes without a FILE TAGS line get the tag ''."
+    ),
 }
 
 # The plugin: XMLHttpRequest.send of a string, so text/plain;charset=UTF-8. The script
 # (urllib.request with data) sends the form type, which the envelope matrix covers.
-ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST", "content_type": "text"}
+ENVELOPE = {
+    "version": 6,
+    "params": "always",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "text",
+}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).
@@ -72,7 +80,12 @@ SENDS = {
     "modelNames": ([{}], ("",)),
     "multi": (
         [
-            {"actions": [{"action": "multi", "version": int}, {"action": "getTags", "version": int}]},
+            {
+                "actions": [
+                    {"action": "multi", "version": int},
+                    {"action": "getTags", "version": int},
+                ]
+            },
             {"actions": [{"action": "multi", "version": int}]},
             {"actions": [{"action": "createDeck", "version": int}]},
             {"actions": []},

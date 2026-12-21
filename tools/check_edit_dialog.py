@@ -1,4 +1,5 @@
 """Run with an aqt/PyQt environment; real Qt windows, simulated editor save callbacks."""
+
 import importlib
 import os
 import sys

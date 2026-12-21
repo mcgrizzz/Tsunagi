@@ -2,6 +2,7 @@
 Wire-shape golden tests for the Tier-1 compat actions, against the fake
 collection seed (models: Basic/Cloze; decks: Default).
 """
+
 from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
 from tsunagi.http.compat.errors import MODEL_NOT_FOUND
 

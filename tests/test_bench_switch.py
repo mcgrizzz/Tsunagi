@@ -1,4 +1,5 @@
 """The benchmark switcher must verify Anki has closed before changing add-ons."""
+
 import subprocess
 import sys
 

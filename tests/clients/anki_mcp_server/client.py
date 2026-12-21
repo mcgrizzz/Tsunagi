@@ -6,7 +6,7 @@ CLIENT = {
     "name": "anki-mcp-server",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Gives AI assistants tools to read and edit Anki (MCP)",
-    "kind": "other",   # its heading on the site: mining, sync or other
+    "kind": "other",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/ankimcp/anki-mcp-server",
     "commit": "b319216",
     "read": "2026-12-19",
@@ -20,12 +20,12 @@ CLIENT = {
         "src/mcp/primitives/gui/tools/",
     ],
     "uses": "ky; version 6 (ANKI_CONNECT_API_VERSION), params left out when the tool passes none "
-            "(JSON.stringify drops undefined), one request at a time behind a global mutex",
+    "(JSON.stringify drops undefined), one request at a time behind a global mutex",
     "notes": "A truthy error throws 'AnkiConnect error: <error>'; tools then match its text "
-             "(duplicate, model, deck, field, not found, query, already exists). {} and null mark "
-             "missing cards. HTTP 403 means a key problem; POST is retried on 408/413/429/5xx. "
-             "createDeck takes a name nested at any depth (since 13b4b08); it and changeDeck refuse "
-             "control characters, empty levels and a new deck past 10 levels before sending (since cba16a6)."
+    "(duplicate, model, deck, field, not found, query, already exists). {} and null mark "
+    "missing cards. HTTP 403 means a key problem; POST is retried on 408/413/429/5xx. "
+    "createDeck takes a name nested at any depth (since 13b4b08); it and changeDeck refuse "
+    "control characters, empty levels and a new deck past 10 levels before sending (since cba16a6).",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
@@ -42,7 +42,11 @@ SENDS = {
                     "options": {
                         "allowDuplicate": False,
                         "duplicateScope": "deck",
-                        "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": str},
+                        "duplicateScopeOptions": {
+                            "checkAllModels": False,
+                            "checkChildren": False,
+                            "deckName": str,
+                        },
                     },
                 },
             },
@@ -71,7 +75,21 @@ SENDS = {
     "cardReviews": ([{"deck": str, "startID": int}], ("result", "error")),
     "cardsInfo": (
         [{"cards": [int]}],
-        ("result[*].cardId", "error", "result[*].question", "result[*].answer", "result[*].deckName", "result[*].modelName", "result[*].due", "result[*].interval", "result[*].factor", "result[*].reps", "result[*].lapses", "result[*].type", "result[*].note"),
+        (
+            "result[*].cardId",
+            "error",
+            "result[*].question",
+            "result[*].answer",
+            "result[*].deckName",
+            "result[*].modelName",
+            "result[*].due",
+            "result[*].interval",
+            "result[*].factor",
+            "result[*].reps",
+            "result[*].lapses",
+            "result[*].type",
+            "result[*].note",
+        ),
     ),
     "cardsModTime": ([{"cards": [int]}], ("result[*].cardId", "error")),
     "changeDeck": ([{"cards": [int], "deck": str}], ("result", "error")),
@@ -97,7 +115,15 @@ SENDS = {
     "forgetCards": ([{"cards": [int]}], ("error",)),
     "getDeckStats": (
         [{"decks": [str]}],
-        ("result.*.deck_id", "result.*.total_in_deck", "result.*.new_count", "result.*.learn_count", "result.*.review_count", "error", "result"),
+        (
+            "result.*.deck_id",
+            "result.*.total_in_deck",
+            "result.*.new_count",
+            "result.*.learn_count",
+            "result.*.review_count",
+            "error",
+            "result",
+        ),
     ),
     "getEaseFactors": ([{"cards": [int]}], ("result", "error")),
     "getIntervals": ([{"cards": [int]}], ("result", "error")),
@@ -110,14 +136,24 @@ SENDS = {
     ),
     "modelFieldNames": ([{"modelName": str}], ("result", "error")),
     "modelFieldRemove": ([{"fieldName": str, "modelName": str}], ("error",)),
-    "modelFieldRename": ([{"modelName": str, "newFieldName": str, "oldFieldName": str}], ("error",)),
+    "modelFieldRename": (
+        [{"modelName": str, "newFieldName": str, "oldFieldName": str}],
+        ("error",),
+    ),
     "modelFieldReposition": ([{"fieldName": str, "index": int, "modelName": str}], ("error",)),
     "modelNames": ([{}], ("result", "error")),
     "modelStyling": ([{"modelName": str}], ("result.css", "error")),
     "modelTemplates": ([{"modelName": str}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].tags", "result[*].fields", "result[*].cards", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].tags",
+            "result[*].fields",
+            "result[*].cards",
+            "error",
+        ),
     ),
     "removeTags": ([{"notes": [int], "tags": str}], ("error",)),
     "replaceTags": ([{"notes": [int], "replace_with_tag": str, "tag_to_replace": str}], ("error",)),

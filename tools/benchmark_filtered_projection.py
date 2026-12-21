@@ -3,6 +3,7 @@
 Only the resource's expensive-group declaration changes between variants.
 Requests run sequentially on one open fixture; each round reverses their order.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -49,9 +50,13 @@ def measure(size, repeats):
                     reference = None
 
                     def request(select=select):
-                        response = client.get("/v1/cards", params={
-                            "select": select, "where": "queue==-1",
-                        })
+                        response = client.get(
+                            "/v1/cards",
+                            params={
+                                "select": select,
+                                "where": "queue==-1",
+                            },
+                        )
                         response.raise_for_status()
                         page = response.json()
                         assert page["next_cursor"] is None
@@ -60,7 +65,9 @@ def measure(size, repeats):
 
                     try:
                         for trial in range(repeats + 1):
-                            order = ("eager", "deferred") if trial % 2 == 0 else ("deferred", "eager")
+                            order = (
+                                ("eager", "deferred") if trial % 2 == 0 else ("deferred", "eager")
+                            )
                             for name in order:
                                 caps.expensive_groups = () if name == "eager" else groups
                                 start = time.perf_counter()
@@ -79,24 +86,38 @@ def measure(size, repeats):
                             rendered = []
                             original = Card.question
 
-                            def question(card, *args, _rendered=rendered, _original=original, **kwargs):
+                            def question(
+                                card, *args, _rendered=rendered, _original=original, **kwargs
+                            ):
                                 _rendered.append(int(card.id))
                                 return _original(card, *args, **kwargs)
 
                             # Instrument a separate request, outside the timed samples.
                             with patch.object(Card, "question", question):
                                 assert request() == reference
-                            required = ([] if select == "id,queue" else
-                                        ids if name == "eager" else expected)
+                            required = (
+                                [] if select == "id,queue" else ids if name == "eager" else expected
+                            )
                             assert rendered == required
                             result["question_calls"] = len(rendered)
                             result["median_ms"] = statistics.median(result["samples_ms"])
                     finally:
                         caps.expensive_groups = groups
-                    cases.append({"cards": size, "matches": len(expected), "select": select,
-                                  "variants": variants, "equal_results": True})
-                    print(size, select, {name: round(v["median_ms"], 2)
-                                         for name, v in variants.items()}, flush=True)
+                    cases.append(
+                        {
+                            "cards": size,
+                            "matches": len(expected),
+                            "select": select,
+                            "variants": variants,
+                            "equal_results": True,
+                        }
+                    )
+                    print(
+                        size,
+                        select,
+                        {name: round(v["median_ms"], 2) for name, v in variants.items()},
+                        flush=True,
+                    )
             return cases
 
 
@@ -113,14 +134,26 @@ def main():
     from tsunagi.adapters.settings import settings
 
     settings.configure(dict(DEFAULTS), persist=None)
-    files = ["tsunagi/http/middleware.py", "tsunagi/shared/route_factory.py",
-             "tsunagi/shared/planning.py", "tsunagi/http/v1/cards.py",
-             "tools/benchmark_filtered_projection.py"]
+    files = [
+        "tsunagi/http/middleware.py",
+        "tsunagi/shared/route_factory.py",
+        "tsunagi/shared/planning.py",
+        "tsunagi/http/v1/cards.py",
+        "tools/benchmark_filtered_projection.py",
+    ]
     report = {
-        "python": sys.version, "anki": version("anki"), "repeats": args.repeats,
-        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "source_dirty": bool(subprocess.check_output(["git", "diff", "HEAD", "--name-only"], cwd=ROOT)),
-        "source_sha256": {path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in files},
+        "python": sys.version,
+        "anki": version("anki"),
+        "repeats": args.repeats,
+        "source_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        "source_dirty": bool(
+            subprocess.check_output(["git", "diff", "HEAD", "--name-only"], cwd=ROOT)
+        ),
+        "source_sha256": {
+            path: hashlib.sha256((ROOT / path).read_bytes()).hexdigest() for path in files
+        },
         "limits": "Headless HTTP client; fake Qt dispatch; sequential reads on one open collection; no socket.",
         "cases": [case for size in args.sizes for case in measure(size, args.repeats)],
         "completed": True,

@@ -4,6 +4,7 @@
 Uses a disposable collection, real TaskManager/QueryOp/CollectionOp and progress
 widgets. The minimal host has no browser/editor repaint or undo-menu cost.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -65,14 +66,22 @@ def main():
         def update_undo_actions(self):
             self.undo_updates += 1
 
-    report = {"anki": version("anki"), "aqt": version("aqt"), "python": sys.version,
-              "pyqt": version("PyQt6"),
-              "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              "mode": "real_qt_dispatch_minimal_host", "count": args.count,
-              "limits": ["Idle offscreen Qt event loop; no full Anki window or other add-ons.",
-                         "Real collection thread, QueryOp/CollectionOp and progress widgets.",
-                         "No browser repaint, undo-menu rendering, API sockets or mutation latency."],
-              "cases": [], "completed": False}
+    report = {
+        "anki": version("anki"),
+        "aqt": version("aqt"),
+        "python": sys.version,
+        "pyqt": version("PyQt6"),
+        "source_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+        "mode": "real_qt_dispatch_minimal_host",
+        "count": args.count,
+        "limits": [
+            "Idle offscreen Qt event loop; no full Anki window or other add-ons.",
+            "Real collection thread, QueryOp/CollectionOp and progress widgets.",
+            "No browser repaint, undo-menu rendering, API sockets or mutation latency.",
+        ],
+        "cases": [],
+        "completed": False,
+    }
     with tempfile.TemporaryDirectory(prefix="tsunagi-dispatch-") as folder:
         col = anki.collection.Collection(str(Path(folder) / "collection.anki2"))
         host = Host(col)
@@ -89,15 +98,22 @@ def main():
                         for trial in range(args.repeats + 1):
                             bodies = []
 
-                            def body(collection, count=args.count if batched else 1,
-                                     operation=kind, timings=bodies):
+                            def body(
+                                collection,
+                                count=args.count if batched else 1,
+                                operation=kind,
+                                timings=bodies,
+                            ):
                                 assert collection is col
                                 assert threading.current_thread() is not threading.main_thread()
                                 start = time.perf_counter()
                                 value = None
                                 for _ in range(count):
-                                    value = (collection.note_count() if operation == "query"
-                                             else anki.collection.OpChanges())
+                                    value = (
+                                        collection.note_count()
+                                        if operation == "query"
+                                        else anki.collection.OpChanges()
+                                    )
                                 timings.append((time.perf_counter() - start) * 1000)
                                 return value
 
@@ -108,14 +124,27 @@ def main():
                                 else:
                                     ops.collection_op_call(body)
                             elapsed = (time.perf_counter() - start) * 1000
-                            samples.append({"phase": "first" if trial == 0 else "repeated",
-                                            "total_ms": elapsed, "body_ms": sum(bodies),
-                                            "dispatch_and_wrapper_ms": elapsed - sum(bodies)})
+                            samples.append(
+                                {
+                                    "phase": "first" if trial == 0 else "repeated",
+                                    "total_ms": elapsed,
+                                    "body_ms": sum(bodies),
+                                    "dispatch_and_wrapper_ms": elapsed - sum(bodies),
+                                }
+                            )
                         repeated = samples[1:]
-                        report["cases"].append({"kind": kind, "batched": batched,
-                            "operations": 1 if batched else args.count, "samples": samples,
-                            "median_ms": statistics.median(s["total_ms"] for s in repeated),
-                            "median_overhead_ms": statistics.median(s["dispatch_and_wrapper_ms"] for s in repeated)})
+                        report["cases"].append(
+                            {
+                                "kind": kind,
+                                "batched": batched,
+                                "operations": 1 if batched else args.count,
+                                "samples": samples,
+                                "median_ms": statistics.median(s["total_ms"] for s in repeated),
+                                "median_overhead_ms": statistics.median(
+                                    s["dispatch_and_wrapper_ms"] for s in repeated
+                                ),
+                            }
+                        )
                 report["completed"] = True
             except BaseException:
                 failure.append(traceback.format_exc())
@@ -141,8 +170,10 @@ def main():
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     for case in report["cases"]:
-        print(f"{case['kind']} operations={case['operations']}: {case['median_ms']:.3f} ms "
-              f"({case['median_overhead_ms']:.3f} ms outside the body)")
+        print(
+            f"{case['kind']} operations={case['operations']}: {case['median_ms']:.3f} ms "
+            f"({case['median_overhead_ms']:.3f} ms outside the body)"
+        )
     print(args.output)
 
 

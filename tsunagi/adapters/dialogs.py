@@ -3,6 +3,7 @@ Qt dialogs for access requests (AnkiConnect's requestPermission and 6.124's),
 and the AnkiConnect takeover helpers.
 All aqt imports are function-local so this module stays importable headless.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -25,8 +26,9 @@ class PermissionDecision:
         return self.accepted
 
 
-def _ask_on_main(build: Callable[[], Tuple[Any, Callable[[Any], Any]]], refused: Any,
-                 *, timeout: float) -> Any:
+def _ask_on_main(
+    build: Callable[[], Tuple[Any, Callable[[Any], Any]]], refused: Any, *, timeout: float
+) -> Any:
     """
     Show a modal prompt on the Qt main thread and wait for its answer.
     `build()` makes the dialog and returns (dialog, answer), where answer(code)
@@ -77,7 +79,9 @@ def _ask_on_main(build: Callable[[], Tuple[Any, Callable[[Any], Any]]], refused:
         return refused
 
 
-def ask_permission_dialog(origin: Any, role: str = "Default", *, timeout: float = 120.0) -> PermissionDecision:
+def ask_permission_dialog(
+    origin: Any, role: str = "Default", *, timeout: float = 120.0
+) -> PermissionDecision:
     """
     AnkiConnect's requestPermission: Allow / Don't allow. An allowed site calls
     without a key, so it gets the "No key, this computer" role, named here.
@@ -153,17 +157,25 @@ def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
         if request.origin:
             who = f'The website "{escape(request.origin)}"'
         else:
-            where = f"a program on another device ({escape(request.address)})" if request.address \
+            where = (
+                f"a program on another device ({escape(request.address)})"
+                if request.address
                 else "a program on this computer"
+            )
             who = f'"{escape(request.name)}", {where},'
         asks = "is asking for access again." if again else "wants to use Anki through Tsunagi."
-        layout.addWidget(label(f'<span style="font-size: large; font-weight: 600">{who} {asks}</span>'))
+        layout.addWidget(
+            label(f'<span style="font-size: large; font-weight: 600">{who} {asks}</span>')
+        )
         if not request.origin:
             layout.addWidget(label("A program names itself; Tsunagi can't check it."))
         if again:
             app, role, on = request.existing
-            state = (f'It has access as "{escape(app)}", with the role {escape(role)}.' if on else
-                     f'It has an app, "{escape(app)}" ({escape(role)}), which you turned off.')
+            state = (
+                f'It has access as "{escape(app)}", with the role {escape(role)}.'
+                if on
+                else f'It has an app, "{escape(app)}" ({escape(role)}), which you turned off.'
+            )
             layout.addWidget(label(state))
         row = QHBoxLayout()
         row.addWidget(QLabel("Role:"))
@@ -180,18 +192,35 @@ def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
         layout.addWidget(blurb)
 
         def describe() -> None:
-            blurb.setText(escape(ROLE_BLURBS.get(roles.currentData(),
-                                                 "A role you made: Roles in Tsunagi's settings shows what it allows.")))
+            blurb.setText(
+                escape(
+                    ROLE_BLURBS.get(
+                        roles.currentData(),
+                        "A role you made: Roles in Tsunagi's settings shows what it allows.",
+                    )
+                )
+            )
+
         roles.currentIndexChanged.connect(lambda _i: describe())
         describe()
         if again:
             back_on = "" if request.existing[2] else ", turns its app back on,"
-            layout.addWidget(label(f"Allowing gives it a new key{back_on} and its old key stops working. "
-                                   "Allow only what you trust."))
+            layout.addWidget(
+                label(
+                    f"Allowing gives it a new key{back_on} and its old key stops working. "
+                    "Allow only what you trust."
+                )
+            )
         else:
-            layout.addWidget(label(f'It gets its own key, and appears in Apps &amp; keys as "{escape(request.name)}", '
-                                   "where you can change or remove it. Allow only what you trust."))
-        ignore = QCheckBox("Don't ask again for this " + ("website" if request.origin else "program"))
+            layout.addWidget(
+                label(
+                    f'It gets its own key, and appears in Apps &amp; keys as "{escape(request.name)}", '
+                    "where you can change or remove it. Allow only what you trust."
+                )
+            )
+        ignore = QCheckBox(
+            "Don't ask again for this " + ("website" if request.origin else "program")
+        )
         layout.addWidget(ignore)
         buttons = QDialogButtonBox()
         allow = buttons.addButton("Allow", QDialogButtonBox.ButtonRole.AcceptRole)
@@ -206,8 +235,12 @@ def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
 
         def answer(code: Any) -> Any:
             accepted = code == QDialog.DialogCode.Accepted
-            return AccessDecision(accepted=accepted, role=roles.currentData(),
-                                  ignore=not accepted and ignore.isChecked())
+            return AccessDecision(
+                accepted=accepted,
+                role=roles.currentData(),
+                ignore=not accepted and ignore.isChecked(),
+            )
+
         return dialog, answer
 
     return _ask_on_main(build, AccessDecision(), timeout=timeout)
@@ -275,7 +308,6 @@ def ankiconnect_import_changes(cfg: dict, ac: dict, *, include_port: bool = Fals
     return changes
 
 
-
 def stop_ankiconnect_server():
     """Stop the loaded standard addon on the Qt thread; return a rollback callback."""
     import sys
@@ -286,13 +318,19 @@ def stop_ankiconnect_server():
     instance = getattr(module, "ac", None)
     server = getattr(instance, "server", None)
     timer = getattr(instance, "timer", None)
-    if (server is None or not hasattr(server, "sock")
-            or not callable(getattr(server, "close", None))
-            or not callable(getattr(server, "listen", None))):
-        raise RuntimeError("This AnkiConnect version cannot hand over its running server. "
-                           "Disable it and restart Anki before importing.")
-    if timer is not None and not all(callable(getattr(timer, name, None))
-                                     for name in ("stop", "start", "interval", "isActive")):
+    if (
+        server is None
+        or not hasattr(server, "sock")
+        or not callable(getattr(server, "close", None))
+        or not callable(getattr(server, "listen", None))
+    ):
+        raise RuntimeError(
+            "This AnkiConnect version cannot hand over its running server. "
+            "Disable it and restart Anki before importing."
+        )
+    if timer is not None and not all(
+        callable(getattr(timer, name, None)) for name in ("stop", "start", "interval", "isActive")
+    ):
         raise RuntimeError("This AnkiConnect timer cannot be stopped safely. Restart Anki first.")
     was_listening = server.sock is not None
     was_active = timer is not None and timer.isActive()

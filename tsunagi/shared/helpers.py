@@ -1,6 +1,7 @@
 """
 Helper functions for data validation and mapping.
 """
+
 from typing import Any, Dict, List, Sequence, Type, TypeVar
 
 from pydantic import BaseModel
@@ -8,7 +9,7 @@ from pydantic import BaseModel
 from .errors import ConflictError
 from .errors import ValidationError as TsunagiValidationError
 
-T = TypeVar('T', bound=BaseModel)
+T = TypeVar("T", bound=BaseModel)
 
 
 def normalize_field_names(data: Dict[str, Any], schema: Type[T]) -> Dict[str, Any]:
@@ -62,11 +63,7 @@ def validate_required_keys(data: Dict[str, Any], keys: Sequence[str]) -> None:
             raise TsunagiValidationError(f"'{key}' is required")
 
 
-def copy_if_present(
-    source: Dict[str, Any],
-    target: Dict[str, Any],
-    keys: Sequence[str]
-) -> None:
+def copy_if_present(source: Dict[str, Any], target: Dict[str, Any], keys: Sequence[str]) -> None:
     """
     Copy keys from source dict to target dict only if they exist in source.
 
@@ -214,7 +211,13 @@ def parse_include(text: Any, allowed: Sequence[str]) -> set:
     parts = {p.strip() for p in str(text or "").split(",") if p.strip()}
     unknown = sorted(parts - set(allowed))
     if unknown:
-        raise RequestValidationError([{
-            "loc": ("query", "include"), "type": "value_error",
-            "msg": f"unknown part {unknown[0]!r}; include takes: {', '.join(allowed)}"}])
+        raise RequestValidationError(
+            [
+                {
+                    "loc": ("query", "include"),
+                    "type": "value_error",
+                    "msg": f"unknown part {unknown[0]!r}; include takes: {', '.join(allowed)}",
+                }
+            ]
+        )
     return parts

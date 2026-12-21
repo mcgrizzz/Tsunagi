@@ -191,9 +191,11 @@ when you use a write operation.
 """
 
 # Pin the standalone bundle so an upstream release cannot silently change the UI.
-SCALAR_SCRIPT_URL = "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.68.0/dist/browser/standalone.js"
+SCALAR_SCRIPT_URL = (
+    "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.68.0/dist/browser/standalone.js"
+)
 
-PLAYGROUND_HTML = r'''<!doctype html>
+PLAYGROUND_HTML = r"""<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -229,4 +231,4 @@ PLAYGROUND_HTML = r'''<!doctype html>
     }
   </script>
 </body>
-</html>'''.replace('__SCALAR_SCRIPT_URL__', SCALAR_SCRIPT_URL)
+</html>""".replace("__SCALAR_SCRIPT_URL__", SCALAR_SCRIPT_URL)

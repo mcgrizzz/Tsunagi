@@ -16,8 +16,8 @@ CLIENT = {
     "name": "Manatan",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Immersion app for anime, manga and novels; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/KolbyML/Manatan",
     "commit": "1e40f08",
     "read": "2026-12-20",
@@ -30,16 +30,24 @@ CLIENT = {
         "WebUI/src/features/anime/reader/components/AnimeVideoPlayer.tsx",
     ],
     "uses": "version 6; params always ({} when empty), except the requestPermission retry; no key; fetch without a Content-Type",
-    "notes": ("Duplicates are looked up with findNotes (deck:\"…\", note:\"…\" and the target field), not canAddNotes; "
-              "addNote then sends the duplicate scope setting as it is, so 'deck-root' reaches AnkiConnect, which "
-              "checks the whole collection for any scope but 'deck'. 'Update last card' takes the newest note of "
-              "findNotes added:1 if under 5 minutes old and sends its picture and audio as one object, not a list. "
-              "Every failed request, a duplicate or a timeout included, is sent again after a granted "
-              "requestPermission."),
+    "notes": (
+        'Duplicates are looked up with findNotes (deck:"…", note:"…" and the target field), not canAddNotes; '
+        "addNote then sends the duplicate scope setting as it is, so 'deck-root' reaches AnkiConnect, which "
+        "checks the whole collection for any scope but 'deck'. 'Update last card' takes the newest note of "
+        "findNotes added:1 if under 5 minutes old and sends its picture and audio as one object, not a list. "
+        "Every failed request, a duplicate or a timeout included, is sent again after a granted "
+        "requestPermission."
+    ),
 }
 
 # fetch with a string body and no Content-Type: text/plain;charset=UTF-8.
-ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST", "content_type": "text"}
+ENVELOPE = {
+    "version": 6,
+    "params": "always",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "text",
+}
 
 BY_DATA = {"data": str, "fields": [str], "filename": str}
 
@@ -53,18 +61,42 @@ SENDS = {
             # anki.ts addNote: options always, allowDuplicate only for the 'add' duplicate action.
             {"note": {**NOTE, "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
             {"note": {**NOTE, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, "options": {"allowDuplicate": False, "duplicateScope": "collection"}}},
+            {
+                "note": {
+                    **NOTE,
+                    "options": {"allowDuplicate": False, "duplicateScope": "collection"},
+                }
+            },
             {"note": {**NOTE, "options": {"allowDuplicate": True, "duplicateScope": "collection"}}},
             {"note": {**NOTE, "options": {"allowDuplicate": False, "duplicateScope": "deck-root"}}},
             {"note": {**NOTE, "options": {"allowDuplicate": True, "duplicateScope": "deck-root"}}},
             # The page image (DictionaryView), with the word audio by URL into a field left empty.
-            {"note": {**NOTE, "picture": [BY_DATA], "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, "fields": {str: (str, "")}, "picture": [BY_DATA], "audio": [BY_URL],
-                      "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
+            {
+                "note": {
+                    **NOTE,
+                    "picture": [BY_DATA],
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
+            {
+                "note": {
+                    **NOTE,
+                    "fields": {str: (str, "")},
+                    "picture": [BY_DATA],
+                    "audio": [BY_URL],
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
             # AnimeVideoPlayer: the frame, the word audio and the sentence audio clip.
-            {"note": {**NOTE, "fields": {str: (str, "")}, "picture": [BY_DATA],
-                      "audio": [BY_URL, BY_DATA],
-                      "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
+            {
+                "note": {
+                    **NOTE,
+                    "fields": {str: (str, "")},
+                    "picture": [BY_DATA],
+                    "audio": [BY_URL, BY_DATA],
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
         ],
         ("result", "error"),
     ),
@@ -82,7 +114,14 @@ SENDS = {
             {"note": {"id": int, "fields": {str: ""}, "picture": BY_DATA, "audio": BY_DATA}},
             # DictionaryView's overwrite: the fields merged by update mode, the word audio in a list.
             {"note": {"id": int, "fields": {str: (str, "")}}},
-            {"note": {"id": int, "fields": {str: (str, "")}, "picture": BY_DATA, "audio": [BY_URL]}},
+            {
+                "note": {
+                    "id": int,
+                    "fields": {str: (str, "")},
+                    "picture": BY_DATA,
+                    "audio": [BY_URL],
+                }
+            },
         ],
         ("error",),
     ),

@@ -37,7 +37,9 @@ def wait(event: threading.Event, timeout: float) -> bool:
     deadline = time.monotonic() + timeout
     while not event.wait(max(0.0, min(0.05, deadline - time.monotonic()))):
         if closing.is_set():
-            raise CollectionUnavailableError("Anki is closing the collection; the request didn't finish")
+            raise CollectionUnavailableError(
+                "Anki is closing the collection; the request didn't finish"
+            )
         if time.monotonic() >= deadline:
             return False
     return True
@@ -47,7 +49,9 @@ def op_timeout() -> float:
     """How long a request waits for Anki: the op_timeout_seconds setting, as
     it is now. The one place it is read; tests replace this function."""
     from .settings import settings
+
     return float(settings.get("op_timeout_seconds", 15))
+
 
 # The request's idempotency journal (adapters/idempotency.py), set by the
 # middleware when the request carries an Idempotency-Key: each step a write
@@ -77,21 +81,35 @@ class ValueWithChanges:
     Declare only fully covered resources and use existing operation results;
     the runner copies them before success callbacks, only for data listeners.
     """
+
     __slots__ = ("value", "changes", "event_changes")
 
-    def __init__(self, value: Any, changes: Any, *,
-                 event_changes: Optional[Callable[[], dict]] = None) -> None:
+    def __init__(
+        self, value: Any, changes: Any, *, event_changes: Optional[Callable[[], dict]] = None
+    ) -> None:
         self.value = value
         self.event_changes = event_changes
         self.changes = getattr(changes, "changes", changes)
 
-def _wait(done: threading.Event, box: dict[str, Any], timeout: Optional[float], what: str,
-          result_on_main: bool = False) -> Any:
-    if result_on_main and not done.is_set() and threading.current_thread() is threading.main_thread():
+
+def _wait(
+    done: threading.Event,
+    box: dict[str, Any],
+    timeout: Optional[float],
+    what: str,
+    result_on_main: bool = False,
+) -> Any:
+    if (
+        result_on_main
+        and not done.is_set()
+        and threading.current_thread() is threading.main_thread()
+    ):
         # An Anki op reports back on this thread, so waiting here can only
         # time out (backlog 8.13). The op has started and still finishes.
-        raise RuntimeError(f"{what} called on Anki's main thread, which can't wait for its "
-                           "result; call it from another thread, or use the *_run_async form")
+        raise RuntimeError(
+            f"{what} called on Anki's main thread, which can't wait for its "
+            "result; call it from another thread, or use the *_run_async form"
+        )
     limit = op_timeout() if timeout is None else timeout
     # Event.wait rejects an infinite timeout, so FOREVER is no timeout at all.
     if not wait(done, limit):
@@ -100,9 +118,14 @@ def _wait(done: threading.Event, box: dict[str, Any], timeout: Optional[float], 
         raise box["exc"]
     return box.get("result")
 
-def recorded(begin: Callable[[Callable[[Any], None], Callable[[BaseException], None]], None],
-             timeout: Optional[float] = None, what: str = "Write operation",
-             rerun_if: Optional[Callable[[Any], bool]] = None, result_on_main: bool = False) -> Any:
+
+def recorded(
+    begin: Callable[[Callable[[Any], None], Callable[[BaseException], None]], None],
+    timeout: Optional[float] = None,
+    what: str = "Write operation",
+    rerun_if: Optional[Callable[[Any], bool]] = None,
+    result_on_main: bool = False,
+) -> Any:
     """
     One step of a write: `begin(done, fail)` starts it and calls one of them
     when it ends, however late. Waits `timeout` like any write (503 past it,
@@ -113,6 +136,7 @@ def recorded(begin: Callable[[Callable[[Any], None], Callable[[BaseException], N
     """
     journal = write_journal.get()
     if journal is not None and not _in_step.get():
+
         def step(ok: Callable[[Any], None], fail: Callable[[BaseException], None]) -> None:
             token = _in_step.set(True)
             try:
@@ -135,7 +159,10 @@ def recorded(begin: Callable[[Callable[[Any], None], Callable[[BaseException], N
     begin(ok, fail)
     return _wait(done, box, timeout, what, result_on_main)
 
-def call_on_main(fn: Callable[P, R], /, *args: P.args, timeout: Optional[float] = None, **kwargs: P.kwargs) -> R:
+
+def call_on_main(
+    fn: Callable[P, R], /, *args: P.args, timeout: Optional[float] = None, **kwargs: P.kwargs
+) -> R:
     """
     Run `fn(*args, **kwargs)` on Anki's UI thread and return its result.
     - If already on the UI thread, runs inline.
@@ -160,6 +187,7 @@ def call_on_main(fn: Callable[P, R], /, *args: P.args, timeout: Optional[float] 
         mw.taskman.run_on_main(_call)
 
     return cast(R, recorded(begin, timeout, "Main-thread call"))
+
 
 def call_on_main_interactive(fn: Callable[[], R]) -> R:
     """Bound UI dispatch, then wait for user interaction without a deadline.
@@ -196,7 +224,9 @@ def _interactive(fn: Callable[[], R]) -> R:
 
     mw.taskman.run_on_main(run)
     if not wait(started, op_timeout()) and result.cancel():
-        raise AnkiBusyError("Main-thread dispatch timed out; Anki did not accept the dialog request")
+        raise AnkiBusyError(
+            "Main-thread dispatch timed out; Anki did not accept the dialog request"
+        )
     # If dispatch won the race with the timeout, it now owns the request.
     return result.result()
 
@@ -209,9 +239,11 @@ def on_main(func: Callable[P, R]) -> Callable[P, R]:
         def list_models() -> list[NoteTypeInfo]:
             ...
     """
+
     @wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         return call_on_main(func, *args, **kwargs)
+
     return wrapper  # type: ignore[return-value]
 
 
@@ -258,6 +290,7 @@ def query_op_call(
 
     return cast(R, _wait(done, box, timeout, "Read operation", result_on_main=True))
 
+
 def query_op_run_async(
     fn: Callable[[Collection], R],
     *,
@@ -271,6 +304,7 @@ def query_op_run_async(
     Used for work that can outlive op_timeout_seconds (FSRS optimization) where the
     caller tracks completion itself (the job store) instead of waiting.
     """
+
     def start_on_main() -> None:
         if mw.col is None:
             on_failure(CollectionUnavailableError())
@@ -289,11 +323,13 @@ def as_query_op(
     func: Callable[Concatenate[Collection, P], R],
 ) -> Callable[P, R]:
     """Decorator: run function via QueryOp (off UI thread), block for result."""
+
     @wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         return query_op_call(func, *args, **kwargs)
 
     return wrapper  # type: ignore[return-value]
+
 
 def collection_op_run_async(
     fn: Callable[Concatenate[Collection, P], R],
@@ -322,8 +358,9 @@ def collection_op_run_async(
         def _failure(exc: Exception) -> None:
             on_failure(exc)
 
-        initiator = ApiOp(event_details, collection=collection,
-                          client=caller.name if caller else None)
+        initiator = ApiOp(
+            event_details, collection=collection, client=caller.name if caller else None
+        )
 
         # CollectionOp needs a result with `changes`; a bare value gets none.
         def wrapped_op(col: Collection) -> Any:
@@ -345,10 +382,12 @@ def collection_op_run_async(
                 except Exception:
                     initiator.changes = {}
                     logging.getLogger(__name__).exception(
-                        "Could not prepare changed IDs; using resource invalidation")
-            if hasattr(result, 'changes'):
+                        "Could not prepare changed IDs; using resource invalidation"
+                    )
+            if hasattr(result, "changes"):
                 return result
             from anki.collection import OpChanges
+
             return ValueWithChanges(result, OpChanges())
 
         # Cast to appease type checkers: (Collection) -> a result with changes
@@ -390,9 +429,16 @@ def collection_op_call(
     **kwargs: P.kwargs,
 ) -> R:
     """Wait for a CollectionOp result, retaining the ordinary operation deadline."""
-    return cast(R, recorded(lambda ok, fail: collection_op_run_async(
-        fn, *args, on_success=ok, on_failure=fail, event_details=event_details, **kwargs), timeout,
-        result_on_main=True))
+    return cast(
+        R,
+        recorded(
+            lambda ok, fail: collection_op_run_async(
+                fn, *args, on_success=ok, on_failure=fail, event_details=event_details, **kwargs
+            ),
+            timeout,
+            result_on_main=True,
+        ),
+    )
 
 
 def as_collection_op(
@@ -406,6 +452,7 @@ def as_collection_op(
     with the wrapper's arguments (i.e. without `col`) and its dict rides on
     the op's event-stream record - how note ids get onto `change` events.
     """
+
     def decorate(f: Callable[Concatenate[Collection, P], R]) -> Callable[P, R]:
         @wraps(f)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:

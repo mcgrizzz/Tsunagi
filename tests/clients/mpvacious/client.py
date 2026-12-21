@@ -17,8 +17,12 @@ CLIENT = {
     "name": "mpvacious",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "mpv script; makes cards from video",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiAddCards", "guiBrowse", "guiSelectedNotes"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": [
+        "guiAddCards",
+        "guiBrowse",
+        "guiSelectedNotes",
+    ],  # actions it sends that aren't checked
     "repo": "https://github.com/Ajatt-Tools/mpvacious",
     "commit": "4ee90b3",
     "read": "2026-12-12",
@@ -32,16 +36,24 @@ CLIENT = {
         "mpvacious/config/defaults.lua",
     ],
     "uses": "curl subprocess, mpv format_json; version 6, params left out when empty, key only when configured",
-    "notes": ("An answer is taken as an error when curl fails, the body isn't JSON or error isn't null; "
-              "otherwise result is used. The default tag \"subs2srs %n\" is sent as one tag with a space "
-              "in it. Media files are written straight into the folder getMediaDirPath names, so Anki must "
-              "run on the same machine. create_deck (off by default) makes the deck with changeDeck of no "
-              "cards. Updating notes: findNotes added:1 (or guiSelectedNotes), notesInfo, then "
-              "updateNoteFields and addTags."),
+    "notes": (
+        "An answer is taken as an error when curl fails, the body isn't JSON or error isn't null; "
+        'otherwise result is used. The default tag "subs2srs %n" is sent as one tag with a space '
+        "in it. Media files are written straight into the folder getMediaDirPath names, so Anki must "
+        "run on the same machine. create_deck (off by default) makes the deck with changeDeck of no "
+        "cards. Updating notes: findNotes added:1 (or guiSelectedNotes), notesInfo, then "
+        "updateNoteFields and addTags."
+    ),
 }
 
 # curl -d on Linux and macOS: the form Content-Type (Windows sends application/json).
-ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST", "content_type": "form"}
+ENVELOPE = {
+    "version": 6,
+    "params": "omit-when-empty",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "form",
+}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).
@@ -52,13 +64,22 @@ SENDS = {
         [
             {"note": {**NOTE, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}},
             {"note": {**NOTE, "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, "options": {"allowDuplicate": True, "duplicateScope": "deck"}, "tags": []}},
+            {
+                "note": {
+                    **NOTE,
+                    "options": {"allowDuplicate": True, "duplicateScope": "deck"},
+                    "tags": [],
+                }
+            },
         ],
         ("result", "error"),
     ),
     "addTags": ([{"notes": [int], "tags": str}], ()),
     "changeDeck": ([{"cards": [], "deck": str}], ("error",)),
-    "findModelsByName": ([{"modelNames": [str]}], ("result[0].flds[*].ord", "result[0].flds[*].name", "error")),
+    "findModelsByName": (
+        [{"modelNames": [str]}],
+        ("result[0].flds[*].ord", "result[0].flds[*].name", "error"),
+    ),
     # 'added:1 "note:M" "deck:D"' (new_note_checker.lua) and "added:1" (get_last_note_ids).
     "findNotes": ([{"query": str}], ("result", "error")),
     "getMediaDirPath": ([{}], ("result", "error")),

@@ -12,7 +12,7 @@ CLIENT = {
     "name": "Easydict",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "macOS dictionary and translator; adds looked-up words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
     "commit": "af1dde1",
     "read": "2026-12-20",
@@ -23,10 +23,12 @@ CLIENT = {
         "Easydict/objc/ViewController/View/WordResultView/EZWordResultView.m",
     ],
     "uses": "Alamofire with validate() (non-2xx fails), timeout 8 s; params always sent",
-    "notes": ("Off by default (enableAnkiConnect). Defaults: deck 'Default', note type 'Basic', "
-              "Word into Front and the full result into Back, tag 'easydict', duplicates refused. "
-              "Each Anki field is a template of Easydict variables; an empty variable leaves the field "
-              "empty. The settings page asks modelFieldNames to fill the field mapping."),
+    "notes": (
+        "Off by default (enableAnkiConnect). Defaults: deck 'Default', note type 'Basic', "
+        "Word into Front and the full result into Back, tag 'easydict', duplicates refused. "
+        "Each Anki field is a template of Easydict variables; an empty variable leaves the field "
+        "empty. The settings page asks modelFieldNames to fill the field mapping."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}

@@ -12,6 +12,7 @@ line and the lines around it), so --compare names the actions whose code
 changed: a report for the owner, who decides whether to recheck (a client is
 rechecked only when the owner asks).
 """
+
 import argparse
 import hashlib
 import json
@@ -23,13 +24,44 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Not the client's own behaviour: dependencies, build output, its CI, tests,
 # docs and translations, and copies of AnkiConnect itself (its AnkiWeb id is in the path).
-SKIP_DIRS = {".git", ".github", "node_modules", "dist", "build", "vendor", "third_party", "__pycache__",
-             "target", ".venv", "venv", "coverage", ".next", "out", "test", "tests", "Tests",
-             "__tests__", "androidTest", "integration_test", "spec", "fixtures", "docs", "2055492159",
-             "locales", "_locales", "locale", "i18n", "l10n", "translations"}
-SKIP_FILES = re.compile(r"(\.min\.js|\.map|\.lock|lock\.json|\.svg|\.png|\.jpg|\.gif|\.woff2?|\.ttf|\.ico|"
-                        r"\.pdf|\.zip|\.apkg|\.anki2|\.mp3|\.ogg|\.mp4|\.md|\.rst|\.txt|\.xcstrings|\.strings|\.pbxproj|\.pot?|"
-                        r"[._](test|spec)\.[a-z]+|^test_.*\.py)$", re.I)
+SKIP_DIRS = {
+    ".git",
+    ".github",
+    "node_modules",
+    "dist",
+    "build",
+    "vendor",
+    "third_party",
+    "__pycache__",
+    "target",
+    ".venv",
+    "venv",
+    "coverage",
+    ".next",
+    "out",
+    "test",
+    "tests",
+    "Tests",
+    "__tests__",
+    "androidTest",
+    "integration_test",
+    "spec",
+    "fixtures",
+    "docs",
+    "2055492159",
+    "locales",
+    "_locales",
+    "locale",
+    "i18n",
+    "l10n",
+    "translations",
+}
+SKIP_FILES = re.compile(
+    r"(\.min\.js|\.map|\.lock|lock\.json|\.svg|\.png|\.jpg|\.gif|\.woff2?|\.ttf|\.ico|"
+    r"\.pdf|\.zip|\.apkg|\.anki2|\.mp3|\.ogg|\.mp4|\.md|\.rst|\.txt|\.xcstrings|\.strings|\.pbxproj|\.pot?|"
+    r"[._](test|spec)\.[a-z]+|^test_.*\.py)$",
+    re.I,
+)
 CONTEXT = 3  # lines either side that count as the call site
 # Action names that are also ordinary words: counted only in files that look
 # like AnkiConnect code (two other actions named, or its port).
@@ -47,8 +79,11 @@ def skipped(rel: str, skip=()) -> bool:
     folders and files above, and a tool's own `skip` (CLIENT["skip"]: folders
     holding other tools' code, such as a bundled copy of another client)."""
     parts = rel.split("/")
-    return (any(part in SKIP_DIRS for part in parts) or bool(SKIP_FILES.search(parts[-1]))
-            or any(rel.startswith(prefix) for prefix in skip))
+    return (
+        any(part in SKIP_DIRS for part in parts)
+        or bool(SKIP_FILES.search(parts[-1]))
+        or any(rel.startswith(prefix) for prefix in skip)
+    )
 
 
 def files(checkout: Path, skip=()):
@@ -70,8 +105,10 @@ def named_pattern():
     or quoted as an Emacs Lisp symbol (anki-editor's 'addNote); each match is
     a tuple with the action in one of its groups."""
     alternatives = "|".join(actions())
-    return re.compile(r"""["'`](%s)["'`]|\.(%s)\(|(?<![\w"'`])'(%s)(?=[\s)]|$)"""
-                      % (alternatives, alternatives, alternatives))
+    return re.compile(
+        r"""["'`](%s)["'`]|\.(%s)\(|(?<![\w"'`])'(%s)(?=[\s)]|$)"""
+        % (alternatives, alternatives, alternatives)
+    )
 
 
 def scan(checkout: Path, skip=()):
@@ -88,11 +125,13 @@ def scan(checkout: Path, skip=()):
             for action in (a or b or c for a, b, c in quoted.findall(line)):
                 if action in COMMON and not relevant:
                     continue
-                window = "\n".join(lines[max(0, i - CONTEXT): i + CONTEXT + 1])
-                sites.setdefault(action, []).append({
-                    "at": f"{rel}:{i + 1}",
-                    "hash": hashlib.sha256(window.encode()).hexdigest()[:16],
-                })
+                window = "\n".join(lines[max(0, i - CONTEXT) : i + CONTEXT + 1])
+                sites.setdefault(action, []).append(
+                    {
+                        "at": f"{rel}:{i + 1}",
+                        "hash": hashlib.sha256(window.encode()).hexdigest()[:16],
+                    }
+                )
             if "8765" in line:
                 hints["port_8765"].append(f"{rel}:{i + 1}")
             if relevant:
@@ -105,8 +144,9 @@ def scan(checkout: Path, skip=()):
 
 def commit(checkout: Path):
     try:
-        return subprocess.check_output(["git", "-C", str(checkout), "rev-parse", "--short", "HEAD"],
-                                       text=True).strip()
+        return subprocess.check_output(
+            ["git", "-C", str(checkout), "rev-parse", "--short", "HEAD"], text=True
+        ).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
 
@@ -119,8 +159,14 @@ def compare(old, new):
         after = sorted(s["hash"] for s in new.get(action, []))
         if before != after:
             state = "new" if not before else "gone" if not after else "changed"
-            out.append((action, state, [s["at"] for s in new.get(action, [])] or
-                        [s["at"] for s in old.get(action, [])]))
+            out.append(
+                (
+                    action,
+                    state,
+                    [s["at"] for s in new.get(action, [])]
+                    or [s["at"] for s in old.get(action, [])],
+                )
+            )
     return out
 
 
@@ -135,7 +181,9 @@ def covered(name):
     """The actions a client's SENDS names, and those its multi batches."""
     sends = client(name).SENDS
     shapes = sends.get("multi", ([], ()))[0]
-    return set(sends) | {a.get("action") for s in shapes for a in s.get("actions", ()) if isinstance(a, dict)}
+    return set(sends) | {
+        a.get("action") for s in shapes for a in s.get("actions", ()) if isinstance(a, dict)
+    }
 
 
 def main():
@@ -147,9 +195,13 @@ def main():
     group.add_argument("--compare", metavar="NAME")
     args = parser.parse_args()
     if args.coverage:
-        saved = json.loads((ROOT / "tests/clients" / args.coverage / "sites.json").read_text(encoding="utf-8"))
+        saved = json.loads(
+            (ROOT / "tests/clients" / args.coverage / "sites.json").read_text(encoding="utf-8")
+        )
         missing = sorted(set(saved["sites"]) - covered(args.coverage))
-        print(f"{args.coverage}: {len(saved['sites']) - len(missing)} of {len(saved['sites'])} actions covered")
+        print(
+            f"{args.coverage}: {len(saved['sites']) - len(missing)} of {len(saved['sites'])} actions covered"
+        )
         for action in missing:
             print(f"  {action}: {', '.join(s['at'] for s in saved['sites'][action][:3])}")
         return 0
@@ -161,18 +213,28 @@ def main():
         out = {"commit": commit(args.checkout), "sites": sites, "hints": hints}
         path = ROOT / "tests/clients" / args.save / "sites.json"
         path.write_text(json.dumps(out, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        print(f"{args.save}: {len(sites)} actions, {sum(map(len, sites.values()))} call sites at {out['commit']}")
+        print(
+            f"{args.save}: {len(sites)} actions, {sum(map(len, sites.values()))} call sites at {out['commit']}"
+        )
     elif args.compare:
-        saved = json.loads((ROOT / "tests/clients" / args.compare / "sites.json").read_text(encoding="utf-8"))
+        saved = json.loads(
+            (ROOT / "tests/clients" / args.compare / "sites.json").read_text(encoding="utf-8")
+        )
         changes = compare(saved["sites"], sites)
-        print(f"{args.compare}: {saved['commit']} -> {commit(args.checkout)}: "
-              f"{len(changes) or 'no'} actions changed")
+        print(
+            f"{args.compare}: {saved['commit']} -> {commit(args.checkout)}: "
+            f"{len(changes) or 'no'} actions changed"
+        )
         for action, state, where in changes:
             print(f"  {action} ({state}): {', '.join(where[:4])}")
     else:
         for action, found in sorted(sites.items()):
-            print(f"{action}: {', '.join(s['at'] for s in found[:5])}{' ...' if len(found) > 5 else ''}")
-        print(f"\nversion values: {hints['version']}; port 8765 at: {', '.join(hints['port_8765'][:5])}")
+            print(
+                f"{action}: {', '.join(s['at'] for s in found[:5])}{' ...' if len(found) > 5 else ''}"
+            )
+        print(
+            f"\nversion values: {hints['version']}; port 8765 at: {', '.join(hints['port_8765'][:5])}"
+        )
     return 0
 
 

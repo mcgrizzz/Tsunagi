@@ -5,6 +5,7 @@ enveloped, multi re-dispatches raw sub-requests with per-sub version/key.
 
 Runs over the real full app (aqt fakes from conftest).
 """
+
 import inspect
 
 import pytest
@@ -17,14 +18,30 @@ from tsunagi.http.compat.errors import UNSUPPORTED_ACTION
 from tsunagi.http.compat.registry import registry
 
 TIER1 = {
-    "version", "requestPermission", "multi",
-    "deckNames", "deckNamesAndIds", "createDeck",
-    "modelNames", "modelNamesAndIds", "modelFieldNames",
-    "findModelsByName", "findModelsById",
+    "version",
+    "requestPermission",
+    "multi",
+    "deckNames",
+    "deckNamesAndIds",
+    "createDeck",
+    "modelNames",
+    "modelNamesAndIds",
+    "modelFieldNames",
+    "findModelsByName",
+    "findModelsById",
     # M4: notes, media, gui
-    "addNote", "addNotes", "canAddNotes", "canAddNotesWithErrorDetail",
-    "updateNoteFields", "notesInfo", "findNotes", "deleteNotes",
-    "storeMediaFile", "retrieveMediaFile", "getMediaFilesNames", "deleteMediaFile",
+    "addNote",
+    "addNotes",
+    "canAddNotes",
+    "canAddNotesWithErrorDetail",
+    "updateNoteFields",
+    "notesInfo",
+    "findNotes",
+    "deleteNotes",
+    "storeMediaFile",
+    "retrieveMediaFile",
+    "getMediaFilesNames",
+    "deleteMediaFile",
     "guiBrowse",
 }
 
@@ -46,12 +63,16 @@ class TestVersionSemantics:
         assert client.post("/", json={"action": "version", "version": 4}).json() == 6
 
     def test_version_5_is_enveloped(self, client):
-        assert client.post("/", json={"action": "version", "version": 5}).json() == \
-            {"result": 6, "error": None}
+        assert client.post("/", json={"action": "version", "version": 5}).json() == {
+            "result": 6,
+            "error": None,
+        }
 
     def test_version_6_is_enveloped(self, client):
-        assert client.post("/", json={"action": "version", "version": 6}).json() == \
-            {"result": 6, "error": None}
+        assert client.post("/", json={"action": "version", "version": 6}).json() == {
+            "result": 6,
+            "error": None,
+        }
 
     def test_request_permission_bare_at_v4(self, client):
         body = client.post("/", json={"action": "requestPermission"}).json()
@@ -82,59 +103,87 @@ class TestErrors:
         assert denied["result"] is None and "Test app" in denied["error"]
 
     def test_param_validation_error_names_the_field(self, client):
-        body = client.post("/", json={"action": "modelFieldNames", "version": 6,
-                                      "params": {}}).json()
+        body = client.post(
+            "/", json={"action": "modelFieldNames", "version": 6, "params": {}}
+        ).json()
         assert body["result"] is None
         assert body["error"] == (
-            "AnkiConnect.modelFieldNames() missing 1 required positional argument: 'modelName'")
+            "AnkiConnect.modelFieldNames() missing 1 required positional argument: 'modelName'"
+        )
 
 
 class TestMulti:
     def test_versionless_subs_are_bare_inside_outer_envelope(self, client, col):
-        body = client.post("/", json={
-            "action": "multi", "version": 6,
-            "params": {"actions": [{"action": "version"}, {"action": "deckNames"}]},
-        }).json()
+        body = client.post(
+            "/",
+            json={
+                "action": "multi",
+                "version": 6,
+                "params": {"actions": [{"action": "version"}, {"action": "deckNames"}]},
+            },
+        ).json()
         assert body == {"result": [6, ["Default"]], "error": None}
 
     def test_sub_version_override(self, client):
-        body = client.post("/", json={
-            "action": "multi", "version": 6,
-            "params": {"actions": [{"action": "version", "version": 6}]},
-        }).json()
+        body = client.post(
+            "/",
+            json={
+                "action": "multi",
+                "version": 6,
+                "params": {"actions": [{"action": "version", "version": 6}]},
+            },
+        ).json()
         assert body == {"result": [{"result": 6, "error": None}], "error": None}
 
     def test_one_failure_does_not_abort(self, client):
-        body = client.post("/", json={
-            "action": "multi", "version": 6,
-            "params": {"actions": [{"action": "nopeNope"}, {"action": "version"}]},
-        }).json()
+        body = client.post(
+            "/",
+            json={
+                "action": "multi",
+                "version": 6,
+                "params": {"actions": [{"action": "nopeNope"}, {"action": "version"}]},
+            },
+        ).json()
         assert body["result"] == [{"result": None, "error": UNSUPPORTED_ACTION}, 6]
 
     def test_key_checked_per_sub_action(self, client, reset_settings):
         reset_settings.configure({**DEFAULTS, **key_required("k")}, persist=None)
-        body = client.post("/", json={
-            "action": "multi", "version": 6, "key": "k",
-            "params": {"actions": [
-                {"action": "version"},               # no key -> per-sub error
-                {"action": "version", "key": "k"},   # keyed -> bare 6
-            ]},
-        }).json()
+        body = client.post(
+            "/",
+            json={
+                "action": "multi",
+                "version": 6,
+                "key": "k",
+                "params": {
+                    "actions": [
+                        {"action": "version"},  # no key -> per-sub error
+                        {"action": "version", "key": "k"},  # keyed -> bare 6
+                    ]
+                },
+            },
+        ).json()
         assert body["result"] == [{"result": None, "error": API_KEY_ERROR}, 6]
 
     def test_nested_multi(self, client):
-        body = client.post("/", json={
-            "action": "multi", "version": 6,
-            "params": {"actions": [
-                {"action": "multi", "params": {"actions": [{"action": "version"}]}},
-            ]},
-        }).json()
+        body = client.post(
+            "/",
+            json={
+                "action": "multi",
+                "version": 6,
+                "params": {
+                    "actions": [
+                        {"action": "multi", "params": {"actions": [{"action": "version"}]}},
+                    ]
+                },
+            },
+        ).json()
         # inner multi is version-less -> bare list of its (bare) sub-results
         assert body == {"result": [[6]], "error": None}
 
     def test_nonempty_string_actions_fail_on_the_first_character(self, client):
-        body = client.post("/", json={"action": "multi", "version": 6,
-                                      "params": {"actions": "nope"}}).json()
+        body = client.post(
+            "/", json={"action": "multi", "version": 6, "params": {"actions": "nope"}}
+        ).json()
         assert body["result"] is None
         assert body["error"] == "'str' object has no attribute 'get'"
 
@@ -149,25 +198,26 @@ class TestBrowserOrigins:
     YOMITAN = "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn"
 
     def test_extension_origin_works_out_of_the_box(self, client, col):
-        resp = client.post("/", json={"action": "deckNames", "version": 2},
-                           headers={"Origin": self.YOMITAN})
+        resp = client.post(
+            "/", json={"action": "deckNames", "version": 2}, headers={"Origin": self.YOMITAN}
+        )
         assert resp.status_code == 200
         assert resp.json() == ["Default"]  # version 2 -> bare result
 
     def test_unknown_web_origin_is_403(self, client, reset_settings):
-        resp = client.post("/", json={"action": "version"},
-                           headers={"Origin": "https://evil.test"})
+        resp = client.post("/", json={"action": "version"}, headers={"Origin": "https://evil.test"})
         assert resp.status_code == 403
 
     def test_unknown_origin_may_still_request_permission(self, client, reset_settings, monkeypatch):
         # The dialog would otherwise need real Qt; assert the request reaches
         # the dispatcher instead of being 403'd at the origin check.
-        monkeypatch.setattr(
-            "tsunagi.http.compat.ankiconnect._default_ask", lambda origin: False
-        )
+        monkeypatch.setattr("tsunagi.http.compat.ankiconnect._default_ask", lambda origin: False)
         reset_settings.configure({**DEFAULTS, "cors_allowlist": []}, persist=None)
-        resp = client.post("/", json={"action": "requestPermission", "version": 6},
-                           headers={"Origin": "https://site.test"})
+        resp = client.post(
+            "/",
+            json={"action": "requestPermission", "version": 6},
+            headers={"Origin": "https://site.test"},
+        )
         assert resp.status_code == 200
         assert resp.json() == {"result": {"permission": "denied"}, "error": None}
 
@@ -200,8 +250,9 @@ class TestAlwaysEnvelope:
 
     def test_bad_params_shape_is_an_envelope(self, client):
         # Wrong param type would be a 422 if the body were a typed parameter
-        body = client.post("/", json={"action": "notesInfo", "version": 6,
-                                      "params": {"notes": "not-a-list"}}).json()
+        body = client.post(
+            "/", json={"action": "notesInfo", "version": 6, "params": {"notes": "not-a-list"}}
+        ).json()
         assert set(body) == {"result", "error"}
         assert body["result"] is None and body["error"]
 
@@ -209,6 +260,7 @@ class TestAlwaysEnvelope:
 class TestRegistry:
     def test_duplicate_registration_raises(self):
         with pytest.raises(ValueError):
+
             @registry.register("version", permission="public")
             def _dup(params):
                 pass

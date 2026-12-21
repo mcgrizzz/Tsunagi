@@ -1,5 +1,6 @@
 """The server's own check for Anki's day changing (R22, 6.117): at each
 cutoff, after a config change, and on Anki's hook, each change sent once."""
+
 import time
 from types import SimpleNamespace
 
@@ -40,8 +41,8 @@ def test_it_waits_for_the_cutoff(watch):
 def test_a_new_day_is_sent_once_with_counts_and_the_next_cutoff(watch):
     col, delays, counts, sent = watch
     col.sched.today, col.sched.day_cutoff = 11, col.sched.day_cutoff + 86400
-    broker.day_watch.check()   # the timer
-    broker.day_watch.check()   # Anki's hook, for the same day
+    broker.day_watch.check()  # the timer
+    broker.day_watch.check()  # Anki's hook, for the same day
     assert sent() == ["day.changed"]
     assert counts == [True]
     assert delays[-1] > 86400

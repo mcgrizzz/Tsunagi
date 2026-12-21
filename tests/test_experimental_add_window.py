@@ -21,7 +21,9 @@ def windows(monkeypatch):
 
 @pytest.mark.parametrize("legacy_open", [False, True])
 @pytest.mark.parametrize("operation", ["open", "prefill", "detect", "update"])
-def test_experimental_window_rejects_before_open_or_media(monkeypatch, windows, legacy_open, operation):
+def test_experimental_window_rejects_before_open_or_media(
+    monkeypatch, windows, legacy_open, operation
+):
     draft = SimpleNamespace(fields={"Front": "unsaved work"})
     windows["NewAddCards"] = SimpleNamespace(editor=draft)
     if legacy_open:
@@ -63,7 +65,9 @@ def test_compatibility_response_explains_the_unsupported_editor(windows, action)
 
 
 def test_delayed_refill_does_not_open_a_window_after_experimental_editor_appears(
-    monkeypatch, windows, caplog,
+    monkeypatch,
+    windows,
+    caplog,
 ):
     import anki.notes
     import aqt
@@ -82,7 +86,9 @@ def test_delayed_refill_does_not_open_a_window_after_experimental_editor_appears
     )
     monkeypatch.setattr(anki.notes, "Note", lambda *args: SimpleNamespace(id=0))
     monkeypatch.setattr(notes, "_apply_fields", lambda *args: None)
-    monkeypatch.setattr(gui, "_open_dialog", lambda name: pytest.fail("must not open a second window"))
+    monkeypatch.setattr(
+        gui, "_open_dialog", lambda name: pytest.fail("must not open a second window")
+    )
 
     assert gui.add_cards({"deckName": "Default", "modelName": "Basic"}) == 0
     assert len(pending) == 1

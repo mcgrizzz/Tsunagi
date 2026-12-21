@@ -7,6 +7,7 @@ and/or `max_events`, and events are published from a threading.Timer while
 the stream is open. Real hook delivery, reload survival, and uvicorn drain
 are Qt/uvicorn territory, covered by the manual smoke checklist.
 """
+
 import json
 import threading
 
@@ -31,9 +32,9 @@ def parse_frames(body: str):
         name, data = None, None
         for line in block.splitlines():
             if line.startswith("event: "):
-                name = line[len("event: "):]
+                name = line[len("event: ") :]
             elif line.startswith("data: "):
-                data = json.loads(line[len("data: "):])
+                data = json.loads(line[len("data: ") :])
         if name is not None:
             frames.append((name, data))
     return frames
@@ -43,6 +44,7 @@ def publish_soon(*events, delay=0.1):
     def fire():
         for type_, payload in events:
             broker.publish(type_, **payload)
+
     threading.Timer(delay, fire).start()
 
 
@@ -67,9 +69,7 @@ class TestStream:
         assert f"id: {frames[1][1]['session_id']}:{frames[1][1]['seq']}\n" in resp.text
 
     def test_multiple_events_keep_publish_order(self, client):
-        publish_soon(("sync", {"phase": "started"}),
-                     ("sync", {"phase": "finished"}),
-                     ("reset", {}))
+        publish_soon(("sync", {"phase": "started"}), ("sync", {"phase": "finished"}), ("reset", {}))
         resp = client.get("/v1/events?max_events=3&timeout=5")
         frames = parse_frames(resp.text)
         assert [f[0] for f in frames] == ["ready", "sync", "sync", "cards.stale", "close"]
@@ -84,6 +84,7 @@ class TestStream:
     def test_framing(self, client, monkeypatch):
         # What docs/events.md promises small parsers.
         from tsunagi.http.v1 import events
+
         monkeypatch.setattr(events, "HEARTBEAT_SECONDS", 0.1)
         publish_soon(("sync", {"phase": "started"}))
         text = client.get("/v1/events?timeout=0.5").text
@@ -92,7 +93,10 @@ class TestStream:
         assert "\n\n: ping\n\n" in text
         blocks = [b for b in text.split("\n\n") if b.startswith("event: ")]
         assert [b.split("\n", 1)[0] for b in blocks] == [
-            "event: ready", "event: sync", "event: close"]
+            "event: ready",
+            "event: sync",
+            "event: close",
+        ]
         for block in blocks:
             data = [line for line in block.split("\n") if line.startswith("data: ")]
             assert len(data) == 1 and isinstance(json.loads(data[0][6:]), dict)

@@ -10,6 +10,7 @@ compute_params/evaluate_params are plain (col, ...) functions on purpose: they
 can outlive op_timeout_seconds, so the router runs them through query_op_run_async and
 tracks completion in the job store instead of blocking.
 """
+
 from typing import Any, Dict, Optional
 
 from anki.collection import Collection
@@ -65,7 +66,10 @@ def check_supported(req: Any) -> None:
 
     if mw.col is None:
         raise CollectionUnavailableError()
-    _require(mw.col._backend, "compute_params" if isinstance(req, ComputeParamsRequest) else "evaluate_params")
+    _require(
+        mw.col._backend,
+        "compute_params" if isinstance(req, ComputeParamsRequest) else "evaluate_params",
+    )
 
 
 def compute_params(col: Collection, req: ComputeParamsRequest) -> Dict[str, Any]:
@@ -93,8 +97,11 @@ def evaluate_params(col: Collection, req: EvaluateParamsRequest) -> Dict[str, fl
     """Log loss / RMSE of the given parameters against the matching history."""
     be = col._backend
     _require(be, "evaluate_params")
-    resp = be.evaluate_params_legacy(search=req.search, params=req.params,
-                                     ignore_revlogs_before_ms=req.ignore_revlogs_before_ms or 0)
+    resp = be.evaluate_params_legacy(
+        search=req.search,
+        params=req.params,
+        ignore_revlogs_before_ms=req.ignore_revlogs_before_ms or 0,
+    )
     return {"log_loss": float(resp.log_loss), "rmse_bins": float(resp.rmse_bins)}
 
 
@@ -116,8 +123,9 @@ def simulate(col: Collection, req: SimulateRequest) -> Dict[str, Any]:
     _require(col._backend, "simulate")
     resp = col._backend.simulate_fsrs_review(_simulate_proto(req))
     return {
-        "accumulated_knowledge_acquisition":
-            [float(v) for v in resp.accumulated_knowledge_acquisition],
+        "accumulated_knowledge_acquisition": [
+            float(v) for v in resp.accumulated_knowledge_acquisition
+        ],
         "daily_review_count": [int(v) for v in resp.daily_review_count],
         "daily_new_count": [int(v) for v in resp.daily_new_count],
         "daily_time_cost": [float(v) for v in resp.daily_time_cost],

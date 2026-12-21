@@ -22,7 +22,7 @@ CLIENT = {
     "name": "anki.koplugin",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "KOReader plugin; mines words while reading",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/Ajatt-Tools/anki.koplugin",
     "commit": "55b07ed",
     "read": "2026-10-16",
@@ -34,13 +34,15 @@ CLIENT = {
         "forvo.lua",
     ],
     "uses": "LuaSocket and rapidjson; version 6, no params when empty, key from settings or absent (null on deleteNotes)",
-    "notes": ("Every request times out after 1 s, so an addNote that makes AnkiConnect fetch Forvo audio "
-              "slowly is reported as failed (or queued again) though Anki may have added it. audio and picture "
-              "are single objects, not lists. requestPermission is asked before every add and delete; "
-              "'denied' blocks. The connection test sends deckNames with the key only when requireApikey. "
-              "duplicateScope is the dupe_scope setting (default deck), allowDuplicate allow_dupes "
-              "(default false). Not tested: the offline queue's file handling (its requests are the "
-              "ones below)."),
+    "notes": (
+        "Every request times out after 1 s, so an addNote that makes AnkiConnect fetch Forvo audio "
+        "slowly is reported as failed (or queued again) though Anki may have added it. audio and picture "
+        "are single objects, not lists. requestPermission is asked before every add and delete; "
+        "'denied' blocks. The connection test sends deckNames with the key only when requireApikey. "
+        "duplicateScope is the dupe_scope setting (default deck), allowDuplicate allow_dupes "
+        "(default false). Not tested: the offline queue's file handling (its requests are the "
+        "ones below)."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}

@@ -1,4 +1,5 @@
 """choose_port's busy check answers what uvicorn's own bind will do."""
+
 import socket
 
 import pytest
@@ -23,7 +24,7 @@ def test_a_port_with_closed_connections_is_free():
     port = srv.getsockname()[1]
     client = socket.create_connection(("127.0.0.1", port))
     conn, _ = srv.accept()
-    conn.close()   # the server's side closes first, as on shutdown
+    conn.close()  # the server's side closes first, as on shutdown
     client.close()
     srv.close()
     assert choose_port({"host": "127.0.0.1", "port": port}) == port

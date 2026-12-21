@@ -27,8 +27,15 @@ class TestParseSelect:
         nodes = parse_select_csv("id,name")
         assert nodes == [SelectScalar(path=("id",)), SelectScalar(path=("name",))]
 
-    @pytest.mark.parametrize("renamed", ["name:displayName", "fields[].name:labels",
-                                         "fields[].(name:nm,ord)", "fields[].(name,ord):flds"])
+    @pytest.mark.parametrize(
+        "renamed",
+        [
+            "name:displayName",
+            "fields[].name:labels",
+            "fields[].(name:nm,ord)",
+            "fields[].(name,ord):flds",
+        ],
+    )
     def test_renaming_is_refused(self, renamed):
         with pytest.raises(SelectParseError, match="rename"):
             parse_select_csv(renamed)
@@ -46,10 +53,16 @@ class TestParseSelect:
 
     def test_element_filter(self):
         assert parse_select_csv('fields[name in ["Front", "Sentence Audio"]].value') == [
-            SelectArrayPluck(base=("fields",), child=("value",),
-                             where=("name", frozenset({"Front", "Sentence Audio"})))
+            SelectArrayPluck(
+                base=("fields",),
+                child=("value",),
+                where=("name", frozenset({"Front", "Sentence Audio"})),
+            )
         ]
-        assert parse_select_csv("fields[ord in [0, -1]].(name,ord)")[0].where == ("ord", frozenset({0, -1}))
+        assert parse_select_csv("fields[ord in [0, -1]].(name,ord)")[0].where == (
+            "ord",
+            frozenset({0, -1}),
+        )
 
     def test_an_empty_filter_keeps_nothing(self):
         assert parse_select_csv("fields[name in []]")[0].where == ("name", frozenset())
@@ -57,9 +70,19 @@ class TestParseSelect:
     def test_empty_returns_no_nodes(self):
         assert parse_select_csv("") == []
 
-    @pytest.mark.parametrize("bad", ["fields[", "id,,name", "fields[].(name", "1abc",
-                                     'fields[name in ["a"]', "fields[name in [a]]",
-                                     'fields[name == "a"]', 'fields[name in ["a"]]x'])
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            "fields[",
+            "id,,name",
+            "fields[].(name",
+            "1abc",
+            'fields[name in ["a"]',
+            "fields[name in [a]]",
+            'fields[name == "a"]',
+            'fields[name in ["a"]]x',
+        ],
+    )
     def test_malformed_raises(self, bad):
         with pytest.raises(SelectParseError):
             parse_select_csv(bad)
@@ -78,12 +101,21 @@ class TestProjectScalars:
         assert project_scalars(OBJ, nodes) == {"id": 1, "missing": None}
 
     def test_top_level_fields_keep_composite_values(self):
-        row = {"id": 7, "name": "食べる", "fields": [{"name": "Front", "value": "食べる"}],
-               "metadata": {"language": "ja"}, "optional": None}
+        row = {
+            "id": 7,
+            "name": "食べる",
+            "fields": [{"name": "Front", "value": "食べる"}],
+            "metadata": {"language": "ja"},
+            "optional": None,
+        }
         nodes = parse_select_csv("fields,metadata,optional,id,missing,name")
         assert project_scalars(row, nodes) == {
-            "fields": row["fields"], "metadata": {"language": "ja"}, "optional": None,
-            "id": 7, "missing": None, "name": "食べる",
+            "fields": row["fields"],
+            "metadata": {"language": "ja"},
+            "optional": None,
+            "id": 7,
+            "missing": None,
+            "name": "食べる",
         }
 
     def test_same_projection_reads_current_row_values(self):

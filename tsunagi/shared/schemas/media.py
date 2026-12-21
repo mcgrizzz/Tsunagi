@@ -12,9 +12,11 @@ from .creation import CreationFailure, CreationResult
 from .wrappers import NULLABLE, RequestBody
 
 # Windows reserved device names (a file named CON.png is unopenable there)
-_RESERVED = {"CON", "PRN", "AUX", "NUL"} | {f"COM{i}" for i in range(1, 10)} | {
-    f"LPT{i}" for i in range(1, 10)
-}
+_RESERVED = (
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
 
 
 def sanitize_media_filename(name: object) -> str:
@@ -56,6 +58,7 @@ def sanitize_media_filename(name: object) -> str:
 
 class MediaRow(BaseModel):
     """A row of GET /v1/media: one file in the media folder."""
+
     filename: str = Field(description="File name in the media folder.")
     size: int = Field(..., description="File size in bytes.")
     modified: int = Field(..., description="Last modified, Unix seconds.")
@@ -63,14 +66,16 @@ class MediaRow(BaseModel):
 
 class MediaUpload(RequestBody):
     filename: Optional[str] = None
-    data: Optional[str] = None   # base64
-    path: Optional[str] = None   # server-local file (local_files permission)
+    data: Optional[str] = None  # base64
+    path: Optional[str] = None  # server-local file (local_files permission)
     url: Optional[str] = None
 
 
 class MediaStored(BaseModel):
-    filename: str                        # the name Anki actually stored
-    requested_filename: Optional[str] = Field(None, description="The filename sent; null when none was.", **NULLABLE)
+    filename: str  # the name Anki actually stored
+    requested_filename: Optional[str] = Field(
+        None, description="The filename sent; null when none was.", **NULLABLE
+    )
     renamed: bool = False
     size: int
 
@@ -86,9 +91,12 @@ class MediaCreated(MediaStored):
 
 
 class MediaCreateFailure(CreationFailure):
-    code: Literal["invalid_media", "storage_error", "source_error"] = Field(description=(
-        "invalid_media: the file can't be stored as sent, such as a bad filename or base64 (see "
-        "message). storage_error: Anki couldn't write it. source_error: its url or path couldn't be read."))
+    code: Literal["invalid_media", "storage_error", "source_error"] = Field(
+        description=(
+            "invalid_media: the file can't be stored as sent, such as a bad filename or base64 (see "
+            "message). storage_error: Anki couldn't write it. source_error: its url or path couldn't be read."
+        )
+    )
 
 
 class MediaCreateResponse(CreationResult[MediaCreated]):

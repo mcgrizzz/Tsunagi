@@ -71,23 +71,32 @@ NAME : /[^\W\d]\w*/
 %ignore WS
 """
 
+
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class Clause:
-    tokens: Tuple[str, ...]   # e.g., ("flds","[]","name")
-    op: str                   # OP or "in"/"not in"
-    value: Any                # scalar or list
+    tokens: Tuple[str, ...]  # e.g., ("flds","[]","name")
+    op: str  # OP or "in"/"not in"
+    value: Any  # scalar or list
+
 
 class WhereParseError(ValueError): ...
+
 
 @v_args(inline=True)
 class _WhereTransformer(Transformer):
     # NOTE: ARR ("[]") must NOT be discarded - path() relies on it to mark
     # array traversal in the compiled accessor tokens.
-    def DOT(self, _): return Discard
-    def LBRACK(self, _): return Discard
-    def RBRACK(self, _): return Discard
+    def DOT(self, _):
+        return Discard
 
-    def start(self, clause): return clause
+    def LBRACK(self, _):
+        return Discard
+
+    def RBRACK(self, _):
+        return Discard
+
+    def start(self, clause):
+        return clause
 
     def path(self, first, *rest):
         parts: List[str] = [str(first)]
@@ -96,31 +105,44 @@ class _WhereTransformer(Transformer):
             parts.append("[]" if s == "[]" else s)
         return tuple(parts)
 
-    def sval(self, s):     # "quoted": a JSON string, so \" \\ \u65e5 decode
+    def sval(self, s):  # "quoted": a JSON string, so \" \\ \u65e5 decode
         return json.loads(s, strict=False)
-    def ident(self, n):    # bare identifier → string
+
+    def ident(self, n):  # bare identifier → string
         return str(n)
+
     def nval(self, n):
         txt = str(n)
         try:
             return float(txt) if "." in txt or "e" in txt or "E" in txt else int(txt)
         except ValueError:
             return txt
-    def tval(self, _): return True
-    def fval(self, _): return False
-    def nll(self, _): return None
 
-    def list(self, *vals): return list(vals)
+    def tval(self, _):
+        return True
+
+    def fval(self, _):
+        return False
+
+    def nll(self, _):
+        return None
+
+    def list(self, *vals):
+        return list(vals)
 
     def binop(self, path, op, value):
         return Clause(tokens=tuple(path), op=str(op), value=value)
+
     def inop(self, path, values):
         return Clause(tokens=tuple(path), op="in", value=values)
+
     def notinop(self, path, values):
         return Clause(tokens=tuple(path), op="not in", value=values)
 
+
 _parser = Lark(_WHERE_GRAMMAR, parser="lalr", maybe_placeholders=False)
 _transformer = _WhereTransformer()
+
 
 @lru_cache(maxsize=512)
 def parse_where(clause_text: str) -> Clause:
@@ -140,19 +162,21 @@ def parse_where(clause_text: str) -> Clause:
             f"Malformed where clause {clause_text!r}:\n{ctx}\n\n"
             f"Valid examples:\n"
             f"  - id==123\n"
-            f"  - name~=\"Basic\"\n"
-            f"  - name^=\"Japanese::\"\n"
+            f'  - name~="Basic"\n'
+            f'  - name^="Japanese::"\n'
             f"  - type>=0\n"
             f"  - id in [1,2,3]\n"
-            f"  - flds[].name==\"Front\"\n"
-            f"  - name not in [\"Cloze\",\"Basic\"]"
+            f'  - flds[].name=="Front"\n'
+            f'  - name not in ["Cloze","Basic"]'
         ) from None
     except Exception as e:
         raise WhereParseError(f"Malformed where clause {clause_text!r}: {e}") from e
 
+
 # ----- Accessors (compiled & cached) -----
 
 Accessor = Callable[[Mapping[str, Any]], Iterable[Any]]
+
 
 @lru_cache(maxsize=256)
 def _compile_accessor(tokens: Tuple[str, ...]) -> Accessor:
@@ -192,40 +216,55 @@ def _compile_accessor(tokens: Tuple[str, ...]) -> Accessor:
 
     return _access
 
+
 # ----- Operators -----
+
 
 def _eq_strict(a: Any, b: Any) -> bool:
     if isinstance(a, bool) ^ isinstance(b, bool):
         return False
     return a == b
 
+
 def _any_eq(vals: Iterable[Any], x: Any) -> bool:
     return any(_eq_strict(v, x) for v in vals)
+
 
 def _none_eq(vals: Iterable[Any], x: Any) -> bool:
     return all(not _eq_strict(v, x) for v in vals)
 
+
 def _substr(vals: Iterable[Any], needle: Any) -> bool:
-    if not isinstance(needle, str): 
+    if not isinstance(needle, str):
         return False
     n = needle.casefold()
     return any(isinstance(v, str) and n in v.casefold() for v in vals)
 
+
 def _starts(vals: Iterable[Any], prefix: Any) -> bool:
     # Exact case, like ==; ~= is the case-insensitive match.
-    return isinstance(prefix, str) and any(isinstance(v, str) and v.startswith(prefix) for v in vals)
+    return isinstance(prefix, str) and any(
+        isinstance(v, str) and v.startswith(prefix) for v in vals
+    )
+
 
 def _ends(vals: Iterable[Any], suffix: Any) -> bool:
     return isinstance(suffix, str) and any(isinstance(v, str) and v.endswith(suffix) for v in vals)
 
+
 def _cmp(vals: Iterable[Any], x: Any, op: str) -> bool:
     # Only compare values of exactly the same type
     vs = (v for v in vals if type(v) is type(x))
-    if op == ">":  return any(v >  x for v in vs)
-    if op == ">=": return any(v >= x for v in vs)
-    if op == "<":  return any(v <  x for v in vs)
-    if op == "<=": return any(v <= x for v in vs)
+    if op == ">":
+        return any(v > x for v in vs)
+    if op == ">=":
+        return any(v >= x for v in vs)
+    if op == "<":
+        return any(v < x for v in vs)
+    if op == "<=":
+        return any(v <= x for v in vs)
     return False
+
 
 def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]], bool]:
     if not isinstance(coll, list):
@@ -257,17 +296,19 @@ def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]],
 
     return matches
 
+
 _OPS: Dict[str, Callable[..., bool]] = {
-    "==":  _any_eq,
-    "!=":  _none_eq,     # NONE equals
-    "~=":  _substr,
-    "^=":  _starts,      # starts with (backlog 6.71)
-    "$=":  _ends,        # ends with
-    ">":   partial(_cmp, op=">"),
-    ">=":  partial(_cmp, op=">="),
-    "<":   partial(_cmp, op="<"),
-    "<=":  partial(_cmp, op="<="),
+    "==": _any_eq,
+    "!=": _none_eq,  # NONE equals
+    "~=": _substr,
+    "^=": _starts,  # starts with (backlog 6.71)
+    "$=": _ends,  # ends with
+    ">": partial(_cmp, op=">"),
+    ">=": partial(_cmp, op=">="),
+    "<": partial(_cmp, op="<"),
+    "<=": partial(_cmp, op="<="),
 }
+
 
 def _compile_operator(clause: Clause) -> Callable[[Iterable[Any]], bool]:
     if clause.op in ("in", "not in"):
@@ -286,15 +327,14 @@ def _peek(it: Iterable[Any]) -> tuple[bool, Iterable[Any]]:
         return False, ()
     return True, chain((first,), it)
 
+
 def build_predicate(where_params: List[str]) -> Callable[[Mapping[str, Any]], bool]:
     """
     Compile a predicate that ANDs all where clauses.
     Missing paths -> no values -> clause fails (consistent, predictable).
     """
     clauses = [parse_where(w) for w in where_params]
-    compiled = [
-        (_compile_accessor(tuple(c.tokens)), _compile_operator(c)) for c in clauses
-    ]
+    compiled = [(_compile_accessor(tuple(c.tokens)), _compile_operator(c)) for c in clauses]
 
     def _pred(obj: Mapping[str, Any]) -> bool:
         for accessor, operation in compiled:

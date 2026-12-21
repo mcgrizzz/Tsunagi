@@ -71,8 +71,7 @@ class TestSettings:
 def fake_mw(writes):
     """addonManager records writeConfig calls; taskman runs inline."""
     return SimpleNamespace(
-        addonManager=SimpleNamespace(
-            writeConfig=lambda pkg, cfg: writes.append((pkg, cfg))),
+        addonManager=SimpleNamespace(writeConfig=lambda pkg, cfg: writes.append((pkg, cfg))),
         taskman=SimpleNamespace(run_on_main=lambda fn: fn()),
     )
 
@@ -80,8 +79,12 @@ def fake_mw(writes):
 class TestResolveCaller:
     """Who a request is: an app by its key, else a No key row (6.5a)."""
 
-    APPS = {"apps": [{"name": "Yomitan", "key": "yk", "role": "default"},
-                     {"name": "Dashboard", "key": "dk", "role": "read_only"}]}
+    APPS = {
+        "apps": [
+            {"name": "Yomitan", "key": "yk", "role": "default"},
+            {"name": "Dashboard", "key": "dk", "role": "read_only"},
+        ]
+    }
 
     def test_a_key_selects_its_app_and_role(self):
         caller = Settings(self.APPS).resolve_caller("dk", False)
@@ -99,25 +102,48 @@ class TestResolveCaller:
         assert caller.key is None and caller.role == "default"
 
     def test_an_app_turned_off_keeps_its_name_but_is_granted_nothing(self):
-        s = Settings({"apps": [{"name": "Yomitan", "key": "yk", "role": "default", "enabled": False}]})
+        s = Settings(
+            {"apps": [{"name": "Yomitan", "key": "yk", "role": "default", "enabled": False}]}
+        )
         caller = s.resolve_caller("yk", True)
-        assert (caller.name, caller.role, caller.key, caller.enabled) == ("Yomitan", "default", "yk", False)
+        assert (caller.name, caller.role, caller.key, caller.enabled) == (
+            "Yomitan",
+            "default",
+            "yk",
+            False,
+        )
         assert caller.grants == frozenset()
         assert s.resolve_caller("yk", True) != Settings(self.APPS).resolve_caller("yk", True)
 
-    @pytest.mark.parametrize("origin, program", [
-        (None, True), ("app://obsidian.md", True),
-        ("http://localhost", False), ("https://example.com", False), ("null", False),
-        ("chrome-extension://abc", False), ("moz-extension://abc", False),
-        ("safari-web-extension://abc", False), ("HTTPS://EXAMPLE.COM", False), ("garbage", False),
-    ])
+    @pytest.mark.parametrize(
+        "origin, program",
+        [
+            (None, True),
+            ("app://obsidian.md", True),
+            ("http://localhost", False),
+            ("https://example.com", False),
+            ("null", False),
+            ("chrome-extension://abc", False),
+            ("moz-extension://abc", False),
+            ("safari-web-extension://abc", False),
+            ("HTTPS://EXAMPLE.COM", False),
+            ("garbage", False),
+        ],
+    )
     def test_a_program_is_anything_a_browser_cannot_send(self, origin, program):
         assert from_program(origin) is program
 
     def test_a_program_on_this_computer_may_read_local_files(self):
         # 6.131: local_files keeps websites and other devices out.
-        s = Settings({**self.APPS, "apps": [*self.APPS["apps"],
-                                            {"name": "Off", "key": "ok", "role": "default", "enabled": False}]})
+        s = Settings(
+            {
+                **self.APPS,
+                "apps": [
+                    *self.APPS["apps"],
+                    {"name": "Off", "key": "ok", "role": "default", "enabled": False},
+                ],
+            }
+        )
         assert "local_files" in s.resolve_caller(None, True, program=True).grants
         assert "local_files" in s.resolve_caller("yk", True, program=True).grants
         assert "local_files" not in s.resolve_caller(None, True).grants
@@ -127,14 +153,22 @@ class TestResolveCaller:
         assert s.resolve_caller(None, True, program=True).grants == frozenset()
 
     def test_unknown_role_grants_nothing(self):
-        caller = Settings({"apps": [{"name": "X", "key": "k", "role": "gone"}]}).resolve_caller("k", True)
+        caller = Settings({"apps": [{"name": "X", "key": "k", "role": "gone"}]}).resolve_caller(
+            "k", True
+        )
         assert caller.grants == frozenset()
 
     def test_edited_built_in_and_custom_roles(self):
-        s = Settings({**self.APPS, "roles": {
-            "default": {"name": "Default", "grants": ["read", "write:notes", "bogus"]},
-            "tagger": {"name": "Tagger", "grants": ["read:notes", "write:tags"]}},
-            "no_key_local_role": "tagger"})
+        s = Settings(
+            {
+                **self.APPS,
+                "roles": {
+                    "default": {"name": "Default", "grants": ["read", "write:notes", "bogus"]},
+                    "tagger": {"name": "Tagger", "grants": ["read:notes", "write:tags"]},
+                },
+                "no_key_local_role": "tagger",
+            }
+        )
         assert s.resolve_caller("yk", True).grants == {"read", "write:notes"}
         assert s.resolve_caller(None, True).role_name == "Tagger"
 

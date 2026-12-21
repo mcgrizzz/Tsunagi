@@ -33,17 +33,27 @@ def source():
         search=SearchSpec(find_ids=find_ids, hydrate=hydrate, page_ids=page_ids, id_field="id"),
     )
     app = FastAPI()
-    app.include_router(create_resource_routes(
-        "/things", caps=caps, row_model=ProjectedObject,
-        resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-    ))
+    app.include_router(
+        create_resource_routes(
+            "/things",
+            caps=caps,
+            row_model=ProjectedObject,
+            resource_name="thing",
+            resource_plural="things",
+            tag="Things",
+            permission_resource="notes",
+        )
+    )
     with TestClient(app) as client:
         yield client, rows, calls
 
 
 def request(client, method, query):
-    response = (client.get("/things", params=query) if method == "GET"
-                else client.post("/things/query", json=query))
+    response = (
+        client.get("/things", params=query)
+        if method == "GET"
+        else client.post("/things/query", json=query)
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -75,16 +85,21 @@ def test_id_projection_is_live_and_scalar_on_request(source, method):
     del rows[2]
     rows[604] = {"id": 604, "name": "even"}
     assert request(client, method, query)["items"] == [{"id": i} for i in rows if i % 2 == 0]
-    assert request(client, method, {**query, "shape": "scalar"})["items"] == [i for i in rows if i % 2 == 0]
+    assert request(client, method, {**query, "shape": "scalar"})["items"] == [
+        i for i in rows if i % 2 == 0
+    ]
     assert len(calls["search"]) == 3
     assert calls["hydrate"] == []
 
 
-@pytest.mark.parametrize("query", [
-    {"select": "id,name"},
-    {"select": "id", "where": ['name=="even"']},
-    {},
-])
+@pytest.mark.parametrize(
+    "query",
+    [
+        {"select": "id,name"},
+        {"select": "id", "where": ['name=="even"']},
+        {},
+    ],
+)
 def test_other_fields_still_load_records(source, query):
     client, _rows, calls = source
     page = request(client, "GET", {"search": "even", **query})

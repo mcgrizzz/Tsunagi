@@ -3,6 +3,7 @@ Pure-layer tests for the settings dialog. The Qt shell (open_settings) is
 deliberately untested here - a faithful widget-tree stub would test the stub,
 not the code - and is covered by the manual smoke checklist instead.
 """
+
 from pathlib import Path
 
 from tsunagi.adapters.config import DEFAULTS
@@ -16,12 +17,21 @@ from tsunagi.adapters.settings_dialog import (
     validate_values,
 )
 
-HIDDEN_KEYS = {"ankiconnect_import_offered", "ankiconnect_imported_at", "config_version",
-               "gates", "ankiconnect_ignore_origins", "ignored_programs",
-               # edited by the settings page's own sections (settings_page.py)
-               "apps", "no_key_local_role", "no_key_remote_role", "roles",
-               # approved on the settings page's Add-ons section (backlog 2b-P)
-               "addon_enabled"}
+HIDDEN_KEYS = {
+    "ankiconnect_import_offered",
+    "ankiconnect_imported_at",
+    "config_version",
+    "gates",
+    "ankiconnect_ignore_origins",
+    "ignored_programs",
+    # edited by the settings page's own sections (settings_page.py)
+    "apps",
+    "no_key_local_role",
+    "no_key_remote_role",
+    "roles",
+    # approved on the settings page's Add-ons section (backlog 2b-P)
+    "addon_enabled",
+}
 
 
 class TestFieldSpec:
@@ -41,8 +51,7 @@ class TestFieldSpec:
         # config.md: server-level keys are only read at server startup, so
         # the dialog restarts the embedded server when one changes.
         # op_timeout_seconds is read on each request (ops.op_timeout).
-        assert RESTART_KEYS == {"enabled", "host", "port", "prefer_port",
-                                "log_level"}
+        assert RESTART_KEYS == {"enabled", "host", "port", "prefer_port", "log_level"}
 
 
 class TestRoundTrip:
@@ -205,20 +214,32 @@ class TestAnkiConnectSettings:
                 getConfig=lambda _name: {},
             )
             assert ankiconnect_status(manager) == {
-                "installed": True, "enabled": enabled, "config_available": True,
+                "installed": True,
+                "enabled": enabled,
+                "config_available": True,
             }
         assert ankiconnect_status(SimpleNamespace(allAddons=lambda: [])) == {
-            "installed": False, "enabled": False, "config_available": False,
+            "installed": False,
+            "enabled": False,
+            "config_available": False,
         }
 
     def test_import_merges_origins_without_importing_ports_or_gates(self):
         from tsunagi.adapters.dialogs import ankiconnect_import_changes
 
         old_app = {"name": "AnkiConnect key", "key": "old", "role": "default"}
-        original = {"apps": [old_app], "cors_allowlist": ["http://existing"],
-                    "port": 7777, "gates": {"anki_page_scripts": False}}
-        ac = {"apiKey": "new", "webCorsOriginList": ["http://existing", "http://new"],
-              "webBindPort": 8765, "gates": {"anki_page_scripts": True}}
+        original = {
+            "apps": [old_app],
+            "cors_allowlist": ["http://existing"],
+            "port": 7777,
+            "gates": {"anki_page_scripts": False},
+        }
+        ac = {
+            "apiKey": "new",
+            "webCorsOriginList": ["http://existing", "http://new"],
+            "webBindPort": 8765,
+            "gates": {"anki_page_scripts": True},
+        }
         result = {**original, **ankiconnect_import_changes(original, ac)}
         assert result["apps"] == [{**old_app, "key": "new"}]
         assert result["cors_allowlist"] == ["http://existing", "http://new"]
@@ -227,7 +248,9 @@ class TestAnkiConnectSettings:
         assert original["cors_allowlist"] == ["http://existing"]
         assert {**original, **ankiconnect_import_changes(original, {})}["apps"] == [old_app]
         off = {**old_app, "enabled": False}
-        assert ankiconnect_import_changes({"apps": [off]}, {"apiKey": "new"})["apps"] == [{**off, "key": "new"}]
+        assert ankiconnect_import_changes({"apps": [off]}, {"apiKey": "new"})["apps"] == [
+            {**off, "key": "new"}
+        ]
 
     def test_saving_unrelated_settings_does_not_inspect_or_disable_ankiconnect(self, monkeypatch):
         from types import SimpleNamespace
@@ -255,8 +278,12 @@ class TestAnkiConnectSettings:
                 getConfig=lambda _name: {},
                 toggleEnabled=lambda name, enable: calls.append((name, enable)),
             )
-            monkeypatch.setattr(dialog, "apply_config", lambda *args, **kwargs: calls.append("saved"))
-            dialog.save_settings(SimpleNamespace(addonManager=manager), {}, disable_ankiconnect=True)
+            monkeypatch.setattr(
+                dialog, "apply_config", lambda *args, **kwargs: calls.append("saved")
+            )
+            dialog.save_settings(
+                SimpleNamespace(addonManager=manager), {}, disable_ankiconnect=True
+            )
             assert calls == ([(ANKICONNECT_ID, False), "saved"] if enabled else ["saved"])
 
     def test_disable_failure_does_not_save_imported_settings(self, monkeypatch):
@@ -281,8 +308,9 @@ class TestAnkiConnectSettings:
         )
         monkeypatch.setattr(dialog, "apply_config", lambda mw, cfg, **kwargs: writes.append(cfg))
         with pytest.raises(OSError, match="cannot write"):
-            dialog.save_settings(SimpleNamespace(addonManager=manager), {"api_key": "new"},
-                                 disable_ankiconnect=True)
+            dialog.save_settings(
+                SimpleNamespace(addonManager=manager), {"api_key": "new"}, disable_ankiconnect=True
+            )
         assert writes == []
 
     def test_removed_addon_does_not_save_import(self, monkeypatch):
@@ -297,8 +325,11 @@ class TestAnkiConnectSettings:
 
         monkeypatch.setattr(dialog, "apply_config", fail)
         with pytest.raises(ValueError, match="no longer installed"):
-            dialog.save_settings(SimpleNamespace(addonManager=SimpleNamespace(allAddons=lambda: [])),
-                                 {}, disable_ankiconnect=True)
+            dialog.save_settings(
+                SimpleNamespace(addonManager=SimpleNamespace(allAddons=lambda: [])),
+                {},
+                disable_ankiconnect=True,
+            )
 
 
 class TestAnkiConnectPortHandover:
@@ -348,11 +379,17 @@ class TestAnkiConnectPortHandover:
 
         server = Server()
         events = []
-        timer = SimpleNamespace(isActive=lambda: True, interval=lambda: 25,
-                                stop=lambda: events.append("stop"),
-                                start=lambda interval: events.append(interval))
-        monkeypatch.setitem(sys.modules, ANKICONNECT_ID,
-                            SimpleNamespace(ac=SimpleNamespace(server=server, timer=timer)))
+        timer = SimpleNamespace(
+            isActive=lambda: True,
+            interval=lambda: 25,
+            stop=lambda: events.append("stop"),
+            start=lambda interval: events.append(interval),
+        )
+        monkeypatch.setitem(
+            sys.modules,
+            ANKICONNECT_ID,
+            SimpleNamespace(ac=SimpleNamespace(server=server, timer=timer)),
+        )
         try:
             restore = stop_ankiconnect_server()
             assert server.sock is None
@@ -383,16 +420,20 @@ class TestAnkiConnectPortHandover:
             getConfig=lambda _name: {},
             toggleEnabled=lambda name, enable: events.append(("enabled", enable)),
         )
-        monkeypatch.setattr(dialogs, "stop_ankiconnect_server",
-                            lambda: events.append("stop") or (lambda: events.append("restore")))
+        monkeypatch.setattr(
+            dialogs,
+            "stop_ankiconnect_server",
+            lambda: events.append("stop") or (lambda: events.append("restore")),
+        )
         monkeypatch.setattr(dialog, "apply_config", lambda *a, **kw: events.append("save"))
         with socket.socket() as other_server:
             other_server.bind(("127.0.0.1", 0))
             other_server.listen()
             cfg = {"host": "127.0.0.1", "port": other_server.getsockname()[1]}
             with pytest.raises(ValueError, match="still in use"):
-                dialog.save_settings(SimpleNamespace(addonManager=manager), cfg,
-                                     disable_ankiconnect=True)
+                dialog.save_settings(
+                    SimpleNamespace(addonManager=manager), cfg, disable_ankiconnect=True
+                )
         assert events == [("enabled", False), "stop", ("enabled", True), "restore"]
 
     def test_config_write_failure_restores_settings_metadata_and_server(self, monkeypatch):
@@ -420,12 +461,24 @@ class TestAnkiConnectPortHandover:
 
         monkeypatch.setattr(dialog, "apply_config", apply)
         monkeypatch.setattr(dialog, "_check_handover_port", lambda cfg: None)
-        monkeypatch.setattr(dialogs, "stop_ankiconnect_server",
-                            lambda: events.append("stop") or (lambda: events.append("restore")))
+        monkeypatch.setattr(
+            dialogs,
+            "stop_ankiconnect_server",
+            lambda: events.append("stop") or (lambda: events.append("restore")),
+        )
         with pytest.raises(OSError, match="config write failed"):
-            dialog.save_settings(SimpleNamespace(addonManager=manager), new, disable_ankiconnect=True)
+            dialog.save_settings(
+                SimpleNamespace(addonManager=manager), new, disable_ankiconnect=True
+            )
         imported = events[2]
         assert imported["ankiconnect_imported_at"]
         assert imported["api_key"] == "new"
-        assert events == [("enabled", False), "stop", imported, previous, ("enabled", True), "restore"]
+        assert events == [
+            ("enabled", False),
+            "stop",
+            imported,
+            previous,
+            ("enabled", True),
+            "restore",
+        ]
         assert "ankiconnect_imported_at" not in new

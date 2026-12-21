@@ -45,5 +45,6 @@ def wait_for_editor(app, editor):
 def run(check, description):
     """Run check(app, screenshot) in Anki once it shows the deck list."""
     name = Path(sys.argv[0]).stem
-    harness.run(lambda app, shots, base: check(app, shots / f"{name}.png" if shots else None),
-                description)
+    harness.run(
+        lambda app, shots, base: check(app, shots / f"{name}.png" if shots else None), description
+    )

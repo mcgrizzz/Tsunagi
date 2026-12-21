@@ -16,8 +16,8 @@ CLIENT = {
     "name": "Hachidori",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Fast Japanese pop-up dictionary extension; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/bee-san/hachidori",
     "commit": "6dc5039",
     "read": "2026-12-19",
@@ -35,24 +35,28 @@ CLIENT = {
         "extension/reader-options.js",
         "extension/word-highlight-note-types.js",
     ],
-    "uses": ("fetch, Content-Type application/json, version 6, params always except one modelNamesAndIds "
-             "(anki-duplicates.js, params left out); key only when configured; multi sub-actions carry "
-             "version 6 and the key"),
-    "notes": ("Defaults: http://127.0.0.1:8765, deck Default, tag hachidori, duplicate scope 'model' "
-              "(collection options, deckName null) and Prevent. Notes carry every field of the note type, "
-              "empty where a template renders nothing; a deck scope sends checkChildren true and the deck. "
-              "Duplicates come from its own word index (modelNamesAndIds, multi modelFieldNames, findNotes, "
-              "notesInfo) and canAddNotesWithErrorDetail, falling back to canAddNotes on 'unsupported action'; "
-              "a 'dupe:' search and cardsInfo when the index can't key the note type. Errors are matched by "
-              "text: duplicate, empty, 'cannot create note for unknown reason' (cloze, explained from "
-              "findModelsByName), 'close the affected editor before this api write' (the rewritten "
-              "AnkiConnect's, which Tsunagi never sends). First-run setup (anki-setup.js) reads note types, "
-              "findNotes mid:, findCards, getDecks and cardsToNotes. Screenshots and sentence audio go inline "
-              "in addNote (scope 'model') or by storeMediaFile, checked with getMediaFilesNames, and are "
-              "removed with deleteMediaFile when the note isn't written. guiBrowse (View in Anki) isn't "
-              "covered. Its Anki add-on, Hachidori Relay (port 8771, sharing between browsers), isn't "
-              "AnkiConnect. Not tested: benchmark/ and media/promo-video/ (developer scripts: version, "
-              "requestPermission, createModel, addNotes...), not part of the extension."),
+    "uses": (
+        "fetch, Content-Type application/json, version 6, params always except one modelNamesAndIds "
+        "(anki-duplicates.js, params left out); key only when configured; multi sub-actions carry "
+        "version 6 and the key"
+    ),
+    "notes": (
+        "Defaults: http://127.0.0.1:8765, deck Default, tag hachidori, duplicate scope 'model' "
+        "(collection options, deckName null) and Prevent. Notes carry every field of the note type, "
+        "empty where a template renders nothing; a deck scope sends checkChildren true and the deck. "
+        "Duplicates come from its own word index (modelNamesAndIds, multi modelFieldNames, findNotes, "
+        "notesInfo) and canAddNotesWithErrorDetail, falling back to canAddNotes on 'unsupported action'; "
+        "a 'dupe:' search and cardsInfo when the index can't key the note type. Errors are matched by "
+        "text: duplicate, empty, 'cannot create note for unknown reason' (cloze, explained from "
+        "findModelsByName), 'close the affected editor before this api write' (the rewritten "
+        "AnkiConnect's, which Tsunagi never sends). First-run setup (anki-setup.js) reads note types, "
+        "findNotes mid:, findCards, getDecks and cardsToNotes. Screenshots and sentence audio go inline "
+        "in addNote (scope 'model') or by storeMediaFile, checked with getMediaFilesNames, and are "
+        "removed with deleteMediaFile when the note isn't written. guiBrowse (View in Anki) isn't "
+        "covered. Its Anki add-on, Hachidori Relay (port 8771, sharing between browsers), isn't "
+        "AnkiConnect. Not tested: benchmark/ and media/promo-video/ (developer scripts: version, "
+        "requestPermission, createModel, addNotes...), not part of the extension."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -63,8 +67,11 @@ DECK = {"checkAllModels": False, "checkChildren": True, "deckName": str}
 
 
 def options(allow, scope):
-    return {"allowDuplicate": allow, "duplicateScope": "collection" if scope is COLLECTION else "deck",
-            "duplicateScopeOptions": scope}
+    return {
+        "allowDuplicate": allow,
+        "duplicateScope": "collection" if scope is COLLECTION else "deck",
+        "duplicateScopeOptions": scope,
+    }
 
 
 # A rendered note: every field of the note type, empty where its template renders nothing.
@@ -86,7 +93,14 @@ SENDS = {
             {"note": {**FULL, "options": options(True, DECK)}},
             # Scope 'model': the screenshot (or GIF), and the sentence audio and pronunciation, inline.
             {"note": {**FULL, "options": options(False, COLLECTION), "picture": MEDIA}},
-            {"note": {**FULL, "options": options(False, COLLECTION), "audio": MEDIA, "picture": MEDIA}},
+            {
+                "note": {
+                    **FULL,
+                    "options": options(False, COLLECTION),
+                    "audio": MEDIA,
+                    "picture": MEDIA,
+                }
+            },
         ],
         READS,
     ),
@@ -134,8 +148,13 @@ SENDS = {
     "multi": (
         [
             # Settings and every configuration check: decks, note types and the note type's fields.
-            {"actions": [{"action": "deckNames", "version": int}, {"action": "modelNames", "version": int},
-                         {"action": "modelFieldNames", "version": int}]},
+            {
+                "actions": [
+                    {"action": "deckNames", "version": int},
+                    {"action": "modelNames", "version": int},
+                    {"action": "modelFieldNames", "version": int},
+                ]
+            },
             {"actions": [{"action": "modelFieldNames", "version": int}]},
             # A popup's words: the candidates and the mature ones in one round trip.
             {"actions": [{"action": "findNotes", "version": int}]},
@@ -146,13 +165,22 @@ SENDS = {
     ),
     "notesInfo": (
         [{"notes": [int]}],
-        ("~keys", "result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "result[*].cards",
-         "error"),
+        (
+            "~keys",
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].fields.*.value",
+            "result[*].cards",
+            "error",
+        ),
     ),
     "storeMediaFile": ([{"data": str, "deleteExisting": False, "filename": str}], READS),
     # Overwrite and the pronunciation added after the note: only the changed fields. Its answer must be null.
     "updateNoteFields": (
-        [{"note": {"fields": {str: str}, "id": int}}, {"note": {"fields": {str: (str, "")}, "id": int}}],
+        [
+            {"note": {"fields": {str: str}, "id": int}},
+            {"note": {"fields": {str: (str, "")}, "id": int}},
+        ],
         READS,
     ),
 }

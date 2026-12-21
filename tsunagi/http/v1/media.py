@@ -2,6 +2,7 @@
 Media router - hand-written because media is a flat, name-keyed, binary
 namespace: no integer id, nothing for the query planner to plan.
 """
+
 import base64
 import binascii
 import contextvars
@@ -45,15 +46,19 @@ from ...shared.version import ADDON_VERSION
 # takes (backlog 6.71); rows keyed by filename. Uploads and files are below.
 router = create_resource_routes(
     path="/v1/media",
-    caps=SourceCaps(fetch_all=lambda wants=None: [{"filename": n, "size": s, "modified": m}
-                                                  for n, s, m in list_media()], key_type=str),
+    caps=SourceCaps(
+        fetch_all=lambda wants=None: [
+            {"filename": n, "size": s, "modified": m} for n, s, m in list_media()
+        ],
+        key_type=str,
+    ),
     row_model=MediaRow,
     id_getter=lambda row: row["filename"],
     resource_name="media file",
     resource_plural="media",
     permission_resource="media",
     tag="Media",
-    description="Every file in the media folder: filename, size and mtime (where=filename$=\".mp3\").",
+    description='Every file in the media folder: filename, size and mtime (where=filename$=".mp3").',
 )
 
 _UA = f"Mozilla/5.0 (compatible; Tsunagi/{ADDON_VERSION}; +https://github.com/mcgrizzz/Tsunagi)"
@@ -149,8 +154,9 @@ def resolve_upload(body: MediaUpload) -> tuple:
         name = body.filename
     elif body.path is not None:
         if not permitted("local_files"):
-            raise ValidationError("local 'path' uploads are disabled; "
-                                  + current_denial("local_files"))
+            raise ValidationError(
+                "local 'path' uploads are disabled; " + current_denial("local_files")
+            )
         if not os.path.isfile(body.path):
             raise ValidationError(f"no such file: {body.path}")
         if os.path.getsize(body.path) > limit:
@@ -182,8 +188,9 @@ def get_media_file(filename: str = Path(..., description="Media filename")) -> F
     if path is None:
         raise ResourceNotFoundError("Media file", filename)
     media_type = mimetypes.guess_type(filename)[0] or "application/octet-stream"
-    return FileResponse(path, media_type=media_type, filename=filename,
-                        content_disposition_type="inline")
+    return FileResponse(
+        path, media_type=media_type, filename=filename, content_disposition_type="inline"
+    )
 
 
 @router.post(
@@ -191,18 +198,24 @@ def get_media_file(filename: str = Path(..., description="Media filename")) -> F
     openapi_extra=requires("write:media"),
     response_model=MediaCreateResponse,
     summary="Store one or more media files",
-    description=("Accepts one upload object or an array. Each input provides exactly one of base64 'data', "
-                 "a server-local 'path' (disabled by default), or a 'url'. Always returns created and "
-                 "failed arrays with zero-based input indexes. Successful files stay stored when another "
-                 "is rejected. Anki renames on collision; use the returned filename. "
-                 "The configured upload-size limit applies per file. Media storage is not undoable."),
+    description=(
+        "Accepts one upload object or an array. Each input provides exactly one of base64 'data', "
+        "a server-local 'path' (disabled by default), or a 'url'. Always returns created and "
+        "failed arrays with zero-based input indexes. Successful files stay stored when another "
+        "is rejected. Anki renames on collision; use the returned filename. "
+        "The configured upload-size limit applies per file. Media storage is not undoable."
+    ),
     tags=["Media"],
     operation_id="storeMedia",
 )
 @handle_mutation_errors("store_media")
 def store_media(
-    body: Union[List[MediaUpload], MediaUpload] = Body(..., description="One upload or an array of uploads"),
-    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key", description=IDEMPOTENCY_HELP),
+    body: Union[List[MediaUpload], MediaUpload] = Body(
+        ..., description="One upload or an array of uploads"
+    ),
+    idempotency_key: Optional[str] = Header(
+        None, alias="Idempotency-Key", description=IDEMPOTENCY_HELP
+    ),
 ) -> Union[MediaCreateResponse, JSONResponse]:
     candidates = body if isinstance(body, list) else [body]
     require_local_files(candidates)
@@ -220,12 +233,15 @@ def store_media(
                 done(create_media(candidates, resolve_upload, timeout=FOREVER).dict())
             except BaseException as exc:
                 fail(exc)
+
         threading.Thread(target=context.run, args=(work,), daemon=True).start()
+
     response, replayed = idempotency.run(
         idempotency.scope("POST /v1/media", idempotency_key),
-        idempotency.fingerprint([c.dict() for c in candidates]), start)
+        idempotency.fingerprint([c.dict() for c in candidates]),
+        start,
+    )
     return JSONResponse(response, headers={"Idempotent-Replayed": "true"} if replayed else None)
-
 
 
 @router.delete(

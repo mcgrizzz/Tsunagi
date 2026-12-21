@@ -6,6 +6,7 @@ already terminal when the submit call returns - these tests assert final
 states. The `running` status, live progress, and abort-mid-flight are Qt
 main-thread behaviour, covered by the manual smoke checklist instead.
 """
+
 import pytest
 
 from tsunagi.adapters.jobs import jobs
@@ -42,12 +43,10 @@ class TestComputeParamsJob:
         job_id = submit_compute(client).json()["job_id"]
         body = poll(client, job_id).json()
         assert body["status"] == "done"
-        assert body["result"] == {
-            "params": [], "fsrs_items": 0, "health_check_passed": None}
+        assert body["result"] == {"params": [], "fsrs_items": 0, "health_check_passed": None}
 
     def test_all_options_are_accepted(self, client):
-        resp = submit_compute(client, {"health_check": True,
-                                       "num_of_relearning_steps": 1})
+        resp = submit_compute(client, {"health_check": True, "num_of_relearning_steps": 1})
         assert resp.status_code == 202
         body = poll(client, resp.json()["job_id"]).json()
         assert body["status"] == "done"
@@ -98,6 +97,7 @@ class TestJobRoutes:
         # honor the recorded intent itself. Reproduce the race by landing the
         # abort after the job exists but before the op runs.
         from tsunagi.http.v1 import fsrs as fsrs_router
+
         real = fsrs_router.query_op_run_async
 
         def abort_then_run(fn, *, on_success, on_failure):
@@ -134,8 +134,13 @@ class TestJobRoutes:
 
 
 class TestSimulator:
-    BODY = {"deck_size": 100, "days_to_simulate": 30,
-            "new_limit": 10, "review_limit": 200, "max_interval": 36500}
+    BODY = {
+        "deck_size": 100,
+        "days_to_simulate": 30,
+        "new_limit": 10,
+        "review_limit": 200,
+        "max_interval": 36500,
+    }
 
     def test_simulations_do_not_share_default_params(self):
         first, second = SimulateRequest(), SimulateRequest()
@@ -156,8 +161,9 @@ class TestSimulator:
         assert all(50 <= int(k) <= 100 for k in body["cost"])
 
     def test_optimal_retention_is_a_probability(self, client):
-        body = client.post("/v1/fsrs:optimal-retention",
-                           json={**self.BODY, "days_to_simulate": 365}).json()
+        body = client.post(
+            "/v1/fsrs:optimal-retention", json={**self.BODY, "days_to_simulate": 365}
+        ).json()
         assert 0.0 < body["retention"] < 1.0
 
     def test_unsimulatable_setup_is_ankis_400(self, client):
@@ -166,11 +172,14 @@ class TestSimulator:
         assert "no cards to simulate" in resp.json()["detail"]
 
 
-@pytest.mark.parametrize("path,method", [
-    ("simulate", "simulate_fsrs_review"),
-    ("simulate-workload", "simulate_fsrs_workload"),
-    ("optimal-retention", "compute_optimal_retention"),
-])
+@pytest.mark.parametrize(
+    "path,method",
+    [
+        ("simulate", "simulate_fsrs_review"),
+        ("simulate-workload", "simulate_fsrs_workload"),
+        ("optimal-retention", "compute_optimal_retention"),
+    ],
+)
 def test_missing_backend_operation_is_501(client, col, monkeypatch, path, method):
     # A future Anki that drops a method reports it as unsupported, not a 500.
     monkeypatch.setattr(col._backend, method, None)

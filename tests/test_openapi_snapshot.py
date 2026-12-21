@@ -21,9 +21,11 @@ def test_openapi_matches_snapshot(client):
         SNAPSHOT.write_text(current, encoding="utf-8", newline="\n")
     expected = SNAPSHOT.read_text(encoding="utf-8")
     if current != expected:
-        diff = difflib.unified_diff(expected.splitlines(), current.splitlines(),
-                                    "snapshot", "current", lineterm="", n=2)
+        diff = difflib.unified_diff(
+            expected.splitlines(), current.splitlines(), "snapshot", "current", lineterm="", n=2
+        )
         shown = "\n".join(list(diff)[:60])
         raise AssertionError(
             "The OpenAPI schema changed. If intended, regenerate with "
-            "TSUNAGI_UPDATE_OPENAPI=1 (see this file's docstring).\n" + shown)
+            "TSUNAGI_UPDATE_OPENAPI=1 (see this file's docstring).\n" + shown
+        )

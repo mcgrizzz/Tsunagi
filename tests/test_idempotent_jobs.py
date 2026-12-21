@@ -3,6 +3,7 @@ Idempotency-Key beyond collection writes (backlog 6.74): a keyed retry of a
 job gets the same job, and an action on Anki's main thread runs once, even
 when it finished after the first attempt's 503.
 """
+
 import threading
 
 import pytest
@@ -90,8 +91,11 @@ def test_export_with_a_key_exports_once(client, monkeypatch, tmp_path):
     monkeypatch.setattr(adapter, "_export_package", lambda col, *a, **k: calls.append(a))
     path = str(tmp_path / "out.apkg")
     for _ in range(2):
-        resp = client.post("/v1/collection:export", json={"deck_name": "Default", "path": path},
-                           headers=keyed("k1"))
+        resp = client.post(
+            "/v1/collection:export",
+            json={"deck_name": "Default", "path": path},
+            headers=keyed("k1"),
+        )
         assert resp.status_code == 200
     assert len(calls) == 1 and resp.headers["idempotent-replayed"] == "true"
 
@@ -103,7 +107,9 @@ def test_a_step_inside_a_step_is_part_of_it(col):
     def run(journal, calls):
         token = ops.write_journal.set(journal)
         try:
-            outer = ops.recorded(lambda ok, fail: ok(("outer", ops.call_on_main(calls.append, "inner"))))
+            outer = ops.recorded(
+                lambda ok, fail: ok(("outer", ops.call_on_main(calls.append, "inner")))
+            )
             after = ops.call_on_main(lambda: calls.append("after") or "after")
         finally:
             ops.write_journal.reset(token)

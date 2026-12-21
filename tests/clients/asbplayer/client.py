@@ -6,8 +6,8 @@ CLIENT = {
     "name": "asbplayer",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Subtitle player; mines sentence cards",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiAddCards", "guiBrowse"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiAddCards", "guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/asbplayer/asbplayer",
     "commit": "d096688",
     "read": "2026-12-17",
@@ -22,13 +22,19 @@ CLIENT = {
         "extension/src/handlers/video/http-post-handler.ts",
     ],
     "uses": "Anki._executeAction (anki.ts L901-926): version 6, key only if set, params left out when null; "
-            "one POST per action, no multi; batches one after another",
+    "one POST per action, no multi; batches one after another",
     "notes": "Any error throws; an error containing 'duplicate' is a DuplicateNoteError. "
-             "The extension proxies only 19 actions (http-post-handler.ts L5-25).",
+    "The extension proxies only 19 actions (http-post-handler.ts L5-25).",
 }
 
 # common/fetcher/index.ts: fetch with a string body and no Content-Type, so text/plain;charset=UTF-8.
-ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST", "content_type": "text"}
+ENVELOPE = {
+    "version": 6,
+    "params": "omit-when-empty",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "text",
+}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).
@@ -89,14 +95,24 @@ SENDS = {
     "modelNames": ([{}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].fields", "error", "result[*].tags", "result[*].cards", "result[*].modelName"),
+        (
+            "result[*].noteId",
+            "result[*].fields",
+            "error",
+            "result[*].tags",
+            "result[*].cards",
+            "result[*].modelName",
+        ),
     ),
     "notesModTime": ([{"notes": [int]}], ("result[*].noteId", "error")),
     "requestPermission": (
         [{}],
         ("result.permission", "result.requireApikey", "result.requireApiKey?", "error"),
     ),
-    "storeMediaFile": ([{"data": str, "deleteExisting": False, "filename": str}], ("result", "error")),
+    "storeMediaFile": (
+        [{"data": str, "deleteExisting": False, "filename": str}],
+        ("result", "error"),
+    ),
     "updateNoteFields": (
         [
             {

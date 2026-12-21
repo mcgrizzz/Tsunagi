@@ -32,7 +32,7 @@ CLIENT = {
     "name": "Nagare",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Subtitle timeline for Jellyfin, Emby, Plex and more; adds audio and screenshots to cards",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/bpwhelan/Nagare",
     "commit": "5b7aaa3",
     "read": "2026-12-16",
@@ -50,13 +50,15 @@ CLIENT = {
     # A developer's test script, not part of the app.
     "skip": ["scripts/"],
     "uses": "reqwest, version 6, params always sent ({} when none), key only when configured",
-    "notes": ("Field names follow the user's settings; the cases use the seeded Basic note. "
-              "Since 1.5.0 (5b7aaa3) an anki.api_key setting adds a top-level key to every request "
-              "(left out when empty); the cases send none. Kiku grouping (src/grouping/merge.rs) "
-              "also sends getActiveProfile {}, deleteNotes {notes: [id]}, and guiSelectedNotes {} "
-              "then guiBrowse {query: \"nid:1\"} when the original is open in the Browser. "
-              "Word mining's own note type, created when missing, has the fields Word, Reading, "
-              "Meaning, Sentence, SentenceAudio, Picture and Source."),
+    "notes": (
+        "Field names follow the user's settings; the cases use the seeded Basic note. "
+        "Since 1.5.0 (5b7aaa3) an anki.api_key setting adds a top-level key to every request "
+        "(left out when empty); the cases send none. Kiku grouping (src/grouping/merge.rs) "
+        "also sends getActiveProfile {}, deleteNotes {notes: [id]}, and guiSelectedNotes {} "
+        'then guiBrowse {query: "nid:1"} when the original is open in the Browser. '
+        "Word mining's own note type, created when missing, has the fields Word, Reading, "
+        "Meaning, Sentence, SentenceAudio, Picture and Source."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -66,16 +68,29 @@ ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
 SENDS = {
     # Word mining: a field left out when its mapping is empty; reading and meaning may be "".
     "addNote": (
-        [{"note": {**NOTE, "fields": {str: (str, "")},
-                   "options": {"allowDuplicate": False, "duplicateScope": "collection"}}}],
+        [
+            {
+                "note": {
+                    **NOTE,
+                    "fields": {str: (str, "")},
+                    "options": {"allowDuplicate": False, "duplicateScope": "collection"},
+                }
+            }
+        ],
         ("result", "error"),
     ),
     # Configured tags joined with spaces, after enhancement.
     "addTags": ([{"notes": [int], "tags": str}], ("error",)),
     # The "Nagare Vocabulary" note type, one template.
     "createModel": (
-        [{"cardTemplates": [{"Back": str, "Front": str, "Name": str}], "css": str, "inOrderFields": [str],
-          "modelName": str}],
+        [
+            {
+                "cardTemplates": [{"Back": str, "Front": str, "Name": str}],
+                "css": str,
+                "inOrderFields": [str],
+                "modelName": str,
+            }
+        ],
         ("error",),
     ),
     # Kiku grouping: deletes the merged duplicate.
@@ -91,8 +106,14 @@ SENDS = {
     "modelNames": ([{}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].tags", "result[*].fields.*.value",
-         "result[*].fields.*.order", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].tags",
+            "result[*].fields.*.value",
+            "result[*].fields.*.order",
+            "error",
+        ),
     ),
     # Configured tags to remove after enhancement, joined with spaces.
     "removeTags": ([{"notes": [int], "tags": str}], ("error",)),

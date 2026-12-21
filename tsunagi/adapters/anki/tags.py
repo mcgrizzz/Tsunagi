@@ -6,6 +6,7 @@ own tag operations apply to a tag and its children together - renaming "verb"
 also renames "verb::transitive". That behaviour is preserved rather than
 flattened.
 """
+
 from typing import List, Sequence
 
 from anki.collection import Collection
@@ -28,16 +29,14 @@ def add_tags(col: Collection, note_ids: Sequence[int], tags: str) -> int:
     """Add space-separated tags to notes (one undoable op)."""
     ids = [int(i) for i in note_ids]
     res = col.tags.bulk_add(ids, tags)
-    return ValueWithChanges(_count(res), res,
-                            event_changes=lambda: {"notes": {"updated": ids}})
+    return ValueWithChanges(_count(res), res, event_changes=lambda: {"notes": {"updated": ids}})
 
 
 @as_collection_op
 def remove_tags(col: Collection, note_ids: Sequence[int], tags: str) -> int:
     ids = [int(i) for i in note_ids]
     res = col.tags.bulk_remove(ids, tags)
-    return ValueWithChanges(_count(res), res,
-                            event_changes=lambda: {"notes": {"updated": ids}})
+    return ValueWithChanges(_count(res), res, event_changes=lambda: {"notes": {"updated": ids}})
 
 
 @as_collection_op

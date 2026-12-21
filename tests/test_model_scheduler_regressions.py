@@ -27,9 +27,15 @@ def test_native_field_rename_preserves_rendering_and_other_updates(col, client):
 
 def test_existing_template_add_changes_cache_without_saving(col, client):
     original = col.models.by_name("Basic")["tmpls"][0]["qfmt"]
-    response = rpc("modelTemplateAdd", modelName="Basic", template={
-        "Name": "Card 1", "Front": "{{Back}}", "Back": "{{Front}}",
-    })
+    response = rpc(
+        "modelTemplateAdd",
+        modelName="Basic",
+        template={
+            "Name": "Card 1",
+            "Front": "{{Back}}",
+            "Back": "{{Front}}",
+        },
+    )
     assert response == {"result": None, "error": None}
     assert col.models.by_name("Basic")["tmpls"][0]["qfmt"] == "{{Back}}"
     col.models._clear_cache()
@@ -61,7 +67,8 @@ def test_short_ease_array_keeps_prefix_writes_and_skips_missing_cards(col, clien
 
 def test_due_date_error_uses_anki_message(client):
     assert rpc("setDueDate", cards=[], days="invalid") == {
-        "result": None, "error": "invalid",
+        "result": None,
+        "error": "invalid",
     }
 
 
@@ -69,15 +76,23 @@ def test_due_date_error_uses_anki_message(client):
 def test_create_model_requires_both_template_sides(col, client, missing):
     template = {"Front": "{{Front}}", "Back": "{{Back}}"}
     del template[missing]
-    response = rpc("createModel", modelName="Missing side", inOrderFields=["Front", "Back"],
-                   cardTemplates=[template])
+    response = rpc(
+        "createModel",
+        modelName="Missing side",
+        inOrderFields=["Front", "Back"],
+        cardTemplates=[template],
+    )
     assert response == {"result": None, "error": repr(missing)}
     assert col.models.by_name("Missing side") is None
 
 
 def test_create_model_exposes_anki_template_validation_error(col, client):
-    response = rpc("createModel", modelName="Broken template", inOrderFields=["Front"],
-                   cardTemplates=[{"Front": "{{Missing}}", "Back": "{{Front}}"}])
+    response = rpc(
+        "createModel",
+        modelName="Broken template",
+        inOrderFields=["Front"],
+        cardTemplates=[{"Front": "{{Missing}}", "Back": "{{Front}}"}],
+    )
     assert response["result"] is None
     assert "Card template" in response["error"]
     assert "Broken template" in response["error"]
@@ -90,11 +105,17 @@ def test_replacement_saves_unmatched_only_when_requested(col, client, model_name
     assert find_and_replace_in_models("not present", "replacement", model_name) == 0
     col.models._clear_cache()
     assert {model["name"]: model["usn"] for model in col.models.all()} == before
-    assert rpc("findAndReplaceInModels", modelName=model_name,
-               findText="not present", replaceText="replacement") == {"result": 0, "error": None}
+    assert rpc(
+        "findAndReplaceInModels",
+        modelName=model_name,
+        findText="not present",
+        replaceText="replacement",
+    ) == {"result": 0, "error": None}
     col.models._clear_cache()
     for model in col.models.all():
-        expected = -1 if model_name is None or model["name"] == model_name else before[model["name"]]
+        expected = (
+            -1 if model_name is None or model["name"] == model_name else before[model["name"]]
+        )
         assert model["usn"] == expected
 
 
@@ -125,14 +146,19 @@ def test_model_replacement_retains_order_and_saved_prefix(col, client, monkeypat
     assert out.changes.notetype
     assert calls == [entry.id for entry in entries[:2]]
     col.models._clear_cache()
-    assert col.models.get(entries[0].id)["css"] == original_css[entries[0].id].replace("", "replacement")
+    assert col.models.get(entries[0].id)["css"] == original_css[entries[0].id].replace(
+        "", "replacement"
+    )
     assert col.models.get(entries[1].id)["css"] == original_css[entries[1].id]
 
 
-@pytest.mark.parametrize("malformed,error", [
-    ({"ease": 4}, "'cardId'"),
-    ({"cardId": 9999999999999}, "'ease'"),
-])
+@pytest.mark.parametrize(
+    "malformed,error",
+    [
+        ({"ease": 4}, "'cardId'"),
+        ({"cardId": 9999999999999}, "'ease'"),
+    ],
+)
 def test_answer_prefix_survives_malformed_entry_and_can_be_undone(col, client, malformed, error):
     note = col.new_note(col.models.by_name("Basic"))
     note["Front"] = "answer prefix"

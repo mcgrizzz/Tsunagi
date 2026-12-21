@@ -7,6 +7,7 @@ the two on every CI Anki (test_statistics.py), so a change in Anki's rules or
 tables fails there. `search` keeps the reviews of the cards it finds; the
 empty search is the whole collection.
 """
+
 import time
 from typing import Any, Dict, List, Optional, Set
 
@@ -67,12 +68,20 @@ def today_statistics(col: Collection, search: str) -> Dict[str, Any]:
         counts = col.db.first(
             f"select count(), sum(time), sum(ease > 1), sum(type = 0), sum(type = 1), sum(type = 2),"
             f" sum(type = 3), sum({_MATURE}), sum({_MATURE} and ease > 1)"
-            f" from revlog where id >= ? and {_COUNTED}{scope}", (cutoff - 86400) * 1000)
+            f" from revlog where id >= ? and {_COUNTED}{scope}",
+            (cutoff - 86400) * 1000,
+        )
         # Each review's day as the review graph numbers it (reviews.rs): seconds from the
         # next day's start over 86,400, truncated toward zero, as SQLite divides too.
-        studied = set(col.db.list(
-            f"select distinct (id / 1000 - ?) / 86400 from revlog where {_COUNTED}{scope}", cutoff))
-    reviews, ms, correct, learn, review, relearn, filtered, mature, mature_correct = (n or 0 for n in counts)
+        studied = set(
+            col.db.list(
+                f"select distinct (id / 1000 - ?) / 86400 from revlog where {_COUNTED}{scope}",
+                cutoff,
+            )
+        )
+    reviews, ms, correct, learn, review, relearn, filtered, mature, mature_correct = (
+        n or 0 for n in counts
+    )
     return {
         "reviews": reviews,
         "duration_ms": ms,
@@ -93,13 +102,22 @@ def _date(col: Collection, offset: int) -> str:
 
 
 @as_query_op
-def review_days(col: Collection, search: str, wants: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
+def review_days(
+    col: Collection, search: str, wants: Optional[Set[str]] = None
+) -> List[Dict[str, Any]]:
     """One row per Anki day with reviews, for GET /v1/review-days."""
     reviews = _graphs(col, search).reviews
-    return [{
-        "date": _date(col, offset),
-        "reviews": _total(count),
-        "duration_ms": _total(reviews.time[offset]),
-        "learn": count.learn, "young": count.young, "mature": count.mature,
-        "relearn": count.relearn, "filtered": count.filtered,
-    } for offset, count in reviews.count.items() if _total(count)]
+    return [
+        {
+            "date": _date(col, offset),
+            "reviews": _total(count),
+            "duration_ms": _total(reviews.time[offset]),
+            "learn": count.learn,
+            "young": count.young,
+            "mature": count.mature,
+            "relearn": count.relearn,
+            "filtered": count.filtered,
+        }
+        for offset, count in reviews.count.items()
+        if _total(count)
+    ]

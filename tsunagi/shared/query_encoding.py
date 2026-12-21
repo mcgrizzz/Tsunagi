@@ -1,4 +1,5 @@
 """Render an already validated, standard query page without rewalking its schema."""
+
 import json
 from typing import Any
 
@@ -6,8 +7,11 @@ import orjson
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
-_PASSTHROUGH = (orjson.OPT_PASSTHROUGH_SUBCLASS | orjson.OPT_PASSTHROUGH_DATACLASS
-                | orjson.OPT_PASSTHROUGH_DATETIME)
+_PASSTHROUGH = (
+    orjson.OPT_PASSTHROUGH_SUBCLASS
+    | orjson.OPT_PASSTHROUGH_DATACLASS
+    | orjson.OPT_PASSTHROUGH_DATETIME
+)
 
 
 class _NeedsFrameworkEncoder(Exception):
@@ -25,8 +29,11 @@ def render_query_page(page: Any, floatless: bool = False) -> bytes:
     # JSONResponse would after FastAPI's conversion; it calls _unsupported for
     # anything else, and rejects keys it cannot convert.
     # `total` is only sent when it was asked for (include=total).
-    body = page.__dict__ if page.__dict__.get("total") is not None else {
-        k: v for k, v in page.__dict__.items() if k != "total"}
+    body = (
+        page.__dict__
+        if page.__dict__.get("total") is not None
+        else {k: v for k, v in page.__dict__.items() if k != "total"}
+    )
     if floatless and not page.__config__.json_encoders:
         # orjson (Anki's own dependency) first: on a large page it is five
         # times faster than json, with the same bytes (backlog 6.157). What it
@@ -44,8 +51,13 @@ def render_query_page(page: Any, floatless: bool = False) -> bytes:
                 return data
     if not page.__config__.json_encoders:
         try:
-            text = json.dumps(body, ensure_ascii=False, allow_nan=False,
-                              separators=(",", ":"), default=_unsupported)
+            text = json.dumps(
+                body,
+                ensure_ascii=False,
+                allow_nan=False,
+                separators=(",", ":"),
+                default=_unsupported,
+            )
         except (_NeedsFrameworkEncoder, TypeError):
             pass
         else:
@@ -56,5 +68,6 @@ def render_query_page(page: Any, floatless: bool = False) -> bytes:
     # Fall back for the entire page, not just the special value. Pydantic's
     # recursive dict conversion affects nested model aliases and encoders, so
     # encoding those models individually could change the response.
-    return JSONResponse(jsonable_encoder(page, by_alias=True,
-                                        exclude=None if "total" in body else {"total"})).body
+    return JSONResponse(
+        jsonable_encoder(page, by_alias=True, exclude=None if "total" in body else {"total"})
+    ).body

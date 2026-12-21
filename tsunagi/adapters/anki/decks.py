@@ -74,19 +74,29 @@ def _write_desired_retention(col: Collection, deck_id: int, value: Optional[Any]
     return col._backend.update_deck(deck)
 
 
-def _deck_info(col: Collection, d: Mapping[str, Any],
-               stats: Optional[Dict[int, Dict[str, int]]],
-               wants: Optional[Set[str]] = None, today: Optional[int] = None) -> DeckInfo:
+def _deck_info(
+    col: Collection,
+    d: Mapping[str, Any],
+    stats: Optional[Dict[int, Dict[str, int]]],
+    wants: Optional[Set[str]] = None,
+    today: Optional[int] = None,
+) -> DeckInfo:
     info = DeckInfo.parse_obj(d)
     if today is None:
         today = col.sched.today
     # A [day, count] pair counts only on its day, as Anki reads it
     # (Deck::new_rev_counts); the day limits likewise (limit_if_today).
-    for field, key in (("new_limit_used", "newToday"), ("review_limit_used", "revToday"),
-                       ("study_ms_today", "timeToday")):
+    for field, key in (
+        ("new_limit_used", "newToday"),
+        ("review_limit_used", "revToday"),
+        ("study_ms_today", "timeToday"),
+    ):
         day, count = d.get(key) or (0, 0)
         setattr(info, field, int(count) if day == today else 0)
-    for field, key in (("review_limit_today", "reviewLimitToday"), ("new_limit_today", "newLimitToday")):
+    for field, key in (
+        ("review_limit_today", "reviewLimitToday"),
+        ("new_limit_today", "newLimitToday"),
+    ):
         limit = d.get(key)
         setattr(info, field, int(limit["limit"]) if limit and limit.get("today") == today else None)
     if stats is not None:
@@ -102,7 +112,9 @@ def _deck_info(col: Collection, d: Mapping[str, Any],
     return info
 
 
-def _stats_if_wanted(col: Collection, wants: Optional[Set[str]]) -> Optional[Dict[int, Dict[str, int]]]:
+def _stats_if_wanted(
+    col: Collection, wants: Optional[Set[str]]
+) -> Optional[Dict[int, Dict[str, int]]]:
     if wants is None or (STAT_FIELDS & wants):
         return _deck_stats(col)
     return None
@@ -113,6 +125,7 @@ def list_decks(col: Collection, wants=None) -> List[DeckInfo]:
     stats = _stats_if_wanted(col, wants)
     today = col.sched.today
     return [_deck_info(col, d, stats, wants, today) for d in col.decks.all()]
+
 
 @as_query_op
 def get_decks_by_ids(col: Collection, ids: Sequence[int], wants=None) -> List[DeckInfo]:
@@ -125,6 +138,7 @@ def get_decks_by_ids(col: Collection, ids: Sequence[int], wants=None) -> List[De
             out.append(_deck_info(col, d, stats, wants, today))
     return out
 
+
 @as_query_op
 def get_decks_by_names(col: Collection, names: Sequence[str], wants=None) -> List[DeckInfo]:
     stats = _stats_if_wanted(col, wants)
@@ -135,6 +149,7 @@ def get_decks_by_names(col: Collection, names: Sequence[str], wants=None) -> Lis
         if d:
             out.append(_deck_info(col, d, stats, wants, today))
     return out
+
 
 @as_query_op
 def get_deck_stats(col: Collection, names: Sequence[str]) -> Dict[int, Dict[str, Any]]:
@@ -151,8 +166,7 @@ def get_deck_stats(col: Collection, names: Sequence[str]) -> Dict[int, Dict[str,
         if deck is None:
             continue
         did = int(deck["id"])
-        out[did] = {"deck_id": did, "name": deck["name"],
-                    **(stats.get(did) or ZERO_COUNTS)}
+        out[did] = {"deck_id": did, "name": deck["name"], **(stats.get(did) or ZERO_COUNTS)}
     return out
 
 
