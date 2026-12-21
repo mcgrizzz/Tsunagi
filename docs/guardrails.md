@@ -158,8 +158,8 @@ can still merge strings. `ruff check --fix` leaves adjacent strings for you to r
 For one long item split over several lines, wrap that item's strings in parentheses.
 The pinned Ruff version needs lint preview for `ISC004`. Preview rules require explicit selection.
 
-- Ruff targets 100 columns. When upgrading Ruff, update the [setup command](development.md#set-up)
-  and the dev dependency together. Review the files reported by `python tools/check.py` before using `--write`.
+- Ruff targets 100 columns. When upgrading Ruff, update the [setup command](development.md#set-up),
+  the dev dependency and [CI](../.github/workflows/ci.yml) together. Review the files reported by `python tools/check.py` before using `--write`.
 - Keep callback signatures intact. The [AnkiConnect registry](../tsunagi/http/compat/registry.py)
   supplies one positional argument even to `def count(_params)`. Keep names passed by keyword.
 - Choose `zip(..., strict=True)` for matching inputs and `subprocess.run(..., check=True)`
