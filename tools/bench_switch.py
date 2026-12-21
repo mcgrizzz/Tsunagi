@@ -4,6 +4,11 @@
     python tools/bench_switch.py ankiconnect --profile "My Test Profile"
     python tools/bench_switch.py tsunagi --profile "My Test Profile"
     python tools/bench_switch.py restore --profile "My Usual Profile"
+    python tools/bench_switch.py tsunagi --profile "Bench" --base C:\\AnkiBench\\base --anki-exe C:\\AnkiBench\\venv\\Scripts\\anki.exe
+
+--base runs Anki on a data folder of its own (Anki's -b), such as stock Anki
+installed with pip beside another build, so the everyday install's profiles
+and add-ons stay as they are.
 
 Every other add-on is turned off too: add-ons that draw on the deck list
 (Study Time Stats, Review Heatmap) redraw after each card change while Anki
@@ -66,9 +71,9 @@ def ask(api, action, timeout=3.0):
 
 
 def anki_running():
-    out = subprocess.run(["tasklist", "/FI", "IMAGENAME eq anki.exe", "/NH"],
-                         capture_output=True, text=True).stdout
-    return "anki.exe" in out.lower()
+    """Anki's own anki.exe, or a pip install's launcher: anki.exe, or ankiw.exe (no console)."""
+    out = subprocess.run(["tasklist", "/NH"], capture_output=True, text=True).stdout.lower()
+    return any(line.startswith(("anki.exe", "ankiw.exe")) for line in out.splitlines())
 
 
 def minimize(profile):
@@ -108,6 +113,38 @@ def minimize(profile):
     return bool(found)
 
 
+def other_windows(profile):
+    """Titles of Anki's other visible windows, such as an update prompt.
+
+    One left open keeps Anki the active app, so it redraws after every
+    operation as if its window had the focus: on 2026-12-17 an unanswered
+    "new version available" prompt added about 20 ms to each Tsunagi write,
+    and nothing to AnkiConnect's, whose writes aren't operations."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32 = ctypes.windll.user32
+    main = user32.FindWindowW(None, f"{profile} - Anki")
+    if not main:
+        return []
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(main, ctypes.byref(pid))
+    found = []
+
+    @ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    def each(hwnd, _):
+        owner = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+        title = ctypes.create_unicode_buffer(512)
+        user32.GetWindowTextW(hwnd, title, 512)
+        if owner.value == pid.value and hwnd != main and user32.IsWindowVisible(hwnd) and title.value:
+            found.append(title.value)
+        return True
+
+    user32.EnumWindows(each, 0)
+    return found
+
+
 def wait(check, seconds, what):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
@@ -138,9 +175,18 @@ def main():
     parser.add_argument("--profile", default=os.environ.get("TSUNAGI_BENCH_PROFILE"),
                         help="Anki profile to open (or set TSUNAGI_BENCH_PROFILE)")
     parser.add_argument("--anki-exe", type=Path, default=ANKI_EXE)
+    parser.add_argument("--ankiconnect-port", type=int,
+                        help="AnkiConnect's port when another program has 8765 (set webBindPort to match)")
+    parser.add_argument("--base", type=Path, help="Anki's data folder (Anki's -b); %%APPDATA%%\\Anki2 by default")
     parser.add_argument("--keep-addons", action="store_true",
                         help="leave the other add-ons as they are")
     args = parser.parse_args()
+    if args.ankiconnect_port:
+        PORTS["ankiconnect"] = args.ankiconnect_port
+    if args.base:
+        global ADDONS, SNAPSHOT
+        ADDONS = args.base / "addons21"
+        SNAPSHOT = args.base / "tsunagi-bench-addons.json"
     if not args.profile:
         parser.error("--profile is required (or set TSUNAGI_BENCH_PROFILE)")
     if not args.anki_exe.exists():
@@ -158,7 +204,8 @@ def main():
             time.sleep(0.5)
         if anki_running():
             # A normal close request, as clicking X: Anki unloads the profile itself.
-            subprocess.run(["taskkill", "/IM", "anki.exe"], capture_output=True)
+            for image in ("anki.exe", "ankiw.exe"):
+                subprocess.run(["taskkill", "/IM", image], capture_output=True)
         wait(lambda: not anki_running(), 120,
              "Anki to close. A sync on close can take a while. Closing needs Tsunagi's key "
              "(TSUNAGI_BENCH_API_KEY, with the manage permission) or AnkiConnect's, if it has one "
@@ -191,7 +238,8 @@ def main():
     # console of whatever started it. Start it through a short-lived cmd with a
     # hidden console of its own, so none of it lands in this terminal and
     # Ctrl+C here doesn't reach Anki.
-    subprocess.Popen(["cmd", "/c", "start", "", str(args.anki_exe), "-p", args.profile],
+    subprocess.Popen(["cmd", "/c", "start", "", str(args.anki_exe), "-p", args.profile]
+                     + (["-b", str(args.base)] if args.base else []),
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      close_fds=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
                      | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
@@ -208,6 +256,10 @@ def main():
         time.sleep(5)
         print("Anki minimized" if minimize(args.profile)
               else f"Anki's window ({args.profile} - Anki) not found; minimize it yourself")
+        others = other_windows(args.profile)
+        if others:
+            print(f"Anki has other windows open: {others}. Close them (a prompt keeps Anki active, "
+                  "and Tsunagi's writes slower) and minimize Anki again before measuring")
     print(f"Ready: {args.api} on http://127.0.0.1:{port}")
 
 
