@@ -208,29 +208,11 @@ def test_a_side_hash_changes_only_with_what_that_side_runs():
         return bw.side_sha256(source.replace(old, new))
 
     # A workload's Tsunagi API side changes that side only.
-    tsunagi = "    async def tsunagi(self, c, ctx, trial):\n        # Yomine's full harvest"
-    one = changed(
-        tsunagi,
-        tsunagi.replace("# Yomine's", "await c.rest('GET', '/v1/health')\n        # Yomine's"),
-    )
+    one = changed("card_id,interval", "card_id,interval,rating")
     assert one["ankiconnect"] == before["ankiconnect"] and one["tsunagi"] != before["tsunagi"]
     # What only describes a workload, and the report writing, change neither side.
-    assert (
-        changed(
-            'name = "known_words_snapshot"\n    source = ("Yomine:',
-            'name = "known_words_snapshot"\n    source = ("Yomine (reworded):',
-        )
-        == before
-    )
-    assert (
-        changed(
-            '"limits": ["One new connection',
-            '"limits": ["Each request opens a new connection; One new connection',
-        )
-        == before
-    )
+    assert changed("Yomine: known-word refresh", "Yomine: updated description") == before
+    assert changed("One new connection per request", "Each request opens a connection") == before
     # The client that sends every request is both sides'.
-    client = changed(
-        "        self.requests += 1\n", "        self.requests += 1\n        self.requests += 0\n"
-    )
+    client = changed("self.requests += 1", "self.requests += 2")
     assert client["ankiconnect"] != before["ankiconnect"] and client["tsunagi"] != before["tsunagi"]

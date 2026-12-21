@@ -2,7 +2,7 @@
 them, read when the event is sent (issue #23)."""
 
 import pytest
-from test_v1_events import parse_frames, publish_soon
+from test_v1_events import get_stream_with_events, parse_frames
 
 from tsunagi.adapters.events import broker
 from tsunagi.shared import route_factory
@@ -37,10 +37,11 @@ def note(client):
 
 
 def stream(client, query, *changes):
-    publish_soon(
-        *(("change", {"changes": change, "affected": sorted(change)}) for change in changes)
+    response = get_stream_with_events(
+        client,
+        f"/v1/events?timeout=0.6&{query}",
+        *(("change", {"changes": change, "affected": sorted(change)}) for change in changes),
     )
-    response = client.get(f"/v1/events?timeout=0.6&{query}")
     assert response.status_code == 200, response.text
     return {name: data for name, data in parse_frames(response.text)}
 
