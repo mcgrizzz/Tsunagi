@@ -14,16 +14,17 @@ CLIENT = {
     "about": "macOS dictionary and translator; adds looked-up words",
     "kind": "mining",   # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
-    "commit": "af1dde1",
-    "read": "2026-12-20",
+    "commit": "90bedb45",
+    "read": "2026-12-21",
     "files": [
-        "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift",
-        "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
-        "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift",
-        "Easydict/objc/ViewController/View/WordResultView/EZWordResultView.m",
+        "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift",
+        "Easydict/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
+        "Easydict/Feature/Configuration/Defaults.Keys+Extension.swift",
+        "Easydict/View/Query/Results/ResultRowState.swift",
     ],
     "uses": "Alamofire with validate() (non-2xx fails), timeout 8 s; params always sent",
-    "notes": ("Off by default (enableAnkiConnect). Defaults: deck 'Default', note type 'Basic', "
+    "notes": ("Sources moved without a change in what is sent (the Objective-C result view became "
+              "ResultRowState.swift). Off by default (enableAnkiConnect). Defaults: deck 'Default', note type 'Basic', "
               "Word into Front and the full result into Back, tag 'easydict', duplicates refused. "
               "Each Anki field is a template of Easydict variables; an empty variable leaves the field "
               "empty. The settings page asks modelFieldNames to fill the field mapping."),
