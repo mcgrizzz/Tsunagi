@@ -10,18 +10,28 @@
   const saved = store("tsunagi-theme");
   if (saved) root.dataset.theme = saved;
 
+  const isDark = () => (root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+  const themeBtn = document.getElementById("theme");
+  function syncThemeButton() {
+    if (!themeBtn) return;
+    const dark = isDark();
+    themeBtn.textContent = dark ? "☀ Light" : "☾ Dark";
+    themeBtn.setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+  }
+  syncThemeButton();
+
   const themeListeners = [];
-  document.getElementById("theme")?.addEventListener("click", () => {
-    const dark = matchMedia("(prefers-color-scheme: dark)").matches;
-    const next = (root.dataset.theme || (dark ? "dark" : "light")) === "dark" ? "light" : "dark";
+  themeBtn?.addEventListener("click", () => {
+    const next = isDark() ? "light" : "dark";
     root.dataset.theme = next;
     store("tsunagi-theme", next);
+    syncThemeButton();
     themeListeners.forEach(f => f());
   });
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => themeListeners.forEach(f => f()));
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { syncThemeButton(); themeListeners.forEach(f => f()); });
 
   async function load(name) {
-    const response = await fetch(`data/${name}.json`, { cache: "no-cache" });
+    const response = await fetch(`data/${name}.json`);
     if (!response.ok) throw new Error(`data/${name}.json: ${response.status}`);
     return response.json();
   }
@@ -35,7 +45,7 @@
     .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2">$1</a>');
   const fmt = {
     int: n => Math.round(n).toLocaleString("en-US"),
-    ms: n => n >= 100 ? `${Math.round(n).toLocaleString("en-US")} ms` : `${n.toFixed(1)} ms`,
+    ms: n => n >= 10000 ? `${(n / 1000).toFixed(1)} s` : n >= 100 ? `${Math.round(n).toLocaleString("en-US")} ms` : `${n.toFixed(1)} ms`,
     x: n => `${n >= 10 ? Math.round(n) : n.toFixed(1)}×`,
     bytes: n => n >= 1e6 ? `${(n / 1e6).toFixed(1)} MB` : n >= 1e3 ? `${Math.round(n / 1e3)} kB` : `${n} B`,
     date: iso => new Date(iso + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }),

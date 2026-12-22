@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tested tools</title>
+<title>Tested tools — Tsunagi</title>
 <meta name="description" content="The AnkiConnect tools Tsunagi is checked against: what each one sends, and when its code was last read.">
+<meta property="og:title" content="Tested tools — Tsunagi">
+<meta property="og:description" content="AnkiConnect tools whose code was read, request by request, and checked against Tsunagi.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
@@ -59,11 +64,12 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <div class="top-row">
       <div>
-        <p class="eyebrow"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><a href="parity.html">AnkiConnect parity</a><span class="sep">·</span><span aria-current="page">Tested tools</span><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><a href="roadmap.html">Roadmap &amp; releases</a><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></p>
+        <nav class="eyebrow" aria-label="Main"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><a href="parity.html">AnkiConnect parity</a><span class="sep">·</span><span aria-current="page">Tested tools</span><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><a href="roadmap.html">Roadmap &amp; releases</a><span class="sep">·</span><a href="reference/">API reference</a><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></nav>
         <h1 id="title">AnkiConnect tools that work with Tsunagi</h1>
         <p class="lede">Each tool's code was read at a commit, and every request it sends is checked against Tsunagi on every
           change. Switch from AnkiConnect and these keep working, with no change to the tool.</p>
@@ -78,7 +84,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <div class="cards" id="stats"></div>
 
   <section class="panel">
@@ -89,6 +95,7 @@
         <a class="btn primary" href="https://github.com/mcgrizzz/Tsunagi/issues/new?template=missing-tool.yml">Suggest a missing tool</a>
       </div>
     </div>
+    <div class="controls"><div class="seg" id="filter" role="group" aria-label="Filter tools"></div></div>
     <p class="found" id="found" aria-live="polite"></p>
     <div id="tools"></div>
   </section>
@@ -125,12 +132,12 @@
 <script src="site.js"></script>
 <script>
 (async () => {
-  const { load, esc, prose, fmt, h } = window.UI;
+  const { load, esc, prose, fmt, h, seg } = window.UI;
   const $ = id => document.getElementById(id);
   const MISSING = "https://github.com/mcgrizzz/Tsunagi/issues/new?template=missing-tool.yml";
   const KINDS = [["mining", "Mining and dictionaries", ""], ["sync", "Note sync", "Obsidian, Logseq, Emacs and Markdown"],
                  ["other", "Other tools", "AI assistants, a launcher, stats"]];
-  const [{ tools }, { actions: all }, { runs }] = await Promise.all([load("tools"), load("parity"), load("benchmarks")]);
+  const [{ tools, benchmarks_meta: benchMeta }, { actions: all }] = await Promise.all([load("tools"), load("parity")]);
   const requests = t => t.actions.reduce((n, a) => n + a.requests, 0);
   const checked = tools.filter(t => t.compared && !t.compared.error);
   const flagged = c => c.changed.length || c.marked?.length;
@@ -144,24 +151,15 @@
     ["Different actions they send", sent.size, `of AnkiConnect's ${all.length}; <a href="parity.html">Tsunagi answers all ${all.length}</a>`],
     checked.length
       ? ["Latest code compared", fmt.date(checked[0].compared.date), toRecheck.length
-        ? `${toRecheck.length} changed since, to be checked again` : `all ${checked.length} match the code that was checked`]
+        ? `${toRecheck.length} changed since, to be checked again`
+        : checked.length < tools.length
+          ? `${checked.length} of ${tools.length} compared; all match`
+          : `all ${checked.length} match the code that was checked`]
       : ["Latest code compared", "not yet", "every day from now"],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
-  // The benchmark workloads each tool's work is timed in, from the newest run.
-  const timed = {};
-  runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => (timed[n.trim().toLowerCase()] ??= []).push(w.name)));
-  // How many times faster than AnkiConnect each tool's timed work was: as it is, through the
-  // Shim; and through the Tsunagi API where the workload follows the tool's own Tsunagi integration.
-  const gain = (w, api) => (w.results.AnkiConnect.median_ms && w.results[api].median_ms
-    ? w.results.AnkiConnect.median_ms / w.results[api].median_ms : null);
-  const speed = {};
-  runs[0].workloads.forEach(w => w.source.split(":")[0].split(" / ").forEach(n => {
-    const s = (speed[n.trim().toLowerCase()] ??= { shim: [], own: [] });
-    if (gain(w, "AnkiConnect Shim")) s.shim.push([w.name, gain(w, "AnkiConnect Shim")]);
-    if (w.tsunagi_from?.startsWith(n.trim()) && gain(w, "Tsunagi API")) s.own.push([w.name, gain(w, "Tsunagi API")]);
-  }));
-  const against = `than AnkiConnect (${runs[0].ankiconnect}${runs[0].reused?.AnkiConnect ? `, measured ${fmt.date(runs[0].reused.AnkiConnect)}` : ""})`;
+  // Per-tool benchmark speedups from the newest run (folded into tools.json at build time).
+  const against = `than AnkiConnect (${benchMeta?.ankiconnect || "latest"}${benchMeta?.reused?.AnkiConnect ? `, measured ${fmt.date(benchMeta.reused.AnkiConnect)}` : ""})`;
   const span = gains => {
     const xs = gains.map(([, x]) => x), lo = Math.min(...xs), hi = Math.max(...xs);
     return fmt.x(lo) === fmt.x(hi) ? fmt.x(lo) : `${fmt.x(lo).slice(0, -1)}–${fmt.x(hi)}`;
@@ -171,7 +169,7 @@
   // with how much faster it is than the same tool through AnkiConnect, from the workloads copied
   // from that integration. Any other tool's badge is its own requests through the Shim.
   function speedup(t) {
-    const s = speed[t.name.toLowerCase()] ?? { shim: [], own: [] };
+    const s = t.benchmarks ?? { shim: [], own: [] };
     const href = `benchmarks.html?tool=${encodeURIComponent(t.name)}`;
     if (t.tsunagi) {
       return h("div", {}, h("a", { class: "speed integration", href: s.own.length ? href : t.tsunagi.docs,
@@ -219,8 +217,8 @@
         `<a href="${esc(t.repo)}/blob/${esc(t.commit)}/${esc(f)}"><code>${esc(f)}</code></a>`).join(" ")}`],
       ["Sends", esc(envelope)],
       t.details && ["From its code", prose(t.details)],
-      timed[t.name.toLowerCase()] && ["Benchmarks", timed[t.name.toLowerCase()].map(w => {
-        const s = speed[t.name.toLowerCase()], own = t.tsunagi && s.own.find(([n]) => n === w), x = s.shim.find(([n]) => n === w);
+      t.benchmarks && ["Benchmarks", t.benchmarks.workloads.map(w => {
+        const s = t.benchmarks, own = t.tsunagi && s.own.find(([n]) => n === w), x = s.shim.find(([n]) => n === w);
         return `<a href="benchmarks.html#wl-${esc(w)}"><code>${esc(w)}</code></a>` + (own ? ` ${fmt.x(own[1])} faster with its Tsunagi integration than in its AnkiConnect mode`
           : x ? ` ${fmt.x(x[1])} faster than AnkiConnect${t.tsunagi ? ", in its AnkiConnect mode" : ""}` : "");
       }).join("<br>")],
@@ -234,7 +232,7 @@
   function row(t) {
     const id = `more-${t.id}`, more = details(t, id);
     const toggle = h("button", { class: "more", type: "button", "aria-expanded": "false", "aria-controls": id,
-      onclick: () => { el.dataset.auto = ""; open(el, more.hidden); } }, "What it sends");
+      onclick: () => { el.dataset.auto = ""; open(el, more.hidden); } }, "▸ What it sends");
     const el = h("article", { class: "tool", id: `tool-${t.id}` },
       h("div", { class: "who" }, t.icon ? h("img", { class: "icon", src: t.icon, alt: "", width: 20, height: 20 })
           : h("span", { class: "icon mono", "aria-hidden": "true" }, t.name[0].toUpperCase()),
@@ -251,6 +249,7 @@
   function open(el, on) {
     el.more.hidden = !on;
     el.toggle.setAttribute("aria-expanded", String(on));
+    el.toggle.textContent = on ? "▾ Hide details" : "▸ What it sends";
   }
 
   const short = n => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
@@ -264,27 +263,45 @@
   });
   $("tools").replaceChildren(...groups.map(g => g.el));
 
-  // Search: by name, what it is, or an action it sends. A match on an action opens the tool's list and marks it.
-  $("search").addEventListener("input", e => {
-    const q = e.target.value.trim().toLowerCase();
+  // Filter & search: by category, benchmarked/native status, name, description, or an action sent.
+  let filter = "all";
+  function passesFilter(t) {
+    if (filter === "all") return true;
+    if (filter === "bench") return Boolean(t.benchmarks);
+    if (filter === "native") return Boolean(t.tsunagi);
+    return t.kind === filter;
+  }
+  function applyFilters() {
+    const raw = $("search").value.trim(), q = raw.toLowerCase();
     let shown = 0;
     for (const [t, el] of rows) {
       const hits = q ? [...t.actions.map(a => a.name), ...t.untested].filter(a => a.toLowerCase().includes(q)) : [];
-      const match = !q || hits.length || t.name.toLowerCase().includes(q) || t.about.toLowerCase().includes(q);
+      const textMatch = !q || hits.length || t.name.toLowerCase().includes(q) || t.about.toLowerCase().includes(q);
+      const match = passesFilter(t) && textMatch;
       el.hidden = !match;
       shown += match;
       el.querySelectorAll("[data-action]").forEach(c => c.classList.toggle("hit", hits.includes(c.dataset.action)));
-      if (hits.length && el.more.hidden) { open(el, true); el.dataset.auto = "1"; }
-      else if (!hits.length && el.dataset.auto) { open(el, false); el.dataset.auto = ""; }
+      if (match && hits.length && el.more.hidden) { open(el, true); el.dataset.auto = "1"; }
+      else if ((!match || !hits.length) && el.dataset.auto) { open(el, false); el.dataset.auto = ""; }
     }
     groups.forEach(g => { g.el.hidden = !g.members.some(t => !rows.get(t).hidden); });
-    const exact = [...sent, ...tools.flatMap(t => t.untested)].find(a => a.toLowerCase() === q), typed = esc(e.target.value.trim());
-    const senders = exact && tools.filter(t => t.actions.some(a => a.name === exact) || t.untested.includes(exact)).length;
-    $("found").innerHTML = !q ? ""
-      : !shown ? `No tested tool matches “${typed}”. Is yours missing? <a href="${MISSING}">Suggest it</a>.`
+    const exact = [...sent, ...tools.flatMap(t => t.untested)].find(a => a.toLowerCase() === q), typed = esc(raw);
+    const senders = exact && tools.filter(t => passesFilter(t) && (t.actions.some(a => a.name === exact) || t.untested.includes(exact))).length;
+    $("found").innerHTML = !q && filter === "all" ? ""
+      : !shown ? `No tested tool matches${q ? ` “${typed}”` : " this filter"}. Is yours missing? <a href="${MISSING}">Suggest it</a>.`
       : exact ? `${senders} tool${senders === 1 ? " sends" : "s send"} <code>${esc(exact)}</code>.`
-      : `${shown} tool${shown === 1 ? " matches" : "s match"} “${typed}”.`;
-  });
+      : q ? `${shown} tool${shown === 1 ? " matches" : "s match"} “${typed}”.`
+      : `${shown} of ${tools.length} tools shown.`;
+  }
+  seg($("filter"), [
+    ["all", `All (${tools.length})`],
+    ["mining", "Mining"],
+    ["sync", "Note sync"],
+    ["other", "Other"],
+    ["bench", "Benchmarked"],
+    ["native", "Tsunagi integration"],
+  ], filter, v => { filter = v; applyFilters(); });
+  $("search").addEventListener("input", applyFilters);
   if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ block: "center" });
 })();
 </script>

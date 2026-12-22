@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AnkiConnect parity</title>
+<title>AnkiConnect parity — Tsunagi</title>
 <meta name="description" content="Every AnkiConnect action in Tsunagi: how it is answered, the permission it needs, which tested tools send it, the Tsunagi API way to do the same, and where AnkiConnect itself is broken.">
+<meta property="og:title" content="AnkiConnect parity — Tsunagi">
+<meta property="og:description" content="Every AnkiConnect action in Tsunagi: how it is answered, what it needs, and the Tsunagi API way.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
@@ -29,22 +34,26 @@
   .acts tr.more dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
   .acts tr.more dt { color: var(--muted); }
   .acts tr.more dd { margin: 0; min-width: 0; }
+  .acts .way-inline { display: none; margin-top: 2px; font-family: inherit; }
+  .acts .way-inline code { font-size: 12px; color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
+  .found { font-size: 14px; color: var(--muted); margin: 4px 0 8px; min-height: 1.4em; }
   .bugs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
   .bug { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; margin-bottom: 8px; }
   .bug b { display: block; font-size: 14.5px; }
   .bug p, .bug ul { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
   .bug ul { padding-left: 18px; }
   .bug .chips { margin-top: 6px; }
-  @media (max-width: 860px) { .bugs { grid-template-columns: minmax(0, 1fr); } .acts th.way, .acts td.way { display: none; } }
+  @media (max-width: 860px) { .bugs { grid-template-columns: minmax(0, 1fr); } .acts th.way, .acts td.way { display: none; } .acts .way-inline { display: block; padding-left: 1.1em; } }
   @media (max-width: 520px) { .acts th.used, .acts td.used { display: none; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <div class="top-row">
       <div>
-        <p class="eyebrow"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><span aria-current="page">AnkiConnect parity</span><span class="sep">·</span><a href="tools.html">Tested tools</a><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><a href="roadmap.html">Roadmap &amp; releases</a><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></p>
+        <nav class="eyebrow" aria-label="Main"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><span aria-current="page">AnkiConnect parity</span><span class="sep">·</span><a href="tools.html">Tested tools</a><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><a href="roadmap.html">Roadmap &amp; releases</a><span class="sep">·</span><a href="reference/">API reference</a><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></nav>
         <h1>Every AnkiConnect action, <span class="accent">answered</span></h1>
         <p class="lede">Tsunagi answers AnkiConnect's requests on its port, so a tool built for AnkiConnect works by pointing
           it there. Each action below is answered and checked against AnkiConnect's own code, and each has a Tsunagi API
@@ -58,7 +67,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <div class="cards" id="stats"></div>
 
   <section class="panel">
@@ -68,9 +77,10 @@
         sends the action. Click an action for how Tsunagi answers it, what it needs, and which tools use it.</p>
     </div>
     <div class="controls">
-      <input type="search" id="search" placeholder="Find an action" aria-label="Find an action">
+      <input type="search" id="search" placeholder="Find an action, route or tool" aria-label="Find an action, route or tool">
       <div class="seg" id="filter" role="group" aria-label="Show"></div>
     </div>
+    <p class="found" id="found" aria-live="polite"></p>
     <div class="table-wrap"><table class="acts" id="acts">
       <thead><tr><th>Action</th><th>Tested</th><th class="used">Used by</th><th class="way">Tsunagi API way</th></tr></thead>
     </table></div>
@@ -147,33 +157,60 @@
       ${bugs ? `<dt>AnkiConnect</dt><dd>${bugs}</dd>` : ""}</dl>`;
   }
   function matches(a) {
-    if (query && !a.name.toLowerCase().includes(query)) return false;
+    if (query) {
+      const hit = a.name.toLowerCase().includes(query)
+        || (a.route || "").toLowerCase().includes(query)
+        || (a.permission || "").toLowerCase().includes(query)
+        || (a.notes || "").toLowerCase().includes(query)
+        || a.tools.some(id => (toolName[id] || "").toLowerCase().includes(query));
+      if (!hit) return false;
+    }
     if (filter === "used") return a.tools.length > 0;
     if (filter === "bugs") return Boolean(bugsOf[a.name]);
     return true;
   }
+  function toggleRow(tr, a) {
+    const opening = !open.has(a.name);
+    if (opening) open.add(a.name); else open.delete(a.name);
+    tr.classList.toggle("open", opening);
+    tr.setAttribute("aria-expanded", String(opening));
+    const next = tr.nextElementSibling;
+    if (opening) {
+      if (!next || !next.classList.contains("more")) {
+        tr.after(h("tr", { class: "more", html: `<td colspan="4">${details(a)}</td>` }));
+      }
+    } else if (next?.classList.contains("more")) {
+      next.remove();
+    }
+  }
   function draw() {
     table.querySelectorAll("tbody").forEach(b => b.remove());
+    let total = 0;
     for (const g of groups) {
       const rows = actions.filter(a => a.group === g && matches(a));
       if (!rows.length) continue;
+      total += rows.length;
       table.append(h("tbody", { class: "group", html: `<tr><th colspan="4">${esc(g)} actions<span>${rows.length}</span></th></tr>` }));
       const body = h("tbody");
       for (const a of rows) {
-        const tr = h("tr", { class: `row${open.has(a.name) ? " open" : ""}`, id: `a-${a.name}`, tabindex: 0, "aria-expanded": String(open.has(a.name)) });
+        const isOpen = open.has(a.name);
+        const tr = h("tr", { class: `row${isOpen ? " open" : ""}`, id: `a-${a.name}`, tabindex: 0, "aria-expanded": String(isOpen) });
         const n = a.tools.length;
-        tr.innerHTML = `<td>${esc(a.name)}</td>
+        tr.innerHTML = `<td>${esc(a.name)}${a.route ? `<span class="way-inline"><code>${esc(a.route)}</code></span>` : ""}</td>
           <td class="ok">${a.tested === "hand" ? "✓ by hand" : "✓"}</td>
           <td class="used${n ? "" : " none"}">${n ? `<i style="width:${Math.max(3, 60 * n / most)}px"></i>${n} tool${n > 1 ? "s" : ""}` : "–"}</td>
           <td class="way">${a.route ? `<code>${esc(a.route)}</code>` : '<span class="muted">none</span>'}</td>`;
-        const toggle = () => { open.has(a.name) ? open.delete(a.name) : open.add(a.name); draw(); };
-        tr.addEventListener("click", toggle);
-        tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+        tr.addEventListener("click", () => toggleRow(tr, a));
+        tr.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleRow(tr, a); } });
         body.append(tr);
-        if (open.has(a.name)) body.append(h("tr", { class: "more", html: `<td colspan="4">${details(a)}</td>` }));
+        if (isOpen) body.append(h("tr", { class: "more", html: `<td colspan="4">${details(a)}</td>` }));
       }
       table.append(body);
     }
+    const raw = $("search").value.trim();
+    $("found").innerHTML = !query && filter === "all" ? ""
+      : !total ? `No action matches${raw ? ` “${esc(raw)}”` : " this filter"}.`
+      : `${total} of ${actions.length} actions shown.`;
   }
   $("search").addEventListener("input", e => { query = e.target.value.trim().toLowerCase(); draw(); });
   seg($("filter"), [["all", "All"], ["used", "Used by tested tools"], ["bugs", "AnkiConnect gets wrong"]], filter, v => { filter = v; draw(); });
