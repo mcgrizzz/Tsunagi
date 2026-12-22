@@ -1,5 +1,5 @@
 {
- "commit": "fa92643",
+ "commit": "9c0e502",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -20,14 +20,14 @@
    "preserved/source/lunahoook-adapted/NativeImpl/LunaHook/LunaHook/engine32/Circus.cpp:806",
    "services/original-engines/cmvs-schemes.json:38",
    "services/original-engines/sys35-commands.json:1",
-   "site/public/assets/js/i18n.js:248",
-   "site/public/assets/js/i18n.js:547",
+   "site/public/assets/js/i18n.js:259",
+   "site/public/assets/js/i18n.js:563",
    "site/public/index.html:383",
    "tools/engine-sigs/musica-basic.cjs:8",
    "validation/helpers/choice-replay/fata.jsonl:14",
    "validation/helpers/runtime-fixtures.cjs:23",
    "web/anki-review.js:84",
-   "web/reader/modules/v4.js:246",
+   "web/reader/modules/v4.js:257",
    "web/series-library.js:71",
    "web/settings-help.js:54",
    "web/settings-help.js:55",
@@ -55,7 +55,7 @@
     "hash": "b9f523b94b7dc8e7"
    },
    {
-    "at": "services/bridge.cjs:1083",
+    "at": "services/bridge.cjs:1089",
     "hash": "adec60754c062fdb"
    }
   ],

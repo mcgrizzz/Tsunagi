@@ -23,8 +23,8 @@ CLIENT = {
     "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "03a8f39",
-    "read": "2026-12-20",
+    "commit": "1fb3709",
+    "read": "2026-12-22",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",

@@ -1,5 +1,5 @@
 {
- "commit": "65ed5cf",
+ "commit": "4094c28",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -22,7 +22,7 @@
     "hash": "5753ea7ba1b2dee4"
    },
    {
-    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiRepository.kt:522",
+    "at": "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiRepository.kt:523",
     "hash": "4c6d7a3068bdc8b3"
    }
   ],
