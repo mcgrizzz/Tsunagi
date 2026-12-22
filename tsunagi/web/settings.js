@@ -30,7 +30,7 @@ Object.assign(ICONS, {
 });
 
 let editing = null;    // role id open in the role editor, or null for the list
-let takeover = null;   // the AnkiConnect takeover dialog: {startup, preview, busy, done}
+let takeover = null;   // the AnkiConnect takeover dialog: {startup, preview, busy, done, otherDevices, newKey}
 const openApps = new Set();   // app rows showing their detail (full key, New key, Remove)
 const openAreas = new Set();
 
@@ -721,9 +721,9 @@ async function openTakeover(startup) {
   if (!startup && anyUnsaved()) return showError("Save or discard your changes first.");
   const preview = await call("takeover_preview");
   if (preview.error) return showError(preview.error);
-  takeover = { startup, preview, busy: false, done: false };
+  takeover = { startup, preview, busy: false, done: false, otherDevices: null, newKey: "" };
   changed(true);
-  document.getElementById("takeoverYes")?.focus();
+  document.getElementById(preview.network_host ? "takeoverLocal" : "takeoverYes")?.focus();
 }
 
 // Not now / Done: at first start the window only opened for this, so it closes.
@@ -736,9 +736,10 @@ function endTakeover() {
 async function applyTakeover() {
   takeover.busy = true;
   changed(true);
-  const res = await call("takeover");
+  const res = await call("takeover", takeover.otherDevices);
   if (res.error) { takeover = null; changed(true); return showError(res.error); }
   takeover.done = true;
+  takeover.newKey = res.new_key;
   load(res.state);
   changed(true);
   document.getElementById("takeoverDone")?.focus();
@@ -748,6 +749,39 @@ async function applyTakeover() {
 const facts = (rows) => h("dl", { class: "facts" }, rows.map(([label, value, muted]) =>
   [h("dt", {}, label), h("dd", { class: muted ? "muted" : null }, value)]));
 
+// Asked only when AnkiConnect let other devices connect. Neither answer is preselected.
+function otherDevicesChoice(p) {
+  const oneAddress = p.network_host !== "0.0.0.0";
+  const option = (value, id, title, ...help) => h("label", {},
+    h("input", { type: "radio", name: "otherDevices", id, checked: takeover.otherDevices === value, disabled: takeover.busy,
+                 onchange: () => { takeover.otherDevices = value; document.getElementById("takeoverYes").disabled = false; } }),
+    h("div", {}, h("strong", {}, title), help.filter(Boolean).map((text) => h("div", { class: "muted" }, text))));
+  return h("fieldset", { class: "choice" },
+    h("legend", {}, "Who should be able to connect to Tsunagi?"),
+    h("p", { class: "muted" }, `AnkiConnect accepts other devices, such as phones (${p.network_host}).`),
+    option(false, "takeoverLocal", "Only this computer", "Phones and other computers will stop connecting.",
+      oneAddress && `Programs on this computer must connect to 127.0.0.1 instead of ${p.network_host}.`),
+    option(true, "takeoverNetwork", "This computer and other devices",
+      "Each device needs a key. The connection isn't encrypted, so use this only on a network you trust.",
+      p.key === "none" && "AnkiConnect has no key, so Tsunagi will create one to enter on each device.",
+      oneAddress && `Programs on this computer that connect to ${p.network_host} need the key too.`));
+}
+
+function takeoverResult(p) {
+  if (!p.network_host) return h("p", { class: "lead" }, "Apps that used AnkiConnect keep working without changes.");
+  if (!takeover.otherDevices) {
+    return h("p", { class: "lead" }, "Only this computer can connect. To let other devices in later, change Host on the Server page and give each a key.");
+  }
+  return [
+    takeover.newKey
+      ? h("p", { class: "lead" }, "Enter this key on each device. You can find it later in Apps & keys.")
+      : h("p", { class: "lead" }, "Devices that send AnkiConnect's key can keep using it. Any others need a key from Apps & keys."),
+    takeover.newKey && h("p", { class: "next" }, h("code", { id: "takeoverKey" }, takeover.newKey), " ",
+      link("Copy", (e) => copyKey(takeover.newKey, e.currentTarget), { title: "Copy the key" })),
+    h("p", { class: "lead" }, "If a device connects to this computer by name instead of IP address, add the name under Server → Other host names."),
+  ];
+}
+
 function takeoverDialog() {
   const p = takeover.preview;
   const dialog = (...kids) => h("div", { class: "overlay", role: "dialog", "aria-modal": "true", "aria-labelledby": "takeoverTitle" },
@@ -755,7 +789,7 @@ function takeoverDialog() {
   if (takeover.done) {
     return dialog(
       h("div", { class: "title" }, icon("done"), h("h2", { id: "takeoverTitle" }, "Tsunagi is now running in place of AnkiConnect")),
-      h("p", { class: "lead" }, "Apps that used AnkiConnect keep working without changes."),
+      takeoverResult(p),
       facts([["Port", String(p.port)], ["AnkiConnect", "Turned off"]]),
       h("p", { class: "next" }, link("Recent requests", () => { takeover = null; go("requests"); }, { id: "takeoverRequests" }),
         " shows which apps connect, and anything refused."),
@@ -771,7 +805,8 @@ function takeoverDialog() {
   return dialog(
     h("h2", { id: "takeoverTitle" }, "Take over from AnkiConnect?"),
     h("p", { class: "lead" }, (takeover.startup ? "AnkiConnect is installed. " : "") +
-      "Tsunagi can run in its place, so apps that use AnkiConnect keep working without changes."),
+      (p.network_host ? "Tsunagi can run in its place, on its port."
+        : "Tsunagi can run in its place, so apps that use AnkiConnect keep working without changes.")),
     facts([
       ["Port", p.port_from !== p.port ? [String(p.port_from), h("span", { class: "muted" }, " → "), String(p.port)] : String(p.port)],
       p.key === "new" ? ["API key", "Added as the app “AnkiConnect key”"]
@@ -779,10 +814,11 @@ function takeoverDialog() {
       sites ? ["Websites", [h("div", {}, `${sites} added`), ...siteList]] : ["Websites", "Nothing new to add", true],
       ["AnkiConnect", p.enabled ? "Turned off and its server stopped" : "Already turned off", !p.enabled],
     ]),
+    p.network_host && otherDevicesChoice(p),
     h("div", { class: "dialog-actions" },
       h("span", { class: "spacer" }),
       h("button", { type: "button", id: "takeoverNo", disabled: takeover.busy, onclick: endTakeover }, "Not now"),
-      h("button", { type: "button", class: "primary", id: "takeoverYes", disabled: takeover.busy, onclick: applyTakeover },
+      h("button", { type: "button", class: "primary", id: "takeoverYes", disabled: takeover.busy || (!!p.network_host && takeover.otherDevices === null), onclick: applyTakeover },
         takeover.busy ? "Taking over…" : "Take over")));
 }
 

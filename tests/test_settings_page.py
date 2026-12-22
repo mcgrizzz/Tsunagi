@@ -7,6 +7,7 @@ import pytest
 
 from tsunagi.adapters import settings_page as page
 from tsunagi.adapters.config import DEFAULTS, _migrate
+from tsunagi.adapters.settings import Settings
 from tsunagi.shared.permissions import PERMISSIONS, PUBLIC
 
 
@@ -358,6 +359,7 @@ def test_bridge_previews_the_ankiconnect_takeover():
         "key": "new",
         "new_origins": ["http://new"],
         "enabled": False,
+        "network_host": None,
     }
     assert cmd(bridge(ankiconnect={"webBindPort": 8765})[0], "takeover_preview")["key"] == "none"
     assert "error" in cmd(bridge()[0], "takeover_preview")
@@ -376,6 +378,65 @@ def test_bridge_takeover_hands_over_the_saved_config(monkeypatch):
     assert kw == {"disable_ankiconnect": True} and cfg["port"] == cfg["prefer_port"] == 8765
     assert {"name": "AnkiConnect key", "key": "from-ac", "role": "default"} in cfg["apps"]
     assert res["ok"] and res["state"]["values"] and events == [("restart", True)]
+
+
+@pytest.mark.parametrize(
+    ("address", "own_host", "offered"),
+    [
+        ("0.0.0.0", "127.0.0.1", "0.0.0.0"),
+        ("", "127.0.0.1", "0.0.0.0"),
+        ("192.168.1.5", "127.0.0.1", "192.168.1.5"),
+        ("127.0.0.1", "127.0.0.1", None),
+        ("localhost", "127.0.0.1", None),
+        (None, "127.0.0.1", None),
+        ("0.0.0.0", "0.0.0.0", None),
+    ],
+)
+def test_takeover_asks_about_other_devices_only_when_they_would_lose_access(
+    address, own_host, offered
+):
+    b, _ = bridge(ankiconnect={"webBindAddress": address}, cfg={**fresh(), "host": own_host})
+    assert cmd(b, "takeover_preview")["network_host"] == offered
+
+
+@pytest.mark.parametrize("ac_key", [None, "from-ac"])
+@pytest.mark.parametrize("allow", [False, True])
+def test_takeover_applies_the_choice_about_other_devices(monkeypatch, ac_key, allow):
+    saved = []
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda mw, cfg, **kw: saved.append(cfg)
+    )
+    b, _ = bridge(ankiconnect={"webBindAddress": "", "apiKey": ac_key})
+    new_key = cmd(b, "takeover", allow)["new_key"]
+    [cfg] = saved
+    assert cfg["host"] == ("0.0.0.0" if allow else "127.0.0.1")
+    assert bool(new_key) is (allow and ac_key is None)
+    assert cfg["no_key_remote_role"] == "none"
+
+    caller = Settings(cfg).resolve_caller
+    assert not caller(None, local=False).grants
+    if allow:
+        assert "write" in caller(ac_key or new_key, local=False).grants
+
+
+def test_taking_over_again_replaces_the_key_for_other_devices(monkeypatch):
+    saved = []
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda mw, cfg, **kw: saved.append(cfg)
+    )
+    old = {"name": "Other devices key", "key": "old", "role": "default"}
+    b, _ = bridge(ankiconnect={"webBindAddress": "0.0.0.0"}, cfg={**fresh(), "apps": [old]})
+    new_key = cmd(b, "takeover", True)["new_key"]
+    assert saved[0]["apps"] == [{**old, "key": new_key}]
+
+
+def test_takeover_without_the_needed_choice_changes_nothing(monkeypatch):
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda *a, **k: pytest.fail("saved")
+    )
+    b, events = bridge(ankiconnect={"webBindAddress": "0.0.0.0"})
+    assert "Choose who" in cmd(b, "takeover")["error"]
+    assert events == []
 
 
 def test_bridge_takeover_failure_is_reported(monkeypatch):

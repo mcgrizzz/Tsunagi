@@ -546,7 +546,7 @@ def check(app, screenshot):
         # AnkiConnect takeover: the Server page's button, then the first-start window.
         ac_cfg = {"apiKey": "from-ankiconnect", "webCorsOriginList": ["http://imported"]}
 
-        def take_over(startup):
+        def take_over(startup, other_devices=False):
             apply_config(aqt.mw, _migrate({})[0], write=True)
             restarts.clear()
             server, timer = ProbeServer(), aqt.qt.QTimer()
@@ -557,6 +557,11 @@ def check(app, screenshot):
             ac_cfg["webBindPort"] = server.port
             toggled = []
             name = "takeover-startup" if startup else "takeover"
+            ac_cfg.pop("webBindAddress", None)
+            ac_cfg["apiKey"] = "from-ankiconnect"
+            if other_devices:
+                ac_cfg.update(webBindAddress="0.0.0.0", apiKey=None)
+                name += "-network"
             try:
                 with (
                     patch.object(manager, "allAddons", lambda: [ANKICONNECT_ID]),
@@ -580,6 +585,11 @@ def check(app, screenshot):
                         f"Port7777 → {server.port}" in text
                         and "Websites1 addedhttp://imported" in text
                     ), text
+                    assert js(app, dlg, "$('.choice') !== null") == other_devices
+                    assert js(app, dlg, "$('#takeoverYes').disabled") == other_devices
+                    if other_devices:
+                        assert not js(app, dlg, "$('.choice input:checked') !== null")
+                        js(app, dlg, "$('#takeoverNetwork').click()")
                     if screenshot:
                         shoot(app, dlg, screenshot, name)
                     js(app, dlg, "$('#takeoverYes').click()")
@@ -590,6 +600,10 @@ def check(app, screenshot):
                         == "Tsunagi is now running in place of AnkiConnect"
                     )
                     assert js(app, dlg, "$('#takeoverSettings') !== null") == startup
+                    if other_devices:
+                        key = js(app, dlg, "$('#takeoverKey').textContent")
+                        assert store["cfg"]["host"] == "0.0.0.0"
+                        assert [a["key"] for a in store["cfg"]["apps"]] == [key]
                     if screenshot:
                         shoot(app, dlg, screenshot, name + "-done")
                     js(app, dlg, "$('#takeoverDone').click()")
@@ -608,15 +622,20 @@ def check(app, screenshot):
             assert (
                 cfg["port"] == cfg["prefer_port"] == server.port and cfg["ankiconnect_imported_at"]
             )
-            assert {"name": "AnkiConnect key", "key": "from-ankiconnect", "role": "default"} in cfg[
-                "apps"
-            ]
+            if not other_devices:
+                assert cfg["host"] == "127.0.0.1"
+                assert {
+                    "name": "AnkiConnect key",
+                    "key": "from-ankiconnect",
+                    "role": "default",
+                } in cfg["apps"]
             assert "http://imported" in cfg["cors_allowlist"]
             assert toggled == [False] and server.sock is None and restarts == [True]
             server.close()
 
         take_over(startup=False)
         take_over(startup=True)
+        take_over(startup=False, other_devices=True)
         print(
             "PASS: taking over from AnkiConnect, from the Server page and on first start",
             flush=True,

@@ -458,6 +458,7 @@ class SettingsBridge(Bridge):
     def op_takeover_preview(self, _arg: Any) -> Dict[str, Any]:
         """What taking over from AnkiConnect would change, for the dialog."""
         from .config import default_app_key
+        from .dialogs import ankiconnect_network_host
 
         base, new, ac = self._takeover_config()
         return {
@@ -472,19 +473,30 @@ class SettingsBridge(Bridge):
                 o for o in new["cors_allowlist"] if o not in base.get("cors_allowlist", [])
             ],
             "enabled": self._status()["enabled"],
+            "network_host": ankiconnect_network_host(base, ac),
         }
 
-    def op_takeover(self, _arg: Any) -> Dict[str, Any]:
+    def op_takeover(self, other_devices: Optional[bool]) -> Dict[str, Any]:
         """Apply the takeover at once over the saved config (the page has no
-        unsaved changes), then restart the server on AnkiConnect's port."""
+        unsaved changes), then restart the server on AnkiConnect's port.
+        `other_devices` is the user's choice when AnkiConnect let them connect."""
+        from .dialogs import ankiconnect_network_host, let_other_devices_connect
         from .settings_dialog import save_settings
 
+        new_key = ""
         try:
-            save_settings(self.mw, self._takeover_config()[1], disable_ankiconnect=True)
+            base, new, ac = self._takeover_config()
+            host = ankiconnect_network_host(base, ac)
+            if host and not isinstance(other_devices, bool):
+                raise ValueError("Choose who should be able to connect.")
+            if host and other_devices:
+                new_key = "" if ac.get("apiKey") else generate_api_key()
+                new.update(let_other_devices_connect(new, host, new_key))
+            save_settings(self.mw, new, disable_ankiconnect=True)
         except Exception as exc:
             return {"error": f"Could not take over from AnkiConnect: {exc}"}
         self.restart(True)
-        return {"ok": True, "state": self.op_state(None)}
+        return {"ok": True, "state": self.op_state(None), "new_key": new_key}
 
     def op_save(self, draft: Dict[str, Any]) -> Dict[str, Any]:
         """Save stays open and returns the saved draft as the page's new
