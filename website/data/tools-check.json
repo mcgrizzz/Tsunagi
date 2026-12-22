@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-21",
+ "checked": "2026-12-22",
  "tools": {
   "anki_editor": {
    "read": "defeab6",
@@ -23,7 +23,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 620
+   "stars": 623
   },
   "anki_miner": {
    "read": "300fde1",
@@ -31,7 +31,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 156
+   "stars": 157
   },
   "asbplayer": {
    "read": "d096688",
@@ -39,15 +39,35 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1568
+   "stars": 1570
   },
   "easydict": {
-   "read": "90bedb45",
-   "latest": "90bedb4",
-   "changed": [],
-   "marked": [],
-   "files_gone": [],
-   "stars": 15692
+   "read": "af1dde1",
+   "latest": "c9b180d",
+   "changed": [
+    [
+     "addNote",
+     "gone"
+    ],
+    [
+     "modelFieldNames",
+     "gone"
+    ],
+    [
+     "version",
+     "gone"
+    ]
+   ],
+   "marked": [
+    "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift"
+   ],
+   "files_gone": [
+    "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift",
+    "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift",
+    "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
+    "Easydict/objc/ViewController/View/WordResultView/EZWordResultView.m"
+   ],
+   "stars": 15705
   },
   "flashcards_obsidian": {
    "read": "2ca53d0",
@@ -59,27 +79,31 @@
   },
   "fushi": {
    "read": "03a8f39",
-   "latest": "501b15d",
+   "latest": "1fb3709",
    "changed": [],
-   "marked": [],
+   "marked": [
+    "packages/fushi_anki/lib/src/anki_models.dart"
+   ],
    "files_gone": [],
-   "stars": 1232
+   "stars": 1240
   },
   "game_sentence_miner": {
    "read": "1f667eb",
-   "latest": "1f667eb",
+   "latest": "b16b912",
    "changed": [],
-   "marked": [],
+   "marked": [
+    "src-tauri/src/mining/mod.rs"
+   ],
    "files_gone": [],
-   "stars": 996
+   "stars": 999
   },
   "goldendict_ng": {
    "read": "e33fecd",
-   "latest": "2d7aa5e",
+   "latest": "2a704c8",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 3265
+   "stars": 3268
   },
   "hachidori": {
    "read": "6dc5039",
@@ -87,7 +111,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 76
+   "stars": 77
   },
   "hoshi_reader": {
    "read": "0bbdfc2",
@@ -99,11 +123,11 @@
   },
   "hoshi_reader_android": {
    "read": "65ed5cf",
-   "latest": "6b191eb",
+   "latest": "4094c28",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 554
+   "stars": 555
   },
   "hoshi_reader_desktop": {
    "read": "5524ec5",
@@ -115,11 +139,13 @@
   },
   "jiten": {
    "read": "2afeea8",
-   "latest": "6857c4c",
+   "latest": "859bdc5",
    "changed": [],
-   "marked": [],
+   "marked": [
+    "Jiten.Web/app/utils/ankiMediaExtract.ts"
+   ],
    "files_gone": [],
-   "stars": 222
+   "stars": 224
   },
   "jl": {
    "read": "b6ce75c",
@@ -127,7 +153,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 410
+   "stars": 411
   },
   "linguacafe": {
    "read": "c1ea298",
@@ -151,7 +177,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 14777
+   "stars": 14796
   },
   "lute": {
    "read": "933d084",
@@ -159,26 +185,27 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1672
+   "stars": 1674
   },
   "manatan": {
    "read": "1e40f08",
-   "latest": "fc40e52",
+   "latest": "22f7acb",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 646
+   "stars": 647
   },
   "megulit": {
    "read": "fa92643",
-   "latest": "2452358",
+   "latest": "abeff28",
    "changed": [],
    "marked": [
+    "services/bridge.cjs",
     "services/remote-games/site-index.json",
-    "services/source-templates.json"
+    "validation/helpers/site-pack.json"
    ],
    "files_gone": [],
-   "stars": 103
+   "stars": 104
   },
   "memento": {
    "read": "27b786b",
@@ -186,7 +213,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1527
+   "stars": 1528
   },
   "mokuro_reader": {
    "read": "c12d79b",
@@ -230,7 +257,7 @@
   },
   "raycast_anki": {
    "read": "bfae1e21",
-   "latest": "058ade91",
+   "latest": "b632b582",
    "changed": [],
    "marked": [],
    "files_gone": [],
@@ -242,7 +269,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 13492
+   "stars": 13495
   },
   "simple_anki_sync": {
    "read": "c352f9f",
@@ -253,20 +280,10 @@
    "stars": 0
   },
   "subminer": {
-   "read": "846bda2",
-   "latest": "fe90863",
-   "changed": [
-    [
-     "storeMediaFile",
-     "changed"
-    ]
-   ],
-   "marked": [
-    "src/anki-integration.ts",
-    "src/anki-integration/card-creation.ts",
-    "src/anki-integration/note-update-workflow.ts",
-    "src/core/services/stats-server/integration-routes.ts"
-   ],
+   "read": "6e4ef7a",
+   "latest": "6e4ef7a",
+   "changed": [],
+   "marked": [],
    "files_gone": [],
    "stars": 161
   },
@@ -300,7 +317,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 3007
+   "stars": 3006
   }
  }
 }
