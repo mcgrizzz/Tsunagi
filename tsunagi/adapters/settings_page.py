@@ -42,17 +42,23 @@ AREAS: List[Tuple[str, str, str, str]] = [
         "manage",
         "Manage the collection",
         "Manage",
-        "Import, export, check the database, switch profile and close Anki.",
+        (
+            "Import and export decks, check the database, switch profile and close Anki. "
+            "Websites, extensions and other devices also need “Read and save files on this "
+            "computer” to import, or to choose where an export goes."
+        ),
     ),
     ("events", "Live updates", "Live updates", "What the event stream sends as it happens."),
     (
         "local_files",
-        "Read files on this computer",
+        "Read and save files on this computer",
         "Local files",
         (
-            "Media uploads that name a file on this computer. Anything with this can make "
-            "Anki read any file your account can read. Programs on this computer have it "
-            "with any role; this is for websites and other devices."
+            "Add media, import and export by naming a file on this computer. Anything with "
+            "this can make Anki read any file your account can read. With “Manage the "
+            "collection” it can also export over any file your account can change. Programs on "
+            "this computer have it with any role but No access; this is for websites, browser "
+            "extensions and other devices."
         ),
     ),
     (

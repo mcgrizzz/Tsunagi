@@ -1,7 +1,7 @@
 import time
 from typing import Union
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, HTTPException, Request
 from fastapi.responses import JSONResponse
 
 from ...adapters import ops
@@ -24,7 +24,7 @@ from ...shared.errors import (
     anki_error_detail,
     handle_mutation_errors,
 )
-from ...shared.permissions import PUBLIC, current_caller, requires
+from ...shared.permissions import PUBLIC, current_caller, current_denial, permitted, requires
 from ...shared.schemas.capabilities import CallerInfo, Capabilities
 from ...shared.schemas.collection import (
     CollectionActionResult,
@@ -49,6 +49,11 @@ PATH_ERRORS = frozenset({"BackendIOError"})
 
 def _stats(start: float) -> dict:
     return {"duration_ms": round((time.perf_counter() - start) * 1000, 3)}
+
+
+def _require_local_files() -> None:
+    if not permitted("local_files"):
+        raise HTTPException(status_code=403, detail=current_denial("local_files"))
 
 
 @router.get(
@@ -210,13 +215,15 @@ def _job_answer(job, result_model, start: float):
     summary="Export a deck",
     description=(
         "Writes one deck to an .apkg file. The path is resolved on the machine "
-        "running Anki, not the caller's."
+        "running Anki, not the caller's, and a file already there is replaced. "
+        "A website, browser extension or other device also needs local_files."
     ),
     tags=["Collection"],
     operation_id="exportPackage",
 )
 @handle_mutation_errors("export", client_errors=PATH_ERRORS)
 def export(body: ExportRequest = Body(...)) -> CollectionActionResult:
+    _require_local_files()
     start = time.perf_counter()
     export_package(body.path, body.deck_id, body.deck_name, body.with_scheduling, body.with_media)
     return CollectionActionResult(stats=_stats(start))
@@ -250,7 +257,8 @@ def import_options() -> ImportPreferences:
     summary="Import a package",
     description=(
         "Merges an .apkg into the current collection. The path is resolved on "
-        "the machine running Anki. Imports immediately without an options dialog. "
+        "the machine running Anki; a website, browser extension or other device "
+        "also needs local_files. Imports immediately without an options dialog. "
         "Omitted or null options use Anki's saved import preferences, available at "
         "GET /v1/collection/import-options. Explicit values override those choices. "
         "Anki remembers the resulting options after a successful import. "
@@ -266,6 +274,7 @@ def import_options() -> ImportPreferences:
 )
 @handle_mutation_errors("import", client_errors=PATH_ERRORS)
 def import_(body: ImportRequest = Body(...)) -> Union[ImportResult, JSONResponse]:
+    _require_local_files()
     start = time.perf_counter()
 
     def submit(job):

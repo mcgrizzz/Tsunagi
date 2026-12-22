@@ -200,7 +200,7 @@ No access) and reset them, or make your own.
 
 | Role | Allows |
 | --- | --- |
-| Default | What AnkiConnect allows, except reading files on this computer: reading and changing the collection, Anki's windows, sync, import/export and profiles, change events, enabled add-on actions that can be undone |
+| Default | What AnkiConnect allows, except websites, extensions and other devices naming files on this computer: reading and changing the collection, Anki's windows, sync, import/export and profiles, change events, enabled add-on actions that can be undone |
 | Read-only | Reading, and change events |
 | Everything | All of it, including local files, FSRS memory state, review events and destructive add-on actions |
 | No access | Nothing |
@@ -225,9 +225,9 @@ API reference shows the one it needs (`x-permission`).
 | `write` | `write:notes`, `write:cards`, `write:decks`, `write:deck_presets`, `write:note_types`, `write:tags`, `write:reviews`, `write:media` | Adding, changing, deleting. Undo needs all of `write` |
 | `gui` | | Opening and driving Anki's windows |
 | `sync` | | Syncing with AnkiWeb. 400: no sync account; 409: Anki needs a full sync (click Sync in Anki once) or another job is running; 502: AnkiWeb unreachable |
-| `manage` | | Import, export, check database, switch profile, close Anki |
+| `manage` | | Import, export, check database, switch profile, close Anki. Websites, browser extensions and other devices also need `local_files` to import, or to choose where an export goes |
 | `events` | `events:changes`, `events:reviews` | Change messages, and card-answer messages |
-| `local_files` | | Media uploads that name a file on this computer. Lets an app read any file you can. Programs on this computer have it with any role but No access; websites, browser extensions and other devices need it. Without it, a request that names one is refused (403) |
+| `local_files` | | Media uploads, imports and exports that name a file on this computer. Lets an app read any file you can and, with `manage`, export over any file you can change. Programs on this computer have it with any role but No access; websites, browser extensions and other devices need it. Without it, a request that names one is refused (403) |
 | `memory_state` | | Overwriting cards' FSRS memory state |
 | `addon` | `addon:<provider>/<action>` | Running enabled add-on actions |
 

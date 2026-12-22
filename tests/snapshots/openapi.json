@@ -6325,7 +6325,7 @@
     },
     "/v1/collection:export": {
       "post": {
-        "description": "Writes one deck to an .apkg file. The path is resolved on the machine running Anki, not the caller's.",
+        "description": "Writes one deck to an .apkg file. The path is resolved on the machine running Anki, not the caller's, and a file already there is replaced. A website, browser extension or other device also needs local_files.",
         "operationId": "exportPackage",
         "parameters": [
           {
@@ -6377,7 +6377,7 @@
     },
     "/v1/collection:import": {
       "post": {
-        "description": "Merges an .apkg into the current collection. The path is resolved on the machine running Anki. Imports immediately without an options dialog. Omitted or null options use Anki's saved import preferences, available at GET /v1/collection/import-options. Explicit values override those choices. Anki remembers the resulting options after a successful import. Unsupported explicit options are rejected before importing. Returns the result with HTTP 200 if the import completes within the operation timeout; otherwise returns HTTP 202 with a job_id and Location header. Poll GET /v1/jobs/{job_id}; the same import continues without restarting. Import jobs cannot be aborted through the API. Only one import or FSRS job may be active at once (409 otherwise). Jobs are kept in memory only.",
+        "description": "Merges an .apkg into the current collection. The path is resolved on the machine running Anki; a website, browser extension or other device also needs local_files. Imports immediately without an options dialog. Omitted or null options use Anki's saved import preferences, available at GET /v1/collection/import-options. Explicit values override those choices. Anki remembers the resulting options after a successful import. Unsupported explicit options are rejected before importing. Returns the result with HTTP 200 if the import completes within the operation timeout; otherwise returns HTTP 202 with a job_id and Location header. Poll GET /v1/jobs/{job_id}; the same import continues without restarting. Import jobs cannot be aborted through the API. Only one import or FSRS job may be active at once (409 otherwise). Jobs are kept in memory only.",
         "operationId": "importPackage",
         "parameters": [
           {
@@ -9532,7 +9532,7 @@
         "tags": [
           "Note Types"
         ],
-        "x-permission": "write:notes"
+        "x-permission": "write:note_types"
       }
     },
     "/v1/notes": {

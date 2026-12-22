@@ -99,10 +99,11 @@ For example:
 - `operations["POST /v1/cards:set-memory-state"]` reports whether the memory-state
   write permission is enabled. Its `options["cards[].decay"]` follows the same
   permission and also reports whether this Anki supports that field.
-- `options.path` on `POST /v1/media`, `POST /v1/notes` and
-  `PATCH /v1/notes/{id}` reports whether your app may send a file by its path
-  on this computer: programs on this computer may, websites, extensions and
-  other devices need `local_files`. Files sent as `data` or by `url` work
+- `options.path` on `POST /v1/media`, `POST /v1/notes`,
+  `PATCH /v1/notes/{id}`, `POST /v1/collection:export` and
+  `POST /v1/collection:import` reports whether your app may name a file by its
+  path on this computer: programs on this computer may, websites, extensions and
+  other devices need `local_files`. Media sent as `data` or by `url` works
   either way.
 - `operations["GET /v1/events"]` is available to every app, because any app
   may watch for `access.changed`. Its options say what the stream would send

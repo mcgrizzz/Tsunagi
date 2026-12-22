@@ -290,7 +290,7 @@ def check(app, screenshot):
         dlg = open_page(app)
         for role, risk, tip in (
             ("default", "read, change and delete your notes and decks", True),
-            ("everything", "and read files on this computer", True),
+            ("everything", "and read and save files on this computer", True),
             ("read_only", "read your whole collection", False),
         ):
             js(app, dlg, f"go('nokey'); setv('#no_key_remote_role', '{role}', 'change')")

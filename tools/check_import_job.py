@@ -19,6 +19,8 @@ def check(app, screenshot):
     jobs = tsunagi("adapters.jobs").jobs
     route = tsunagi("http.v1.collection")
     schemas = tsunagi("shared.schemas.collection")
+    program = tsunagi("adapters.settings").settings.resolve_caller(None, True, program=True)
+    become = tsunagi("shared.permissions").current_caller.set
     ExportRequest, ImportRequest = schemas.ExportRequest, schemas.ImportRequest
 
     col = aqt.mw.col
@@ -41,7 +43,7 @@ def check(app, screenshot):
 
     with tempfile.TemporaryDirectory(prefix="tsunagi-job-package-") as folder:
         path = str(Path(folder) / "test.apkg")
-        with ThreadPoolExecutor(max_workers=1) as pool:
+        with ThreadPoolExecutor(1, initializer=become, initargs=(program,)) as pool:
             export = pool.submit(route.export, ExportRequest(deck_name="Default", path=path))
             until(app, export.done)
             assert export.result().success

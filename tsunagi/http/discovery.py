@@ -100,7 +100,13 @@ def native_operations(routes, support):
                 options["cards[].decay"] = permission_state(
                     "memory_state", supported=support["card_decay"]
                 )
-            if key in {"POST /v1/media", "POST /v1/notes", "PATCH /v1/notes/{id}"}:
+            if key in {
+                "POST /v1/media",
+                "POST /v1/notes",
+                "PATCH /v1/notes/{id}",
+                "POST /v1/collection:export",
+                "POST /v1/collection:import",
+            }:
                 options["path"] = permission_state("local_files")
             if key == "GET /v1/events":
                 options = event_options()

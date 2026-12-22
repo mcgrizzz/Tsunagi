@@ -247,7 +247,7 @@ Each file takes exactly one source:
 - `data`: the file's contents, base64-encoded;
 - `url`: an `http` or `https` address Anki downloads;
 - `path`: a file on this computer. Off by default, because it lets an app read
-  any file you can; only apps whose role allows **Read files on this
+  any file you can; only apps whose role allows **Read and save files on this
   computer** may use it (Everything does).
 
 Base64 files need a `filename`; URL and path files can derive it from the
