@@ -1,4 +1,3 @@
-// Listening behavior that depends on the language's scheduling; the rest is in packages/spec/cases.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { setImmediate as tick } from "node:timers/promises";
@@ -10,7 +9,6 @@ const settle = async () => {
 const json = (data) =>
   new Response(JSON.stringify(data), { headers: { "content-type": "application/json" } });
 
-/** A client whose event stream the test writes to; other requests answer `answer(url)`. */
 function fixture(answer = () => json({ items: [], next_cursor: null, stats: {} })) {
   let stream;
   const anki = new Tsunagi({
@@ -25,9 +23,7 @@ function fixture(answer = () => json({ items: [], next_cursor: null, stats: {} }
         init.signal.addEventListener("abort", () => {
           try {
             stream.error(init.signal.reason);
-          } catch {
-            /* closed */
-          }
+          } catch {}
         });
         return new Response(body, { headers: { "content-type": "text/event-stream" } });
       }
@@ -143,7 +139,7 @@ test("a watch waits for a handler's promise; changes meanwhile come in its next 
   await settle();
   send("notes.created", { ids: [3] });
   await settle();
-  assert.deepEqual(calls, [[1], [2]]); // 3 waits for the handler writing 2
+  assert.deepEqual(calls, [[1], [2]]);
   assert.deepEqual(requests, ["deck:A", "(deck:A) nid:2"]);
   finish();
   await settle();

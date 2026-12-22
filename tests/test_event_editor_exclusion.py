@@ -1,5 +1,3 @@
-"""Typing is omitted without losing API writes or other collection changes."""
-
 from types import SimpleNamespace
 
 import pytest
@@ -66,7 +64,6 @@ def test_real_note_edit_is_omitted_but_create_delete_and_undo_remain(col, stream
     edited = col.update_note(note)
     events.dispatch_op(getattr(edited, "changes", edited), object())
     assert broker.drain(token) == []
-    # An API edit with identical Anki flags must still be visible immediately.
     events.dispatch_op(getattr(edited, "changes", edited), events.ApiOp())
     assert len(broker.drain(token)) == 1
     removed = col.remove_notes([note.id])

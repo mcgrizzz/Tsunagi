@@ -34,24 +34,17 @@ class NoteField(BaseModel):
     )
 
     def dict(self, **kwargs: Any) -> Dict[str, Any]:
-        # Absent, not null, where no query named it (a PATCH answer's note).
         out = super().dict(**kwargs)
         if out.get("text") is None:
             out.pop("text", None)
         return out
 
 
-# A field's text costs a backend call per field, so a query's wants (its
-# top-level names) carry FIELD_TEXT when select or where names it, and
-# WHOLE_ROW beside it when there is no select (the whole row, plus text).
-# A select whose element filter keeps some fields (fields[name in ["Word"]].text)
-# carries a marker per filter instead, so only those fields are converted.
 FIELD_TEXT = "fields[].text"
 WHOLE_ROW = "*"
 
 
 def some_field_text(key: str, values: Any) -> str:
-    """The marker for the text of the fields whose `key` is one of `values`."""
     return f"{FIELD_TEXT}={json.dumps([key, sorted(values, key=repr)], ensure_ascii=False)}"
 
 
@@ -60,7 +53,6 @@ def is_field_text(name: str) -> bool:
 
 
 def text_filter(marker: str) -> Optional[Tuple[str, FrozenSet[Any]]]:
-    """A marker's (key, values), or None for every field's text."""
     if marker == FIELD_TEXT:
         return None
     key, values = json.loads(marker[len(FIELD_TEXT) + 1 :])
@@ -76,7 +68,6 @@ class NoteInfo(BaseModel):
     guid: str = Field(
         "", description=("Globally unique id Anki uses to match the note across syncs and imports.")
     )
-    # Anki's wire name for a note's notetype id
     note_type_id: int = Field(0, alias="mid", description="Id of the note's note type.")
     note_type_name: str = Field(
         "", description="Name of the note's note type.", **derived("note_types")
@@ -95,8 +86,6 @@ class NoteInfo(BaseModel):
         description="The note's fields, in note type order.",
         **derived("note_types"),
     )
-    # Costs one backend call per note (Anki has no batch lookup), so it is
-    # only populated when the caller's select/where references it.
     cards: Optional[List[int]] = Field(
         None, description="Ids of the note's cards, in template order."
     )
@@ -107,13 +96,11 @@ class NoteFieldValue(RequestBody):
 
     name: str
     value: str = ""
-    # So a field read from GET (name, value, index) can be sent back as it is.
     index: Optional[int] = Field(
         None, description="Accepted and ignored: a field's position comes from its note type"
     )
 
 
-# Writes accept either {"Front": "犬"} or [{"name": "Front", "value": "犬"}].
 FieldsInput = Union[Dict[str, str], List[NoteFieldValue]]
 
 
@@ -152,14 +139,11 @@ Attachments = Optional[Union[List[NoteAttachment], NoteAttachment]]
 class NoteFiles(RequestBody):
     """Files sent with a note, on creation and on PATCH."""
 
-    # Stored with the note, with [sound:...] or <img src="..."> appended to
-    # their fields: one object or a list each, as in AnkiConnect.
     audio: Attachments = None
     video: Attachments = None
     picture: Attachments = None
 
     def attachments(self) -> List[tuple]:
-        """(kind, attachment) pairs, audio first, as AnkiConnect orders them."""
         out = []
         for kind in ("audio", "video", "picture"):
             value = getattr(self, kind)
@@ -171,7 +155,7 @@ class NoteFiles(RequestBody):
 
 def tags_without_spaces(tags: Optional[List[str]]) -> Optional[List[str]]:
     """Anki splits a tag on whitespace when it saves the note, so "a b" would
-    quietly become two tags. The AnkiConnect side keeps that."""
+    quietly become two tags."""
     for tag in tags or []:
         if any(c.isspace() for c in tag):
             raise ValueError(
@@ -191,7 +175,6 @@ class NoteInput(RequestBody):
     note_type_id: Optional[int] = Field(alias="noteTypeId", default=None)
     note_type_name: Optional[str] = Field(alias="noteTypeName", default=None)
     deck_id: Optional[int] = Field(alias="deckId", default=None)
-    # Never auto-creates a deck; POST /v1/decks does that explicitly.
     deck_name: Optional[str] = Field(alias="deckName", default=None)
     fields: FieldsInput
     tags: List[str] = Field(default_factory=list)
@@ -222,14 +205,11 @@ class NotePatch(NoteFiles):
     class Config(AliasedRequestBody.Config):
         smart_union = True
 
-    # Partial: only the named fields are overwritten.
     fields: Optional[FieldsInput] = None
-    tags: Optional[List[str]] = None  # replaces
+    tags: Optional[List[str]] = None
     add_tags: Optional[List[str]] = Field(alias="addTags", default=None)
     remove_tags: Optional[List[str]] = Field(alias="removeTags", default=None)
     _tags = validator("tags", "add_tags", "remove_tags", allow_reuse=True)(tags_without_spaces)
-    # Retype the note. Requires `fields`: the new note type's fields start empty.
-    # Deprecated (owner, 2026-10-11): POST /v1/notes:change-note-type; removed in 0.8.
     note_type_id: Optional[int] = Field(
         alias="noteTypeId",
         default=None,

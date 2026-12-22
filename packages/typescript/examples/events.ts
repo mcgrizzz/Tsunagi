@@ -1,4 +1,3 @@
-// docs/events.md's example, compiled by `npm test` (test/readme.test.mjs keeps them the same).
 import { Tsunagi } from "../src/index.js";
 
 type Shown = { id: number; firstField: string };

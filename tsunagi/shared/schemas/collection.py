@@ -21,16 +21,13 @@ class ProfileLoad(RequestBody):
 
 
 class ProfileLoadResult(BaseModel):
-    # An unknown profile is a 404. Switching is asynchronous - Anki may still
-    # be closing the old profile when this returns.
     loaded: bool
     stats: Dict[str, Any] = Field(default_factory=dict)
 
 
 class SyncResult(BaseModel):
     # SyncCollectionResponse.ChangesRequired: 0 = no changes, 1 = normal sync.
-    # Anything else means a full upload or download, which Anki must drive
-    # itself, and is reported as an error rather than a status here.
+    # Anything else means a full upload or download, which Anki must drive itself.
     status: int
     server_message: str = ""
     stats: Dict[str, Any] = Field(default_factory=dict)

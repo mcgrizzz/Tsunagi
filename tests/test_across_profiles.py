@@ -1,8 +1,3 @@
-"""
-Keys and cursors belong to a profile's collection: after a switch, a keyed retry is a new
-request and an old cursor is refused; on the same profile reopened, both still work.
-"""
-
 import pytest
 from anki.collection import Collection
 from fakes.anki_stubs import mw
@@ -22,7 +17,6 @@ def clean_keys():
 
 @pytest.fixture()
 def switch(col, tmp_path):
-    """Switch Anki to a second profile's collection, as a profile switch does."""
     other = []
 
     def to_other():
@@ -33,7 +27,7 @@ def switch(col, tmp_path):
 
     yield to_other
     if other:
-        mw.col = col  # the col fixture closes its own
+        mw.col = col
         other[0].close()
 
 
@@ -59,14 +53,14 @@ def test_a_write_retried_after_a_switch_is_made_in_the_new_profile(client, switc
 def test_a_retry_on_the_same_profile_reopened_is_still_replayed(client, col):
     first = client.post("/v1/notes", json=NOTE, headers={"Idempotency-Key": "k1"})
     col.close(downgrade=False)
-    mw.col = Collection(col.path)  # the profile reopened: a new object, the same collection
+    mw.col = Collection(col.path)
     try:
         again = client.post("/v1/notes", json=NOTE, headers={"Idempotency-Key": "k1"})
         assert again.headers["idempotent-replayed"] == "true" and again.json() == first.json()
         assert mw.col.note_count() == 1
     finally:
         mw.col.close()
-        mw.col = Collection(col.path)  # for the col fixture to close
+        mw.col = Collection(col.path)
 
 
 def test_a_cursor_from_another_profile_is_refused(client, switch):

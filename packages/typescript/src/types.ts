@@ -37,7 +37,6 @@ export interface NoteBase {
   tags?: readonly string[];
   duplicates?: DuplicateCheck;
 }
-/** A note to add, with its files. */
 export interface NoteInput extends NoteBase, NoteFiles {}
 /** A note to prefill Add Cards with: a note as create takes it; duplicates are the user's to decide there. */
 export type OpenAddInput = Omit<NoteInput, "duplicates">;

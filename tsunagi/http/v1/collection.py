@@ -1,12 +1,3 @@
-"""
-Collection- and profile-level routes.
-
-Hand-written for the same reason as tags and media: these are commands against
-the running application, not a resource with rows to plan a query over. They
-follow the `resource:verb` convention already used by /v1/cards:suspend and
-/v1/note-types:find-replace.
-"""
-
 import time
 from typing import Union
 
@@ -53,8 +44,6 @@ from ..middleware import provided_key
 
 router = APIRouter()
 
-# The client names the file, so Anki failing to open or create it is the
-# client's mistake (a missing folder, an empty path), not a 500.
 PATH_ERRORS = frozenset({"BackendIOError"})
 
 
@@ -64,8 +53,6 @@ def _stats(start: float) -> dict:
 
 @router.get(
     "/v1/capabilities",
-    # Any accepted caller: an app missing permissions is the one
-    # that most needs to read which, and why.
     openapi_extra=requires(PUBLIC, because="Shows any caller what it may do"),
     response_model=Capabilities,
     summary="Native API capabilities",
@@ -204,8 +191,6 @@ def sync() -> Union[SyncResult, JSONResponse]:
 
 
 def _job_answer(job, result_model, start: float):
-    """The job's result if it ends within op_timeout_seconds, else 202 to poll it.
-    A failure is raised as it happened, so it maps to its usual status."""
     if jobs.wait(job, ops.op_timeout()):
         if job.exception is not None:
             raise job.exception

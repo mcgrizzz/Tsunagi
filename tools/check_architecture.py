@@ -1,5 +1,3 @@
-"""Check Tsunagi's Python layer boundaries without importing the add-on."""
-
 import ast
 import sys
 from importlib.util import resolve_name
@@ -7,7 +5,6 @@ from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parents[1] / "tsunagi"
 
-# Only these two entry points wire the layers together.
 WIRING = {"app.py", "feature.py"}
 ALLOWED = {
     "__init__.py": set(),
@@ -17,7 +14,6 @@ ALLOWED = {
     "http": {"http", "adapters", "shared", "log"},
 }
 
-# The settings UI displays the live URL and restarts the server after configuration changes.
 SETTINGS_IMPORTS = {
     ("adapters/settings_dialog.py", "app.server_url"),
     ("adapters/settings_dialog.py", "app.start_server"),
@@ -104,7 +100,6 @@ def access_error(layer, node):
         case ast.Call() if any(k.arg == "skip_undo_entry" for k in node.keywords):
             return "Omit skip_undo_entry. Skipping undo can clear the user's entire undo history."
         case ast.Call(func=ast.Attribute(attr="execute")) if node.args or node.keywords:
-            # SQL execution needs a statement. A plan.execute() call does not supply one.
             return adapter_message(layer, "database access") if layer != "adapters" else None
         case ast.Attribute(attr=name):
             return member_error(layer, name)

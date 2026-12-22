@@ -1,5 +1,3 @@
-"""Native discovery with effective operation and option status."""
-
 from typing import Dict, Literal, Optional
 
 from pydantic import BaseModel, Field
@@ -63,7 +61,6 @@ class CallerInfo(BaseModel):
 
     @classmethod
     def of(cls, who, sent_key, host: str) -> "CallerInfo":
-        """From the resolved caller and the key the request carried, if any."""
         return cls(
             name=who.name,
             role=who.role_name,

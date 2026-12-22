@@ -1,5 +1,3 @@
-"""Recent requests for the settings page: memory only, no keys or bodies."""
-
 import pytest
 from access import key_required
 
@@ -40,10 +38,8 @@ def test_keyed_requests_that_skip_the_key_check_are_still_listed_under_their_app
         "Host": "pc.example.ts.net",
         "Tailscale-User-Login": "me@example.com",
     }
-    client.get("/v1/health", headers=remote)  # no key check on this path
-    client.get(
-        "/v1/decks", headers={**remote, "Host": "other.example"}
-    )  # refused by the Host check
+    client.get("/v1/health", headers=remote)
+    client.get("/v1/decks", headers={**remote, "Host": "other.example"})
     client.get(
         "/v1/health",
         headers={"Host": "pc.example.ts.net", "Tailscale-User-Login": "me@example.com"},
@@ -64,7 +60,7 @@ def test_ankiconnect_requests_record_the_action_and_its_error(client, reset_sett
     reset_settings.update(**key_required("k"))
     client.post("/", json={"action": "deckNames", "version": 6, "key": "k"})
     client.post("/", json={"action": "deckNames", "version": 6})
-    denied, ok = request_log.recent()  # newest first
+    denied, ok = request_log.recent()
     assert (ok["action"], ok["app"], ok["error"]) == ("deckNames", "Test app", None)
     assert (denied["action"], denied["status"]) == ("deckNames", 200)
     assert denied["app"] == "No key, this computer" and "api key" in denied["error"]
@@ -89,9 +85,7 @@ def entry(t, app=None, origin=None, local=True, status=200, error=None, path="/v
 def test_requests_are_grouped_by_app_then_origin_then_source():
     request_log.add(entry(1, app="Yomitan", origin="chrome-extension://abc"))
     request_log.add(entry(2, app="No key, this computer", origin="https://site.example"))
-    request_log.add(
-        entry(3, origin="https://site.example", status=403)
-    )  # refused before the key check
+    request_log.add(entry(3, origin="https://site.example", status=403))
     request_log.add(entry(4, app="No key, other devices", local=False))
     request_log.add(entry(5))
     got = {
@@ -103,9 +97,7 @@ def test_requests_are_grouped_by_app_then_origin_then_source():
         "nokey:No key, other devices": ("No key, other devices", "no_key", 1, 0),
         "nokey:No key, this computer": ("No key, this computer", "no_key", 1, 0),
     }
-    assert [c["id"] for c in request_log.clients()][
-        0
-    ] == "nokey:No key, this computer"  # most recent first
+    assert [c["id"] for c in request_log.clients()][0] == "nokey:No key, this computer"
 
 
 def test_a_busy_client_cannot_push_out_another():
@@ -116,7 +108,7 @@ def test_a_busy_client_cannot_push_out_another():
     assert rare["status"] == 403
     assert len(request_log.recent("app:Yomitan")) == request_log.PER_CLIENT
     yomitan = next(c for c in request_log.clients() if c["label"] == "Yomitan")
-    assert yomitan["requests"] == 499  # totals keep counting past the kept entries
+    assert yomitan["requests"] == 499
 
 
 def test_keyless_clients_are_capped_but_apps_are_never_dropped():
@@ -126,7 +118,7 @@ def test_keyless_clients_are_capped_but_apps_are_never_dropped():
     ids = [c["id"] for c in request_log.clients()]
     assert "app:Yomitan" in ids
     assert len(ids) == request_log.MAX_KEYLESS + 1
-    assert "origin:https://spam1.example" not in ids  # the one idle longest went first
+    assert "origin:https://spam1.example" not in ids
 
 
 def test_filters_and_the_shown_cap():

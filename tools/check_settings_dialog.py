@@ -60,7 +60,7 @@ def open_page(app, **kw):
 
 
 def shoot(app, dlg, path, name):
-    deadline = time.monotonic() + 0.4  # let the page repaint before grabbing
+    deadline = time.monotonic() + 0.4
     while time.monotonic() < deadline:
         app.processEvents()
     dlg.grab().save(str(path.with_name(f"{path.stem}-{name}.png")))
@@ -68,14 +68,14 @@ def shoot(app, dlg, path, name):
 
 def close(app, dlg):
     if js(app, dlg, "!$('#cancel').disabled"):
-        js(app, dlg, "$('#cancel').click()")  # discards unsaved changes; stays open
+        js(app, dlg, "$('#cancel').click()")
         assert dlg.isVisible() and js(app, dlg, "$('#cancel').disabled && $('#save').disabled")
-    dlg.reject()  # X/Esc: closes at once when nothing is unsaved
+    dlg.reject()
     until(app, lambda: not dlg.isVisible())
 
 
 def save(app, dlg):
-    js(app, dlg, "$('#save').click()")  # saves every page; stays open
+    js(app, dlg, "$('#save').click()")
     until(app, lambda: js(app, dlg, "$('#status').textContent === 'Saved'"))
     assert dlg.isVisible() and js(app, dlg, "$('#save').disabled && $('#cancel').disabled")
     close(app, dlg)
@@ -110,13 +110,10 @@ def check(app, screenshot):
             settings_dialog, "_restart_server", lambda mw, enabled: restarts.append(enabled)
         ),
     ):
-        # Load and render every page.
         dlg = open_page(app)
         assert js(app, dlg, "$('#version').textContent").startswith("Tsunagi ")
-        assert js(app, dlg, "$('#restoreAll') === null")  # no global reset
-        assert js(
-            app, dlg, "$('#save').disabled && $('#cancel').disabled"
-        )  # nothing to save or discard
+        assert js(app, dlg, "$('#restoreAll') === null")
+        assert js(app, dlg, "$('#save').disabled && $('#cancel').disabled")
         until(
             app,
             lambda: js(app, dlg, "$('#server').textContent") == "Server running on 127.0.0.1:7777",
@@ -163,8 +160,6 @@ def check(app, screenshot):
                 shoot(app, dlg, screenshot, page)
         print("PASS: page loads and renders every page", flush=True)
 
-        # Recent requests: one row per client, newest request first, failures
-        # marked, nothing to save; filters narrow the list; Clear empties it.
         assert js(app, dlg, "document.querySelectorAll('tr.client').length === 2")
         assert "requestPermission" in js(app, dlg, "$('tr.request .what').textContent")
         assert js(app, dlg, "$('tr.request').classList.contains('failed')")
@@ -201,7 +196,7 @@ def check(app, screenshot):
                 "&& $('tr.request .what').textContent === 'GET /v1/decks'",
             ),
         )
-        js(app, dlg, "refreshRequests()")  # the 2 s refresh must not take the filter box's focus
+        js(app, dlg, "refreshRequests()")
         until(app, lambda: js(app, dlg, "document.activeElement.id") == "requestText")
         js(app, dlg, "setv('#requestText', 'nothing like this')")
         until(app, lambda: "match these filters" in js(app, dlg, "$('#requestsBody').textContent"))
@@ -218,8 +213,6 @@ def check(app, screenshot):
         assert request_log.clients() == []
         print("PASS: recent requests per client, filters and clear", flush=True)
 
-        # Typing in a field enables Save and Cancel and marks the page, and the
-        # field keeps its focus; checkboxes too.
         js(app, dlg, "go('server'); $('#host').focus(); setv('#host', '127.0.0.2')")
         assert js(
             app,
@@ -235,10 +228,9 @@ def check(app, screenshot):
         assert js(app, dlg, "$('#save').disabled")
         print("PASS: typing or ticking enables Save at once", flush=True)
 
-        # An app with a new key in Read-only; keyless local requests closed.
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 1"))
-        assert js(app, dlg, "$('.app-detail .key') !== null")  # a new app opens with its key shown
+        assert js(app, dlg, "$('.app-detail .key') !== null")
         assert js(app, dlg, "!$('#save').disabled")
         assert "works once you save" in js(app, dlg, "$('#status').textContent")
         js(app, dlg, "$('.app button.disclosure').click()")
@@ -274,7 +266,6 @@ def check(app, screenshot):
         assert restarts == []
         print("PASS: apps (turned off) and no-key roles save", flush=True)
 
-        # A key error names both apps and opens the second's row at its key.
         dlg = open_page(app)
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 2"))
@@ -296,10 +287,7 @@ def check(app, screenshot):
         assert len(store["cfg"]["apps"]) == 1
         print("PASS: an app error opens the app at its field", flush=True)
 
-        # Other devices without a key need the confirmation box; the page's
-        # own restore puts both sources back.
         dlg = open_page(app)
-        # The warning says what the chosen role allows.
         for role, risk, tip in (
             ("default", "read, change and delete your notes and decks", True),
             ("everything", "and read files on this computer", True),
@@ -310,7 +298,6 @@ def check(app, screenshot):
             assert risk in warning and ("choose Read-only" in warning) == tip, warning
             if screenshot:
                 shoot(app, dlg, screenshot, "nokey-confirm-" + role)
-        # Save from another page: it stays open and goes to the field that needs attention.
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
         assert "Confirm that other devices" in js(app, dlg, "$('#errors').textContent")
@@ -323,7 +310,6 @@ def check(app, screenshot):
             dlg,
             "go('server'); setv('#host', '0.0.0.0'); go('nokey'); $('#revertPage').click()",
         )
-        # Revert brings back this page's saved values only; the Server edit stays.
         assert (
             js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()")
             == "none,none"
@@ -346,7 +332,6 @@ def check(app, screenshot):
         assert store["cfg"]["host"] == "127.0.0.1"
         print("PASS: other devices need confirmation; page revert and restore", flush=True)
 
-        # Roles: the list shows usage; edit a built-in role, then reset it.
         dlg = open_page(app)
         js(app, dlg, "go('roles')")
         assert "Phone" in js(app, dlg, "$('[data-role=read_only]').textContent")
@@ -367,8 +352,6 @@ def check(app, screenshot):
         assert store["cfg"]["roles"] == {}
         print("PASS: role edit and reset", flush=True)
 
-        # Add-ons: approve on the Add-ons page; Default follows, destructive
-        # actions only in Everything; withdrawing takes it out of every role.
         addon_actions.Registry().provide(
             "check_addon",
             "Check Add-on",
@@ -391,7 +374,6 @@ def check(app, screenshot):
                 {"name": "peek", "title": "Peek", "impact": "read", "run": print},
             ],
         )
-        # Add-on text is not ours: long names and descriptions, several add-ons.
         long_text = (
             "Rebuilds every filtered deck in the collection, one after another, then re-sorts the "
             "cards in each by the options that deck was created with. "
@@ -445,13 +427,11 @@ def check(app, screenshot):
             js(app, dlg, f"{byid}('approve_check_addon__wipe').click()")
             text = js(app, dlg, "$('[data-provider=check_addon]').textContent")
             assert "3 of 3 enabled" in text
-            # Reads are always enabled: checked and locked.
             assert js(
                 app,
                 dlg,
                 f"{byid}('approve_check_addon__peek').checked && {byid}('approve_check_addon__peek').disabled",
             )
-            # Long descriptions start folded, with a visible control for the full text.
             long_row = "document.querySelector('[data-provider=long_addon] .action-desc')"
             assert js(app, dlg, f"{long_row}.querySelector('.folded') !== null")
             if screenshot:
@@ -472,8 +452,6 @@ def check(app, screenshot):
             )
             assert js(app, dlg, f"{byid}('perm_addon:check_addon/apply').checked") is True
             assert js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').checked") is False
-            # Allowing every enabled action by name shows a full check, but it is not
-            # the whole area: actions enabled later are not allowed by it.
             js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').click()")
             assert js(app, dlg, "$('#area_addon').checked && !$('#area_addon').indeterminate")
             assert (
@@ -482,9 +460,7 @@ def check(app, screenshot):
             )
             js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').click()")
             assert js(app, dlg, "$('#area_addon').indeterminate")
-            assert js(
-                app, dlg, "$('#resetRole') === null"
-            )  # approving left Default at its defaults
+            assert js(app, dlg, "$('#resetRole') === null")
             if screenshot:
                 js(app, dlg, "$('[data-area=addon]').scrollIntoView()")
                 shoot(app, dlg, screenshot, "role-addons")
@@ -516,8 +492,6 @@ def check(app, screenshot):
                 addon_actions.PROVIDERS.pop(pid, None)
         print("PASS: add-on approvals, Default's grants and revert", flush=True)
 
-        # X / Esc: closes at once when clean; with unsaved changes it asks
-        # Save / Discard / Keep editing.
         before = dict(store["cfg"])
         dlg = open_page(app)
         dlg.reject()
@@ -551,7 +525,6 @@ def check(app, screenshot):
             "PASS: X/Esc closes when clean, asks Save / Discard / Keep editing when not", flush=True
         )
 
-        # AnkiConnect takeover: the Server page's button, then the first-start window.
         ac_cfg = {"apiKey": "from-ankiconnect", "webCorsOriginList": ["http://imported"]}
 
         def take_over(startup, other_devices=False):
@@ -620,13 +593,11 @@ def check(app, screenshot):
                         js(app, dlg, "go('server')")
                     else:
                         js(app, dlg, "$('#takeoverDone').click()")
-                    if startup:  # the window only opened for the takeover
+                    if startup:
                         until(app, lambda: not dlg.isVisible())
                     else:
                         until(app, lambda: js(app, dlg, "$('.dialog') === null"))
-                        assert "Turned on" in js(
-                            app, dlg, "$('#main').textContent"
-                        )  # the fake stays on
+                        assert "Turned on" in js(app, dlg, "$('#main').textContent")
                         close(app, dlg)
             finally:
                 sys.modules.pop(ANKICONNECT_ID, None)

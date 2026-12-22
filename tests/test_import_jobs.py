@@ -1,5 +1,3 @@
-"""Slow imports keep one operation alive and expose its eventual outcome."""
-
 import pytest
 
 from tsunagi.adapters.jobs import jobs
@@ -67,7 +65,6 @@ def test_slow_import_returns_job_then_real_result_once(client, col, tmp_path, pe
     assert result["result"]["imported"] == 1
     assert result["result"]["updated"] == 0
     assert col.note_count() == 1
-    # Polling never submits or imports again.
     assert client.get(response.headers["location"]).json()["status"] == "done"
     assert len(calls) == 1
     assert col.undo_status().undo

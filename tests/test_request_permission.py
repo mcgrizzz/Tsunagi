@@ -1,11 +1,3 @@
-"""
-Dispatcher-level tests for the compat key/origin gate and requestPermission.
-The Qt dialog is replaced by an injected fake; no aqt involved.
-
-All calls here use version 6, so successful replies are {"result","error"}
-envelopes (version semantics themselves are covered in test_compat_dispatcher).
-"""
-
 import pytest
 from access import key_required
 from fastapi import FastAPI, Request
@@ -25,10 +17,6 @@ OTHER = "https://unknown.test"
 
 @pytest.fixture(autouse=True, scope="module")
 def _test_echo_action():
-    """
-    A stand-in action for this module only: left registered, test_parity_doc.py would count
-    it as implemented.
-    """
     registry.register("testEcho", permission="public")(lambda params: {"echo": params or None})
     yield
     registry._handlers.pop("testEcho", None)
@@ -71,7 +59,6 @@ class TestRequestPermission:
         assert not s.is_origin_allowed(OTHER)
 
     def test_works_even_when_key_configured_and_absent(self):
-        # requestPermission is exempt from the key gate
         resp = rpc("requestPermission", Settings(key_required("k")))
         assert resp["error"] is None
         assert resp["result"]["permission"] == "granted"
@@ -98,10 +85,7 @@ class TestKeyGate:
 
 
 class TestOriginGate:
-    """
-    Origin enforcement is HTTP-layer (403), matching AnkiConnect - see origin_allowed_for.
-    The dispatcher looks at the origin only for requestPermission.
-    """
+    """Origin enforcement is HTTP-layer (403), matching AnkiConnect"""
 
     def test_no_origin_allowed(self):
         assert origin_allowed_for("testEcho", None, Settings({"cors_allowlist": []}))
@@ -119,8 +103,6 @@ class TestOriginGate:
 
 
 class TestEnvelopeOverHttp:
-    """One pass through real endpoint wiring: HTTP 200 + JSON envelope."""
-
     @pytest.fixture()
     def client(self):
         s = Settings({**key_required("k"), "cors_allowlist": []})

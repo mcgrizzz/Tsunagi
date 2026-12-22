@@ -1,18 +1,3 @@
-"""
-In-memory event broker feeding the SSE stream at GET /v1/events.
-
-Cross-request state in the jobs.py/settings.py shape: a module singleton
-guarded by a lock, written from the Qt main thread (gui_hooks callbacks in
-tsunagi/feature.py) and drained from the server's asyncio loop. Pure
-stdlib - protobuf OpChanges objects arrive duck-typed, so this module stays
-importable headless.
-
-Delivery is best-effort and live-only: each subscriber has a bounded queue,
-and a consumer that falls behind gets a `gap` replacing its incomplete
-backlog on the next drain. Collection notifications describe each affected
-resource with a named event, before subscriber filtering and queueing.
-"""
-
 from __future__ import annotations
 
 import threading
@@ -23,7 +8,7 @@ from uuid import uuid4
 
 from ..shared.permissions import allows, current_caller
 
-MAX_QUEUED = 500  # per subscriber; beyond this the oldest events drop
+MAX_QUEUED = 500
 
 
 CHANGE_RESOURCES = frozenset(
@@ -47,21 +32,14 @@ DATA_EVENT_TYPES = (
     )
     | {"reviews.created", "decks.counts"}
 )
-# access.changed is a connection message, like ready and gap: every stream
-# gets it, and types=access.changed asks for nothing else.
 ACCESS_CHANGED = "access.changed"
-# Anki's day changed: searches like is:due now match other rows, with
-# no row written. Part of `change`, about no one resource.
 DAY_CHANGED = "day.changed"
 EVENT_TYPES = DATA_EVENT_TYPES | {"change", "cards.answered", "sync", ACCESS_CHANGED, DAY_CHANGED}
-# Events add-on providers declare (addon_actions): addons.<provider>.<event>.
-# resources=addons selects them all; they aren't part of `change`.
 ADDONS = "addons"
 ADDON_EVENT_PREFIX = ADDONS + "."
 
 
 def _collection_events(payload: dict, *, broad: bool = False) -> List[dict]:
-    """Describe each resource once, using confirmed results where available."""
     affected = payload.get("affected")
     resources = (
         CHANGE_RESOURCES if broad or not affected or "collection" in affected else set(affected)
@@ -86,15 +64,7 @@ def _collection_events(payload: dict, *, broad: bool = False) -> List[dict]:
 
 
 class ApiOp:
-    """
-    Passed as CollectionOp's `initiator` for every Tsunagi mutation. Anki
-    delivers it verbatim to operation_did_execute as `handler`, which makes
-    it two things at once: the origin marker ("api") and the carrier for the
-    per-op identity (note ids etc.) that OpChanges structurally lacks -
-    riding through Anki itself, so there is no correlation race between
-    concurrent ops. After a dev reload an in-flight op still holding the old
-    module's class maps to origin "ui" - harmless.
-    """
+    """Anki delivers CollectionOp's `initiator` verbatim to operation_did_execute as `handler`"""
 
     __slots__ = ("details", "collection", "changes", "client")
 
@@ -108,7 +78,7 @@ class ApiOp:
         self.details = dict(details or {})
         self.collection = collection
         self.changes: Dict[str, Any] = {}
-        self.client = client  # the app that sent the request
+        self.client = client
 
 
 class _Subscriber:
@@ -125,14 +95,12 @@ class _Subscriber:
         grants: Optional[FrozenSet[str]],
         wake: Callable[[], None],
     ) -> None:
-        self.wake = wake  # tells the stream to drain; must not block
+        self.wake = wake
         self.types = types
         self.resources = resources
         self.grants = grants
         self.queue: Deque[Dict[str, Any]] = deque(maxlen=MAX_QUEUED)
         self.dropped = 0
-        # Registration and its boundary are captured under the publish lock.
-        # Kept outside the bounded queue, so overflow cannot displace ready.
         self.ready = {
             "type": "ready",
             "session_id": session_id,
@@ -166,20 +134,15 @@ class EventBroker:
         self._subscribers: Dict[int, _Subscriber] = {}
         self._next_token = 1
         self._draining = True
-        # Why the last session ended, for its streams' close event.
         self.close_reason = "shutdown"
         self._session_id: Optional[str] = None
         self._profile = ""
         self._collection: Any = None
-        # ChangeScan for Anki-side changes; set by the app once a session starts.
         self.scanner: Any = None
-        # DayWatch for Anki's day changing; set alongside the scanner.
         self.day_watch: Any = None
-        # Whether FSRS was on at the last look; a change alters what apps can do.
         self._fsrs: Optional[bool] = None
 
     def start_session(self, collection: Any, profile: str = "") -> str:
-        """Start a server/collection lifetime; old tokens stay closed forever."""
         with self._lock:
             self._subscribers.clear()
             self.scanner = None
@@ -200,12 +163,10 @@ class EventBroker:
         grants: Optional[FrozenSet[str]] = None,
         wake: Callable[[], None] = lambda: None,
     ) -> Optional[int]:
-        """`grants`: the caller's; None (internal use and tests) sends every kind."""
         with self._lock:
             if self._draining or self._session_id is None:
                 return None
             if not self._subscribers and self.scanner is not None:
-                # Nobody saw earlier changes; the new client loads on `ready`.
                 self.scanner.since = int(time.time())
             token = self._next_token
             self._next_token += 1
@@ -230,18 +191,15 @@ class EventBroker:
             self._subscribers.pop(token, None)
 
     def has_subscribers(self) -> bool:
-        """Hook callbacks skip payload/undo-label work when nobody is listening."""
         with self._lock:
             return bool(self._subscribers)
 
     def wants(self, type: str) -> bool:
-        """Skip computing an event nobody would receive."""
         with self._lock:
             subs = list(self._subscribers.values())
         return any(sub.accepts(type) for sub in subs)
 
     def has_change_subscribers(self) -> bool:
-        """Avoid preparing changed IDs for answer/sync-only listeners."""
         with self._lock:
             return any(
                 sub.types is None or "change" in sub.types or bool(sub.types & DATA_EVENT_TYPES)
@@ -249,7 +207,6 @@ class EventBroker:
             )
 
     def publish(self, type: str, *, collection: Any = None, **payload: Any) -> None:
-        """Fan out live events; reject a late operation from an old collection."""
         with self._lock:
             if self._draining:
                 return
@@ -283,7 +240,6 @@ class EventBroker:
             sub.wake()
 
     def publish_access(self) -> None:
-        """Tell every stream to fetch /v1/capabilities again; no details."""
         with self._lock:
             if self._draining:
                 return
@@ -294,7 +250,6 @@ class EventBroker:
                 sub.wake()
 
     def check_fsrs(self) -> None:
-        """Main thread, after a config change: FSRS on or off changes the report."""
         with self._lock:
             collection, before = self._collection, self._fsrs
         now = _fsrs_enabled(collection)
@@ -306,7 +261,6 @@ class EventBroker:
             self.publish_access()
 
     def drain(self, token: int) -> List[Dict[str, Any]]:
-        """Pending events, or a gap replacing the incomplete subscriber backlog."""
         with self._lock:
             sub = self._subscribers.get(token)
             if sub is None:
@@ -316,8 +270,6 @@ class EventBroker:
             if sub.dropped:
                 discarded = sub.dropped + len(events)
                 sub.dropped = 0
-                # Connection-local control: no global event ID. The boundary
-                # and discard happen under the same lock as live publication.
                 return [
                     {
                         "type": "gap",
@@ -331,7 +283,6 @@ class EventBroker:
             return events
 
     def begin_drain(self, session_id: Optional[str] = None, reason: str = "shutdown") -> None:
-        """Close streams, unless this is a late shutdown from an older server."""
         with self._lock:
             if session_id is not None and session_id != self._session_id:
                 return
@@ -347,8 +298,6 @@ class EventBroker:
 
     @property
     def session_id(self) -> Optional[str]:
-        """This server's session: a new one each time a profile opens (and
-        the server starts), so a client can tell a restart or a switch."""
         return self._session_id
 
     def is_draining(self, token: Optional[int] = None) -> bool:
@@ -356,7 +305,6 @@ class EventBroker:
             return self._draining or (token is not None and token not in self._subscribers)
 
     def reset(self) -> None:
-        """Test helper: start an isolated, unbound session with no subscribers."""
         self.start_session(None)
 
 
@@ -365,13 +313,11 @@ def _fsrs_enabled(collection: Any) -> Optional[bool]:
         return None
     try:
         return bool(collection.get_config("fsrs", default=False))
-    except Exception:  # closing, or a stand-in collection
+    except Exception:
         return None
 
 
 def event_permitted(grants: FrozenSet[str], type: str) -> bool:
-    """Review events need events:reviews, data events and day.changed
-    events:changes, add-on events read:addons (like add-on reads)."""
     if type == "cards.answered" or type.startswith("reviews."):
         return allows(grants, "events:reviews")
     if type.startswith(ADDON_EVENT_PREFIX):
@@ -379,11 +325,8 @@ def event_permitted(grants: FrozenSet[str], type: str) -> bool:
     return type not in DATA_EVENT_TYPES | {DAY_CHANGED} or allows(grants, "events:changes")
 
 
-# Module singleton, mirroring adapters.jobs.jobs.
 broker = EventBroker()
 
-# Each Anki change flag names the resources whose own rows it changes. Clients
-# showing a search also listen to every resource the search names.
 _AFFECTED_RESOURCES = {
     "note": {"notes"},
     "note_text": {"notes"},
@@ -397,12 +340,10 @@ _AFFECTED_RESOURCES = {
     "study_queues": {"scheduler", "reviews"},
 }
 _UI_FLAGS = {"mtime", "browser_table", "browser_sidebar"}
-# Flags after which a deck's due counts may differ.
 _COUNT_FLAGS = {"card", "deck", "deck_config", "study_queues"}
 
 
 def affected_resources(flags: List[str]) -> List[str]:
-    """Conservative view invalidation, including related data and future flags."""
     resources: set[str] = set()
     for flag in flags:
         if flag in _AFFECTED_RESOURCES:
@@ -413,9 +354,6 @@ def affected_resources(flags: List[str]) -> List[str]:
 
 
 def _changed_flags(changes: Any) -> List[str]:
-    """True flags of an OpChanges, by descriptor - version-proof. The "kind"
-    skip mirrors Anki's own op_made_changes (defensive; no such field on
-    either pinned version)."""
     return [
         f.name
         for f in changes.DESCRIPTOR.fields
@@ -423,8 +361,7 @@ def _changed_flags(changes: Any) -> List[str]:
     ]
 
 
-# Ordinary UI text edits use these flags. Keep API writes, untagged undo,
-# card creation/deletion, and unknown future changes visible.
+# Ordinary UI text edits use these flags.
 _UI_TEXT_FLAGS = {"note", "note_text", "mtime", "browser_table", "browser_sidebar"}
 
 
@@ -436,19 +373,11 @@ def is_ui_text_update(changes: Any, handler: Any) -> bool:
 
 def dispatch_op(changes: Any, handler: Any, label: Optional[str] = None) -> None:
     """
-    Route an operation_did_execute fire:
-    - no flags true -> dropped (indistinguishable from a no-op; Tsunagi ops
-      whose backend call returns no OpChanges land here)
-    - every flag true + no handler is Anki's synthesized "everything may have
-      changed" (legacy mw.reset(), fired after sync) -> `reset`
-    - Tsunagi's own writes -> `change` now, origin "api", with recorded IDs
-    - anything else -> the change scanner's next burst. Without a scanner
-      (headless), `change` now, and editor typing is dropped.
-    - ops that can move due counts, from either side, also queue
-      `decks.counts` for the scanner's next quiet point.
-    `label` comes from Anki's undo status. Only use it when a handler
-    identifies the operation: after an untagged undo it names the next
-    undoable action, not the change that just completed.
+    Every flag true + no handler is Anki's synthesized "everything may have changed" (legacy
+    mw.reset(), fired after sync)
+
+    `label` comes from Anki's undo status. After an untagged undo it names the next undoable
+    action, not the change that just completed.
     """
     flags = _changed_flags(changes)
     if not flags:
@@ -491,8 +420,7 @@ def dispatch_op(changes: Any, handler: Any, label: Optional[str] = None) -> None
 
 
 def publish_review(card: Any, ease: int, *, origin: str = "ui", collection: Any = None) -> None:
-    """An answered card. Anki reloads the card after answering, so its new
-    state costs no extra read; fields match /v1/cards rows."""
+    """Anki reloads the card after answering, so its new state costs no extra read"""
     state = getattr(card, "memory_state", None)
     caller = current_caller.get() if origin == "api" else None
     broker.publish(

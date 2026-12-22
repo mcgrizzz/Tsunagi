@@ -1,5 +1,3 @@
-"""Subscription interests must reduce traffic without hiding invalidations."""
-
 import asyncio
 
 import pytest
@@ -50,8 +48,6 @@ def test_independent_interests_share_event_ids_and_allow_sequence_gaps(event_bro
         {"affected": ["collection"]},
         {"affected": []},
         {},
-        # A deck edit can affect which notes match an Anki search. Target IDs
-        # are hints about the operation, not the complete set of affected views.
         {"affected": ["decks", "notes"], "targets": {"decks": [9]}},
     ],
 )
@@ -192,13 +188,12 @@ def test_filtered_streams_keep_close_controls(event_broker, reset_settings, reas
     async def consume():
         response = http_events.stream_events(timeout=None, max_events=None, types="cards.answered")
         stream = response.body_iterator
-        await stream.__anext__()  # connection comment
+        await stream.__anext__()
         if reason == "auth":
             reset_settings.update(no_key_local_role="read_only")
         else:
             event_broker.begin_drain()
         if reason == "auth":
-            # Losing access says so first, so the app fetches its capabilities again.
             assert parse_frames(await stream.__anext__())[0][0] == "access.changed"
         assert parse_frames(await stream.__anext__()) == [("close", {"reason": reason})]
         with pytest.raises(StopAsyncIteration):

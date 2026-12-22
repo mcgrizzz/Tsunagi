@@ -1,5 +1,3 @@
-"""Idempotency-Key on creating notes and media."""
-
 import base64
 
 import pytest
@@ -44,8 +42,6 @@ def test_without_a_key_nothing_changes(client, col):
 
 
 def test_a_write_that_completes_after_a_503_is_returned_to_the_retry(client, col, monkeypatch):
-    # The first attempt outlasts op_timeout_seconds: 503, but the write is
-    # still queued and completes later. The retry must not write again.
     queued = []
     monkeypatch.setattr(
         ops,
@@ -57,13 +53,11 @@ def test_a_write_that_completes_after_a_503_is_returned_to_the_retry(client, col
     assert (
         first.status_code == 503 and "retry with the same Idempotency-Key" in first.json()["detail"]
     )
-    assert (
-        post_note(client, note(), "late").status_code == 503
-    )  # still running: waits, starts nothing
+    assert post_note(client, note(), "late").status_code == 503
     assert len(queued) == 1
 
     fn, args, kwargs, on_success = queued[0]
-    on_success(fn(col, *args, **kwargs).value)  # Anki finally runs it
+    on_success(fn(col, *args, **kwargs).value)
     retry = post_note(client, note(), "late")
     assert retry.status_code == 200 and retry.headers["idempotent-replayed"] == "true"
     assert len(retry.json()["created"]) == 1 and col.note_count() == 1
@@ -88,7 +82,7 @@ def test_keys_belong_to_each_app(client, col, reset_settings):
     )
     post_note(client, note("from yomitan"), "same", **{"X-Api-Key": "a" * 32})
     other = post_note(client, note("from phone"), "same", **{"X-Api-Key": "b" * 32})
-    assert "idempotent-replayed" not in other.headers  # not Yomitan's key, not a refusal
+    assert "idempotent-replayed" not in other.headers
     assert col.note_count() == 2
 
 
@@ -118,7 +112,6 @@ def test_media_repeats_store_once(client, col):
 
 
 def test_keyed_media_keeps_the_callers_permissions(client, col, reset_settings, tmp_path):
-    # The upload runs on its own thread; a web page's local file still needs local_files.
     source = tmp_path / "pic.txt"
     source.write_text("x")
     body = {"filename": "pic.txt", "path": str(source)}

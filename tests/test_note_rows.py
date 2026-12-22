@@ -1,10 +1,3 @@
-"""Note rows are built without per-row validation; this keeps them on the schema.
-
-The adapter names each note's values itself. If a future Anki or a schema edit
-makes those rows drift from NoteInfo, this fails in CI instead of a client
-receiving a different shape.
-"""
-
 from tsunagi.shared.schemas.notes import NoteField, NoteInfo
 
 
@@ -36,10 +29,8 @@ def test_rows_match_note_schema(client, col):
         assert all(type(tag) is str for tag in row["tags"])
         assert row["cards"] == note["cards"]
         for field in row["fields"]:
-            # text only when the read names it (tests/test_field_text.py)
             assert list(field) == [k for k in NoteField.__fields__ if k != "text"], field
             assert [type(field[k]) for k in field] == [str, str, int]
-    # Distinct values in each position: fields and tags map to the right names.
     assert rows[0]["fields"] == [
         {"name": "Front", "value": "食べる <b>x</b>", "index": 0},
         {"name": "Back", "value": "to eat", "index": 1},

@@ -26,7 +26,7 @@ class TestSettings:
         s.add_cors_origin("https://x.test")
         s.add_cors_origin("https://x.test")
         assert s.get("cors_allowlist") == ["https://x.test"]
-        assert len(seen) == 1  # second call is a no-op, nothing re-persisted
+        assert len(seen) == 1
 
     def test_configure_replaces_values_keeps_identity(self):
         s = Settings({"api_key": ""})
@@ -36,7 +36,7 @@ class TestSettings:
         assert ref is s
         assert ref.get("api_key") == "k"
         s.update(x=1)
-        assert seen  # new persist callback active
+        assert seen
 
     def test_is_origin_allowed(self):
         s = Settings({"cors_allowlist": ["https://a.test"]})
@@ -69,7 +69,6 @@ class TestSettings:
 
 
 def fake_mw(writes):
-    """addonManager records writeConfig calls; taskman runs inline."""
     return SimpleNamespace(
         addonManager=SimpleNamespace(writeConfig=lambda pkg, cfg: writes.append((pkg, cfg))),
         taskman=SimpleNamespace(run_on_main=lambda fn: fn()),
@@ -77,8 +76,6 @@ def fake_mw(writes):
 
 
 class TestResolveCaller:
-    """Who a request is: an app by its key, else a No key row."""
-
     APPS = {
         "apps": [
             {"name": "Yomitan", "key": "yk", "role": "default"},
@@ -134,7 +131,6 @@ class TestResolveCaller:
         assert from_program(origin) is program
 
     def test_a_program_on_this_computer_may_read_local_files(self):
-        # local_files keeps websites and other devices out.
         s = Settings(
             {
                 **self.APPS,
@@ -191,8 +187,6 @@ class TestApplyConfig:
         assert settings.get("config_version") == DEFAULTS["config_version"]
 
     def test_write_false_still_writes_when_migration_changed(self, reset_settings):
-        # A pre-v4 flat media_allow_local_path must be dropped and the
-        # corrected dict written back, even on the no-write path.
         writes = []
         cfg = dict(DEFAULTS)
         cfg.pop("gates")

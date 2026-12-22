@@ -1,8 +1,3 @@
-"""
-Media router - hand-written because media is a flat, name-keyed, binary
-namespace: no integer id, nothing for the query planner to plan.
-"""
-
 import base64
 import binascii
 import contextvars
@@ -42,8 +37,6 @@ from ...shared.schemas.media import (
 )
 from ...shared.version import ADDON_VERSION
 
-# Query: GET /v1/media, POST /v1/media/query, with the parameters every list
-# takes; rows keyed by filename. Uploads and files are below.
 router = create_resource_routes(
     path="/v1/media",
     caps=SourceCaps(
@@ -84,11 +77,6 @@ _OPENER = urllib.request.build_opener(_HttpOnlyRedirects)
 
 
 def _fetch_url(url: str) -> bytes:
-    """
-    Download media. Runs on the request thread, deliberately OUTSIDE any Anki
-    op: a slow download inside a query op would trip the operation timeout
-    and return a spurious 503 while the worker kept downloading.
-    """
     if not url.lower().startswith(("http://", "https://")):
         # urllib would happily open file:///etc/passwd
         raise ValidationError("url must be http or https")
@@ -97,7 +85,7 @@ def _fetch_url(url: str) -> bytes:
     timeout = float(settings.get("media_fetch_timeout_seconds", 30))
     req = urllib.request.Request(url, headers={"User-Agent": _UA})
     try:
-        with _OPENER.open(req, timeout=timeout) as resp:  # scheme checked above and on redirect
+        with _OPENER.open(req, timeout=timeout) as resp:
             declared = resp.headers.get("Content-Length")
             if declared and int(declared) > limit:
                 raise ValidationError(f"file exceeds media_max_bytes ({limit})")
@@ -119,15 +107,11 @@ def _fetch_url(url: str) -> bytes:
 
 
 def require_local_files(uploads: Iterable[Optional[MediaUpload]]) -> None:
-    """A file sent by its path on this computer needs local_files: without it
-    the request is refused (403), not one file."""
     if any(u is not None and u.path is not None for u in uploads) and not permitted("local_files"):
         raise HTTPException(status_code=403, detail=current_denial("local_files"))
 
 
 def upload_name(body: MediaUpload) -> Optional[str]:
-    """The name a file is stored under (before Anki renames a clash): its
-    filename, else the last part of its path or URL."""
     if body.filename:
         return body.filename
     if body.path is not None:
@@ -138,7 +122,6 @@ def upload_name(body: MediaUpload) -> Optional[str]:
 
 
 def resolve_upload(body: MediaUpload) -> tuple:
-    """(filename, data) from exactly one of data/path/url."""
     sources = [s for s in (body.data, body.path, body.url) if s is not None]
     if len(sources) != 1:
         raise ValidationError("provide exactly one of 'data', 'path' or 'url'")
@@ -223,9 +206,6 @@ def store_media(
         return create_media(candidates, resolve_upload)
 
     def start(done, fail):
-        # The whole upload runs on its own thread, with no deadline per chunk,
-        # so it is recorded when it ends even after this request's 503. It
-        # keeps the request's context: permissions such as local_files.
         context = contextvars.copy_context()
 
         def work():

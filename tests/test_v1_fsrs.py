@@ -1,12 +1,3 @@
-"""
-Full-app tests for the FSRS surface: compute/evaluate jobs and the simulator.
-
-The fake QueryOp (tests/fakes/anki_stubs.py) runs synchronously, so a job is
-already terminal when the submit call returns - these tests assert final
-states. The `running` status, live progress, and abort-mid-flight are Qt
-main-thread behaviour and are not covered here.
-"""
-
 import pytest
 
 from tsunagi.adapters.anki import fsrs
@@ -37,7 +28,6 @@ class TestComputeParamsJob:
         body = poll(client, job_id).json()
         assert body["id"] == job_id
         assert body["kind"] == "compute_params"
-        # Synchronous fakes: the job is terminal by the time submit returns.
         assert body["status"] in ("done", "failed")
 
     def test_sparse_history_reports_done_with_empty_params(self, client):
@@ -51,7 +41,6 @@ class TestComputeParamsJob:
         assert resp.status_code == 202
         body = poll(client, resp.json()["job_id"]).json()
         assert body["status"] == "done"
-        # health_check was asked for, so the response bit is surfaced.
         assert body["result"]["health_check_passed"] in (True, False)
 
 
@@ -72,7 +61,7 @@ class TestJobRoutes:
         assert client.post("/v1/jobs/nope:abort").status_code == 404
 
     def test_second_submit_while_active_is_409(self, client):
-        active = jobs.create("compute_params")  # occupy the single slot
+        active = jobs.create("compute_params")
         resp = submit_compute(client)
         assert resp.status_code == 409
         assert active.id in resp.json()["detail"]
@@ -80,23 +69,18 @@ class TestJobRoutes:
     def test_abort_of_an_active_job_is_acknowledged(self, client):
         active = jobs.create("compute_params")
         resp = client.post(f"/v1/jobs/{active.id}:abort")
-        # The route only raises the backend's abort flag; the status flips to
-        # `aborted` when the computation acknowledges.
         assert resp.status_code == 200
         assert resp.json()["status"] == "queued"
 
     def test_abort_of_a_finished_job_is_409(self, client):
-        job_id = submit_compute(client).json()["job_id"]  # terminal already
+        job_id = submit_compute(client).json()["job_id"]
         resp = client.post(f"/v1/jobs/{job_id}:abort")
         assert resp.status_code == 409
         assert "already" in resp.json()["detail"]
 
     def test_abort_that_beats_the_backend_wins(self, client, monkeypatch):
-        # Anki's rust ThrottlingProgressHandler clears the global want_abort
-        # flag when a computation starts, so an abort raised between submit
-        # and backend entry would be silently erased. The op wrapper must
-        # honor the recorded intent itself. Reproduce the race by landing the
-        # abort after the job exists but before the op runs.
+        # Anki's rust ThrottlingProgressHandler clears the global want_abort flag when a computation
+        # starts, so an abort raised between submit and backend entry would be silently erased.
         real = fsrs.query_op_run_async
 
         def abort_then_run(fn, *, on_success, on_failure):
@@ -112,14 +96,11 @@ class TestJobRoutes:
         assert body["result"] is None
 
     def test_abort_during_backend_work_discards_the_result(self, client, monkeypatch):
-        # The other side of the same guarantee: Anki's revlog-load phase never
-        # checks the abort flag and training clears it, so the backend can
-        # finish despite an acknowledged abort. The contract is that a 200
-        # from :abort means the job ends aborted - so a result that arrives
-        # anyway is discarded (these computations are pure reads).
+        # Anki's revlog-load phase never checks the abort flag and training clears it, so the
+        # backend can finish despite an acknowledged abort.
         def compute_that_misses_the_abort(col, req):
             active = next(iter(jobs._jobs.values()))
-            jobs.mark_abort_requested(active.id)  # abort lands mid-computation
+            jobs.mark_abort_requested(active.id)
             return {"params": [1.0], "fsrs_items": 1, "health_check_passed": None}
 
         monkeypatch.setattr(fsrs, "compute_params", compute_that_misses_the_abort)
@@ -178,7 +159,6 @@ class TestSimulator:
     ],
 )
 def test_missing_backend_operation_is_501(client, col, monkeypatch, path, method):
-    # A future Anki that drops a method reports it as unsupported, not a 500.
     monkeypatch.setattr(col._backend, method, None)
     resp = client.post(f"/v1/fsrs:{path}", json={"deck_size": 10})
     assert resp.status_code == 501

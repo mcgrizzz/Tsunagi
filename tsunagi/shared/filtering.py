@@ -21,15 +21,6 @@ from lark.visitors import Discard
 
 from .python_compat import DATACLASS_SLOTS
 
-# Grammar for ONE clause. Multiple ?where=... params → AND.
-# Examples:
-#   id==123
-#   name~="basic"
-#   name^="Japanese::"     (starts with; $= ends with)
-#   did in[1,2,3]
-#   flds[].name=="Front"
-#   tmpls[].ord>=1
-#   flds[].name not in["Front","Back"]
 _WHERE_GRAMMAR = r"""
 start: clause
 
@@ -73,9 +64,9 @@ NAME : /[^\W\d]\w*/
 
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class Clause:
-    tokens: Tuple[str, ...]  # e.g., ("flds","[]","name")
-    op: str  # OP or "in"/"not in"
-    value: Any  # scalar or list
+    tokens: Tuple[str, ...]
+    op: str
+    value: Any
 
 
 class WhereParseError(ValueError): ...
@@ -83,8 +74,6 @@ class WhereParseError(ValueError): ...
 
 @v_args(inline=True)
 class _WhereTransformer(Transformer):
-    # NOTE: ARR ("[]") must NOT be discarded - path() relies on it to mark
-    # array traversal in the compiled accessor tokens.
     def DOT(self, _):
         return Discard
 
@@ -104,10 +93,10 @@ class _WhereTransformer(Transformer):
             parts.append("[]" if s == "[]" else s)
         return tuple(parts)
 
-    def sval(self, s):  # "quoted": a JSON string, so \" \\ \u65e5 decode
+    def sval(self, s):
         return json.loads(s, strict=False)
 
-    def ident(self, n):  # bare identifier → string
+    def ident(self, n):
         return str(n)
 
     def nval(self, n):
@@ -145,10 +134,8 @@ _transformer = _WhereTransformer()
 
 @lru_cache(maxsize=512)
 def parse_where(clause_text: str) -> Clause:
-    # Cached: one request parses the same clause up to ~5 times (planner
-    # tiers, wants computation, predicate build). Clause is frozen, so
-    # sharing the instance is safe. Parse errors are not cached (lru_cache
-    # does not memoize raises), so malformed input still reports each time.
+    # Parse errors are not cached (lru_cache does not memoize raises), so
+    # malformed input still reports each time.
     try:
         tree = _parser.parse(clause_text)
         out = _transformer.transform(tree)
@@ -189,7 +176,6 @@ def _compile_accessor(tokens: Tuple[str, ...]) -> Accessor:
             if isinstance(cur, list):
                 for el in cur:
                     yield from _walk(el, i + 1)
-            # strict: scalars produce no elements when [] requested
             return
         if isinstance(cur, Mapping) and tok in cur:
             yield from _walk(cur[tok], i + 1)
@@ -236,7 +222,6 @@ def _substr(vals: Iterable[Any], needle: Any) -> bool:
 
 
 def _starts(vals: Iterable[Any], prefix: Any) -> bool:
-    # Exact case, like ==; ~= is the case-insensitive match.
     return isinstance(prefix, str) and any(
         isinstance(v, str) and v.startswith(prefix) for v in vals
     )
@@ -247,7 +232,6 @@ def _ends(vals: Iterable[Any], suffix: Any) -> bool:
 
 
 def _cmp(vals: Iterable[Any], x: Any, op: str) -> bool:
-    # Only compare values of exactly the same type
     vs = (v for v in vals if type(v) is type(x))
     if op == ">":
         return any(v > x for v in vs)
@@ -270,7 +254,6 @@ def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]],
     try:
         members = set(coll)
     except TypeError:
-        # Preserve linear matching for unhashable query values.
         return linear
 
     def matches(vals: Iterable[Any]) -> bool:
@@ -280,8 +263,6 @@ def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]],
                     if v in members:
                         return not negate
                 except TypeError:
-                    # An unhashable row value still uses the original values
-                    # and strict comparison, including bool/number handling.
                     if any(_eq_strict(v, c) for c in coll):
                         return not negate
             return negate
@@ -306,13 +287,11 @@ _OPS: Dict[str, Callable[..., bool]] = {
 
 def _compile_operator(clause: Clause) -> Callable[[Iterable[Any]], bool]:
     if clause.op in ("in", "not in"):
-        # Only query constants are prepared here. Row values remain live.
         return _compile_membership(clause.value, negate=clause.op == "not in")
     operation = _OPS[clause.op]
     return lambda vals: operation(vals, clause.value)
 
 
-# Small helper to peek without materializing the whole iterator
 def _peek(it: Iterable[Any]) -> tuple[bool, Iterable[Any]]:
     it = iter(it)
     try:
@@ -323,10 +302,6 @@ def _peek(it: Iterable[Any]) -> tuple[bool, Iterable[Any]]:
 
 
 def build_predicate(where_params: List[str]) -> Callable[[Mapping[str, Any]], bool]:
-    """
-    Compile a predicate that ANDs all where clauses.
-    Missing paths -> no values -> clause fails (consistent, predictable).
-    """
     clauses = [parse_where(w) for w in where_params]
     compiled = [(_compile_accessor(tuple(c.tokens)), _compile_operator(c)) for c in clauses]
 

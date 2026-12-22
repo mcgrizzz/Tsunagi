@@ -15,7 +15,7 @@ from .adapters.anki import collection as anki_collection
 from .adapters.config import choose_port, load_config
 from .adapters.settings import make_persist, settings
 from .http.compat import (
-    actions as _compat_actions,  # noqa: F401  (side-effect import: registers action handlers)
+    actions as _compat_actions,  # noqa: F401
 )
 from .http.compat.ankiconnect import (
     get_available_actions,
@@ -64,14 +64,11 @@ def _log(msg: str) -> None:
     log.info(msg)
 
 
-# Cursors and idempotency keys belong to the open collection.
 pagination.collection = idempotency.collection
 
 app = FastAPI(
     title="Tsunagi",
     version=ADDON_VERSION,
-    # The default /redoc loads redoc@next from jsdelivr, which browsers refuse (MIME
-    # mismatch under nosniff). A pinned /redoc route is defined below instead.
     redoc_url=None,
     dependencies=[Depends(check_route_permission)],
     description=API_DESCRIPTION,
@@ -148,8 +145,6 @@ def openapi_with_auth():
             for method, operation in operations.items():
                 if method in {"get", "post", "put", "patch", "delete", "head", "options"}:
                     operation["security"] = [{"ApiKey": []}, {"BearerAuth": []}]
-    # Every write takes an Idempotency-Key; said on each, defined once and referred to.
-    # Reads sent as POST (`/query`) don't need one.
     key = {"$ref": "#/components/parameters/IdempotencyKey"}
     schema["components"].setdefault("parameters", {})["IdempotencyKey"] = {
         "name": "Idempotency-Key",
@@ -157,7 +152,6 @@ def openapi_with_auth():
         "required": False,
         "description": IDEMPOTENCY_HELP,
         "schema": {"type": "string"},
-        # How long a key is kept, for clients that resend.
         "x-retention-seconds": int(idempotency.TTL),
     }
     for path, operations in schema["paths"].items():
@@ -169,8 +163,6 @@ def openapi_with_auth():
                 operation["parameters"] = (
                     [*parameters, key] if key not in parameters else parameters
                 )
-    # 422 bodies: `detail` is a string like every error's, and FastAPI's list
-    # of problems is in `errors` (register_exception_handlers).
     validation = schema.get("components", {}).get("schemas", {}).get("HTTPValidationError")
     if validation and "errors" not in validation["properties"]:  # FastAPI caches the schema
         validation["properties"] = {
@@ -181,7 +173,6 @@ def openapi_with_auth():
     from .http.v1.events import describe_events
 
     describe_events(schema)
-    # Every error has the same shape: said once, as each operation's default answer.
     schema["components"]["schemas"].setdefault("ErrorBody", ErrorBody.schema())
     schema["components"].setdefault("responses", {})["Error"] = {
         "description": "An error: `detail` says what went wrong; on a 503, `reason` says why Anki can't answer now",
@@ -200,8 +191,6 @@ def openapi_with_auth():
 
 
 def _share_repeats(spec: dict) -> None:
-    """A parameter or answer that several operations spell out the same way (a
-    list's `limit`, a 422) is defined once in components and referred to."""
     import json
 
     def share(kind: str, entries: list, name_of) -> None:
@@ -229,10 +218,10 @@ def _share_repeats(spec: dict) -> None:
                 if "$ref" not in parameter and parameter.get("description") == parameter.get(
                     "schema", {}
                 ).get("description"):
-                    parameter["schema"].pop("description", None)  # said once, on the parameter
+                    parameter["schema"].pop("description", None)
                 parameters.append((operation["parameters"], i, parameter))
             for status, response in operation.get("responses", {}).items():
-                if not status.startswith("2"):  # an operation's own answers stay with it
+                if not status.startswith("2"):
                     responses.append((operation["responses"], status, response))
     share("parameters", parameters, lambda _, p: f"{p['in']}.{p['name']}")
     share(
@@ -243,8 +232,7 @@ def _share_repeats(spec: dict) -> None:
 
 
 def _drop_titles(spec: dict) -> None:
-    """Pydantic titles every schema and field ("Deck Name"); nothing reads them,
-    and they were a tenth of the description. The field names and descriptions say it."""
+    """Pydantic titles every schema and field ("Deck Name")"""
 
     def strip(node: Any) -> None:
         if isinstance(node, list):
@@ -255,7 +243,7 @@ def _drop_titles(spec: dict) -> None:
                 del node["title"]
             for key, value in node.items():
                 if key == "properties" and isinstance(value, dict):
-                    for field in value.values():  # field names, not schema keywords
+                    for field in value.values():
                         strip(field)
                 elif key in (
                     "items",
@@ -290,10 +278,7 @@ def _models(cls):
 
 
 def _show_field_names(components):
-    """
-    Pydantic 1 writes schemas by alias (`cardIds`, `ivl`); answers and docs use the field
-    names, so the description shows those. Aliases are still accepted on input.
-    """
+    """Pydantic 1 writes schemas by alias (`cardIds`, `ivl`)"""
     for model in set(_models(BaseModel)):
         if not model.__module__.startswith(__package__ + "."):
             continue
@@ -330,14 +315,9 @@ app.include_router(media_router)
 app.include_router(events_router)
 app.include_router(addons_router)
 app.include_router(permissions_router)
-# AnkiBusyError / CollectionUnavailableError -> 503 with a reason
 register_exception_handlers(app, syncing=lambda: anki_collection.syncing)
 
-# Auth inner, CORS outside it (added last runs first) so auth 401s still carry
-# CORS headers for allowed origins and disallowed origins never reach auth.
-# The request log wraps both, so it sees what they refuse too. Idempotency
-# keys innermost: a key belongs to the caller auth resolved. The session
-# check (If-Session) between them: for callers, before any key is opened.
+# added last runs first
 app.add_middleware(IdempotencyMiddleware)
 app.add_middleware(SessionMiddleware)
 app.add_middleware(ApiKeyAuthMiddleware, settings=settings)
@@ -345,7 +325,6 @@ app.add_middleware(DynamicCORSMiddleware, settings=settings)
 app.add_middleware(RequestLogMiddleware, settings=settings)
 
 
-# Replaces the disabled default /redoc at the same path, so AUTH_EXEMPT_PATHS still covers it.
 @app.get(
     "/redoc", include_in_schema=False, openapi_extra=requires(PUBLIC, because="API documentation")
 )
@@ -383,7 +362,7 @@ async def root_landing_page(request: Request) -> Any:
 
 @app.post(
     "/",
-    response_model=None,  # replies are bare values (version<=4) or envelopes - shape varies
+    response_model=None,  # replies are bare values (version<=4) or envelopes
     summary="AnkiConnect RPC endpoint",
     description="AnkiConnect-compatible POST endpoint at root. Send action and params in JSON body.",
     tags=["AnkiConnect Compatibility"],
@@ -411,7 +390,6 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     else:
         error = request_error(body)
 
-    # Only a schema-valid permission request bypasses the origin gate.
     action = body["action"] if error is None else ""
     entry = request.scope.get(LOG_ENTRY)
     if entry is not None and error is None:
@@ -428,11 +406,7 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
             return {"apiVersion": "AnkiConnect v.6"}
         return {"result": None, "error": error}
 
-    # Anki work happens off the event loop: the handlers block on QueryOp /
-    # CollectionOp round-trips to Anki's threads.
     def dispatch_response() -> JSONResponse:
-        # Compatibility handlers return JSON values already: encode once here, off the
-        # event loop, instead of letting FastAPI convert the full result again.
         result = handle_ankiconnect_rpc(body, origin=origin, local=local)
         if entry is not None and isinstance(result, dict) and isinstance(result.get("error"), str):
             entry["error"] = result["error"][:200]  # AnkiConnect errors come back as 200
@@ -487,11 +461,11 @@ class Health(BaseModel):
 @dataclass
 class _ServerState:
     thread: Optional[threading.Thread] = None
-    server: Optional[Any] = None  # uvicorn.Server (kept so stop_server can signal it)
+    server: Optional[Any] = None
     port: Optional[int] = None
     started: bool = False
     host: str = "127.0.0.1"
-    timers: list = _field(default_factory=list)  # the event stream's Qt timers, deleted at stop
+    timers: list = _field(default_factory=list)
 
 
 _SERVER_STATE = _ServerState()
@@ -542,7 +516,7 @@ def start_server(mw) -> None:
         return
     from .adapters import ops
 
-    ops.closing.clear()  # requests wait on Anki again (stop_server set it)
+    ops.closing.clear()
     session_id = None
     try:
         cfg = load_config()
@@ -553,7 +527,6 @@ def start_server(mw) -> None:
         settings.configure(cfg, persist=make_persist(mw))
         settings.anki_page_origin = f"http://127.0.0.1:{mw.mediaServer.getPort()}"
 
-        # Other add-ons' action providers; all are loaded by now.
         from .adapters import addon_actions
 
         addon_actions.collect()
@@ -594,19 +567,16 @@ def start_server(mw) -> None:
                 http="h11",
                 access_log=False,
                 log_level=cfg.get("log_level", "warning"),
-                # None = never call logging.config.dictConfig: uvicorn's default
-                # config probes sys.stdout.isatty(), which crashes under Anki's
-                # debug console (its Stream has no isatty), and rewriting the host
-                # app's logging config isn't ours to do. log_level/access_log
-                # still apply; records fall to Python's last-resort stderr handler.
+                # None = never call logging.config.dictConfig: uvicorn's default config probes
+                # sys.stdout.isatty(), which crashes under Anki's debug console (its Stream has no
+                # isatty). log_level/access_log still apply; records fall to Python's last-resort
+                # stderr handler.
                 log_config=None,
-                # Backstop for shutdown: in-flight responses (an open event
-                # stream) would otherwise be waited on forever. The drain flag
-                # in stop_server closes streams first; this catches stragglers.
+                # Backstop for shutdown: in-flight responses (an open event stream) would otherwise
+                # be waited on forever.
                 timeout_graceful_shutdown=3,
-                # uvicorn's 5 s default closes idle connections just as clients
-                # polling every few seconds reuse them. config.md tells clients
-                # the value.
+                # uvicorn's 5 s default closes idle connections just as clients polling every few
+                # seconds reuse them.
                 timeout_keep_alive=75,
             )
         )
@@ -640,11 +610,9 @@ def start_server(mw) -> None:
 
 def _set_app_nap(*, allowed: bool) -> None:
     """
-    macOS App Nap throttles an app in the background, which stalls API
-    requests while Anki is not in front. Anki leaves App Nap on and lets
-    add-ons turn it off themselves (ankitects/anki#4460, closed so add-ons
-    like this one do it); Tsunagi does while its server runs. No-op off macOS
-    or without the helper; never fatal.
+    macOS App Nap throttles an app in the background, which stalls API requests while Anki is not
+    in front. Anki leaves App Nap on and lets add-ons turn it off themselves (ankitects/anki#4460,
+    closed so add-ons like this one do it).
     """
     try:
         from aqt._macos_helper import macos_helper
@@ -656,26 +624,17 @@ def _set_app_nap(*, allowed: bool) -> None:
 
 
 def server_url() -> Optional[str]:
-    """Base URL if the server is up, else None."""
     st = _SERVER_STATE
     return f"http://{st.host}:{st.port}" if st.started else None
 
 
 def begin_stop(reason: str = "shutdown") -> Callable[[], bool]:
-    """
-    Signal uvicorn to exit without waiting for it. `reason` is what open event
-    streams are told in their close event. Returns whether the server thread
-    has ended (so the port is free); the dev reload polls it from a timer, so
-    requests waiting on Anki's main thread can finish meanwhile.
-    """
     st = _SERVER_STATE
     thread = st.thread
     if st.started:
         try:
-            # Close open event streams BEFORE signaling uvicorn: its graceful
-            # shutdown waits on in-flight responses, and an SSE stream is
-            # in-flight for its whole life. Generators poll this flag and exit
-            # within ~0.5s.
+            # uvicorn's graceful shutdown waits on in-flight responses, and an SSE stream is
+            # in-flight for its whole life.
             from .adapters.events import broker
 
             broker.begin_drain(reason=reason)
@@ -694,8 +653,10 @@ def begin_stop(reason: str = "shutdown") -> Callable[[], bool]:
 
 
 def _drop_timers() -> None:
-    """Delete the event stream's timers: children of Anki's main window, they
-    would otherwise stay until Anki closes, two more per server start."""
+    """
+    Delete the event stream's timers: children of Anki's main window, they would otherwise stay
+    until Anki closes.
+    """
     for timer in _SERVER_STATE.timers:
         try:
             timer.stop()
@@ -706,11 +667,6 @@ def _drop_timers() -> None:
 
 
 def stop_server_then(mw: Any, then: Callable[[bool], None], reason: str = "shutdown") -> None:
-    """
-    Stop without blocking Anki's main thread, so requests waiting on it finish;
-    then(stopped) runs on the main thread once the server thread has ended (the port is
-    free), or then(False) if it hasn't within 30 s.
-    """
     from ._kiso.ui import wait_until
 
     wait_until(
@@ -719,16 +675,6 @@ def stop_server_then(mw: Any, then: Callable[[bool], None], reason: str = "shutd
 
 
 def stop_server(reason: str = "shutdown") -> bool:
-    """
-    Signal uvicorn to exit and wait briefly, blocking Anki's main thread; for
-    closing the profile, which must finish before the collection closes.
-    `reason` is what open event streams are told in their close event. Requests
-    waiting on the main thread can't finish meanwhile, so they end at once with
-    a 503 (ops.closing). Anywhere else, use stop_server_then().
-
-    Returns False if the thread outlived the wait, which means the port may
-    still be held.
-    """
     from .adapters import ops
 
     thread = _SERVER_STATE.thread
@@ -743,7 +689,6 @@ def stop_server(reason: str = "shutdown") -> bool:
     return True
 
 
-# Keep this last, after every route. A permission that doesn't fit its path stops the app here.
 if _problems := [
     problem
     for route in app.routes

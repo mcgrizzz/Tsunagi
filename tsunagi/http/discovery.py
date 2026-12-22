@@ -1,5 +1,3 @@
-"""Combine registered native routes with Anki support and the caller's permissions."""
-
 from fastapi.routing import APIRoute
 
 from ..adapters import addon_actions
@@ -21,7 +19,6 @@ def state(
 
 
 def permission_state(permission, **kwargs):
-    """Disabled when the calling app's role lacks `permission`."""
     if permission == PUBLIC:
         return state(**kwargs)
     return state(
@@ -33,10 +30,6 @@ def permission_state(permission, **kwargs):
 
 
 def native_features(support):
-    """
-    Features that would tell an app what it may not read (whether FSRS is on, which add-ons
-    are installed) show as disabled for one without the permission, naming it.
-    """
     fsrs = support["fsrs"]
     if permitted("read:collection"):
         fsrs_state = state(
@@ -48,8 +41,6 @@ def native_features(support):
     else:
         fsrs_state = permission_state("read:collection")
     features = {"fsrs_scheduling": fsrs_state}
-    # Each bundled add-on provider; its items' own statuses are in
-    # GET /v1/addons/{provider}/actions.
     for provider in addon_actions.PROVIDERS.values():
         reason = addon_actions.unavailable(provider)
         if not permitted("read:addons"):
@@ -62,12 +53,7 @@ def native_features(support):
 
 
 def event_options():
-    """What the event stream would send this app, by the name it asks with
-    (`resources=` and `types=` values): the stream itself is open to any
-    accepted app for access.changed, so its status alone says little."""
-
     def needs(permission):
-        # Everything but access.changed also needs to read the collection.
         return (
             permission_state("read:collection")
             if not permitted("read:collection")
@@ -98,7 +84,6 @@ def native_operations(routes, support):
         for method in sorted(route.methods):
             key = f"{method} {route.path_format}"
             permission = (route.openapi_extra or {}).get("x-permission")
-            # Add-on items are allowed one by one; the actions list has each status.
             status = state() if permission == ADDON else permission_state(permission)
             options = {}
             if method == "POST" and route.path.startswith("/v1/fsrs:"):
@@ -115,7 +100,6 @@ def native_operations(routes, support):
                 options["cards[].decay"] = permission_state(
                     "memory_state", supported=support["card_decay"]
                 )
-            # Every body that takes files: a file given by its path on this computer.
             if key in {"POST /v1/media", "POST /v1/notes", "PATCH /v1/notes/{id}"}:
                 options["path"] = permission_state("local_files")
             if key == "GET /v1/events":

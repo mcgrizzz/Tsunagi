@@ -1,5 +1,3 @@
-"""Native discovery reports the routes clients can call and their restrictions."""
-
 import pytest
 from access import key_required
 
@@ -30,7 +28,7 @@ def test_catalog_matches_native_openapi_and_excludes_compat(client):
 @pytest.mark.parametrize("enabled", [False, True])
 def test_permissions_apply_to_the_operation_or_its_option(client, reset_settings, enabled):
     reset_settings.update(no_key_local_role="everything" if enabled else "default")
-    page = {"Origin": "http://localhost"}  # programs on this computer have local_files
+    page = {"Origin": "http://localhost"}
     operations = report(client, page)["operations"]
     memory = operations["POST /v1/cards:set-memory-state"]
     assert memory["status"] == ("available" if enabled else "disabled")
@@ -39,7 +37,7 @@ def test_permissions_apply_to_the_operation_or_its_option(client, reset_settings
         "POST /v1/media",
         "POST /v1/notes",
         "PATCH /v1/notes/{id}",
-    ):  # every body that takes files
+    ):
         assert operations[key]["status"] == "available"
         assert operations[key]["options"]["path"]["status"] == (
             "available" if enabled else "disabled"
@@ -108,7 +106,6 @@ def test_capabilities_say_who_the_caller_was_taken_to_be(client):
 
 
 def test_health_and_capabilities_describe_the_caller_alike(client, reset_settings):
-    # One shape in both, so an app can tell its key wasn't recognized from either.
     reset_settings.update(apps=[{"name": "Yomine", "key": "y" * 32, "role": "read_only"}])
     for headers in ({}, {"X-Api-Key": "y" * 32}, {"X-Api-Key": "not-a-key"}):
         health = client.get("/v1/health", headers=headers).json()["caller"]
@@ -117,7 +114,6 @@ def test_health_and_capabilities_describe_the_caller_alike(client, reset_setting
 
 
 def test_an_app_without_reads_still_gets_the_report(client, reset_settings):
-    # The app that most needs to know what it's missing.
     reset_settings.update(
         roles={"writer": {"name": "Writer", "grants": ["write"]}}, no_key_local_role="writer"
     )

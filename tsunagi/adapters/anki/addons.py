@@ -1,10 +1,3 @@
-"""
-Installed add-ons, through Anki's AddonManager (GUI state, read on the main
-thread). Settings are not exposed: add-ons offer data and actions through the
-provider framework instead. Enabling, disabling and deleting add-ons stay out
-of scope (they need a restart and Anki's own prompts).
-"""
-
 from typing import Any, Dict, List
 
 from ...shared.errors import ResourceNotFoundError

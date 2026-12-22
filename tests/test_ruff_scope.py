@@ -1,5 +1,3 @@
-"""File selection for the local check, including the opt-in Git hook's snapshot."""
-
 import os
 import shutil
 import subprocess
@@ -14,7 +12,6 @@ LINT = ["ruff", "check", "--isolated", "--no-cache"]
 
 @pytest.mark.skipif(not shutil.which("git"), reason="needs a Git index")
 def test_ignore_rules_protect_private_files_but_cannot_hide_tracked_code(tmp_path, monkeypatch):
-    # Never inherit a caller's repository or alternate index.
     git_dir = tmp_path / ".git"
     monkeypatch.setenv("GIT_DIR", str(git_dir))
     monkeypatch.setenv("GIT_WORK_TREE", str(tmp_path))

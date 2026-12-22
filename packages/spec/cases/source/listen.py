@@ -1,6 +1,3 @@
-"""onChange, onAnswered, onSync, onCounts, as scripted scenarios. Built into ../listen.json by build.py."""
-
-
 def events(resources=None, types=None):
     q = {}
     if resources:
@@ -75,7 +72,7 @@ def caps(answers="available", sync="available"):
 CAPS = {"method": "GET", "path": "/v1/capabilities"}
 
 
-def with_access(**kw):  # the listener checks its option with access(): the cache joins first
+def with_access(**kw):
     return [{"expect": events(), "stream": True}, ready(), {"expect": CAPS, "response": caps(**kw)}]
 
 
@@ -271,7 +268,6 @@ cases = [
             ready(),
             {"settle": "s", "ok": True},
             send(msg("sync", phase="typo"), msg("sync", phase="finished")),
-            # The access cache remains subscribed after the sync listener ends.
             {"expect": events(), "stream": True},
             ready(),
             {"heard": "x", "calls": []},

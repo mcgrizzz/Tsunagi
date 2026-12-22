@@ -15,7 +15,6 @@ from tsunagi.shared import filtering
         ("value not in []", {}, False),
         ("value in [null]", {"value": None}, False),
         ("value not in [1]", {"value": None}, False),
-        # Keep the existing hashed membership equality rules.
         ("value in [true]", {"value": 1}, True),
         ("value in [1]", {"value": 1.0}, True),
         ("value in [false]", {"value": 0}, True),
@@ -41,7 +40,6 @@ def test_membership_behavior(query, row, expected):
 
 @pytest.mark.parametrize("negate", [False, True])
 def test_unhashable_query_values_keep_strict_linear_matching(negate):
-    # Not produced by the current grammar, but retain the operator fallback.
     match = filtering._compile_membership([[1], True], negate=negate)
     assert match(iter([[1]])) is (not negate)
     assert match(iter([1])) is negate
@@ -73,7 +71,6 @@ def test_membership_prepares_constants_once_and_reads_changed_rows(monkeypatch):
     assert calls == [(1, 2), (3, 4)]
     assert filtering.parse_where(queries[0]).value == [1, 2]
     assert filtering.parse_where(queries[1]).value == [3, 4]
-    # Another query must use its own constants, even for the same row path.
     assert filtering.build_predicate(["value in [6]"])({"value": 6})
     assert not predicate({"value": 6, "other": 5, "active": True})
 

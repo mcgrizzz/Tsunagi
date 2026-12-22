@@ -1,5 +1,3 @@
-"""Expensive projections are built after filtering, with the same pages."""
-
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient

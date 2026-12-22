@@ -1,9 +1,3 @@
-"""
-Add-ons router - hand-written like tags: a short list keyed by folder name,
-nothing for the query planner. Actions are keyed by provider id instead,
-which is the same on every install.
-"""
-
 import time
 from typing import Any, Dict, Optional, Union
 
@@ -11,7 +5,7 @@ from fastapi import APIRouter, Body, HTTPException, Path
 from fastapi.responses import JSONResponse
 
 from ...adapters import addon_actions as actions
-from ...adapters import providers  # noqa: F401  (registers the bundled providers)
+from ...adapters import providers  # noqa: F401
 from ...adapters.anki.addons import get_addon, list_addons
 from ...adapters.jobs import jobs
 from ...shared.errors import handle_mutation_errors

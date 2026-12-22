@@ -1,5 +1,3 @@
-"""ID projections use authoritative search results, never unverified input IDs."""
-
 from __future__ import annotations
 
 import pytest
@@ -117,7 +115,6 @@ def test_requested_ids_are_not_treated_as_existing_ids(source):
 def test_opt_in_does_not_affect_other_search_adapters():
     from tsunagi.shared.planning import make_plan
 
-    # A non-opted-in source may deliberately reject some candidate IDs.
     spec = SearchSpec(find_ids=lambda query: [1, 2], hydrate=lambda ids, wants: [{"id": 1}])
     plan = make_plan("id", None, SourceCaps(search=spec), "")
     assert plan.hydrate(plan.find_ids(), {"id"}) == [{"id": 1}]

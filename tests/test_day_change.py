@@ -1,8 +1,3 @@
-"""
-The server's own check for Anki's day changing: at each cutoff, after a config change, and on
-Anki's hook, each change sent once.
-"""
-
 import time
 from types import SimpleNamespace
 
@@ -22,7 +17,6 @@ def clean_broker():
 
 @pytest.fixture
 def watch():
-    """A watch over a stand-in collection: the day and its cutoff are set by hand."""
     col = SimpleNamespace(sched=SimpleNamespace(today=10, day_cutoff=int(time.time()) + 3600))
     delays, counts = [], []
     broker.scanner = SimpleNamespace(mark_counts=lambda: counts.append(True))
@@ -43,8 +37,8 @@ def test_it_waits_for_the_cutoff(watch):
 def test_a_new_day_is_sent_once_with_counts_and_the_next_cutoff(watch):
     col, delays, counts, sent = watch
     col.sched.today, col.sched.day_cutoff = 11, col.sched.day_cutoff + 86400
-    broker.day_watch.check()  # the timer
-    broker.day_watch.check()  # Anki's hook, for the same day
+    broker.day_watch.check()
+    broker.day_watch.check()
     assert sent() == ["day.changed"]
     assert counts == [True]
     assert delays[-1] > 86400
@@ -91,7 +85,7 @@ def test_on_a_real_collection_a_later_hour_steps_the_day_back_and_moves_the_time
     """Days start at this hour, then at the next: Anki puts it back on
     yesterday (no hour can, from 23:00), and the timer follows its cutoff."""
     hour = time.localtime().tm_hour
-    col.db.execute("update col set crt = crt - 10 * 86400")  # a collection 10 days old
+    col.db.execute("update col set crt = crt - 10 * 86400")
     set_rollover(col, hour)  # a new hour also refreshes Anki's cached day
     delays = []
     broker.start_session(col)

@@ -1,5 +1,3 @@
-"""distinct_on=: one row per distinct value of a field, the first in `order`."""
-
 import pytest
 
 
@@ -14,7 +12,7 @@ def data(client, col, answer_cards):
         for i in range(9)
     ]
     assert client.post("/v1/notes", json=notes).json()["failed"] == []
-    for _ in range(3):  # several reviews per card, some of them Again
+    for _ in range(3):
         answer_cards(6, "good")
         answer_cards(3, "again")
     return col
@@ -32,7 +30,6 @@ def walk(client, path, **params):
 
 
 def latest(col, where=""):
-    """Each card's newest review id, from the revlog itself."""
     return col.db.list(f"select max(id) from revlog {where} group by cid order by max(id) desc")
 
 
@@ -48,7 +45,7 @@ def test_each_cards_latest_review(client, data, limit):
     )
     assert [r["id"] for r in rows] == latest(data)
     assert len({r["card_id"] for r in rows}) == len(rows)
-    for r in rows:  # the interval AnkiConnect's getIntervals reports for that card
+    for r in rows:
         assert r["interval"] == data.db.scalar("select ivl from revlog where id=?", r["id"])
 
 
@@ -135,7 +132,6 @@ def test_what_cant_be_picked_is_a_400(client, data, path, params, message):
 
 
 def test_cards_with_a_search_by_id(client, data):
-    # A search's ids, grouped a chunk at a time (cards have no search condition in SQL).
     cards = walk(client, "/v1/cards", search="deck:Default", distinct_on="note_id", select="id")
     assert [c["id"] for c in cards] == data.db.list(
         "select min(id) from cards group by nid order by min(id)"

@@ -1,8 +1,3 @@
-"""
-`select` doesn't rename fields: `name:label` would give every field a second name, which a
-client can do in one line itself.
-"""
-
 import pytest
 
 

@@ -1,5 +1,3 @@
-"""Optional real Qt check using an interpreter with aqt and PyQt installed."""
-
 import os
 import subprocess
 from pathlib import Path

@@ -1,17 +1,14 @@
-// The built client against a real Tsunagi: node test/live.mjs <server root>.
-// Run by Tsunagi's tests/test_typescript_client.py, which starts the server on
-// a throwaway collection, waits for "WATCHING", then changes this app's role.
 import assert from "node:assert/strict";
 import { ItemRejectedError, Tsunagi, WriteOutcomeUnknownError } from "../dist/index.js";
 import { resources } from "../dist/generated.js";
 
-let reports = 0; // capabilities requests: the access cache should spare most
+let reports = 0;
 const counting = (url, init) => {
   if (new URL(url).pathname.endsWith("/v1/capabilities")) reports++;
   return fetch(url, init);
 };
 const anki = new Tsunagi({ baseUrl: process.argv[2], fetch: counting });
-const viaPost = new Tsunagi({ baseUrl: process.argv[2], maxGetUrlLength: 60, keepAccess: false }); // POST /query
+const viaPost = new Tsunagi({ baseUrl: process.argv[2], maxGetUrlLength: 60, keepAccess: false });
 
 const access = await anki.access();
 assert.equal(access.caller.name, "No key, this computer");
@@ -67,7 +64,6 @@ assert.deepEqual(
   (await anki.notes.checkMany([banana, banana])).map((c) => c.state),
   ["duplicate", "duplicate"],
 );
-// Find-or-create: a saved word answers its id and writes nothing; a new one is added.
 const skipped = await anki.notes.createMany(
   [banana, { ...banana, fields: { Front: "elderberry" } }],
   { ifDuplicate: "skip" },
@@ -122,7 +118,6 @@ assert.deepEqual(
   ],
 );
 assert.deepEqual([...first.tags].sort(), ["checked", "live"]);
-// narrow(): some fields by name, whole or some parts; a field's text only there; in [] keeps none.
 const [narrowed] = await anki.notes
   .where("id", "eq", ids[0])
   .select("id", "fields")
@@ -143,7 +138,6 @@ const [none] = await anki.notes
   .narrow("fields", (f) => f.where("name", "in", []))
   .take(1);
 assert.deepEqual(none.fields, []);
-// A create whose answer was lost: retry() resends it, and the server answers the first attempt's note.
 let lose = true;
 const losing = new Tsunagi({
   baseUrl: process.argv[2],
@@ -175,7 +169,6 @@ assert.equal(
   1,
 );
 
-// Every resource reads whole rows, and each sort is one the server takes.
 for (const [name, resource] of Object.entries(resources)) {
   if (name === "addons") continue;
   await anki[name].take(100);
@@ -209,9 +202,6 @@ assert.deepEqual(review, { cardId: cardIds[2], rating: "good", type: "learning" 
 assert.equal((await anki.cards.distinctOn("noteId").values("noteId").take(10)).length, 4);
 assert.equal((await anki.cards.search("is:new").values("id").take(10)).length, 3);
 
-// A watch's first load: every row matching, in client names, through pages.
-// (Changes reach a watch through Anki's operation hooks, which only real Anki
-// fires: the shared scenarios cover them, and the owner's desktop check.)
 let loaded;
 const watching = await anki.notes
   .search("tag:live")
@@ -237,8 +227,6 @@ assert.equal(stored.size, 2);
 assert.deepEqual(await anki.notes.delete([ids[2]]), { affected: 1 });
 assert.equal(await anki.notes.count(), 3);
 
-// Typed raw: one operation in each area the test server runs (no GUI, FSRS or
-// add-ons here), wire names both ways; a write is keyed like the client's own.
 const rawNotes = await anki.raw.request("GET /v1/notes", {
   query: { search: "tag:live", select: "id,first_field", where: ['first_field=="apple"'] },
 });
@@ -277,8 +265,6 @@ await assert.rejects(
   (error) => error.status === 404,
 );
 
-// Access is answered from the cache, and follows a role change: Default can't
-// see card answers, Everything can.
 const answers = (access) =>
   access.capabilities.operations["GET /v1/events"].options["cards.answered"].status;
 const before = await anki.access();
@@ -302,7 +288,6 @@ const after = await Promise.race([
 ]);
 assert.equal(after.caller.role, "Everything");
 assert.equal((await anki.access()).caller.role, "Everything");
-// Card answers, which the Everything role may hear.
 let heard;
 const answered = new Promise((resolve) => {
   heard = resolve;

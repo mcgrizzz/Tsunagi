@@ -1,5 +1,3 @@
-"""HTTP integration and optional browser checks against this app's actual schema."""
-
 import json
 import os
 import subprocess
@@ -21,7 +19,6 @@ def test_landing_page_and_reference():
         assert client.get("/docs").status_code == 200
         schema = client.get("/openapi.json").json()
         assert "text/html" in schema["paths"]["/"]["get"]["responses"]["200"]["content"]
-        # POST / remains the registered AnkiConnect RPC endpoint.
         assert "post" in schema["paths"]["/"]
 
 

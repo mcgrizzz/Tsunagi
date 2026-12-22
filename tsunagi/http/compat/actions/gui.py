@@ -1,11 +1,3 @@
-"""
-AnkiConnect compatibility handlers for GUI actions.
-
-Pure translation over adapters/anki/gui.py, which the /v1/gui:* routes use
-too. The adapter owns the aqt work and keeps its imports function-local, so
-this module stays importable with no Qt present.
-"""
-
 from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -15,7 +7,6 @@ from ..registry import registry
 
 
 def _gui_call(operation: Callable[..., Any], *args: Any, **kwargs: Any) -> Any:
-    """Expose Anki's GUI errors through the compatibility envelope."""
     try:
         return operation(*args, **kwargs)
     except Exception as exc:
@@ -64,7 +55,6 @@ class ImportFileParams(BaseModel):
 
 
 def _media_of(note: Any, *, on_resolved=None) -> List[Dict[str, Any]]:
-    """Prepare raw attachments on the request thread for the GUI adapter."""
     from .notes import _resolve_media
 
     if isinstance(note, dict):
@@ -72,7 +62,6 @@ def _media_of(note: Any, *, on_resolved=None) -> List[Dict[str, Any]]:
     try:
         note.get("audio")
     except Exception as exc:
-        # Surface malformed notes when media is applied, after GUI validation.
         entry = {"abort_error": str(exc)}
         return [on_resolved(entry) if on_resolved else entry]
     return []
@@ -92,7 +81,7 @@ def ac_guiSelectCard(p: CardParams) -> bool:
 def ac_guiSelectNote(p: SelectNoteParams) -> bool:
     """
     Canonical's own deprecated alias: it selects a CARD despite the name, and
-    retains the old `note` argument. Compat-only - /v1 exposes select-card alone.
+    retains the old `note` argument.
     """
     return g.ac_select_card(p.note)
 
@@ -142,7 +131,7 @@ def ac_guiReviewActive(_params: Optional[Dict[str, Any]] = None) -> bool:
 def ac_guiCurrentCard(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     card = _gui_call(g.current_card, _compat=True)
     if card is None:
-        # Canonical raises here; the native route reports null instead.
+        # Canonical raises here.
         raise ValueError("Gui review is not currently active.")
     return card
 

@@ -1,5 +1,3 @@
-"""Shared descriptions for single and bulk creation."""
-
 INPUT_INDEX_DESCRIPTION = "Zero-based position in the submitted array; 0 for one object."
 
 IDEMPOTENCY_HELP = (

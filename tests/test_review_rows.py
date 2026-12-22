@@ -1,10 +1,3 @@
-"""Review rows are built without per-row validation; this keeps them on the schema.
-
-The adapter reads the revlog and names each column itself. If a future Anki or
-a schema edit makes those rows drift from ReviewInfo, this fails in CI instead
-of a client receiving a different shape.
-"""
-
 import pytest
 
 from tsunagi.adapters.anki.reviews import _row
@@ -45,7 +38,7 @@ def test_rows_match_review_schema(client, col, answer_cards):
     client.post("/v1/reviews", json={"reviews": [imported]})
 
     rows = client.get("/v1/reviews").json()["items"]
-    assert len(rows) >= 6 and rows[0] == imported  # distinct values: columns map to names
+    assert len(rows) >= 6 and rows[0] == imported
     for row in rows:
         assert list(row) == list(ReviewInfo.__fields__), row
         assert all(type(value) is int for value in row.values()), row

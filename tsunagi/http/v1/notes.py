@@ -57,14 +57,12 @@ class _AttachmentFailed(Exception):
 
 
 def _fetch_files(req: NoteFiles) -> list:
-    """A note's files, fetched on the request thread: downloads stay outside
-    the collection operation. The first that can't be fetched is named."""
     files, seen = [], {}
     for kind, attachment in req.attachments():
         position = seen[kind] = seen.get(kind, -1) + 1
         try:
             name, data = resolve_upload(attachment)
-            sanitize_media_filename(name)  # a bad name fails before anything is stored
+            sanitize_media_filename(name)
         except ValidationError as exc:
             raise _AttachmentFailed(
                 str(exc),
@@ -76,8 +74,6 @@ def _fetch_files(req: NoteFiles) -> list:
 
 
 def fetch_note_files(req: NoteFiles) -> list:
-    """One note's files, for a request about that note alone: a file path needs
-    local_files (403), and a file that can't be fetched is a 400 naming it."""
     require_local_files(a for _kind, a in req.attachments())
     try:
         return _fetch_files(req)
@@ -88,14 +84,10 @@ def fetch_note_files(req: NoteFiles) -> list:
 
 
 def _patch_note(note_id: int, updates: dict):
-    """PATCH: fields, tags and files in one update, as one undo step."""
     return patch_note(note_id, updates, fetch_note_files(NotePatch.parse_obj(updates)))
 
 
 caps = SourceCaps(
-    # No fetch_all on purpose: materializing every note must be unreachable.
-    # A bare GET /v1/notes routes through the scan tier, which pages ids
-    # keyset-style (page_ids below) and hydrates one page at a time.
     indices=[
         IndexSpec(
             path=("id",),
@@ -110,9 +102,6 @@ caps = SourceCaps(
             coerce=lambda v: v if isinstance(v, str) else None,
         ),
     ],
-    # No columns_fetchers: no backend route returns a cheaper subset of a note.
-    # page_ids: bare and where-filtered listings walk the notes primary key
-    # keyset-style instead of materializing every note id per page request.
     # A `search=` query still enumerates in full - Anki search has no keyset.
     search=SearchSpec(
         find_ids=find_note_ids,
@@ -175,7 +164,6 @@ def check(
     results = check_notes(
         body if isinstance(body, list) else [body], include_duplicate_ids="duplicate_ids" in parts
     )
-    # Keep response validation in FastAPI instead of building these models twice.
     return {
         "results": results,
         "stats": {"duration_ms": round((time.perf_counter() - start) * 1000, 3)},
@@ -267,9 +255,6 @@ def upsert(
 
 
 def _fetch_attachments(candidates: List[NoteCreate]) -> dict:
-    """Each note's files, fetched here on the request thread (downloads stay
-    outside the collection operation); a note whose file can't be fetched
-    fails alone."""
     attachments, errors = {}, {}
     for index, req in enumerate(candidates):
         try:
@@ -331,7 +316,6 @@ def create(
         )
 
     def start(done, fail):
-        # Recorded when the write completes, even after this request's 503.
         submit_create_notes(
             candidates,
             include_cards=include_cards,

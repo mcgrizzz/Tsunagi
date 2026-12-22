@@ -90,7 +90,7 @@ def demo_requests(request_log):
 
 
 def shoot(app, dlg, name):
-    deadline = time.monotonic() + 0.5  # let the page repaint before grabbing
+    deadline = time.monotonic() + 0.5
     while time.monotonic() < deadline:
         app.processEvents()
     dlg.grab().save(str(OUT / f"settings-{name}.png"))

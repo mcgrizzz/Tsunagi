@@ -1,5 +1,3 @@
-"""Update downloads follow note/field validation and precede tag validation."""
-
 from pathlib import Path
 
 import pytest

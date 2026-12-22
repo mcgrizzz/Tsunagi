@@ -1,5 +1,3 @@
-"""Serve the add-on on a loopback socket for tests that need real HTTP."""
-
 import socket
 import threading
 import time

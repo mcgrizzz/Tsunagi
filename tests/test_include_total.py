@@ -1,5 +1,3 @@
-"""include=total: how many rows the query matches, across all pages."""
-
 import pytest
 
 
@@ -22,23 +20,22 @@ def data(client, col, answer_cards):
 
 
 def every(client, path, **params):
-    """All matching rows, the slow way: unpaged, ids only."""
     return client.get(path, params={**params, "select": "id"}).json()["items"]
 
 
 @pytest.mark.parametrize(
     "path,params",
     [
-        ("/v1/cards", {}),  # count(*)
-        ("/v1/cards", {"search": "deck:Mining"}),  # the search's ids
-        ("/v1/cards", {"where": "reps>=1"}),  # count(*) with the clause in SQL
+        ("/v1/cards", {}),
+        ("/v1/cards", {"search": "deck:Mining"}),
+        ("/v1/cards", {"where": "reps>=1"}),
         ("/v1/cards", {"search": "tag:even", "where": "reps>=1"}),
-        ("/v1/cards", {"where": 'deck_name=="Default"'}),  # not a column: counted from the rows
+        ("/v1/cards", {"where": 'deck_name=="Default"'}),
         (
             "/v1/notes",
             {"where": 'first_field=="w03"'},
-        ),  # a checksum superset: counted from the rows
-        ("/v1/reviews", {"search": "deck:Mining"}),  # reviews: the search as cid in (...)
+        ),
+        ("/v1/reviews", {"search": "deck:Mining"}),
         ("/v1/reviews", {"distinct_on": "card_id"}),
         ("/v1/reviews", {"search": "deck:Default", "distinct_on": "card_id", "where": "rating==1"}),
         ("/v1/decks", {}),

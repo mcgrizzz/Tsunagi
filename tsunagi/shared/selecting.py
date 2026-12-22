@@ -29,18 +29,6 @@ from .schemas.wrappers import Scalar
 # Python 3.9 cannot use typing.Union directly in isinstance().
 _SCALAR_TYPES = get_args(Scalar)
 
-# GRAMMAR NOTES
-# - "[]" = iterate array; "." = pluck a child; "(...)" = multi-pluck per element
-# - "[key in [...]]" = iterate only the elements whose key is one of the values
-# - Output keys are the field names; there is no renaming
-# - Missing values: scalar→None, array→[], missing child in pluck→None
-#
-# Examples:
-#   flds[]                    # copy list
-#   flds[].name               # pluck one field
-#   flds[].(name,ord)         # multi-pluck
-#   fields[name in ["Front","Back"]]  # only the elements named Front or Back
-#   fields[name in []]        # none of them (an app's empty mapping)
 
 _SELECT_GRAMMAR = r"""
 start: sel ("," sel)*
@@ -86,21 +74,20 @@ class SelectScalar:
     path: Tuple[str, ...]
 
 
-# (key, allowed values): keep only the array elements whose key is one of them.
 ElementFilter = Tuple[str, FrozenSet[Scalar]]
 
 
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class SelectArrayPluck:
-    base: Tuple[str, ...]  # ("flds",)
-    child: Optional[Tuple[str, ...]] = None  # None or ("name",)
+    base: Tuple[str, ...]
+    child: Optional[Tuple[str, ...]] = None
     where: Optional[ElementFilter] = None
 
 
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class SelectArrayMulti:
     base: Tuple[str, ...]
-    children: Tuple[Tuple[str, ...], ...]  # each a path, such as ("name",)
+    children: Tuple[Tuple[str, ...], ...]
     where: Optional[ElementFilter] = None
 
 
@@ -110,7 +97,7 @@ SelectNode = Union[SelectScalar, SelectArrayPluck, SelectArrayMulti]
 @v_args(inline=True)
 class _SelectTransformer(Transformer):
     def ARR(self, _):
-        return None  # every element: no filter
+        return None
 
     def DOT(self, _):
         return Discard
@@ -146,7 +133,7 @@ class _SelectTransformer(Transformer):
         return (str(name_tok),)
 
     def group_items(self, first, *rest):
-        return (first, *rest)  # tuple, not list
+        return (first, *rest)
 
     def arr_multi(self, base_tok, where, items):
         return SelectArrayMulti(base=(str(base_tok),), children=tuple(items), where=where)
@@ -161,8 +148,6 @@ class SelectParseError(ValueError): ...
 class SelectValidationError(ValueError): ...
 
 
-# Stateless (pure methods), so one instance serves every parse - same as
-# filtering's module-level transformer.
 _transformer = _SelectTransformer()
 
 
@@ -175,11 +160,9 @@ def parse_select_csv(select_text: str) -> List[SelectNode]:
     if not select_text:
         return []
     try:
-        # Cached parse (nodes are immutable); fresh list per caller.
         return list(_parse_select_cached(select_text))
     except UnexpectedInput as e:
         if getattr(e, "char", None) == ":":
-            # Older versions took name:alias, so say what replaces it.
             raise SelectParseError(
                 "select doesn't rename fields (name:alias); output keys are "
                 "the field names, so rename them in your app"
@@ -199,20 +182,11 @@ def parse_select_csv(select_text: str) -> List[SelectNode]:
 
 
 def _as_iterable_list(base_path: Tuple[str, ...]):
-    """
-    Build a glom spec that yields a safe list:
-      - If base is missing → []
-      - If base is not a list but truthy scalar → [that]
-      - If base is None/Falsey → []
-    NOTE: selection treats scalars as singletons; filtering is strict on [].
-    """
     base = Coalesce(base_path, default=[])
     return Coalesce(base, default=[T])
 
 
 def _kept(values: List[Any], where: Optional[ElementFilter]) -> List[Any]:
-    """The elements a filter keeps: mappings whose key holds one of its values.
-    Anything but a list passes through, as it does for "[]"."""
     if where is None or not isinstance(values, (list, tuple)):
         return values
     key, allowed = where
@@ -220,7 +194,7 @@ def _kept(values: List[Any], where: Optional[ElementFilter]) -> List[Any]:
     def keep(value: Any) -> bool:
         try:
             return isinstance(value, Mapping) and value.get(key) in allowed
-        except TypeError:  # a list or dict under the key matches nothing
+        except TypeError:
             return False
 
     return [v for v in values if keep(v)]
@@ -257,7 +231,6 @@ def _build_spec(nodes: Tuple[SelectNode, ...]) -> Dict[str, object]:
 
 
 def selection_include(nodes: Sequence[SelectNode]) -> Dict[str, Any]:
-    """Pydantic include mask: convert only the values the projection reads."""
     include: Dict[str, Any] = {}
     for node in nodes:
         if isinstance(node, SelectScalar):
@@ -271,7 +244,7 @@ def selection_include(nodes: Sequence[SelectNode]) -> Dict[str, Any]:
         else:
             paths = list(node.children)
         if node.where is not None and paths:
-            paths.append((node.where[0],))  # the filter reads its key too
+            paths.append((node.where[0],))
         if len(node.base) != 1 or not paths or any(len(path) != 1 for path in paths):
             include[base] = True
         else:
@@ -284,11 +257,6 @@ def selection_include(nodes: Sequence[SelectNode]) -> Dict[str, Any]:
 def _project_simple(
     obj: Mapping[str, Any], nodes: Sequence[SelectNode]
 ) -> Optional[Dict[str, Any]]:
-    """Direct lookups for single-level fields and arrays of dictionaries.
-
-    Unusual shapes retain glom's behavior, including whole-projection failure.
-    This only caches query syntax elsewhere; every value comes from this row.
-    """
     result = {}
     for node in nodes:
         if isinstance(node, SelectScalar):
@@ -341,8 +309,6 @@ def _is_scalar(value: Any) -> bool:
 def maybe_flatten(
     projected_rows: List[Dict[str, Any]], nodes: Sequence[SelectNode], shape: str
 ) -> List[Any]:
-    """Objects, whatever the select; shape=scalar returns the one selected
-    field's bare values instead."""
     if not nodes or (shape or "object").lower() != "scalar":
         return projected_rows
     if len(nodes) != 1:
@@ -357,15 +323,6 @@ def maybe_flatten(
 
 
 def referenced_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
-    """
-    Every top-level field name the select touches, including array bases
-    ('flds[].name' -> 'flds'). Returns None only when there is no select,
-    meaning "the whole record".
-
-    Unlike selected_top_fields (which answers "can a columns fetcher serve
-    this?" and bails on arrays), this answers "which fields must be built?"
-    so fetchers can skip expensive ones.
-    """
     if not select_text:
         return None
     tops: Set[str] = set()
@@ -378,10 +335,6 @@ def referenced_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
 
 
 def selected_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
-    """
-    If select asks ONLY for top-level scalars (e.g., 'id,name'), return that set.
-    If arrays/multiplucks/nested paths are present, return None (not cheap).
-    """
     if not select_text:
         return None
     nodes: List[SelectNode] = parse_select_csv(select_text)

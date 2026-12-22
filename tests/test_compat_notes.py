@@ -1,8 +1,3 @@
-"""
-Wire-shape tests for the AnkiConnect note and media actions, and the
-duplicate-detection matrix that Yomitan's "already added" badge depends on.
-"""
-
 import base64
 import os
 
@@ -138,17 +133,10 @@ class TestCanAddNotes:
 
 
 class TestDuplicateScope:
-    """
-    AnkiConnect's two-branch algorithm. The manual branch (scope=deck or
-    checkAllModels) has deliberately different semantics from the default
-    one, and clients depend on both.
-    """
-
     @pytest.fixture()
     def scoped(self, client):
         rpc(client, "createDeck", {"deck": "JP::Verbs"})
         rpc(client, "createDeck", {"deck": "Other"})
-        # Existing note lives in the child deck
         rpc(client, "addNote", {"note": note_spec(deck="JP::Verbs")})
         return client
 
@@ -185,7 +173,6 @@ class TestDuplicateScope:
         assert res["error"] == NOTE_EMPTY
 
     def test_html_only_field_is_not_empty_in_manual_branch(self, client):
-        # The manual branch uses raw .strip() with no HTML stripping
         opts = {"duplicateScope": "deck", "duplicateScopeOptions": {"checkAllModels": True}}
         assert self.can_add(client, front="<br>", options=opts) is True
 
@@ -233,7 +220,7 @@ class TestUpdateNoteFields:
         nid = rpc(client, "addNote", {"note": note_spec()})["result"]
         rpc(client, "updateNoteFields", {"note": {"id": nid, "fields": {"back": "nope"}}})
         info = rpc(client, "notesInfo", {"notes": [nid]})["result"][0]
-        assert info["fields"]["Back"]["value"] == "dog"  # unchanged
+        assert info["fields"]["Back"]["value"] == "dog"
 
     def test_returns_null(self, client):
         nid = rpc(client, "addNote", {"note": note_spec()})["result"]
@@ -245,7 +232,6 @@ class TestUpdateNoteFields:
         assert resp["error"] == NOTE_NOT_FOUND.format(999999)
 
     def test_attaches_audio_to_existing_note(self, client, col):
-        # asbplayer's "update last card with audio" flow
         nid = rpc(client, "addNote", {"note": note_spec()})["result"]
         resp = rpc(
             client,
@@ -372,7 +358,7 @@ class TestNoteMedia:
         )["result"]
         (info,) = rpc(client, "notesInfo", {"notes": [nid]})["result"]
         assert info["fields"]["Back"]["value"].endswith('<img src="dog.png">')
-        assert info["fields"]["Back"]["value"].startswith("dog")  # appended, not replaced
+        assert info["fields"]["Back"]["value"].startswith("dog")
 
     def test_audio_and_video_use_sound_markup(self, client):
         nid = rpc(
@@ -444,7 +430,7 @@ class TestNoteMedia:
             },
         )["result"]
         (info,) = rpc(client, "notesInfo", {"notes": [nid]})["result"]
-        assert info["fields"]["Back"]["value"] != "dog"  # error text appended
+        assert info["fields"]["Back"]["value"] != "dog"
         assert "<" not in info["fields"]["Back"]["value"].replace("&lt;", "")
 
     def test_media_failure_without_fields_matches_upstream_error(self, client):
@@ -461,7 +447,6 @@ class TestNoteMedia:
         assert rpc(client, "findNotes", {"query": "独自"}) == {"result": [], "error": None}
 
     def test_media_is_attached_before_duplicate_check(self, client):
-        # Adding media to the FIRST field changes the dedup outcome
         rpc(client, "addNote", {"note": note_spec()})
         resp = rpc(
             client,
@@ -484,8 +469,7 @@ class TestMediaActions:
         assert "data" in resp["error"] and "url" in resp["error"]
 
     def test_a_path_is_read_for_programs_but_not_web_pages(self, client, col, tmp_path):
-        # Obsidian_to_Anki stores media by path, JL adds pictures by
-        # path; a web page (its Origin is http) still needs local_files.
+        # Obsidian_to_Anki stores media by path, JL adds pictures by path
         source = tmp_path / "local.png"
         source.write_bytes(PNG)
         note = {
@@ -535,10 +519,9 @@ class TestMediaActions:
     @pytest.mark.parametrize(
         "name,stored",
         [
-            # AnkiConnect stores through Anki's legacy writeData: the name's last
-            # path part (os.path.basename), then write_data strips what it can't
-            # store (rslib media/files.rs normalize_filename) and lowercases a
-            # new name. Game Sentence Miner sends full paths.
+            # Anki's legacy writeData: the name's last path part (os.path.basename), then
+            # write_data strips what it can't store (rslib media/files.rs normalize_filename)
+            # and lowercases a new name. Game Sentence Miner sends full paths.
             ("sub/dir/gsm.png", "gsm.png"),
             ("C:\\Users\\me\\shot.png", "shot.png" if os.name == "nt" else "cusersmeshot.png"),
             ("a:b.png", "ab.png"),
@@ -563,8 +546,6 @@ class TestMediaActions:
         assert col.get_note(nid)["Back"] == 'dog<img src="shot.png">'
 
     def test_store_never_deletes_outside_the_media_folder(self, client, col):
-        # deleteExisting (the default) deletes by the name as given; a name
-        # with folders in it names nothing in Anki's flat media folder.
         outside = os.path.join(os.path.dirname(col.media.dir()), "outside.png")
         with open(outside, "wb") as fh:
             fh.write(b"keep")
@@ -590,8 +571,6 @@ class TestMediaActions:
     def test_media_file_names_by_name_answer_as_the_listing(
         self, client, col, monkeypatch, ignore_case
     ):
-        # A name without wildcards is one check, not a folder listing;
-        # True stands in for Windows (on this system the stored case is the name's).
         import fnmatch
 
         from tsunagi.adapters.anki import media

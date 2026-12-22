@@ -32,25 +32,19 @@ from tools.benchmark_workloads import TIMEOUT, WORKLOADS, side_sha256
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "website/data/benchmarks.json"
-# Report name -> the name the site shows.
 IMPLEMENTATIONS = {"upstream": "AnkiConnect", "shim": "AnkiConnect Shim", "native": "Tsunagi API"}
 IMPL = {label: impl for impl, label in IMPLEMENTATIONS.items()}
-# What a workload's request count grows with: a key of the run's collection size.
 SCALES = {w.name: w.scales_with for w in WORKLOADS}
-# Which of the run's versions is the API's own.
 OWN_VERSION = {
     "AnkiConnect": "ankiconnect",
     "AnkiConnect Shim": "tsunagi",
     "Tsunagi API": "tsunagi",
 }
-# Which side of the runner measures the API (benchmark_workloads.side_sha256).
 SIDE = {"AnkiConnect": "ankiconnect", "AnkiConnect Shim": "ankiconnect", "Tsunagi API": "tsunagi"}
 RUNNER = "tools/benchmark_workloads.py"
 
 
 def reports(impl: str, date: str) -> list:
-    """The API's reports for a date (workloads-<impl>-<date>*.json), oldest first:
-    a run stopped by a failure can be finished or retried in a later report."""
     paths = (ROOT / "dist/benchmarks").glob(f"workloads-{impl}-{date}*.json")
     found = sorted(
         (json.loads(p.read_text(encoding="utf-8")) for p in paths), key=lambda r: r["started_at"]
@@ -62,7 +56,6 @@ def reports(impl: str, date: str) -> list:
 
 @functools.cache
 def sides_by_file() -> dict:
-    """Each committed version of the runner, by its file's hash: its hash per side."""
     revs = subprocess.run(
         ["git", "log", "--format=%H", "--", RUNNER],
         cwd=ROOT,
@@ -80,9 +73,6 @@ def sides_by_file() -> dict:
 
 
 def report_inputs(report: dict, side: str) -> dict:
-    """What a report's times through one side of the runner depend on besides the
-    API, Anki and the collection. Reports from before the runner recorded its
-    hash per side get it from the runner's source in git, by the file's hash."""
     file = report["source_sha256"]["benchmark_workloads.py"]
     runner = report.get("side_sha256") or sides_by_file().get(file) or {side: file}
     return {
@@ -94,14 +84,10 @@ def report_inputs(report: dict, side: str) -> dict:
 
 
 def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
-    """Where each reused API's reports are: the date it was measured, following a
-    run that reused it in turn. Stops, naming what changed, unless the earlier
-    run had the same Anki, conditions, API version and collection, and its
-    reports the same runner and machine as this run's new ones. The collection
-    is the run's, not the reused reports': AnkiConnect since its October 2026
-    rewrite, and the Shim since December 2026, leave set-due-date and
-    reschedule entries out of the reviews they count, so reports of the same
-    collection from before and after show different review counts."""
+    """The collection is the run's, not the reused reports': AnkiConnect since its October 2026
+    rewrite, and the Shim since December 2026, leave set-due-date and reschedule entries out of
+    the reviews they count, so reports of the same collection from before and after show
+    different review counts."""
     old_runs = (
         {r["measured"]: r for r in json.loads(OUT.read_text(encoding="utf-8"))["runs"]}
         if OUT.exists()
@@ -142,10 +128,6 @@ def check_reuse(run: dict, reuse: dict, by_label: dict) -> dict:
 def extract(
     date: str, tsunagi: str, anki: str, ankiconnect: str, conditions: str, reuse: dict | None = None
 ) -> dict:
-    """One run: every report for the date, per API, or for a reused API
-    (`reuse`, name -> run date) the reports it was measured in. A workload with
-    no timed trial anywhere is kept as failed, with why; a later report's
-    measurement replaces an earlier one's."""
     run = {
         "measured": date,
         "tsunagi": tsunagi,
@@ -165,7 +147,6 @@ def extract(
     workloads, size, limits = {}, None, []
     for label in IMPLEMENTATIONS.values():
         for report in by_label[label]:
-            # Older reports have only the note count.
             size = report.get("collection") or size or {"notes": report.get("baseline_notes")}
             limits = report["limits"]
             for w in report["workloads"]:
@@ -177,17 +158,13 @@ def extract(
                         "scales_with": SCALES.get(w["workload"]),
                     },
                 )
-                entry["source"] = w["source"]  # a re-run's description is the one its times go with
+                entry["source"] = w["source"]
                 if label == "Tsunagi API" and w["workload"] in report.get("tsunagi_from", {}):
-                    entry["tsunagi_from"] = report["tsunagi_from"][
-                        w["workload"]
-                    ]  # the tool's own Tsunagi code
-                timed = w["trials"][1:]  # the first run warms up; medians leave it out
+                    entry["tsunagi_from"] = report["tsunagi_from"][w["workload"]]
+                timed = w["trials"][1:]
                 if not timed:
                     timeout = report["config"].get("timeout", TIMEOUT)
-                    if "median_ms" not in entry["results"].get(
-                        label, {}
-                    ):  # a later failure replaces an earlier one, never a time
+                    if "median_ms" not in entry["results"].get(label, {}):
                         entry["results"][label] = {
                             "failed": failed(report.get("failure", ""), timeout)
                         }
@@ -213,14 +190,12 @@ def extract(
 
 
 def failed(failure: str, timeout: float) -> str:
-    """Why a run stopped, as the site says it."""
     if "'outcome': 'timeout'" in failure:
         return f"no answer within {timeout:g} s"
     return failure or "the run stopped before a timed trial"
 
 
 def save(run: dict) -> None:
-    """Add the run to the site's history, replacing one from the same date; newest first."""
     old = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"runs": []}
     runs = [
         r

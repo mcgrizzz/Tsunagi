@@ -1,4 +1,3 @@
-// Internal identity metadata, kept off public objects and request payloads.
 export const accessTarget: unique symbol = Symbol("Tsunagi access target");
 export interface AccessTarget {
   readonly [accessTarget]: true;

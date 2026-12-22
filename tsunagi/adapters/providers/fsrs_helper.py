@@ -1,12 +1,8 @@
 """
-FSRS Helper (AnkiWeb 759844606) as an add-on action provider. The
-add-on does not register itself, so this calls its modules directly: only
-once Anki has loaded it (never importing it ourselves), and only while
-each entry point has the parameters it was tested with. Anything else makes
-the provider unsupported; nothing half-runs.
+FSRS Helper (AnkiWeb 759844606) does not register itself.
 
-Tested with the AnkiWeb build whose `mod` is 1778741397 (May 2026), which
-matches upstream main as of 2026-09-27.
+Tested with the AnkiWeb build whose `mod` is 1778741397 (May 2026), which matches upstream main as
+of 2026-09-27.
 """
 
 from __future__ import annotations
@@ -22,7 +18,6 @@ from typing import Any, Callable, Dict, List, Optional
 from ..addon_actions import ActionRefused, Registry
 
 ADDON_ID = "759844606"
-# module -> function -> parameter names, as tested
 _ENTRY_POINTS = {
     "schedule.easy_days": {"easy_days": ["did"]},
     "schedule.reschedule": {
@@ -41,8 +36,6 @@ _ENTRY_POINTS = {
 }
 _DECK = {"type": "integer", "description": "Deck id; all decks when omitted"}
 
-# mw.reset() calls to wait for after the current action (see _watch). One
-# job runs at a time, so one counter is enough.
 _resets = 0
 
 
@@ -88,9 +81,10 @@ def _available() -> Optional[str]:
 
 
 def _watch() -> Callable[[float], bool]:
-    """Count mw.reset() calls from before the action: each entry point ends
-    with one, plus one for the add-on's chained disperse when its
-    auto_disperse_after_reschedule is on (verified)."""
+    """
+    Each entry point ends with one mw.reset(), plus one for the add-on's chained disperse when its
+    auto_disperse_after_reschedule is on (verified).
+    """
     global _resets
     from aqt import gui_hooks
 
@@ -156,9 +150,6 @@ def _then(fut: Optional[Future], fn: Callable[[Any], Any]) -> Future:
     return out
 
 
-# ---- actions (main thread) ----
-
-
 def easy_dates() -> List[str]:
     return sorted(_config().get("easy_dates") or [])
 
@@ -218,8 +209,6 @@ def schedule_break(break_days: int, spread_days: int, deck: Optional[int] = None
     mw = _mw()
     out: Future = Future()
 
-    # The add-on's on_done without its tooltips; the dialogs it asks first
-    # are the parameters.
     def on_done(fut: Future) -> None:
         mw.progress.finish()
         try:
@@ -244,7 +233,7 @@ def schedule_break(break_days: int, spread_days: int, deck: Optional[int] = None
         ),
         on_done,
     )
-    return out  # resolves after its reset, so nothing to wait for
+    return out
 
 
 def provide(registry: Registry) -> None:

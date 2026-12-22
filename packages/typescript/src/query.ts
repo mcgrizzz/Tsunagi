@@ -17,14 +17,12 @@ import type { RequestOptions, WriteOptions } from "./types.js";
 import { watch } from "./watch.js";
 import type { WatchHandlers } from "./watch.js";
 
-/** The resources read with a query (add-ons are a plain list). */
 export type QueryResource = Exclude<keyof Rows, "addons">;
 export type SortOf<N extends QueryResource> = Extract<keyof (typeof resources)[N]["sorts"], string>;
-/** The resources that take an Anki search: cards, notes and reviews. */
 export type SearchResource = {
   [K in QueryResource]: (typeof resources)[K]["search"] extends null ? never : K;
 }[QueryResource];
-/** One of Anki's states, for is(): its search term is is:<term> (packages/spec/names.json, states). */
+/** One of Anki's states, for is(): its search term is is:<term>. */
 export type CardState = keyof typeof stateTerms;
 type Key<T> = Extract<keyof T, string>;
 type ScalarKey<T> = {
@@ -45,7 +43,6 @@ type Operand<V, O> = O extends "in" | "notIn"
     : NonNullable<V>;
 
 type FieldsOf<N extends QueryResource> = (typeof resources)[N]["fields"];
-/** The element type's name of a list of objects (a note's fields: NoteField); never for any other field. */
 type ListSchema<N extends QueryResource, K> = K extends keyof FieldsOf<N>
   ? FieldsOf<N>[K] extends {
       kind: "array";
@@ -104,16 +101,16 @@ function encodeValue(field: FieldDescription, value: unknown): string {
 }
 
 interface State {
-  readonly select: readonly string[] | null; // client names; null for every field
-  readonly unwatchable?: string; // why watch() can't run this query, when it can't
-  readonly unbrowsable?: string; // why openBrowser() can't show it, when it can't
+  readonly select: readonly string[] | null;
+  readonly unwatchable?: string;
+  readonly unbrowsable?: string;
   readonly scalar: boolean;
   readonly where: readonly string[];
   readonly search?: string;
-  readonly states: readonly string[]; // Anki search terms from is(), in order
+  readonly states: readonly string[];
   readonly order?: string;
   readonly distinctOn?: string;
-  readonly narrow: Readonly<Record<string, ElementState>>; // by the list's client name
+  readonly narrow: Readonly<Record<string, ElementState>>;
 }
 
 export interface Page<T> {
@@ -130,7 +127,6 @@ export interface PageOptions extends RequestOptions {
   total?: boolean;
 }
 
-/** The resources Tsunagi sends events for. */
 export type WatchResource = "notes" | "cards" | "reviews" | "decks" | "noteTypes" | "tags";
 const watchable = new Set<string>(["notes", "cards", "reviews", "decks", "noteTypes", "tags"]);
 type KeyName<N extends QueryResource> = (typeof resources)[N]["key"] & keyof Rows[N];
@@ -139,21 +135,18 @@ export type WatchRow<N extends QueryResource, R> = R & Pick<Rows[N], KeyName<N>>
 export type WatchKey<N extends QueryResource> = Rows[N][KeyName<N>];
 declare const canWatch: unique symbol;
 declare const canBrowse: unique symbol;
-/** Why watch() can't run a query, as the compiler shows it. */
 export type NotWatchable = (typeof notWatchable)[keyof typeof notWatchable];
 const notWatchable = {
   orderBy: "orderBy() can't be watched: changes have no order (use onChange() and take())",
   distinctOn: "distinctOn() can't be watched: one row per value can't be kept from changes",
   values: "values() can't be watched: a watch needs each row's key (use select())",
 } as const;
-/** Why openBrowser() can't show a query, as the compiler shows it. */
 export type NotBrowsable = (typeof notBrowsable)[keyof typeof notBrowsable];
 const notBrowsable = {
   where: "where() can't be shown in Anki's Browser, which takes only search() and is()",
   orderBy: "orderBy() can't be shown in Anki's Browser, which takes only search() and is()",
   distinctOn: "distinctOn() can't be shown in Anki's Browser, which takes only search() and is()",
 } as const;
-/** The resources Anki's Browser shows. */
 export type BrowserResource = "cards" | "notes";
 
 /**
@@ -223,7 +216,6 @@ export class Query<
       states: [...this.state.states, `is:${stateTerms[state]}`],
     }) as unknown as Query<N, R, W, B>;
   }
-  /** The search sent: the text, then each is() state, all of which must hold. */
   private get fullSearch(): string | undefined {
     const { search, states } = this.state;
     if (!states.length) return search;
@@ -284,7 +276,6 @@ export class Query<
   ): Query<N, Pick<Rows[N], K[number]>, W, B> {
     if (!fields.length) throw new TypeError("Select at least one field");
     fields.forEach((field) => this.field(field));
-    // A new shape for the rows: earlier narrow() calls went with the old one.
     return this.with({ select: [...new Set(fields)], scalar: false, narrow: {} });
   }
   /**
@@ -400,7 +391,6 @@ export class Query<
           selected && !Object.keys(this.state.narrow).length
             ? selected.map((name) => this.fields[name]!.wire)
             : null,
-        // From the description's x-from: a search follows what it reads, a field what it is built from.
         related: [
           ...new Set([
             ...(search === undefined
@@ -448,7 +438,6 @@ export class Query<
   private params(total: boolean): QueryParams {
     const { select, scalar, where, order, distinctOn, narrow } = this.state;
     const search = this.fullSearch;
-    // A narrowed list is a select term, so a query without select sends every field.
     const names = select ?? (Object.keys(narrow).length ? Object.keys(this.fields) : null);
     return {
       ...(names ? { select: names.map((name) => this.term(name)).join(",") } : {}),
@@ -460,7 +449,6 @@ export class Query<
       ...(total ? { include: "total" } : {}),
     };
   }
-  /** A field's select term: its wire name, or a narrowed list's (elementTerm). */
   private term(name: string): string {
     const field = this.fields[name]!;
     const narrowed = this.state.narrow[name];
@@ -470,7 +458,6 @@ export class Query<
   }
   private decode(value: unknown): R {
     const { select, scalar, narrow } = this.state;
-    // Every property is decoded with its field's description.
     if (scalar) return decodeField(this.fields[select![0]!]!, value) as R;
     if (!Object.keys(narrow).length) return decodeObject(this.fields, value, select) as R;
     const row = object(value);

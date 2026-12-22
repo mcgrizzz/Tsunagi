@@ -56,7 +56,6 @@ def record(checkout, only_new=False):
                 return response.status_code, response.content.decode("utf-8", errors="replace")
 
             cases[c.name] = {"request": request_hash(c), "answer": send_case(post, col, c, ctx)}
-    # One case per line: a re-recorded case is a one-line diff.
     lines = [
         f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, sort_keys=True)}"
         for k, v in sorted(cases.items())

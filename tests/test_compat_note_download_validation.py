@@ -1,5 +1,3 @@
-"""Note downloads respect early validation and later option/duplicate checks."""
-
 from pathlib import Path
 
 import pytest

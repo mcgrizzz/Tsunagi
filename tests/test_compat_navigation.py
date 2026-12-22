@@ -1,5 +1,3 @@
-"""Deck navigation and undo regressions without live window operations."""
-
 from types import SimpleNamespace
 
 import pytest
@@ -35,7 +33,7 @@ def navigation(monkeypatch, col):
 @pytest.mark.parametrize("action", ["guiDeckOverview", "guiDeckReview"])
 @pytest.mark.parametrize("name", [123, [], {}])
 def test_navigation_keeps_raw_deck_name_error(client, col, navigation, action, name):
-    col.decks.id("123")  # Coercing the numeric input could navigate to a real deck.
+    col.decks.id("123")
     selected = col.decks.selected()
     with pytest.raises(Exception) as expected:
         col.decks.by_name(name)

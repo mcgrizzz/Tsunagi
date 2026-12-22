@@ -1,6 +1,3 @@
-"""The access cache and onAccessChange, as scripted scenarios. Built into ../access.json by build.py."""
-
-
 def caps(role, key="k1"):
     return {
         "status": 200,
@@ -193,7 +190,6 @@ cases = [
                 "call": {"method": "notes.update", "args": [1, {"fields": {"Front": "a"}}]},
                 "as": "write",
             },
-            # A first write reads the session (behavior.md, Resending).
             {
                 "expect": {"method": "GET", "path": "/v1/health"},
                 "response": {"status": 200, "body": {}, "headers": {"Tsunagi-Session": "s1"}},

@@ -1,18 +1,15 @@
-/** narrow()'s step: which elements of a list to keep, and which parts of them (packages/spec/behavior.md, Narrowing a list). */
 import type { Fields } from "./decode.js";
 
 type Key<T> = Extract<keyof T, string>;
 /** The element keys narrow() can keep elements by: text or whole numbers. */
 export type ElementKey<E> = { [K in Key<E>]: E[K] extends string | number ? K : never }[Key<E>];
 
-/** Why a step can't be given again, as the compiler shows it. */
 export type GivenOnce = (typeof givenOnce)[keyof typeof givenOnce];
 const givenOnce = {
   where: "narrow() takes one where(): the server keeps elements by one key",
   select: "narrow() takes one select(): list every part in it",
 } as const;
 
-/** What a step sends: the element key's wire name and its values; the parts in client names. */
 export interface ElementState {
   readonly where?: { readonly key: string; readonly values: readonly (string | number)[] };
   readonly parts?: readonly string[];
@@ -80,7 +77,6 @@ export class ElementQuery<
   }
 }
 
-/** The select term for a narrowed list: `fields[name in ["Word"]].(name,text)`. */
 export function elementTerm(wire: string, fields: Fields, state: ElementState): string {
   const filter = state.where
     ? `[${state.where.key} in [${state.where.values.map((value) => JSON.stringify(value)).join(",")}]]`

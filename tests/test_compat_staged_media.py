@@ -1,5 +1,3 @@
-"""Storage and field handling determine whether the next URL is fetched."""
-
 from pathlib import Path
 
 import pytest
@@ -58,7 +56,6 @@ def test_storage_result_precedes_next_download(
     expected_events = [("write", "prefix.mp3"), ("write", "failed.mp3")]
     if fields is not None:
         expected_events += [("download", "suffix.mp3"), ("write", "suffix.mp3")]
-    # No storage is retried when the final note operation replays the results.
     assert events == expected_events
     assert download_requests == ([] if fields is None else ["/200/declared"])
     assert Path(col.media.dir(), "prefix.mp3").read_bytes() == b"audio"

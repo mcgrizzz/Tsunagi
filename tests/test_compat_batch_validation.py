@@ -1,5 +1,3 @@
-"""Batch routing must preserve individual validation and collection boundaries."""
-
 from copy import deepcopy
 from unittest.mock import Mock
 

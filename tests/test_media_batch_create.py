@@ -1,5 +1,3 @@
-"""Public upload batches: partial failures, bounded dispatch and profile isolation."""
-
 import base64
 from pathlib import Path
 

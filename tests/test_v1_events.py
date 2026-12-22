@@ -1,11 +1,6 @@
 """
-Full-app tests for GET /v1/events.
-
-The TestClient buffers a streaming response completely - the request returns
-only when the generator terminates - so every request here carries `timeout`
-and/or `max_events`. Test events are queued when the stream subscribes.
-Hook delivery, reloads and uvicorn's shutdown need real
-Anki and are not covered here.
+The TestClient buffers a streaming response completely - the request returns only when the generator
+terminates
 """
 
 import json
@@ -27,7 +22,6 @@ def clean_broker():
 
 
 def parse_frames(body: str):
-    """[(event_name, data_dict|None), ...] - comments/retry lines skipped."""
     frames = []
     for block in body.split("\n\n"):
         name, data = None, None
@@ -42,7 +36,6 @@ def parse_frames(body: str):
 
 
 def get_stream_with_events(client, url, *events):
-    # The test client buffers the response. Wait for a real subscription before publishing.
     subscribe = broker.subscribe
 
     def subscribe_and_publish(**kwargs):
@@ -91,13 +84,11 @@ class TestStream:
         assert [f[1].get("phase") for f in frames[1:3]] == ["started", "finished"]
 
     def test_ready_states_the_heartbeat_interval(self, client):
-        # Clients treat a few intervals without bytes as a dead stream.
         ready = parse_frames(client.get("/v1/events?timeout=0.2").text)[0]
         assert ready[0] == "ready"
         assert ready[1]["heartbeat_ms"] == 15000
 
     def test_framing(self, client, monkeypatch):
-        # What docs/events.md promises small parsers.
         from tsunagi.http.v1 import events
 
         monkeypatch.setattr(events, "HEARTBEAT_SECONDS", 0.1)
@@ -120,8 +111,6 @@ class TestStream:
         assert parse_frames(text)[-1] == ("close", {"reason": "timeout"})
 
     def test_drain_closes_an_open_stream(self, client):
-        # The shutdown path: stop_server flips this flag before should_exit;
-        # a stream must end for shutdown before its timeout expires.
         threading.Timer(0.1, broker.begin_drain).start()
         resp = client.get("/v1/events?timeout=5")
         assert parse_frames(resp.text)[-1] == ("close", {"reason": "shutdown"})
@@ -131,8 +120,6 @@ class TestStream:
         assert broker._subscribers == {}
 
     def test_role_change_closes_an_open_stream(self, client, reset_settings):
-        # Auth is checked at connection time only, so a role change must close streams
-        # still running under the old one.
         threading.Timer(0.1, lambda: reset_settings.update(no_key_local_role="read_only")).start()
         resp = client.get("/v1/events?timeout=5")
         assert parse_frames(resp.text)[-1] == ("close", {"reason": "auth"})

@@ -18,7 +18,6 @@ class TestParseWhere:
         assert c.value == "Basic"
 
     def test_quoted_strings_are_json_strings(self):
-        # A client can JSON-encode any name, quotes and backslashes included.
         import json
 
         names = ['Ki"ku', "a\\b", "日本", "a]b, c"]
@@ -66,14 +65,11 @@ class TestParseWhere:
             parse_where(bad)
 
     def test_parse_error_is_value_error(self):
-        # route layer maps ValueError -> 400; the parse error must subclass it
         with pytest.raises(ValueError):
             parse_where("totally (broken")
 
 
 class TestUnicode:
-    """Anki field names and values are routinely non-ASCII."""
-
     def test_bare_unicode_value(self):
         pred = build_predicate(["name==犬"])
         assert pred({"name": "犬"})
@@ -130,11 +126,9 @@ class TestBuildPredicate:
         assert [r["id"] for r in rows if pred(r)] == [1]
 
     def test_cmp_same_type_only(self):
-        # "3" (str) must not compare against int threshold
         rows = [{"id": 1, "v": 5}, {"id": 2, "v": "5"}]
         pred = build_predicate(["v>=5"])
         assert [r["id"] for r in rows if pred(r)] == [1]
 
     def test_neq_means_none_equal(self):
-        # != over an array: NO element may equal the value
         assert self._filter("fields[].name!=Front") == [2]

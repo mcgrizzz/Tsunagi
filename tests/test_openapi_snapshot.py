@@ -14,7 +14,7 @@ SNAPSHOT = Path(__file__).parent / "snapshots" / "openapi.json"
 
 def test_openapi_matches_snapshot(client):
     schema = client.get("/openapi.json").json()
-    schema["info"].pop("version")  # a release bump is not a contract change
+    schema["info"].pop("version")
     current = json.dumps(schema, indent=2, sort_keys=True, ensure_ascii=False) + "\n"
     if os.environ.get("TSUNAGI_UPDATE_OPENAPI") == "1":
         SNAPSHOT.parent.mkdir(exist_ok=True)

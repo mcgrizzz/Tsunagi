@@ -1,5 +1,3 @@
-"""GET /v1/statistics/today and the /v1/review-days list: Anki's own counts."""
-
 import time
 
 import pytest
@@ -21,12 +19,11 @@ def cards(client, col):
 
 
 def review(col, cid, day, ivl=10, ms=5000):
-    """A review on Anki day `day` (0 today, -1 yesterday): an hour after it started."""
     start = col.sched.day_cutoff - 86400 * (1 - day)
     rid = (start + 3600) * 1000 + cid % 1000
     col.db.execute(
         "insert into revlog values (?,?,?,?,?,?,?,?,?)", rid, cid, -1, 3, ivl, ivl, 2500, ms, 1
-    )  # young or mature by lastIvl
+    )
 
 
 def date_of(col, day):
@@ -100,7 +97,6 @@ def test_a_bad_search_is_400(client, cards):
 
 
 def anki_today(col, search):
-    """Today's statistics as Anki's Statistics screen computes them (its graphs call)."""
     graphs = col._backend.graphs(search=search, days=0)
     today, counts = graphs.today, graphs.reviews.count
     studied = {
@@ -123,14 +119,11 @@ def anki_today(col, search):
 
 
 def test_today_is_what_anki_counts(client, col, cards):
-    # Today and the streak come from the revlog, not Anki's graphs; this holds
-    # them to Anki's own numbers on each CI Anki, so a change in its rules or its
-    # revlog table fails here. Every case its counting turns on: each kind (manual
-    # and rescheduled rows aren't answers), each button, lastIvl around 21 days and
-    # negative (learning steps in seconds), the second the day starts (today's, but
-    # the review graph's day -1), the last second before the next day, a review
-    # stamped after it, a gap in the streak, and a deleted card's reviews (counted
-    # for the whole collection only).
+    # Every case its counting turns on: each kind (manual and rescheduled rows aren't answers), each
+    # button, lastIvl around 21 days and negative (learning steps in seconds), the second the day
+    # starts (today's, but the review graph's day -1), the last second before the next day, a review
+    # stamped after it, a gap in the streak, and a deleted card's reviews (counted for the whole
+    # collection only).
     cutoff, rows = col.sched.day_cutoff, []
 
     def add(cid, secs, kind, ease=3, last=10, ms=1000):
@@ -140,21 +133,19 @@ def test_today_is_what_anki_counts(client, col, cards):
     for kind in range(6):
         for ease, last in ((1, 20), (2, 21), (4, -600), (3, 400)):
             add(cards[kind % 3], start + 600 + kind * 10, kind, ease, last, ms=100 * (kind + 1))
-    add(cards[0], start, 1, last=30)  # the second today starts
-    add(cards[1], start - 1, 1)  # yesterday's last second
-    add(cards[2], cutoff - 1, 2, ease=1)  # today's last second
-    add(cards[0], cutoff + 30, 0)  # stamped after today
+    add(cards[0], start, 1, last=30)
+    add(cards[1], start - 1, 1)
+    add(cards[2], cutoff - 1, 2, ease=1)
+    add(cards[0], cutoff + 30, 0)
     for day in (-2, -3, -5):
         add(cards[1], start + day * 86400 + 600, 1)
-    add(99, start + 900, 1, last=50)  # a card that no longer exists
+    add(99, start + 900, 1, last=50)
     for row in rows:
         col.db.execute("insert into revlog values (?,?,?,?,?,?,?,?,?)", *row)
     for search in ("", "tag:stat", "tag:none"):
         expected = anki_today(col, search)
         body = client.get("/v1/statistics/today", params={"search": search}).json()
-        body.pop("stats")  # the request's own timing
+        body.pop("stats")
         assert body == expected, search
-    assert (
-        anki_today(col, "")["reviews"] != anki_today(col, "tag:stat")["reviews"]
-    )  # the deleted card's
+    assert anki_today(col, "")["reviews"] != anki_today(col, "tag:stat")["reviews"]
     assert anki_today(col, "")["streak"] == 4

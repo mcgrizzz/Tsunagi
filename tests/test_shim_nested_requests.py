@@ -1,5 +1,3 @@
-"""Nested request regressions independent of the optional upstream checkout."""
-
 import pytest
 
 from tsunagi.adapters.settings import Settings

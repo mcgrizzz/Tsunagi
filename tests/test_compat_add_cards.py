@@ -1,5 +1,3 @@
-"""Focused Add Cards regressions; no live windows or upstream checkout needed."""
-
 import base64
 from types import SimpleNamespace
 

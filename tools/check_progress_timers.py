@@ -41,7 +41,6 @@ def check(app, shots, base):
     until(app, bound, 30, "the server never took its port")
 
     def settled():
-        """The main window's child count once Anki is idle and deferred deletes are done."""
         for _ in range(3):
             app.processEvents()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
@@ -70,7 +69,7 @@ def check(app, shots, base):
         assert not errors, errors
         until(app, lambda: mw.progress._levels == 0, 30, "an operation never finished")
 
-    writes(3)  # anything made once (the first operation's lazy setup) is made now
+    writes(3)
     before = settled()
     writes(WRITES)
     after = settled()
@@ -98,7 +97,6 @@ def check(app, shots, base):
     )
     print("PASS: an operation that showed its progress window leaves nothing", flush=True)
 
-    # Tsunagi's own: the event stream's two timers go when the server stops.
     before = settled()
     for i in range(3):
         done = []
@@ -115,8 +113,6 @@ def check(app, shots, base):
     )
     print("PASS: restarting the server leaves nothing", flush=True)
 
-    # Whether Anki itself still leaks them, bypassing the workaround: a note for
-    # when Tsunagi can drop it, not a failure.
     progress = mw.progress
     before = settled()
     type(progress).start(progress, parent=mw)

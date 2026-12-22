@@ -1,9 +1,7 @@
-"""AnkiConnect argument names, isolated from native request validation.
+"""AnkiConnect argument names.
 
 Snapshot: 1f872f9ea7149dc29b362971b4e22dc67a22e41a (2026-11-25), the same as
 de6e6e1b (2025-12-05) plus cardsInfo's `fields` (0a5be02, 2026-10-12).
-The differential suite checks this against the pinned upstream methods.
-Only argument binding belongs here; action handlers own value semantics.
 """
 
 from typing import Any
@@ -145,20 +143,15 @@ SIGNATURES = {
 
 
 def validate_arguments(action: str, params: Any) -> None:
-    """Reject extra/missing keyword arguments before any action side effects."""
     signature = SIGNATURES.get(action)
     if signature is None:
         return
     if not isinstance(params, dict):
-        # The installed addon module name varies. Keep the portable class/action
-        # part of Python's **kwargs diagnostic rather than a harness module name.
         raise ValueError(
             f"AnkiConnect.{action}() argument after ** must be a mapping, "
             f"not {type(params).__name__}"
         )
     required, optional, _variadic, _aliases = signature
-    # The pinned reference has no aliases or variadic public signatures.
-    # Snapshot verification requires an explicit update if upstream adds them.
     allowed = required + optional
     for name in params:
         if name not in allowed:

@@ -1,5 +1,3 @@
-"""Check optimized selections against the existing glom semantics."""
-
 import pytest
 from glom import glom
 

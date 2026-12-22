@@ -1,5 +1,3 @@
-"""Fixed upstream differences, also checked without an upstream checkout."""
-
 from pathlib import Path
 
 import pytest

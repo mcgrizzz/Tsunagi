@@ -1,4 +1,3 @@
-// The README's example, compiled by `npm test` (test/readme.test.mjs keeps them the same).
 import { Tsunagi } from "../src/index.js";
 
 declare const settings: { apiKey: string };

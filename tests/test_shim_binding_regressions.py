@@ -1,5 +1,3 @@
-"""Shim binding must reject requests before collection or permission effects."""
-
 from tsunagi.http.compat.ankiconnect import handle_ankiconnect_rpc
 
 

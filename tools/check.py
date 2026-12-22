@@ -45,7 +45,6 @@ def verify_policy(lint, types, npm):
         # The README test needs a repository. Keep the hook's Git index out of the copies.
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         subprocess.run(["git", "init", "--quiet", directory], env=env, check=True)
-        # Capture each example separately. Only the real run writes a JUnit report.
         env["npm_config_node_options"] = "--test-reporter=spec --test-reporter-destination=stdout"
 
         def reject(command, cwd, path, source, diagnostic, policy):
@@ -81,7 +80,6 @@ def verify_policy(lint, types, npm):
             modules.symlink_to(CLIENT / "node_modules", target_is_directory=True)
         except OSError:  # Windows can refuse links.
             shutil.copytree(CLIENT / "node_modules", modules, symlinks=True)
-        # Each mistake passes the earlier steps, so only the intended step can reject it.
         script = "the test script in packages/typescript/package.json"
         probes = (
             ("src/probe.ts", "export const a = 1", "Format issues", script),
@@ -111,7 +109,7 @@ def verify_policy(lint, types, npm):
 
         with ThreadPoolExecutor() as pool:
             jobs = [pool.submit(check_copy, *probe) for probe in probes]
-            for job in jobs:  # Report failures in the original order.
+            for job in jobs:
                 job.result()
 
 
@@ -127,7 +125,6 @@ def client_check(lint, types):
             "npm_config_node_options": "--test-reporter=spec --test-reporter-destination=stdout "
             f'--test-reporter=junit --test-reporter-destination="{report.as_posix()}"'
         }
-        # A shortened test script must never pass a stale build to the live test.
         for command in ([npm, "run", "clean"], [npm, "test"]):
             client = subprocess.run(command, cwd=CLIENT, env=env, check=False)
             if client.returncode:
@@ -157,10 +154,8 @@ def backend_tests():
     command = [sys.executable, "-m", "pytest", "-q", "-rsx"]
     # A pytest.ini or a filter saved in addopts must not narrow the full run.
     command += ["-c", "pyproject.toml", "-o", "addopts=--import-mode=importlib"]
-    # Keep only the files of failed tests.
     command += ["-o", "tmp_path_retention_policy=failed"]
     if importlib.util.find_spec("xdist"):
-        # More than 16 workers was slower on a machine with 32 threads.
         command += ["-p", "xdist", "-n", "auto", "--maxprocesses=16"]
     else:
         print("For a faster run: python -m pip install pytest-xdist", flush=True)
@@ -168,13 +163,10 @@ def backend_tests():
 
 
 def ruff_files(root, lint, *, write):
-    """Use the same existing files for lint, comma safety and formatting."""
-
     def discover(*options):
         output = subprocess.check_output([*lint, "--show-files", *options, "."], cwd=root)
         return {Path(os.fsdecode(line)).relative_to(root) for line in output.splitlines()}
 
-    # The hook exports only the index. It has no .git directory and may contain .ignore.
     checkout = (root / ".git").exists()
     if write and not checkout:
         sys.exit("Use --write in a Git checkout so private files can be excluded.")
@@ -240,7 +232,6 @@ def main() -> int:
     if lint_result.returncode or errors:
         return 1
 
-    # Even a file-wide suppression must not let the formatter merge two permissions.
     commas = subprocess.run(
         [*lint, "--ignore-noqa", "--select", "ISC001,ISC004", *paths], cwd=ROOT, check=False
     )
@@ -260,7 +251,6 @@ def main() -> int:
         "--error-on-warning",
         "--no-respect-ignore-files",
     ]
-    # Reserve the success message for the end of the combined check.
     checked = subprocess.run(types, cwd=ROOT, stdout=subprocess.PIPE, check=False)
     if checked.returncode:
         sys.stderr.buffer.write(checked.stdout)

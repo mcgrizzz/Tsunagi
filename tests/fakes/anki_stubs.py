@@ -1,25 +1,3 @@
-"""
-Fake `aqt` module so tsunagi's Anki-facing code imports and runs under pytest.
-Everything is synchronous and in-process: run_on_main calls inline,
-QueryOp/CollectionOp execute immediately against `mw.col`.
-
-`anki` itself is NOT faked - the real pylib is a test dependency and `mw.col`
-is a real Collection. Only `aqt` is stubbed, because it drags in Qt and its
-threading is the part we actually want to short-circuit. Anything from
-anki.collection / anki.errors / anki.utils is the genuine article.
-
-Faithful to the exact contract in tsunagi/adapters/ops.py:
-- QueryOp(parent=, op=, success=) + .failure(cb) + .run_in_background();
-  success receives the raw result.
-- CollectionOp(parent=, op=) with .success(cb)/.failure(cb) attached AFTER
-  construction; success receives the ResultWithChanges object raw (ops.py
-  unwraps .value itself).
-
-The `mw` object itself must stay the same instance forever because ops.py
-does `from aqt import mw` once at import time; the `col` fixture swaps
-`mw.col` underneath it.
-"""
-
 import sys
 import types
 
@@ -33,12 +11,9 @@ class _FakeMainWindow:
     def __init__(self):
         self.col = None
         self.taskman = _TaskMan()
-        # notesInfo reports the profile name
         self.pm = types.SimpleNamespace(name="User 1")
-        # AnkiConnect's replaceTags shows Anki's progress bar (client references).
         self.progress = types.SimpleNamespace(start=lambda *a, **k: None, finish=lambda: None)
 
-    # AnkiConnect asks Anki to refresh its windows after some edits.
     def requireReset(self, *args, **kwargs):
         pass
 
@@ -82,7 +57,7 @@ class CollectionOp:
         self._failure = cb
 
     def run_in_background(self, *, initiator=None):
-        self.initiator = initiator  # recorded so tests can assert tagging
+        self.initiator = initiator
         try:
             res = self._op(mw.col)
         except Exception as e:
@@ -90,13 +65,12 @@ class CollectionOp:
                 raise
             self._failure(e)
         else:
-            self.result = res  # recorded so tests can assert the op's changes
+            self.result = res
             if self._success is not None:
                 self._success(res)
 
 
 def install() -> None:
-    """Register the fake aqt modules in sys.modules (idempotent)."""
     if "aqt" in sys.modules:
         return
 

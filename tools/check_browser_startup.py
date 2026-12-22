@@ -30,8 +30,6 @@ def check(app, screenshot):
         return console(page, level, message, line, source)
 
     with patch.object(AnkiWebPage, "javaScriptConsoleMessage", record_console):
-        # The API request itself must open and search the Browser. Do not warm it up or
-        # wait for WebEngine before this call: that would hide the race.
         with ThreadPoolExecutor(max_workers=1) as pool:
             future = pool.submit(gui.ac_browse, f"cid:{cid}")
             until(app, future.done)

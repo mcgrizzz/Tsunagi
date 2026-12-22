@@ -71,8 +71,6 @@ caps = SourceCaps(
         IndexSpec(path=("id",), fetch_values=get_card_rows_by_ids, coerce=_int_id),
         IndexSpec(path=("note_id",), fetch_values=get_cards_of_notes, coerce=_int_id),
     ],
-    # page_ids: bare and where-filtered listings walk the cards primary key
-    # keyset-style instead of materializing every card id per page request.
     search=SearchSpec(
         find_ids=find_card_ids,
         hydrate=get_card_rows_by_ids,
@@ -91,9 +89,6 @@ caps = SourceCaps(
         frozenset({"next_reviews"}),
         frozenset({"retrievability"}),
     ),
-    # No MutationCaps: cards aren't created or deleted directly - they're
-    # generated from notes by a notetype's templates. Everything a caller can
-    # legitimately change about a card is a scheduling verb below.
 )
 
 router = create_resource_routes(
@@ -116,15 +111,6 @@ def _verb(
     permission: str = "write:cards",
     because: Optional[str] = None,
 ) -> Callable:
-    """
-    Register a batch scheduling route.
-
-    A REST deviation on purpose: these are operations on a set of cards, not
-    edits to one card's representation, and doing them one PATCH at a time
-    would mean one undo entry (and one op) per card. Same `resource:verb`
-    convention as POST /v1/notes:check.
-    """
-
     def decorate(fn: Callable) -> Callable:
         operation_id = "cards" + "".join(p.capitalize() for p in path.split("-"))
         return router.post(
@@ -203,7 +189,7 @@ def forget(body: ForgetRequest = Body(...)) -> VerbResult:
 @handle_mutation_errors("delete-empty")
 def delete_empty(body: Optional[EmptyCardsRequest] = Body(None)) -> dict:
     start = time.perf_counter()
-    body = body or EmptyCardsRequest()  # no body: Anki's defaults
+    body = body or EmptyCardsRequest()
     if not body.keep_notes and not permitted("write:notes"):
         raise HTTPException(status_code=403, detail=current_denial("write:notes"))
     plan = (
@@ -384,8 +370,6 @@ def _invalid(loc: tuple, msg: str) -> RequestValidationError:
 @handle_mutation_errors("batch")
 def batch(body: BatchRequest = Body(...)) -> BatchResult:
     start = time.perf_counter()
-    # Each step is checked against its verb's body here, so a bad one is the
-    # same 422 any body gets, located in `operations`.
     if not body.operations:
         raise _invalid(("body", "operations"), "at least one operation is required")
     parsed = []

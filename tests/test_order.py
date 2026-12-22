@@ -1,5 +1,3 @@
-"""order=: Anki's Browser sorts for cards and notes, fields elsewhere; ties in ascending id; paging."""
-
 import pytest
 
 
@@ -21,7 +19,6 @@ def data(client, col, answer_cards):
 
 
 def walk(client, path, method="GET", **params):
-    """Every row's id, a page of `limit` at a time when a limit is given."""
     out, params = [], dict(params)
     while True:
         if method == "GET":
@@ -73,7 +70,7 @@ def test_row_field_names_order_as_their_browser_sort(client, data, path, field, 
             path, params={"order": field + direction, "select": f"id,{field}"}
         ).json()["items"]
         assert [r["id"] for r in rows] == walk(client, path, order=same_as + direction, select="id")
-        keys = [(r[field], r["id"]) for r in rows]  # ordered by the field, ties by id
+        keys = [(r[field], r["id"]) for r in rows]
         assert keys == sorted(keys, key=lambda k: (-k[0] if direction else k[0], k[1]))
 
 
@@ -105,7 +102,7 @@ def test_order_keeps_where_both_in_sql_and_python(client, data):
         limit=3,
         select="id",
         where=["reps>=1", 'deck_name=="Default"'],
-    )  # the first in SQL, the second in Python
+    )
     assert got == expected and expected
 
 
@@ -169,8 +166,6 @@ def test_what_cant_be_sorted_is_a_400(client, data, path, order, message):
 
 
 def test_every_documented_sort_is_taken(client, data):
-    # A field that is null on every row still sorts: no deck here has
-    # its own limits or desired retention, yet the description lists them.
     spec = client.get("/openapi.json").json()
     for path, item in spec["paths"].items():
         for parameter in item.get("get", {}).get("parameters", []):
@@ -186,7 +181,7 @@ def test_a_cursor_survives_a_row_leaving_between_pages(client, data):
         "/v1/cards", params={"order": "interval:desc", "limit": 3, "select": "id"}
     ).json()
     order = anki_order(data, "cardIvl", True)
-    data.sched.suspend_cards([order[5]])  # changes nothing about the sort
+    data.sched.suspend_cards([order[5]])
     data.remove_notes([data.get_card(order[3]).nid])
     rest = walk(
         client, "/v1/cards", order="interval:desc", select="id", cursor=first["next_cursor"]

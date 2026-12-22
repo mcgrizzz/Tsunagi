@@ -1,25 +1,3 @@
-"""
-Idempotency keys, for creating notes and media and for every other write.
-
-A write that outlasts op_timeout_seconds answers 503 but still runs once Anki
-is free, so a client that retries creates the note or file twice. With an
-`Idempotency-Key` header the first attempt's result is recorded when the
-write completes (not when the HTTP wait ends), and a retry with the same key
-returns that result instead of writing again, or waits for it while the
-first attempt is still running.
-
-Keys are scoped to the caller, collection and route and kept for TTL seconds. A reused
-key with a different request is refused. A first attempt that fails is
-forgotten, so its retry runs again.
-
-POST /v1/notes and POST /v1/media record their whole response (`run`). Every
-other write is covered by `Journal`: the middleware opens one per request with
-a key, and each step the request takes (ops.recorded: collection writes,
-main-thread calls, starting a job, an export) records its result when it
-ends. A retry runs the route again, and each step returns its recorded result
-instead of running a second time; a job's retry gets the same job.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -33,8 +11,8 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from ..shared.errors import AnkiBusyError, ValidationError
 from . import ops
 
-TTL = 600.0  # seconds a key is remembered after its request started (x-retention-seconds)
-MAX_ENTRIES = 10_000  # a memory guard only: clients count on TTL
+TTL = 600.0
+MAX_ENTRIES = 10_000
 
 
 class _Entry:
@@ -54,13 +32,10 @@ class IdempotencyStore:
         self._entries: "OrderedDict[Tuple[str, ...], _Entry]" = OrderedDict()
 
     def _expire(self, now: float) -> None:
-        """Forget finished keys past TTL, then the oldest finished beyond
-        MAX_ENTRIES, before their TTL: logged, since a client may still
-        resend them. A write still running is never forgotten."""
         expired = []
         for scope, entry in self._entries.items():
             if now - entry.started < TTL:
-                break  # entries are in start order: the rest are newer
+                break
             if entry.done.is_set():
                 expired.append(scope)
         for scope in expired:
@@ -81,7 +56,6 @@ class IdempotencyStore:
             )
 
     def begin(self, scope: Tuple[str, ...], fingerprint: str) -> Tuple[_Entry, bool]:
-        """(entry, True) for a new key; (existing entry, False) for a retry."""
         with self._lock:
             self._expire(time.monotonic())
             entry = self._entries.get(scope)
@@ -102,12 +76,11 @@ class IdempotencyStore:
     def fail(self, scope: Tuple[str, ...], entry: _Entry, error: BaseException) -> None:
         with self._lock:
             if self._entries.get(scope) is entry:
-                del self._entries[scope]  # a retry runs the write again
+                del self._entries[scope]
         entry.error = error
         entry.done.set()
 
     def reset(self) -> None:
-        """Test helper."""
         with self._lock:
             self._entries.clear()
 
@@ -116,17 +89,13 @@ store = IdempotencyStore()
 
 
 def collection() -> str:
-    """The open collection. Keys belong to it too: after a profile switch, a
-    retry is a new request there, not the other profile's answer.
-    Cursors name it as well (shared/pagination.py)."""
-    from aqt import mw  # at call time: the main window Anki has now
+    from aqt import mw
 
     col = mw.col
     return col.path if col is not None else ""
 
 
 def scope(route: str, key: str) -> Tuple[str, ...]:
-    """Keys belong to the app that sent them (or its No key row)."""
     from ..shared.permissions import current_caller
 
     caller = current_caller.get()
@@ -143,11 +112,6 @@ def run(
     request_fingerprint: str,
     start: Callable[[Callable[[Dict[str, Any]], None], Callable[[BaseException], None]], None],
 ) -> Tuple[Dict[str, Any], bool]:
-    """
-    (response body, replayed). `start(done, fail)` begins the write and must
-    call exactly one of them when it ends, however late. Waits op_timeout_seconds
-    like any write; past that, 503 while the write carries on.
-    """
     entry, new = store.begin(scope, request_fingerprint)
     if new:
         try:
@@ -168,9 +132,6 @@ def run(
     return entry.body or {}, not new
 
 
-# Every other write: one journal per request with a key.
-
-
 class _Write:
     __slots__ = ("done", "result", "error")
 
@@ -181,12 +142,10 @@ class _Write:
 
 
 class _Record:
-    """The collection writes one keyed request made, in call order."""
-
     def __init__(self, fingerprint: str) -> None:
         self.fingerprint = fingerprint
         self.writes: list = []
-        self.first_done = threading.Event()  # the first attempt's request ended
+        self.first_done = threading.Event()
         self.started = time.monotonic()
 
     def settled(self) -> bool:
@@ -194,8 +153,6 @@ class _Record:
 
 
 class Journal:
-    """One request's view of its record; ops.collection_op_call calls `run`."""
-
     def __init__(self, record: _Record, retry: bool) -> None:
         self.record, self.retry, self.replayed = record, retry, False
         self._next = 0
@@ -206,11 +163,9 @@ class Journal:
         timeout: Optional[float],
         rerun_if: Optional[Callable[[Any], bool]] = None,
     ) -> Any:
-        """The write's result: recorded for a retry, else from `start(done, fail)`."""
         index, self._next = self._next, self._next + 1
         record = self.record
         if self.retry and index >= len(record.writes) and not record.first_done.is_set():
-            # The first attempt may still reach this write; wait for it to end.
             if not ops.wait(record.first_done, ops.op_timeout()):
                 raise AnkiBusyError(
                     "The first request with this Idempotency-Key is still running; "
@@ -223,7 +178,7 @@ class Journal:
                 and (write.error is not None or (rerun_if is not None and rerun_if(write.result)))
             )
             if new:
-                write = _Write()  # a failed write runs again, as without a key
+                write = _Write()
                 if index < len(record.writes):
                     record.writes[index] = write
                 else:
@@ -284,7 +239,6 @@ class _Journals:
             journal.record.first_done.set()
 
     def reset(self) -> None:
-        """Test helper."""
         with self.lock:
             self._records.clear()
 

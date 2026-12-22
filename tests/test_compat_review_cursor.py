@@ -1,5 +1,3 @@
-"""cardReviews binds raw cutoffs while native review reads keep integer inputs."""
-
 import pytest
 
 

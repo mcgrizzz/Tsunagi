@@ -28,8 +28,6 @@ class ReviewInfo(AliasedRequestBody):
     history imports - and reuses this model, so rows round-trip read<->write.
     """
 
-    # Epoch milliseconds of the review, and the row's identity. Also the
-    # keyset pagination key, which is why pages come back in review order.
     id: int = Field(description="When the review happened, epoch milliseconds; also the row's id.")
     card_id: int = Field(alias="cid", description="Id of the card reviewed.")
     usn: int = Field(0, description="Update sequence number for syncing; -1 means not yet synced.")
@@ -87,7 +85,7 @@ class ReviewInfo(AliasedRequestBody):
         ),
     )
 
-    @validator("*", allow_reuse=True)  # reload_addon defines it again
+    @validator("*", allow_reuse=True)
     def _fits_a_column(cls, value: int) -> int:
         # An SQLite integer column holds 64 bits. A larger number would be
         # stored as a float, or refused for the id.
@@ -97,9 +95,6 @@ class ReviewInfo(AliasedRequestBody):
 
 
 class InsertReviewsRequest(RequestBody):
-    # Same shape GET /v1/reviews returns (aliases accepted), so a row read
-    # from one collection can be posted into another unchanged. Only `id` and
-    # `card_id` are required; everything else has the column's natural default.
     reviews: List[ReviewInfo]
 
 

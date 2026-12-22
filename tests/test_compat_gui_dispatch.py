@@ -1,5 +1,3 @@
-"""Import/check/exit dispatch tests; no real dialogs, repair or process exit."""
-
 import sys
 from types import ModuleType, SimpleNamespace
 

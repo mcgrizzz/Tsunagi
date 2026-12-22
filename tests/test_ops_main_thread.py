@@ -1,8 +1,3 @@
-"""
-A blocking op call made on Anki's main thread fails at once and says why. The op's result
-arrives on that thread, so waiting there could only time out, or never end with FOREVER.
-"""
-
 import time
 
 import pytest
@@ -13,7 +8,6 @@ from tsunagi.adapters import ops
 
 @pytest.fixture()
 def deferred(monkeypatch):
-    """Ops finish later, as in Anki: in the background, then back on the main thread."""
     queued = []
     for cls in (anki_stubs.QueryOp, anki_stubs.CollectionOp):
         real = cls.run_in_background
@@ -42,5 +36,4 @@ def test_a_wait_on_the_main_thread_fails_at_once(col, deferred, call):
 
 
 def test_an_op_that_finishes_inline_still_returns(col):
-    # Nothing to wait for: the result is already there.
     assert ops.query_op_call(lambda col: col.note_count()) == 0

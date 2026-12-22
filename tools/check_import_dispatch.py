@@ -24,7 +24,6 @@ def check_mode(app, compat):
                 observations.append((dialog.isVisible(), request.done()))
                 dialog.reject()
 
-            # Keep a genuine nested Qt event loop open past the operation timeout.
             QTimer.singleShot(300, cancel)
             dialog.exec()
 

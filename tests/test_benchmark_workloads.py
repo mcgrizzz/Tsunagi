@@ -1,10 +1,3 @@
-"""The end-to-end benchmark workloads give the same answer through both Tsunagi APIs.
-
-Runs the real runner against the real app over HTTP, on a disposable collection
-shaped like the testing profile (Kiku in a Mining deck). Timings here mean
-nothing; the live desktop run is in docs/benchmarks.md.
-"""
-
 import asyncio
 from itertools import pairwise
 from pathlib import Path
@@ -23,12 +16,11 @@ def server(col, reset_settings, monkeypatch):
     from tsunagi.app import app
 
     monkeypatch.setattr(aqt.mw, "pm", SimpleNamespace(name="Bench"), raising=False)
-    # The Browser closed, as on the benchmark profile (Game Sentence Miner asks for its selection).
     monkeypatch.setattr(
         aqt, "dialogs", SimpleNamespace(_dialogs={"Browser": (None, None)}), raising=False
     )
     mm = col.models
-    for note_type_name in (bw.MODEL, "Kiku+"):  # the profile also has a second note type
+    for note_type_name in (bw.MODEL, "Kiku+"):
         model = mm.new(note_type_name)
         for name in (
             bw.TERM_FIELD,
@@ -52,11 +44,9 @@ def server(col, reset_settings, monkeypatch):
         note = col.new_note(model)
         note[bw.TERM_FIELD] = f"word{i}"
         col.add_note(note, mining)
-    # Saved under both note types, like よし: Yomitan lists both notes.
     old = col.new_note(mm.by_name("Kiku+"))
     old[bw.TERM_FIELD] = "word3"
     col.add_note(old, mining)
-    # A small Kaishi 1.5k: five cards, three of them reviewed (set due, which logs a review).
     kaishi = col.decks.id("Kaishi 1.5k")
     for i in range(5):
         note = col.new_note(mm.by_name("Basic"))
@@ -108,11 +98,8 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
         assert (
             native[name]["trials"][1]["result_sha256"] == shim[name]["trials"][1]["result_sha256"]
         )
-    # 10 popups, one word added from each: the check + the duplicates' notes + 2
-    # (the note with its files, suspend) through /v1; 3 for the check + 5 through AnkiConnect.
     assert native["mine_session"]["trials"][1]["requests"] == 40
     assert shim["mine_session"]["trials"][1]["requests"] == 80
-    # Each timed request is logged in order, by action or path, never with its query.
     log = shim["mine_session"]["trials"][1]["request_log"]
     assert len(log) == 80 and log[0]["what"] == "canAddNotesWithErrorDetail"
     assert all(a["end_ms"] <= b["start_ms"] for a, b in pairwise(log))
@@ -123,27 +110,20 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
         native["client_settings"]["trials"][1]["requests"],
         shim["client_settings"]["trials"][1]["requests"],
     ) == (3, 3)
-    # One mined note with audio and a picture: the note with its files through /v1;
-    # two media stores and the note through AnkiConnect.
     assert (
         native["mine_with_media"]["trials"][1]["requests"],
         shim["mine_with_media"]["trials"][1]["requests"],
     ) == (1, 3)
-    # A 20-note file: deck check, then the notes with their pictures through /v1;
-    # one multi through AnkiConnect.
     assert (
         native["sync_notes_batch"]["trials"][1]["requests"],
         shim["sync_notes_batch"]["trials"][1]["requests"],
     ) == (2, 1)
-    # The first 10 new cards and the total: the page, then every ID, in both.
     assert (
         native["first_page_cards"]["trials"][1]["requests"],
         shim["first_page_cards"]["trials"][1]["requests"],
     ) == (2, 2)
     page = native["first_page_cards"]["result_sample"]
     assert page["total"] == 15 and len(page["cards"]) == 10 and page["cards"][0]["front"] == "word0"
-    # Yomine's vocab: both mapped note types, only the fields it reads, asked for as
-    # its Tsunagi mode does: the note IDs, those notes, then the latest intervals.
     assert [r["what"] for r in native["known_words_snapshot"]["trials"][1]["request_log"]] == [
         "POST /v1/notes/query",
         "POST /v1/notes/query",
@@ -153,8 +133,6 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
     assert len(vocab) == 13 and {v["term"] for v in vocab.values()} == {
         f"word{i}" for i in range(12)
     }
-    # The fewest AnkiConnect requests a tool was seen to use for each goal, against the
-    # Tsunagi API's (tools/benchmark_workloads.py says which requests each one sends).
     assert {
         n: (native[n]["trials"][1]["requests"], shim[n]["trials"][1]["requests"])
         for n in WORKLOADS[6:]
@@ -165,7 +143,6 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
         "known_words_import": (2, 2),
         "bulk_add_notes": (2, 5),
     }
-    # jiten: the three reviewed Kaishi cards are its known words, each with its review.
     imported = native["known_words_import"]["result_sample"]
     assert len(imported["known"]) == 3 and len(imported["reviews"]) == 3
     outcomes = native["sync_notes_batch"]["result_sample"]["outcomes"]
@@ -173,8 +150,7 @@ def test_both_apis_give_the_same_answers_with_fewer_tsunagi_requests(server, tmp
 
 
 def test_the_collection_size_comes_with_the_results(server, tmp_path):
-    # 12 Kiku notes, the Kiku+ one and 5 Kaishi ones, one card each. The 3 given
-    # a due date have review log rows, but Anki doesn't count them as reviews.
+    # The 3 given a due date have review log rows, but Anki doesn't count them as reviews.
     size = asyncio.run(bw.collection(bw.Client(bw.Endpoint.parse(server), None)))
     assert {k: size[k] for k in ("notes", "cards", "reviews", "media_files")} == {
         "notes": 18,
@@ -186,7 +162,6 @@ def test_the_collection_size_comes_with_the_results(server, tmp_path):
 
 
 def test_a_side_hash_changes_only_with_what_that_side_runs():
-    # tools/extract_benchmarks.py --reuse trusts an API's old results while its side's hash holds.
     source = Path(bw.__file__).read_text(encoding="utf-8")
     before = bw.side_sha256(source)
 
@@ -194,12 +169,9 @@ def test_a_side_hash_changes_only_with_what_that_side_runs():
         assert source.count(old) == 1
         return bw.side_sha256(source.replace(old, new))
 
-    # A workload's Tsunagi API side changes that side only.
     one = changed("card_id,interval", "card_id,interval,rating")
     assert one["ankiconnect"] == before["ankiconnect"] and one["tsunagi"] != before["tsunagi"]
-    # What only describes a workload, and the report writing, change neither side.
     assert changed("Yomine: known-word refresh", "Yomine: updated description") == before
     assert changed("One new connection per request", "Each request opens a connection") == before
-    # The client that sends every request is both sides'.
     client = changed("self.requests += 1", "self.requests += 2")
     assert client["ankiconnect"] != before["ankiconnect"] and client["tsunagi"] != before["tsunagi"]

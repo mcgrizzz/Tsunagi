@@ -1,5 +1,3 @@
-"""Permissions: every route and action declares a fitting one, and roles enforce them."""
-
 import pytest
 from access import key_required
 from fastapi import Depends, FastAPI
@@ -21,7 +19,6 @@ from tsunagi.shared.permissions import (
 
 
 def test_every_route_permission_fits_its_path():
-    # app.py checks this too, but only for the routes above its check.
     routes = [route for route in app.routes if isinstance(route, APIRoute)]
     problems = [declaration_problem(r.methods, r.path, r.openapi_extra) for r in routes]
     assert routes and [p for p in problems if p] == []
@@ -107,7 +104,6 @@ def test_every_compat_action_declares_a_known_permission():
 
 
 def test_default_role_allows_every_ankiconnect_action():
-    # Swapping Tsunagi in for AnkiConnect must just work.
     grants = frozenset(BUILTIN_ROLES["default"]["grants"])
     assert [
         a for a in registry.list_actions() if not allows(grants, registry.permission_of(a))
@@ -124,7 +120,7 @@ def test_unknown_permission_is_rejected():
 def test_an_area_grant_covers_its_names_but_a_name_does_not_cover_the_area():
     assert allows(frozenset({"write"}), "write:notes")
     assert allows(frozenset({"write"}), "write")
-    assert not allows(frozenset({"write:notes"}), "write")  # undo needs all of write
+    assert not allows(frozenset({"write:notes"}), "write")
     assert not allows(frozenset({"write:notes"}), "write:cards")
 
 
@@ -156,7 +152,6 @@ def test_read_only_app_reads_but_cannot_write_through_ankiconnect(client, col, r
 
 
 def test_an_app_turned_off_is_refused_and_does_not_fall_back_to_no_key(client, col, reset_settings):
-    # This computer's No key row stays Default, so falling back would let it in.
     reset_settings.update(
         apps=[{"name": "Yomitan", "key": "yk", "role": "default", "enabled": False}]
     )
@@ -167,7 +162,7 @@ def test_an_app_turned_off_is_refused_and_does_not_fall_back_to_no_key(client, c
     )
     denied = client.post("/", json={"action": "deckNames", "version": 6, "key": "yk"}).json()
     assert denied["result"] is None and "Yomitan is turned off" in denied["error"]
-    assert client.get("/v1/decks").status_code == 200  # keyless callers are unaffected
+    assert client.get("/v1/decks").status_code == 200
 
 
 def test_undo_needs_all_of_write(client, reset_settings):

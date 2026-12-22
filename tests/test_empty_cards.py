@@ -1,5 +1,3 @@
-"""POST /v1/cards:delete-empty: Anki's Tools > Empty Cards, with a dry run."""
-
 import pytest
 from access import key_required
 
@@ -8,7 +6,6 @@ ROUTE = "/v1/cards:delete-empty"
 
 @pytest.fixture()
 def empties(col):
-    """A note whose Card 2 is empty, a cloze note whose cards are all empty, and a full note."""
     m = col.models
     half = col.new_note(m.by_name("Basic (and reversed card)"))
     half["Front"], half["Back"] = "f", "b"

@@ -1,5 +1,3 @@
-"""Statistics (6.6), from the data behind Anki's Statistics screen."""
-
 from __future__ import annotations
 
 from typing import Any, Dict
@@ -32,8 +30,6 @@ class TodayStatistics(BaseModel):
 
 
 class ReviewDay(BaseModel):
-    """A row of GET /v1/review-days: one Anki day with reviews."""
-
     date: str = Field(
         description=(
             'The Anki day, as the date it started (days start at the "Next day starts at" hour).'

@@ -1,5 +1,3 @@
-"""Resolve sources on the request thread; store bounded chunks in one collection."""
-
 import logging
 from typing import Callable, List, Optional, Tuple
 
@@ -16,7 +14,6 @@ from ...shared.schemas.media import (
 from ..ops import query_op_call
 from .media import store_media_bytes
 
-# These bound pending decoded bytes and collection dispatch work, not request size.
 UPLOAD_CHUNK_BYTES = 8 * 1024 * 1024
 UPLOAD_CHUNK_FILES = 64
 
@@ -59,9 +56,6 @@ def create_media(
     resolve: Callable[[MediaUpload], tuple],
     timeout: Optional[float] = None,
 ) -> MediaCreateResponse:
-    """`timeout` applies to each stored chunk (None: op_timeout_seconds)."""
-    # Keep identity across downloads and every storage chunk. A profile switch
-    # must never redirect the remaining uploads to a different collection.
     collection = mw.col
     if collection is None:
         raise CollectionUnavailableError()
@@ -84,8 +78,6 @@ def create_media(
             raise CollectionUnavailableError()
         external = body.path is not None or body.url is not None
         if external:
-            # Preserve source ordering: a later local path/URL may read a file
-            # stored by an earlier input. Never download on the collection thread.
             flush()
         try:
             requested, data = resolve(body)

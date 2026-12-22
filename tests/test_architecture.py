@@ -1,5 +1,3 @@
-"""Exercise the shipped source tree and both sides of each architecture boundary."""
-
 import pytest
 
 from tools import check_architecture as architecture

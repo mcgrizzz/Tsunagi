@@ -22,7 +22,6 @@ const input = () => ({
   noteType: "Basic",
   fields: { Front: "食べる", Back: "to eat" },
 });
-/** A fake server; it answers, unrecorded, the one health read a client makes before its first write. */
 function fixture(responses, { answerHealth = true, ...options } = {}) {
   const calls = [];
   let session = false;
@@ -353,7 +352,6 @@ test("real HTTP transport completes the draft workflow against a local protocol 
     { id: 8, question: "hello" },
   ]);
   assert.equal((await anki.collection.sync()).status, 0);
-  // The first write reads the server session once (packages/spec/behavior.md, Resending).
   assert.deepEqual(
     received.map((call) => `${call.method} ${call.url.split("?")[0]}`),
     [

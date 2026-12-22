@@ -1,5 +1,3 @@
-"""Batch result mapping, live duplicate checks, undo boundaries and events."""
-
 from copy import deepcopy
 
 import pytest
@@ -144,7 +142,6 @@ def test_duplicate_ids_on_request(client, col):
             "message": "Note duplicates an existing note",
             "duplicate_note_ids": [existing],
         },
-        # A duplicate of a note added earlier in the same request.
         {
             "index": 2,
             "code": "duplicate",

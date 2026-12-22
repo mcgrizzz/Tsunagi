@@ -1,5 +1,3 @@
-"""GET /v1/addons, against a fake AddonManager on a temp folder."""
-
 import json
 from types import SimpleNamespace
 
@@ -20,10 +18,6 @@ def _addon(root, name, meta=None, defaults=None):
 
 
 class FakeAddonManager:
-    """The slice of aqt.addons.AddonManager the adapter uses, over the same folder
-    layout. The headless suite stubs aqt; tools/check_addons_api.py runs these
-    tests' scenarios against the real manager."""
-
     def __init__(self, root):
         self.root = root
         self._config_actions = {}
@@ -99,6 +93,5 @@ def test_list_reports_each_addon(client, manager):
 
 
 def test_config_routes_are_not_offered(client, manager):
-    # Add-ons expose data and actions through providers, not raw settings.
     assert client.get(f"/v1/addons/{HELPER}/config").status_code == 404
     assert client.put(f"/v1/addons/{HELPER}/config", json={"config": {}}).status_code in (404, 405)

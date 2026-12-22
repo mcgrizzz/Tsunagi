@@ -32,7 +32,6 @@ def check(app, shots, base):
     ):
         manager.toggleEnabled(name, False)
         assert url() is None and not manager.addon_meta(name).enabled
-        # Said once the server has stopped: the stop lets requests in progress finish.
         until(app, lambda: shown, 10, "Stop now never said it stopped")
         assert shown == ["Tsunagi's server stopped."], shown
         print("PASS: turning Tsunagi off stops its server when asked", flush=True)

@@ -41,7 +41,6 @@ function search(query: Parameters | undefined): URLSearchParams | undefined {
   return params;
 }
 
-/** Every operation in the API description, typed (packages/spec/behavior.md, Transport). */
 export function raw(transport: Transport) {
   /**
    * Send one operation and answer its JSON undecoded. Writes are keyed as the
@@ -68,7 +67,6 @@ export function raw(transport: Transport) {
   ): Promise<unknown> {
     return typeof second === "string" ? older(first, second, third) : typed(first, second);
   }
-  // The answer without the transport's own record of the attempt.
   const answer = ({ attempt: _, ...response }: JsonResponse): JsonResponse => response;
   const older = resendable(
     2,

@@ -1,5 +1,3 @@
-"""Writes: request bodies, keys, per-item results, errors, sync. Built into ../writes.json by build.py."""
-
 ok = lambda body, status=200: {"status": status, "body": body}
 
 
@@ -22,7 +20,6 @@ wire = {
 m = lambda method, *args: {"method": method, "args": list(args)}
 
 
-# A create asks for the duplicates' ids unless duplicates are allowed, so a refused one names the saved notes.
 def create(body, keyed=True, include="duplicate_ids"):
     return post("/v1/notes", body, keyed, {"include": include} if include else None)
 
@@ -846,7 +843,6 @@ cases.append(
     }
 )
 
-# Opening windows in Anki (6.111): keyed POSTs to the GUI routes; each resolves with nothing once Anki shows the window.
 q = lambda resource, steps, run: {"query": resource, "steps": steps, "run": run}
 shown = ok({"ok": True, "stats": {}})
 cases += [
@@ -1024,7 +1020,6 @@ cases += [
     },
 ]
 
-# Resending (behavior.md, Resending): scripts, with a clock the runner moves.
 session = {
     "expect": {"method": "GET", "path": "/v1/health", "query": {}, "keyed": False},
     "response": {"status": 200, "body": {}, "headers": {"Tsunagi-Session": "s1"}},
@@ -1173,8 +1168,6 @@ cases += [
 
 
 def learn_session(cases):
-    """A client that has seen no session reads GET /v1/health before its first
-    write (behavior.md, Resending): that exchange goes before the first keyed one."""
     for case in cases:
         exchanges = case.get("exchanges", [])
         first = next(

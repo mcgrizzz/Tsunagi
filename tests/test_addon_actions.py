@@ -1,5 +1,3 @@
-"""Add-on actions: registry, permissions and the job contract, against a fake provider."""
-
 import time
 from concurrent.futures import Future
 
@@ -16,8 +14,6 @@ BASE = "/v1/addons/fake/actions"
 
 
 class FakeAddon:
-    """An add-on providing actions the way any add-on would, through provide()."""
-
     def __init__(self):
         self.reason = None
         self.calls = []
@@ -51,7 +47,7 @@ class FakeAddon:
             fut.set_result({"cards": 7})
             return fut
 
-        actions.PROVIDERS.pop("fake", None)  # re-provide after a relabel
+        actions.PROVIDERS.pop("fake", None)
         registry.provide(
             "fake",
             "Fake Helper",
@@ -189,7 +185,7 @@ def test_read_only_role_reads_but_cannot_run(client, fake, reset_settings):
     resp = run(client, "apply", headers=headers)
     assert resp.status_code == 403
     assert resp.json()["detail"].startswith("Dashboard has the role 'Read-only'")
-    assert client.get(BASE).status_code == 401  # keyless: No access
+    assert client.get(BASE).status_code == 401
 
 
 def test_action_runs_as_a_job_with_its_result(client, fake, reset_settings):
@@ -377,7 +373,7 @@ def test_capabilities_report_each_provider_and_leave_items_to_the_list(client, f
     report = client.get("/v1/capabilities").json()
     assert report["features"]["addon_actions.fake"]["status"] == "available"
     run_op = report["operations"]["POST /v1/addons/{provider_id}/actions/{name}:run"]
-    assert run_op["status"] == "available"  # per item: GET .../actions
+    assert run_op["status"] == "available"
     fake.reason = "FSRS Helper is disabled"
     feature = client.get("/v1/capabilities").json()["features"]["addon_actions.fake"]
     assert (feature["status"], feature["reason"]) == ("unsupported", "FSRS Helper is disabled")
@@ -500,7 +496,6 @@ def test_collect_calls_every_add_on_and_isolates_a_broken_one(monkeypatch):
     assert actions.collect() == ["oops"]
     assert sorted(actions.PROVIDERS) == ["good", "late", "ours"]
     assert broken not in hooks._hooks[actions.HOOK]  # Anki's runHook dropped it
-    # Collecting again (a server restart) replaces add-ons' providers, not ours.
     assert actions.collect() == []
     assert sorted(actions.PROVIDERS) == ["good", "late", "ours"]
 
@@ -515,7 +510,7 @@ def redraws(monkeypatch):
 def test_anki_redraws_after_an_action_even_when_it_fails(client, fake, reset_settings, redraws):
     approve(reset_settings, apply="undoable")
     assert finished(run(client, "apply").json()["job_id"])["status"] == "done"
-    fake.refuse = True  # the add-on refuses after it was called
+    fake.refuse = True
     assert finished(run(client, "apply").json()["job_id"])["status"] == "failed"
     assert redraws == ["redraw", "redraw"]
 

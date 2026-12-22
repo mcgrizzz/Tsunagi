@@ -21,19 +21,12 @@ from .events import ApiOp, broker
 P = ParamSpec("P")
 R = TypeVar("R")
 
-# timeout=FOREVER waits for as long as it takes (sync, add-on jobs).
-# timeout=None means op_timeout().
 FOREVER = float("inf")
 
-# Set while a stop that blocks Anki's main thread (closing the profile) shuts
-# the server down: requests waiting on that thread can't finish, so they end
-# at once with a 503, not as 500s cut off by uvicorn's shutdown limit.
 closing = threading.Event()
 
 
 def wait(event: threading.Event, timeout: float) -> bool:
-    """event.wait(timeout), FOREVER for no limit; ended early by `closing` with
-    a 503. Requests wait on Anki through this."""
     deadline = time.monotonic() + timeout
     while not event.wait(max(0.0, min(0.05, deadline - time.monotonic()))):
         if closing.is_set():
@@ -46,40 +39,20 @@ def wait(event: threading.Event, timeout: float) -> bool:
 
 
 def op_timeout() -> float:
-    """How long a request waits for Anki: the op_timeout_seconds setting, as
-    it is now. The one place it is read; tests replace this function."""
     from .settings import settings
 
     return float(settings.get("op_timeout_seconds", 15))
 
 
-# The request's idempotency journal (adapters/idempotency.py), set by the
-# middleware when the request carries an Idempotency-Key: each step a write
-# takes (`recorded`) records its result there, and a retry gets them back
-# instead of running them again.
 write_journal: ContextVar[Optional[Any]] = ContextVar("write_journal", default=None)
-# Inside a recorded step: steps it starts belong to it, not to the journal,
-# so a replay (which skips the step) leaves the later steps where they were.
 _in_step: ContextVar[bool] = ContextVar("_in_step", default=False)
 
 
 class ValueWithChanges:
     """
-    Return this from a collection-op adapter to carry a caller-facing value
-    AND the backend's real OpChanges. CollectionOp hands `.changes` to
-    operation_did_execute - which is what makes Anki's open windows (the
-    browser especially) repaint after an API mutation, and what puts the true
-    flags on the event stream - while `_success` unwraps `.value` for the
-    caller. Without it the op reports a fabricated blank OpChanges: no
-    repaint, no event.
-
-    Wrapper protos (OpChangesWithCount/WithId/...) are unwrapped to the inner
-    OpChanges here, because aqt passes `.changes` to the hook verbatim and
-    col.op_made_changes() expects the bare message.
-
-    event_changes is an optional factory of resource fetch/remove IDs.
-    Declare only fully covered resources and use existing operation results;
-    the runner copies them before success callbacks, only for data listeners.
+    CollectionOp hands `.changes` to operation_did_execute - which is what makes Anki's open
+    windows (the browser especially) repaint after an API mutation. aqt passes `.changes` to the
+    hook verbatim and col.op_made_changes() expects the bare message.
     """
 
     __slots__ = ("value", "changes", "event_changes")
@@ -104,14 +77,12 @@ def _wait(
         and not done.is_set()
         and threading.current_thread() is threading.main_thread()
     ):
-        # An Anki op reports back on this thread, so waiting here can only
-        # time out. The op has started and still finishes.
+        # An Anki op reports back on this thread, so waiting here can only time out.
         raise RuntimeError(
             f"{what} called on Anki's main thread, which can't wait for its "
             "result; call it from another thread, or use the *_run_async form"
         )
     limit = op_timeout() if timeout is None else timeout
-    # Event.wait rejects an infinite timeout, so FOREVER is no timeout at all.
     if not wait(done, limit):
         raise AnkiBusyError(f"{what} timed out; Anki may be busy or blocked by a dialog")
     if "exc" in box:
@@ -126,14 +97,6 @@ def recorded(
     rerun_if: Optional[Callable[[Any], bool]] = None,
     result_on_main: bool = False,
 ) -> Any:
-    """
-    One step of a write: `begin(done, fail)` starts it and calls one of them
-    when it ends, however late. Waits `timeout` like any write (503 past it,
-    while the step carries on). Under an Idempotency-Key the step is recorded
-    in the request's journal: a retry gets its result instead of
-    running it again, or waits for it while it still runs. A step that failed
-    runs again, as does one whose result `rerun_if` says failed later (a job).
-    """
     journal = write_journal.get()
     if journal is not None and not _in_step.get():
 
@@ -163,15 +126,6 @@ def recorded(
 def call_on_main(
     fn: Callable[P, R], /, *args: P.args, timeout: Optional[float] = None, **kwargs: P.kwargs
 ) -> R:
-    """
-    Run `fn(*args, **kwargs)` on Anki's UI thread and return its result.
-    - If already on the UI thread, runs inline.
-    - Raises AnkiBusyError if the UI thread doesn't respond within `timeout`
-      (default: op_timeout(); FOREVER waits as long as it takes).
-    - Propagates the original exception from the UI thread.
-    - A step of the request's write (`recorded`): a keyed retry doesn't run
-      it again, even after a 503 whose call ran later.
-    """
     if threading.current_thread() is threading.main_thread():
         return fn(*args, **kwargs)
 
@@ -190,17 +144,10 @@ def call_on_main(
 
 
 def call_on_main_interactive(fn: Callable[[], R]) -> R:
-    """Bound UI dispatch, then wait for user interaction without a deadline.
-
-    A request that expires before dispatch is cancelled, so its queued callback
-    cannot open a dialog after the caller has received a timeout.
-    """
     if threading.current_thread() is threading.main_thread():
         return fn()
 
     def begin(ok: Callable[[Any], None], fail: Callable[[BaseException], None]) -> None:
-        # Blocks until the user is done. A timed-out dispatch is cancelled,
-        # so recording it as failed (a retry runs it again) is safe.
         try:
             ok(_interactive(fn))
         except BaseException as e:
@@ -227,19 +174,10 @@ def _interactive(fn: Callable[[], R]) -> R:
         raise AnkiBusyError(
             "Main-thread dispatch timed out; Anki did not accept the dialog request"
         )
-    # If dispatch won the race with the timeout, it now owns the request.
     return result.result()
 
 
 def on_main(func: Callable[P, R]) -> Callable[P, R]:
-    """
-    Decorator: ensure the wrapped function executes on Anki's UI thread.
-    Usage:
-        @on_main
-        def list_models() -> list[NoteTypeInfo]:
-            ...
-    """
-
     @wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         return call_on_main(func, *args, **kwargs)
@@ -254,10 +192,6 @@ def query_op_call(
     timeout: Optional[float] = None,
     **kwargs: P.kwargs,
 ) -> R:
-    """
-    Run 'fn(col, *args, **kwargs)' via QueryOp in a worker thread.
-    Blocks caller until done (raises AnkiBusyError on timeout). No progress UI.
-    """
     done = threading.Event()
     box: dict[str, Any] = {}
 
@@ -297,14 +231,6 @@ def query_op_run_async(
     on_success: Callable[[R], None],
     on_failure: Callable[[Exception], None],
 ) -> None:
-    """
-    Fire-and-forget QueryOp: start 'fn(col)' in a worker thread and return
-    immediately. Exactly one of the callbacks fires when the op finishes; both
-    run on the Qt main thread, so they must be quick and must not block.
-    Used for work that can outlive op_timeout_seconds (FSRS optimization) where the
-    caller tracks completion itself (the job store) instead of waiting.
-    """
-
     def start_on_main() -> None:
         if mw.col is None:
             on_failure(CollectionUnavailableError())
@@ -322,8 +248,6 @@ def query_op_run_async(
 def as_query_op(
     func: Callable[Concatenate[Collection, P], R],
 ) -> Callable[P, R]:
-    """Decorator: run function via QueryOp (off UI thread), block for result."""
-
     @wraps(func)
     def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
         return query_op_call(func, *args, **kwargs)
@@ -340,10 +264,6 @@ def collection_op_run_async(
     event_details: Optional[dict[str, Any]] = None,
     **kwargs: P.kwargs,
 ) -> None:
-    """Run a write through Anki's CollectionOp, reporting completion via callbacks.
-
-    Fails, whoever the caller is, inside a route or action that declares a read or `public`.
-    """
     if reader := read_only.get():
         name = getattr(fn, "__qualname__", repr(fn))
         on_failure(
@@ -353,9 +273,8 @@ def collection_op_run_async(
             )
         )
         return
-    # Capture identity only; collection methods still run on Anki's op thread.
     collection = mw.col
-    caller = current_caller.get()  # the request's; not visible on the main thread
+    caller = current_caller.get()
 
     def start_on_main() -> None:
         if collection is None or mw.col is not collection:
@@ -378,16 +297,13 @@ def collection_op_run_async(
         def wrapped_op(col: Collection) -> Any:
             if col is not collection:
                 raise CollectionUnavailableError()
-            # The request's caller, for what the op publishes itself (review
-            # events); the op thread does not inherit the request's context.
+            # The op thread does not inherit the request's context.
             token = current_caller.set(caller)
             try:
                 result = fn(col, *args, **kwargs)
             finally:
                 current_caller.reset(token)
             if isinstance(result, ValueWithChanges) and result.event_changes:
-                # Capture on the collection thread, before Anki's success hook.
-                # Event decoration must never turn a successful write into a failure.
                 try:
                     if broker.has_change_subscribers():
                         initiator.changes = freeze_changes(result.event_changes())
@@ -402,7 +318,6 @@ def collection_op_run_async(
 
             return ValueWithChanges(result, OpChanges())
 
-        # Cast to appease type checkers: (Collection) -> a result with changes
         op = CollectionOp(
             parent=mw,
             op=cast(
@@ -412,9 +327,6 @@ def collection_op_run_async(
         )
         op.success(_success)
         op.failure(_failure)
-        # Tag the op so operation_did_execute subscribers (the event stream)
-        # can attribute the change to the API rather than Anki's own UI, and
-        # carry any identity the adapter attached (note_ids etc.).
         op.run_in_background(initiator=initiator)
 
     def dispatch() -> None:
@@ -440,7 +352,6 @@ def collection_op_call(
     event_details: Optional[dict[str, Any]] = None,
     **kwargs: P.kwargs,
 ) -> R:
-    """Wait for a CollectionOp result, retaining the ordinary operation deadline."""
     return cast(
         R,
         recorded(
@@ -458,13 +369,6 @@ def as_collection_op(
     *,
     event_details: Optional[Callable[..., dict[str, Any]]] = None,
 ) -> Any:
-    """
-    Decorator: run function via CollectionOp (off UI thread), block for result.
-    Bare (`@as_collection_op`) or parameterized: `event_details` is called
-    with the wrapper's arguments (i.e. without `col`) and its dict rides on
-    the op's event-stream record - how note ids get onto `change` events.
-    """
-
     def decorate(f: Callable[Concatenate[Collection, P], R]) -> Callable[P, R]:
         @wraps(f)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:

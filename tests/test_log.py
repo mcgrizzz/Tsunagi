@@ -1,5 +1,3 @@
-"""Tsunagi's log goes to Anki's per-add-on log file too."""
-
 import logging
 from types import SimpleNamespace
 
@@ -9,8 +7,6 @@ from tsunagi import log as tlog
 
 
 class Capture(logging.Handler):
-    """Stands in for Anki's rotating file."""
-
     def __init__(self):
         super().__init__()
         self.lines = []
@@ -37,11 +33,9 @@ def addon_file(monkeypatch):
 
 
 def test_tsunagi_and_uvicorn_share_the_add_on_log_file(addon_file):
-    # What feature.py does at each profile open. Installed, Tsunagi's logger is
-    # "<folder>.tsunagi", a child of the add-on's logger.
     from tsunagi._kiso.logs import attach_to_anki
 
-    for _ in range(2):  # a second profile open adds nothing twice
+    for _ in range(2):
         attach_to_anki("test_folder", logging.getLogger("test_folder"), also=("uvicorn",))
     logging.getLogger("test_folder.tsunagi").warning("from Tsunagi")
     logging.getLogger("uvicorn").warning("from uvicorn")
@@ -53,7 +47,7 @@ def test_log_level_debug_turns_on_tsunagis_debug_lines():
         tlog.set_level("debug")
         assert tlog.log.level == logging.DEBUG
         tlog.set_level("warning")
-        assert tlog.log.level == logging.INFO  # start/stop lines are kept
+        assert tlog.log.level == logging.INFO
     finally:
         tlog.log.setLevel(logging.NOTSET)
 

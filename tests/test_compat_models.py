@@ -1,11 +1,4 @@
-"""
-Wire-shape golden tests for the AnkiConnect model actions, quoted from
-canonical (git.sr.ht/~foosoft/anki-connect).
-
-Seed: "Basic" (Front, Back / Card 1) and "Cloze" (Text, Back Extra / Cloze).
-"""
-
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.shared.compat_errors import (
     CREATE_MODEL_NO_FIELDS,
     CREATE_MODEL_NO_TEMPLATES,
@@ -92,7 +85,6 @@ class TestCreateModel:
 
     def test_returns_the_raw_notetype_dict(self, client):
         model = self._create(client)["result"]
-        # Anki's schema11 keys, not our curated ones.
         assert [f["name"] for f in model["flds"]] == ["A", "B"]
         assert model["name"] == "Custom" and isinstance(model["id"], int)
         assert model["tmpls"][0]["qfmt"] == "{{A}}"
@@ -144,8 +136,6 @@ class TestCreateModel:
 
 class TestFindAndReplace:
     def _matching(self, client, needle, key="css"):
-        """How many notetypes actually contain `needle` - a real collection
-        ships six stock ones, so the count can't be hardcoded."""
         n = 0
         for name in rpc(client, "modelNames")["result"]:
             blob = (
@@ -158,7 +148,7 @@ class TestFindAndReplace:
 
     def test_counts_models_that_matched(self, client):
         expected = self._matching(client, "20px")
-        assert expected  # guard: the premise holds
+        assert expected
         assert (
             rpc(
                 client,
@@ -183,7 +173,7 @@ class TestFindAndReplace:
         # `<hr id=answer>` lives only in afmt. Rewriting {{FrontSide}} instead
         # would leave a replacement naming no field, which Anki refuses.
         expected = self._matching(client, "hr id=answer", key="templates")
-        assert expected  # guard: the premise holds
+        assert expected
         assert (
             rpc(
                 client,
@@ -284,7 +274,6 @@ class TestTemplateEdits:
         assert templates_of(client) == ["Card 1", "Reverse"]
 
     def test_add_existing_template_updates_the_cache(self, client):
-        # As canonical: the cached note type changes, but it isn't saved.
         rpc(
             client,
             "modelTemplateAdd",

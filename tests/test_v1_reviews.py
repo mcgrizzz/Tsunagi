@@ -1,10 +1,3 @@
-"""
-Full-app tests for /v1/reviews.
-
-Seeded by answering cards through the real scheduler, so the rows under test
-are revlog entries Anki actually wrote - intervals, ease factors and all.
-"""
-
 import pytest
 
 
@@ -17,7 +10,6 @@ def add_note(client, front, deck="Default"):
 
 @pytest.fixture()
 def reviewed(client, col, answer_cards):
-    """Three notes in JP, all three answered once."""
     deck_id = client.post("/v1/decks", json={"name": "JP"}).json()["result"]["id"]
     for front in ("犬", "猫", "鳥"):
         add_note(client, front, deck="JP")
@@ -46,8 +38,8 @@ class TestReads:
 
     def test_rows_describe_a_real_review(self, reviewed):
         row = reviewed.get("/v1/reviews").json()["items"][0]
-        assert row["rating"] == 3  # "good" is button 3
-        assert row["id"] > 1_500_000_000_000  # epoch ms, not seconds
+        assert row["rating"] == 3
+        assert row["id"] > 1_500_000_000_000
         assert row["duration_ms"] >= 0
 
     def test_ordered_by_review_time(self, reviewed):
@@ -91,14 +83,11 @@ class TestIndices:
 class TestSearch:
     def test_search_scopes_to_matching_cards(self, reviewed, client):
         assert len(reviewed.get("/v1/reviews", params={"search": "deck:JP"}).json()["items"]) == 3
-        # A deck with cards but no reviews contributes nothing.
         client.post("/v1/decks", json={"name": "Other"})
         add_note(client, "馬", deck="Other")
         assert reviewed.get("/v1/reviews", params={"search": "deck:Other"}).json()["items"] == []
 
     def test_search_with_where_is_one_sql_query(self, reviewed, monkeypatch):
-        # A search with where clauses (Tabbi's last 30 days) walks the
-        # reviews in SQL as order=id does, not every review id the search finds.
         from tsunagi.shared import route_factory
 
         def walk(params):
@@ -157,12 +146,6 @@ class TestPagination:
 
 
 class TestPageHydratesAPage:
-    """
-    Reviews must not supply a `fetch_all`: the planner would take the "full" tier and build
-    a ReviewInfo for every row in the revlog to return a page of five (1.2 s on 120k
-    reviews).
-    """
-
     def _parses_during(self, client, monkeypatch, url):
         from tsunagi.adapters.anki import reviews as adapter
 
@@ -197,8 +180,6 @@ class TestPageHydratesAPage:
 
 
 class TestNoDelete:
-    """History can be imported (POST) but never removed through this resource."""
-
     def test_no_delete_route(self, reviewed):
         rid = reviewed.get("/v1/reviews").json()["items"][0]["id"]
         assert reviewed.delete(f"/v1/reviews/{rid}").status_code in (404, 405)
@@ -206,8 +187,6 @@ class TestNoDelete:
 
 class TestFsrs:
     def test_a_review_gives_the_card_fsrs_memory_state(self, client, col, answer_cards):
-        # Ties the two resources together: answering a card writes a revlog row and
-        # gives the card the memory state /v1/cards reports.
         col.set_config("fsrs", True)
         add_note(client, "犬")
         assert answer_cards(1) == 1
@@ -285,12 +264,11 @@ class TestInsert:
                     {"id": 1700000000000, "card_id": cid},
                 ]
             },
-        )  # dupe of the first insert
+        )
         assert resp.status_code == 409
         assert resp.json()["detail"] == (
             "Review ids already taken: 1700000000000; nothing was inserted"
         )
-        # All-or-nothing: the good row didn't land either.
         ids = [r["id"] for r in client.get("/v1/reviews").json()["items"]]
         assert ids == [1700000000000]
 
@@ -319,8 +297,6 @@ class TestInsert:
 
 class TestKeysetListing:
     def test_bare_listing_never_reads_the_whole_revlog(self, reviewed, col):
-        # The scan tier walks the primary key with LIMIT; an unbounded "select id from
-        # revlog" would read every review.
         captured = []
         original = col.db.list
         col.db.list = lambda sql, *a: captured.append(sql) or original(sql, *a)
@@ -354,8 +330,6 @@ class TestNativePageMeasurements:
     def test_first_two_pages_read_bounded_ids(
         self, reviewed, col, monkeypatch, resource, method, projection
     ):
-        """Measure real adapter SQL, including the continuation request."""
-        # Grow beyond the hydration chunk so full enumeration is detectable.
         model = col.models.by_name("Basic")
         for index in range(503):
             note = col.new_note(model)
@@ -389,7 +363,7 @@ class TestNativePageMeasurements:
         def measured_all(sql, *args, **kwargs):
             rows = original_all(sql, *args, **kwargs)
             if "extract_fsrs_retrievability" in sql:
-                retrievability.append(len(rows))  # the full card row's one batch
+                retrievability.append(len(rows))
             elif f"from {table}" in sql.lower():
                 hydrated.append((sql, len(rows)))
             return rows

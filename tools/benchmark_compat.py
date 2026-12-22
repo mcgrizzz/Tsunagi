@@ -113,7 +113,6 @@ def run_case(args, case, scratch, index):
     with collection(seed / "collection.anki2") as col:
         seed_collection(col, case)
     result = {"workload": case, "implementations": {}}
-    # Alternate implementation order between cases; each worker is a fresh process.
     shift = index % len(args.implementations)
     order = args.implementations[shift:] + args.implementations[:shift]
     result["execution_order"] = order

@@ -1,5 +1,3 @@
-"""Scheduler/review compatibility regressions without an upstream checkout."""
-
 import pytest
 
 from tsunagi.adapters.anki.reviews import card_intervals, cards_are_due
@@ -43,8 +41,7 @@ def test_reviewless_reads_keep_native_defaults_and_shim_answers(col, cards):
     )
     assert card_intervals([cid]) == [0]
     assert cards_are_due([cid]) == [True]
-    # Upstream fails both with "list index out of range"; the Shim answers from
-    # the card itself.
+    # Upstream fails both with "list index out of range"
     assert rpc("areDue", cards=[cid]) == {"result": [True], "error": None}
     assert rpc("getIntervals", cards=[cid]) == {"result": [5], "error": None}
     assert rpc("getIntervals", cards=[cid, 9999999999999], complete=True) == {

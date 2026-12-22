@@ -1,5 +1,3 @@
-"""Fatal media error handling must not fetch unreachable attachments."""
-
 from pathlib import Path
 
 import pytest
@@ -54,7 +52,6 @@ def test_attachment_error_download_order(
         {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
         failed,
     ]
-    # The suffix is in another media kind, so an abort must stop the outer loop.
     spec["video"] = [
         {
             "filename": "suffix.mp3",

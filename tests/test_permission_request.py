@@ -1,8 +1,3 @@
-"""
-POST /v1/permissions:request: a website or program asks, you choose a role, and if you allow it,
-it becomes an app and gets its key in the answer.
-"""
-
 import threading
 
 import pytest
@@ -16,7 +11,6 @@ SITE = "https://site.test"
 
 @pytest.fixture()
 def prompt(monkeypatch, reset_settings):
-    """The prompts shown (AccessAsk), and the answers to give them in turn."""
     shown, answers = [], []
 
     def ask(request):
@@ -187,7 +181,7 @@ def test_one_prompt_at_a_time_and_every_waiting_request_gets_its_answer(
         t.start()
     while not shown:
         threading.Event().wait(0.01)
-    threading.Event().wait(0.2)  # the second request is waiting by now
+    threading.Event().wait(0.2)
     release.set()
     for t in threads:
         t.join(5)
@@ -224,7 +218,6 @@ def test_other_routes_still_refuse_a_new_website(client, prompt):
 
 
 def test_ankiconnect_request_permission_gives_no_key(client, prompt, monkeypatch):
-    """The Shim stays AnkiConnect's: allowing adds the site, which then calls keyless."""
     _shown, _answers, settings = prompt
     monkeypatch.setattr("tsunagi.http.compat.ankiconnect._default_ask", lambda origin: True)
     resp = client.post(
@@ -241,7 +234,6 @@ def test_a_malformed_request_is_422_without_asking(client, prompt, body):
 
 
 def test_a_website_allowed_as_an_app_needs_its_key(client, prompt):
-    """Without it, a site allowed as Read-only could leave the key out and get the keyless role."""
     _shown, answers, _settings = prompt
     answers.extend([allow("read_only"), allow("read_only")])
     old = ask_access(client).json()["key"]

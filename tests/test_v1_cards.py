@@ -10,7 +10,6 @@ def add_note(client, front="犬", back="dog", deck="Default", model="Basic"):
 
 @pytest.fixture()
 def seeded(client):
-    """Two notes in Default, one in JP, one card each."""
     add_note(client, "犬", "dog")
     add_note(client, "猫", "cat")
     client.post("/v1/decks", json={"name": "JP"})
@@ -47,7 +46,7 @@ class TestReads:
         original = col.find_cards
         col.find_cards = lambda q, **kw: calls.append(q) or original(q, **kw)
         assert ids(seeded, where=f"id=={cid}") == [cid]
-        assert calls == []  # index tier, no search
+        assert calls == []
 
     def test_note_id_index(self, seeded):
         note = seeded.get("/v1/notes").json()["items"][0]
@@ -66,8 +65,7 @@ class TestReads:
         body = seeded.get(
             "/v1/cards", params={"select": "question", "shape": "scalar", "search": "deck:JP"}
         ).json()
-        # Anki's rendered question carries the notetype's <style> block; the
-        # field content is what this asserts.
+        # Anki's rendered question carries the notetype's <style> block
         (question,) = body["items"]
         assert "鳥" in question and "<style>" in question
 
@@ -91,20 +89,18 @@ class TestReads:
         col.get_note = lambda nid: calls.append(nid) or original(nid)
 
         seeded.get("/v1/cards", params={"select": "id,due,queue"})
-        assert calls == []  # no note loaded for a cheap select
+        assert calls == []
 
         seeded.get("/v1/cards", params={"select": "id,deck_name,note_type_name"})
-        assert calls == []  # names come from SQL
+        assert calls == []
 
         seeded.get("/v1/cards", params={"select": "id,fields"})
-        assert len(calls) == 3  # one per card, only when asked
+        assert len(calls) == 3
 
     def test_bare_listing_includes_rendered_fields(self, seeded):
         card = seeded.get("/v1/cards").json()["items"][0]
-        # No select means the whole record - consistent with every resource.
         assert card["question"] and card["note_type_name"] == "Basic"
-        # Anki formats these for display and wraps the numbers in Unicode
-        # directional isolates, so assert the shape rather than the exact text.
+        # Anki formats these for display and wraps the numbers in Unicode directional isolates
         assert len(card["next_reviews"]) == 4
         assert all(isinstance(s, str) and s for s in card["next_reviews"])
 
@@ -141,7 +137,6 @@ class TestReads:
         assert row["desired_retention"] == pytest.approx(0.9)
 
     def test_fsrs_fields_degrade_on_older_anki(self, seeded, col):
-        # On an Anki whose cards lack these, the reader reports null, not an error.
         cid = ids(seeded)[0]
         card = col.get_card(cid)
         row = seeded.get("/v1/cards", params={"where": f"id=={cid}", "shape": "object"}).json()[
@@ -159,7 +154,7 @@ class TestReads:
         row = seeded.get(
             "/v1/cards", params={"where": f"id=={cid}", "select": "custom_data", "shape": "scalar"}
         ).json()["items"][0]
-        assert row == '{"v":"3","seed":42}'  # a string, not a decoded object
+        assert row == '{"v":"3","seed":42}'
 
     def test_get_post_parity(self, seeded):
         get_body = seeded.get("/v1/cards", params={"search": "deck:JP", "select": "id"}).json()
@@ -169,8 +164,6 @@ class TestReads:
         assert get_body["items"] == post_body["items"]
 
     def test_no_create_or_delete_routes(self, seeded):
-        # Cards come from notes and templates; a POST/DELETE would be a lie.
-        # POST hits the listing path (405); DELETE has no path at all (404).
         assert seeded.post("/v1/cards", json={}).status_code == 405
         assert seeded.delete(f"/v1/cards/{ids(seeded)[0]}").status_code == 404
 
@@ -190,7 +183,7 @@ class TestSuspendBury:
         cid = ids(seeded)[0]
         seeded.post("/v1/cards:bury", json={"card_ids": [cid]})
         card = seeded.get("/v1/cards", params={"where": f"id=={cid}"}).json()["items"][0]
-        assert card["buried"] is True and card["queue"] == -3  # manually buried
+        assert card["buried"] is True and card["queue"] == -3
 
         seeded.post("/v1/cards:unbury", json={"card_ids": [cid]})
         assert (
@@ -203,7 +196,6 @@ class TestSuspendBury:
         assert seeded.post("/v1/cards:suspend", json={"card_ids": all_ids}).json()["affected"] == 3
 
     def test_camel_case_body_accepted(self, seeded):
-        # Same alias tolerance as the rest of the write surface.
         assert (
             seeded.post("/v1/cards:suspend", json={"cardIds": ids(seeded)[:1]}).json()["affected"]
             == 1
@@ -211,20 +203,12 @@ class TestSuspendBury:
 
 
 class TestAffectedCounts:
-    """
-    `affected` counts cards the call actually changed, on every verb.
-
-    Anki returns a count for some scheduler ops and a bare OpChanges for others; the number
-    of ids sent would claim work that never happened, such as unsuspending an unsuspended
-    card.
-    """
+    """Anki returns a count for some scheduler ops and a bare OpChanges for others"""
 
     def test_suspend_ignores_already_suspended(self, seeded):
         all_ids = ids(seeded)
         seeded.post("/v1/cards:suspend", json={"card_ids": all_ids[:1]})
-        assert (
-            seeded.post("/v1/cards:suspend", json={"card_ids": all_ids}).json()["affected"] == 2
-        )  # not 3
+        assert seeded.post("/v1/cards:suspend", json={"card_ids": all_ids}).json()["affected"] == 2
 
     def test_unsuspend_counts_only_suspended_cards(self, seeded):
         all_ids = ids(seeded)
@@ -309,7 +293,7 @@ class TestScheduling:
 
     def test_set_flag_rejects_out_of_range(self, seeded):
         resp = seeded.post("/v1/cards:set-flag", json={"card_ids": ids(seeded)[:1], "flag": 9})
-        assert resp.status_code == 422  # pydantic bound, before the adapter
+        assert resp.status_code == 422
 
     def test_set_ease(self, seeded):
         cid = ids(seeded)[0]
@@ -334,7 +318,7 @@ class TestScheduling:
                 ]
             },
         ).json()
-        assert body["affected"] == 1  # missing card doesn't fail the batch
+        assert body["affected"] == 1
 
 
 class TestChangeDeck:
@@ -382,8 +366,6 @@ class TestChangeDeck:
 
 
 class TestSetMemoryState:
-    """POST /v1/cards:set-memory-state - needs memory_state (Everything role)."""
-
     def _enable(self, reset_settings):
         reset_settings.update(no_key_local_role="everything")
 
@@ -431,7 +413,6 @@ class TestSetMemoryState:
                 "desired_retention": 0.85,
             },
         )
-        # Clearing memory_state must not touch the omitted desired_retention.
         assert self._write(seeded, {"id": cid, "memory_state": None}).json()["affected"] == 1
         row = self._row(seeded, cid)
         assert row["memory_state"] is None
@@ -457,8 +438,6 @@ class TestSetMemoryState:
         assert self._write(seeded, {"id": cid}).json()["affected"] == 0
 
     def test_decay_by_version(self, seeded, reset_settings, col):
-        # On an Anki without per-card decay the whole batch is refused up front (501);
-        # where it exists it round-trips.
         self._enable(reset_settings)
         cid = ids(seeded)[0]
         resp = self._write(seeded, {"id": cid, "decay": 0.2})
@@ -472,8 +451,6 @@ class TestSetMemoryState:
 
 
 class TestRetrievability:
-    """The want-gated FSRS recall probability, from Anki's own SQL function."""
-
     def _rows(self, client):
         return client.get(
             "/v1/cards", params={"select": "id,retrievability", "shape": "object"}
@@ -484,7 +461,7 @@ class TestRetrievability:
         original = col.card_stats_data
         col.card_stats_data = lambda cid: calls.append(cid) or original(cid)
         self._rows(seeded)
-        seeded.get("/v1/cards")  # the full row too
+        seeded.get("/v1/cards")
         assert calls == []
 
     def test_matches_card_stats_data(self, seeded, col):
@@ -514,7 +491,7 @@ class TestRetrievability:
             assert 0 < row["retrievability"] < 1
 
     def test_missing_last_review_time_is_not_written(self, seeded, col, answer_cards):
-        # card_stats_data stores a missing last_review_time into the card; a read mustn't.
+        # card_stats_data stores a missing last_review_time into the card
         col.set_config("fsrs", True)
         assert answer_cards(1) == 1
         cid = col.db.scalar("select id from cards where data like '%\"lrt\"%'")
@@ -536,7 +513,6 @@ class TestRetrievability:
         values = [
             r["retrievability"] for r in self._rows(seeded) if r["retrievability"] is not None
         ]
-        # Only the answered card has been scored; recall is ~certain today.
         assert len(values) == 1
         assert values[0] == pytest.approx(1.0, abs=0.05)
 
@@ -549,9 +525,9 @@ class TestAnswer:
         ).json()
         assert body["affected"] == 1
         card = seeded.get("/v1/cards", params={"where": f"id=={cid}"}).json()["items"][0]
-        assert card["reps"] == 1 and card["type"] != 0  # no longer new
+        assert card["reps"] == 1 and card["type"] != 0
         reviews = seeded.get("/v1/reviews", params={"where": f"card_id=={cid}"}).json()["items"]
-        assert [r["rating"] for r in reviews] == [3]  # a real revlog row
+        assert [r["rating"] for r in reviews] == [3]
 
     def test_missing_card_is_skipped(self, seeded):
         cid = ids(seeded)[0]
@@ -565,7 +541,7 @@ class TestAnswer:
         resp = seeded.post(
             "/v1/cards:answer", json={"answers": [{"card_id": ids(seeded)[0], "rating": 5}]}
         )
-        assert resp.status_code == 422  # pydantic bound, before the adapter
+        assert resp.status_code == 422
 
     def test_answering_a_suspended_card_unsuspends_it(self, seeded):
         cid = ids(seeded)[0]
@@ -655,7 +631,7 @@ class TestBatch:
             },
         )
         assert col.undo_status().undo == "Card Batch"
-        col.undo()  # ONE undo reverts the whole batch
+        col.undo()
         rows = {c["id"]: c for c in seeded.get("/v1/cards").json()["items"]}
         assert rows[c1]["suspended"] is False
         assert rows[c2]["due"] != 5 and rows[c2]["type"] == 0
@@ -679,8 +655,6 @@ class TestBatch:
         )
 
     def test_bad_deck_fails_before_any_write(self, seeded):
-        # change-deck is resolved up front, so the suspend BEFORE it must not
-        # have run either.
         c1 = self._card(seeded)
         resp = seeded.post(
             "/v1/cards:batch",
@@ -702,7 +676,7 @@ class TestBatch:
             "/v1/cards:batch",
             json={
                 "operations": [
-                    {"op": "set-due-date", "card_ids": [self._card(seeded)]},  # no days
+                    {"op": "set-due-date", "card_ids": [self._card(seeded)]},
                 ]
             },
         )
@@ -719,8 +693,6 @@ class TestBatch:
 
 class TestKeysetListing:
     def test_bare_listing_never_enumerates_the_collection(self, seeded, col):
-        # The scan tier walks the primary key with LIMIT; find_cards("") would list
-        # every id.
         searches, sqls = [], []
         orig_find, orig_list = col.find_cards, col.db.list
         col.find_cards = lambda q, **kw: searches.append(q) or orig_find(q, **kw)

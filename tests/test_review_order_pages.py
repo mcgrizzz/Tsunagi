@@ -1,8 +1,3 @@
-"""
-Ordered review pages resume from the last row sent: each page asks SQL for the rows after it,
-instead of sorting every review again.
-"""
-
 import base64
 import json
 
@@ -23,7 +18,6 @@ def cards(client, col):
         for i in range(2)
     ]
     cids = [col.card_ids_of_note(n)[0] for n in nids]
-    # Many ties in interval and ease, so the order depends on ties by id.
     rows = [
         {
             "id": 1700000000000 + i,
@@ -92,7 +86,6 @@ def test_ties_come_in_ascending_id(client, cards):
 
 
 def test_a_page_reads_only_its_rows(client, col, cards, monkeypatch):
-    # Without a limit in the SQL, each page would sort every review.
     seen = []
     for name in ("list", "all"):
         real = getattr(col.db, name)

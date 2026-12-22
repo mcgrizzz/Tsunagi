@@ -1,5 +1,3 @@
-"""The shared SQL layer returns exactly what the Python predicate alone returns."""
-
 import json
 from itertools import pairwise
 
@@ -23,7 +21,7 @@ SOURCE = ColumnSource(
         ("n>=1", True),
         ("n in [1,2]", True),
         ("n not in [1]", True),
-        ("n==true", False),  # the DSL never treats true as 1
+        ("n==true", False),
         ("n==1.5", False),
         ("n>1.0", False),
         ("n in [1,true]", False),
@@ -66,7 +64,6 @@ def data(client, col, answer_cards):
 
 
 def ids(client, path, **params):
-    """Every matching row's id, walking pages when a limit is given."""
     out, params = [], dict(params)
     while True:
         body = client.get(path, params=params).json()
@@ -136,7 +133,6 @@ def test_sql_path_matches_the_python_path(client, data, monkeypatch, path):
 
 
 def test_deck_scoped_first_field_uses_the_checksum_with_the_search(client, data, monkeypatch):
-    """A search plus first_field must not load every note the search finds."""
     from tsunagi.http.v1.notes import caps
     from tsunagi.shared.planning import make_plan
 

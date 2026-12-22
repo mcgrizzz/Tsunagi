@@ -111,10 +111,8 @@ const included = (flags: Readonly<Record<string, boolean | undefined>>) =>
   Object.entries(flags)
     .filter(([, on]) => on)
     .map(([name]) => name);
-/** Registers a method as the operation it sends, for access checks. */
 const sends = <T extends object>(method: T, protocol: DraftProtocol, operation: Operation) =>
   registerAccess(method, protocol, operationName(operation));
-/** A write: registered like sends(), and resendable (resend.ts); its options are argument `at`. */
 const writes = <F extends (...args: never[]) => Promise<unknown>>(
   at: number,
   method: F,
@@ -127,7 +125,6 @@ const writes = <F extends (...args: never[]) => Promise<unknown>>(
     operation,
   );
 
-/** A resource Tsunagi sends events for: a query, and `onChange`. */
 class Resource<N extends WatchResource> extends Query<N> {
   /**
    * Called when something in this resource changed, without saying what (a
@@ -252,7 +249,6 @@ class Notes extends Resource<"notes"> {
     return settle(list(input).length ? await this.add(input, options) : { items: [] }, options);
   }
 
-  /** One request: the duplicate ids come with it unless duplicates are allowed, and a skipped duplicate writes nothing. */
   private async add(
     input: readonly NoteInput[],
     options: CreateOptions,
@@ -722,7 +718,6 @@ export class Tsunagi {
       sync: writes(
         0,
         async (request: SyncOptions = {}): Promise<SyncResult> => {
-          // Validate waiting options before starting a remote mutation.
           if (request.waitTimeoutMs !== undefined) positive(request.waitTimeoutMs, "waitTimeoutMs");
           if (request.pollIntervalMs !== undefined)
             positive(request.pollIntervalMs, "pollIntervalMs");

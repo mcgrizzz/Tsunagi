@@ -1,8 +1,3 @@
-"""
-The API description names fields as answers and docs do: each list documents its row fields, and
-no schema shows an alias (`cardIds`, `ivl`) in place of a field name.
-"""
-
 import pytest
 from pydantic import BaseModel
 
@@ -36,7 +31,6 @@ def resolve(spec, schema):
 
 
 def parameters(spec, operation):
-    """An operation's parameters, shared ones looked up in components."""
     return [
         spec["components"]["parameters"][p["$ref"].rsplit("/", 1)[1]] if "$ref" in p else p
         for p in operation.get("parameters", [])
@@ -50,10 +44,9 @@ def test_each_list_documents_its_row_fields(spec, path, method, suffix):
     page = resolve(spec, response["content"]["application/json"]["schema"])
     row = resolve(spec, page["properties"]["items"]["items"])
     assert set(row["properties"]) == set(LISTS[path].__fields__)
-    assert "required" not in row  # select keeps only the fields it names
+    assert "required" not in row
 
 
-# Fields whose numbers stand for something: each lists its values.
 CODED = {
     "CardRow": {"type", "queue", "flag"},
     "ReviewRow": {"rating", "type"},
@@ -71,7 +64,7 @@ def test_every_row_field_is_described_and_coded_fields_list_their_values(spec):
             spec["paths"][path]["get"]["responses"]["200"]["content"]["application/json"]["schema"],
         )
         rows.append(page["properties"]["items"]["items"]["$ref"].rsplit("/", 1)[1])
-    while rows:  # the rows and the objects inside them
+    while rows:
         name = rows.pop()
         if name in seen:
             continue
@@ -147,8 +140,6 @@ def test_every_write_documents_its_idempotency_key(spec):
     assert not missing
 
 
-# The answers a client decodes: a field that can be null says so, and coded
-# strings list their values.
 MESSAGES = [
     "NoteCreated",
     "NoteCreateFailure",

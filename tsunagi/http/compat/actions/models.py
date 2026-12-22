@@ -1,11 +1,3 @@
-"""
-AnkiConnect compatibility handlers for model (note type) actions.
-
-Wire shapes and error strings mirror AnkiConnect exactly (clients
-string-match); full models are serialized with by_alias=True so keys match
-Anki's schema11 names (flds, tmpls, sortf, ...).
-"""
-
 import re
 from typing import Any, Dict, List
 
@@ -122,10 +114,6 @@ class UpdateModelStylingParams(BaseModel):
     model: Any = ...
 
 
-# The native adapters raise their own 404-shaped errors; canonical's strings
-# are different and clients match on them, so resolve here and raise those.
-
-
 def _raw_model(name: str) -> Dict[str, Any]:
     from ....adapters.anki.compat import read_models_raw
 
@@ -167,8 +155,6 @@ def ac_modelFieldNames(p: ModelFieldNamesParams) -> List[str]:
 
 
 # findModelsBy* return Anki's raw schema11 dict, exactly as AnkiConnect does.
-# Routing them through NoteTypeInfo would silently drop any schema11 key our
-# schema doesn't model - the v1 API is where the curated shape belongs.
 
 
 @registry.register("findModelsByName", params=FindModelsByNameParams, permission="read:note_types")
@@ -183,11 +169,6 @@ def ac_findModelsById(p: FindModelsByIdParams) -> List[Dict[str, Any]]:
     from ....adapters.anki.compat import read_models_raw
 
     return read_models_raw(p.modelIds, by_id=True)
-
-
-# These go through get_raw_models rather than NoteTypeInfo for the same reason
-# findModelsBy* does: NoteTypeField.font/size are Optional, so a curated shape
-# would turn "Anki always sets this" into a lying null.
 
 
 @registry.register("modelNameFromId", params=ModelIdParams, permission="read:note_types")
@@ -205,7 +186,6 @@ def ac_modelFieldDescriptions(p: ModelFieldNamesParams) -> List[str]:
     try:
         return [f["description"] for f in flds]
     except KeyError:
-        # Anki older than field descriptions
         return ["" for _ in flds]
 
 

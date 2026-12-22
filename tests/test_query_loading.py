@@ -1,5 +1,3 @@
-"""Page limits and projections must also bound unnecessary Anki object loading."""
-
 from unittest.mock import patch
 
 import pytest

@@ -1,8 +1,3 @@
-// The checks a test server can't make: changes reaching a watch through Anki's
-// operation hooks. Run against a desktop Anki with Tsunagi, from this folder:
-//   npm run build && node test/desktop.mjs http://127.0.0.1:7777 <key with write:notes>
-// It adds one note tagged tsunagi-desktop-check to the Default deck, changes it,
-// and deletes it.
 import assert from "node:assert/strict";
 import { Tsunagi } from "../dist/index.js";
 

@@ -1,11 +1,6 @@
-"""
-Wire-shape golden tests for the AnkiConnect note-update and tag actions,
-quoted from canonical (git.sr.ht/~foosoft/anki-connect).
-"""
-
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.shared.compat_errors import (
     NOTE_NOT_FOUND,
     NOTE_UPDATE_NO_INPUT,
@@ -222,14 +217,11 @@ class TestReplaceTags:
 
 class TestRemoveEmptyNotes:
     def test_removes_note_types_nothing_uses(self, client):
-        # Canonical's behaviour despite the name: "empty note" reads as
-        # "empty note type". Destroys no content - use_count 0 means no notes.
-        add(client, "犬")  # Basic is now in use
+        add(client, "犬")
         before = rpc(client, "modelNames")["result"]
-        assert {"Basic", "Cloze"} <= set(before)  # six stock notetypes
+        assert {"Basic", "Cloze"} <= set(before)
 
         assert rpc(client, "removeEmptyNotes") == {"result": None, "error": None}
-        # Every notetype nothing uses is gone; only the one holding the note stays.
         assert rpc(client, "modelNames")["result"] == ["Basic"]
 
     def test_keeps_notes(self, client):

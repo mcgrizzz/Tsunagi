@@ -26,13 +26,6 @@ ZERO_COUNTS = {k: 0 for k in sorted(STAT_FIELDS)}
 
 
 def _deck_stats(col: Collection) -> Dict[int, Dict[str, int]]:
-    """
-    Flatten the scheduler's due tree into {deck_id: counts}.
-
-    One backend call for the whole page - deck_due_tree() already walks the
-    entire collection, so asking it per deck would be the exact "redundant
-    internal work" this API exists to avoid.
-    """
     out: Dict[int, Dict[str, int]] = {}
 
     def walk(node: Any) -> None:
@@ -100,10 +93,7 @@ def _deck_info(
         limit = d.get(key)
         setattr(info, field, int(limit["limit"]) if limit and limit.get("today") == today else None)
     if stats is not None:
-        # A deck missing from the tree has nothing due, not unknown counts.
-        # Anki drops the Default deck from deck_due_tree() while it's empty
-        # and other decks exist, so without this it reported nulls where
-        # zeros are the truth.
+        # Anki drops the Default deck from deck_due_tree() while it's empty and other decks exist
         counts = stats.get(int(info.id)) or ZERO_COUNTS
         for k, v in counts.items():
             setattr(info, k, v)
@@ -153,11 +143,7 @@ def get_decks_by_names(col: Collection, names: Sequence[str], wants=None) -> Lis
 
 @as_query_op
 def get_deck_stats(col: Collection, names: Sequence[str]) -> Dict[int, Dict[str, Any]]:
-    """
-    Due counts for named decks - AnkiConnect's getDeckStats.
-
-    Unknown names are skipped. AnkiConnect creates them.
-    """
+    """Unknown names are skipped. AnkiConnect creates them."""
     stats = _deck_stats(col)
     out: Dict[int, Dict[str, Any]] = {}
     for name in names:
@@ -179,9 +165,6 @@ def get_deck_names_and_ids(col: Collection, wants=None) -> List[Mapping[str, Any
 
 @as_collection_op
 def create_deck(col: Collection, data: Dict[str, Any]) -> DeckInfo:
-    """
-    POST /v1/decks - create a deck ("A::B" creates parents).
-    """
     data = normalize_field_names(data, DeckCreate)
     validate_required_keys(data, ["name"])
     name = data["name"]
@@ -202,10 +185,6 @@ def create_deck(col: Collection, data: Dict[str, Any]) -> DeckInfo:
 
 @as_collection_op
 def create_deck_if_missing(col: Collection, name: str) -> int:
-    """
-    Compat createDeck semantics: existing name returns the existing id
-    (no error), otherwise create (with "::" parents) and return the new id.
-    """
     existing = col.decks.by_name(name)
     if existing is not None:
         return int(existing["id"])
@@ -215,15 +194,10 @@ def create_deck_if_missing(col: Collection, name: str) -> int:
 
 @as_collection_op(event_details=lambda deck_id, updates: {"deck_ids": [int(deck_id)]})
 def patch_deck(col: Collection, deck_id: int, updates: Dict[str, Any]) -> DeckInfo:
-    """
-    PATCH /v1/decks/{id} - rename (children follow) and/or update properties.
-    """
     deck = col.decks.get(deck_id, default=False)
     if not deck:
         raise ResourceNotFoundError("Deck", deck_id)
 
-    # Read the retention intent off the raw body: normalize_field_names drops
-    # explicit nulls (exclude_none), but here null means "clear the override".
     retention_sent = any(k in updates for k in ("desiredRetention", "desired_retention"))
     retention_value = updates.get("desiredRetention", updates.get("desired_retention"))
 
@@ -243,7 +217,6 @@ def patch_deck(col: Collection, deck_id: int, updates: Dict[str, Any]) -> DeckIn
         deck = col.decks.get(deck_id, default=False)
 
     copy_if_present(updates, deck, ["desc", "collapsed", "browserCollapsed", "conf"])
-    # update_dict, not the legacy save(): same write, but it returns OpChanges.
     changes = col.decks.update_dict(deck)
 
     # After save() on purpose: saving the schema11 dict rewrites the proto's
@@ -258,9 +231,6 @@ def patch_deck(col: Collection, deck_id: int, updates: Dict[str, Any]) -> DeckIn
 
 @as_collection_op(event_details=lambda deck_id: {"deck_ids": [int(deck_id)]})
 def delete_deck(col: Collection, deck_id: int) -> bool:
-    """
-    DELETE /v1/decks/{id} - delete a deck (and its subdecks, per Anki).
-    """
     deck = col.decks.get(deck_id, default=False)
     if not deck:
         raise ResourceNotFoundError("Deck", deck_id)

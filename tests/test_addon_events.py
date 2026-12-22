@@ -1,6 +1,3 @@
-"""Add-on events: a provider declares events and sends them on the event
-stream as addons.<provider>.<event> (docs/addon_providers.md)."""
-
 import logging
 import threading
 
@@ -131,7 +128,6 @@ def test_emit_from_another_thread(hitoiki):
 
 
 def test_an_old_handle_sends_for_the_provider_registered_again(hitoiki):
-    # Tsunagi collects providers again on each profile open; a handle the add-on kept still works.
     actions.PROVIDERS.clear()
     Registry().provide("hitoiki", "Hitoiki", actions=[], events=[{"name": "set_done"}])
     token = broker.subscribe()

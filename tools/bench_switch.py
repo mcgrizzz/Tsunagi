@@ -50,11 +50,8 @@ PORTS = {"ankiconnect": 8765, "tsunagi": 7777}
 
 
 def ask(api, action, timeout=3.0):
-    """One AnkiConnect-style action to that API's port; None when nothing answers.
-
-    Each API gets only its own key: AnkiConnect reads it from the body and
-    refuses any key but its own, Tsunagi reads the X-Api-Key header.
-    """
+    """Each API gets only its own key: AnkiConnect reads it from the body and
+    refuses any key but its own, Tsunagi reads the X-Api-Key header."""
     payload = {"action": action, "version": 6}
     headers = {"Content-Type": "application/json"}
     key = os.environ.get("ANKICONNECT_API_KEY" if api == "ankiconnect" else "TSUNAGI_BENCH_API_KEY")
@@ -81,9 +78,7 @@ def anki_running():
 
 
 def minimize(profile):
-    """Minimize Anki's main window ("<profile> - Anki"), unfocused; False if it wasn't found.
-
-    Anki redraws the deck list after every change while its window has the
+    """Anki redraws the deck list after every change while its window has the
     focus, and Qt keeps the focus it gave the window at start until Windows
     deactivates it, minimized or not. Minimized straight after start, it never
     is, and every write paid for a redraw nobody saw (mining
@@ -113,7 +108,7 @@ def minimize(profile):
         alt()
         user32.SetForegroundWindow(user32.FindWindowW("Shell_TrayWnd", None))
         time.sleep(0.5)
-        user32.ShowWindow(hwnd, 7)  # SW_SHOWMINNOACTIVE
+        user32.ShowWindow(hwnd, 7)
     return bool(found)
 
 
@@ -215,7 +210,6 @@ def main():
 
     if anki_running():
         print("Closing Anki...")
-        # Anki can close before it answers, so judge by whether it exits.
         for api in PORTS:
             ask(api, "guiExitAnki")
         deadline = time.monotonic() + 5
@@ -223,7 +217,6 @@ def main():
             time.sleep(0.5)
         if anki_running():
             # A normal close request, as clicking X: Anki unloads the profile itself.
-            # Anki may have exited in the meantime. The process check below decides.
             for image in ("anki.exe", "ankiw.exe"):
                 subprocess.run(["taskkill", "/IM", image], capture_output=True, check=False)
         wait(
@@ -242,7 +235,6 @@ def main():
                 set_disabled(folder, disabled)
         SNAPSHOT.unlink()
         print(f"Add-ons restored ({sum(not d for d in saved.values())} on)")
-        # Wait for whichever API is on now; Tsunagi first.
         args.api = next(
             (
                 api
@@ -253,7 +245,7 @@ def main():
         )
     else:
         if not args.keep_addons:
-            if not SNAPSHOT.exists():  # the state before the first switch, kept across switches
+            if not SNAPSHOT.exists():
                 SNAPSHOT.write_text(json.dumps(addon_states(), indent=1), encoding="utf-8")
             others = [
                 f
@@ -293,9 +285,7 @@ def main():
         f"{args.api} to answer on port {port}",
     )
     if not restoring:
-        # The window's state changes every timing (see above); minimized is the
-        # one a switch can always reach. Anki can take focus after it answers,
-        # so wait a little first.
+        # Anki can take focus after it answers, so wait a little first.
         time.sleep(5)
         print(
             "Anki minimized"

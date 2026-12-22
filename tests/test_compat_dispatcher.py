@@ -1,18 +1,10 @@
-"""
-Golden tests for AnkiConnect dispatcher semantics, verified against
-AnkiConnect's actual source: version default 4 = bare results, errors always
-enveloped, multi re-dispatches raw sub-requests with per-sub version/key.
-
-Runs over the real full app (aqt fakes from conftest).
-"""
-
 import inspect
 
 import pytest
 from access import key_required
 
 from tsunagi.adapters.config import DEFAULTS
-from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.http.compat.ankiconnect import API_KEY_ERROR, get_available_actions
 from tsunagi.http.compat.registry import registry
 from tsunagi.shared.compat_errors import UNSUPPORTED_ACTION
@@ -55,7 +47,7 @@ def test_every_handler_accepts_one_positional_argument():
 
 class TestVersionSemantics:
     def test_version_omitted_is_bare(self, client):
-        # AnkiConnect defaults version to 4 -> bare result (what Yomitan relies on)
+        # AnkiConnect defaults version to 4 -> bare result
         assert client.post("/", json={"action": "version"}).json() == 6
 
     def test_version_4_is_bare(self, client):
@@ -94,8 +86,7 @@ class TestErrors:
         assert body == {"result": None, "error": API_KEY_ERROR}
 
     def test_version_answers_any_app_key_but_shows_no_access(self, client, reset_settings):
-        # As upstream: only requestPermission skips the key; any valid key may
-        # call version, so it can't tell an app what its role allows.
+        # As upstream: only requestPermission skips the key
         reset_settings.configure({**DEFAULTS, **key_required("k", role="none")}, persist=None)
         assert client.post("/", json={"action": "version", "key": "k"}).json() == 6
         denied = client.post("/", json={"action": "deckNames", "version": 6, "key": "k"}).json()
@@ -155,8 +146,8 @@ class TestMulti:
                 "key": "k",
                 "params": {
                     "actions": [
-                        {"action": "version"},  # no key -> per-sub error
-                        {"action": "version", "key": "k"},  # keyed -> bare 6
+                        {"action": "version"},
+                        {"action": "version", "key": "k"},
                     ]
                 },
             },
@@ -176,7 +167,6 @@ class TestMulti:
                 },
             },
         ).json()
-        # inner multi is version-less -> bare list of its (bare) sub-results
         assert body == {"result": [[6]], "error": None}
 
     def test_nonempty_string_actions_fail_on_the_first_character(self, client):
@@ -201,15 +191,13 @@ class TestBrowserOrigins:
             "/", json={"action": "deckNames", "version": 2}, headers={"Origin": self.YOMITAN}
         )
         assert resp.status_code == 200
-        assert resp.json() == ["Default"]  # version 2 -> bare result
+        assert resp.json() == ["Default"]
 
     def test_unknown_web_origin_is_403(self, client, reset_settings):
         resp = client.post("/", json={"action": "version"}, headers={"Origin": "https://evil.test"})
         assert resp.status_code == 403
 
     def test_unknown_origin_may_still_request_permission(self, client, reset_settings, monkeypatch):
-        # The dialog would otherwise need real Qt; assert the request reaches
-        # the dispatcher instead of being 403'd at the origin check.
         monkeypatch.setattr("tsunagi.http.compat.ankiconnect._default_ask", lambda origin: False)
         reset_settings.configure({**DEFAULTS, "cors_allowlist": []}, persist=None)
         resp = client.post(
@@ -223,10 +211,9 @@ class TestBrowserOrigins:
 
 class TestAlwaysEnvelope:
     """
-    AnkiConnect clients check only `error` and then read `result`. A FastAPI 422 body
-    ({"detail": ...}) has neither key, so it slips past their guard and crashes them on the
-    next property access, as it did asbplayer. RPC errors from allowed origins must use an
-    envelope.
+    AnkiConnect clients check only `error` and then read `result`. A FastAPI 422 body ({"detail":
+    ...}) has neither key, so it slips past their guard and crashes them on the next property
+    access, as it did asbplayer.
     """
 
     def test_malformed_json_is_an_envelope(self, client):
@@ -247,7 +234,6 @@ class TestAlwaysEnvelope:
         assert "Failed validating 'required' in schema:" in body["error"]
 
     def test_bad_params_shape_is_an_envelope(self, client):
-        # Wrong param type would be a 422 if the body were a typed parameter
         body = client.post(
             "/", json={"action": "notesInfo", "version": 6, "params": {"notes": "not-a-list"}}
         ).json()

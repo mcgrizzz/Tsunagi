@@ -1,6 +1,3 @@
-"""POST /v1/notes:change-note-type: Anki's Change Note Type, with a dry run
-that answers what the change would do."""
-
 import pytest
 from test_events_broker import recorded_ops as recorded_ops
 
@@ -14,7 +11,6 @@ _made = iter(range(1000))
 
 
 def add(client, note_type="Basic", **fields):
-    """A note with its first field made unique, so a second one isn't a duplicate."""
     fields = dict(fields or {"Front": "f", "Back": "b"})
     first = next(iter(fields))
     n = next(_made)
@@ -25,10 +21,6 @@ def add(client, note_type="Basic", **fields):
 
 
 def add_in_anki(col, note_type, **fields):
-    """
-    A note the API would refuse to create, such as a cloze in Basic, added as an import or
-    another add-on could.
-    """
     note = col.new_note(col.models.by_name(note_type))
     for name, value in fields.items():
         note[name] = value
@@ -67,7 +59,7 @@ def test_the_change_keeps_reviews_adds_cards_and_is_one_undo_step(client, col):
     assert resp.status_code == 200 and resp.json()["affected"] == 1, resp.text
     note = col.get_note(nid)
     assert note.note_type()["name"] == REVERSED and note["Front"] == front
-    assert cid in note.card_ids() and len(note.card_ids()) == 2  # Card 2 made
+    assert cid in note.card_ids() and len(note.card_ids()) == 2
     assert col.get_card(cid).reps == 1
     assert col.undo_status().undo == "Change Note Type"
     col.undo()

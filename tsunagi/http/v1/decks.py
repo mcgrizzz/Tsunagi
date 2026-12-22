@@ -35,7 +35,7 @@ caps = SourceCaps(
         ),
     ],
     columns_fetchers={
-        frozenset({"id", "name"}): get_deck_names_and_ids,
+        frozenset({"id", "name"}): get_deck_names_and_ids,  # one query in Anki
     },
     mutations=mutation_caps,
 )

@@ -34,7 +34,6 @@ def check(app, screenshot):
         def fetch(url):
             assert get_ident() == request_thread[0]
             events.append(("fetch", "suffix.mp3"))
-            # A UI callback must run while the request thread waits for I/O.
             ui_ran = Event()
             aqt.mw.taskman.run_on_main(ui_ran.set)
             assert ui_ran.wait(3), "UI blocked during media preparation"

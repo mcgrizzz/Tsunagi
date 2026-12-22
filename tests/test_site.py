@@ -1,5 +1,3 @@
-"""The project site (website/, tools/build_site.py) builds, and its pages draw without errors."""
-
 import os
 import subprocess
 import sys

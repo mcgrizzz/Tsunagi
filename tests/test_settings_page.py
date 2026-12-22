@@ -1,5 +1,3 @@
-"""The settings page's Python side: page state, draft -> config, and the bridge."""
-
 import json
 from types import SimpleNamespace
 
@@ -16,7 +14,6 @@ def fresh():
 
 
 def draft_of(cfg):
-    """What the page sends back when nothing was edited."""
     return page.page_draft(page.page_state(cfg, {}))
 
 
@@ -63,7 +60,6 @@ def test_turning_an_app_off_is_saved_and_shown():
 
 
 def test_a_website_apps_origin_survives_saving():
-    """The origin is what lets the site in; saving must not drop it."""
     cfg = {
         **fresh(),
         "apps": [
@@ -93,7 +89,7 @@ def test_only_edited_built_ins_are_stored_and_reset_removes_them():
     )
     state = page.page_state(edited, {})
     row = next(g for g in state["roles"] if g["id"] == "default")
-    assert row["default"]["grants"] != row["grants"]  # the page offers Reset
+    assert row["default"]["grants"] != row["grants"]
     reset, _, _ = page.config_from_page(edited, draft_of(cfg))
     assert reset["roles"] == {}
 
@@ -113,7 +109,6 @@ def test_default_shows_its_approved_add_on_actions_and_keeps_them_when_edited():
     row = next(g for g in state["roles"] if g["id"] == "default")
     assert "addon:fsrs_helper/easy_days" in row["grants"]
     assert "addon:fsrs_helper/wipe" not in row["grants"]
-    # The page adds its draft's approvals to this itself (settings.js defaultOf).
     assert not any(g.startswith("addon:") for g in row["default"]["grants"])
     assert state["addon_enabled"] == cfg["addon_enabled"]
     draft = draft_of(cfg)
@@ -128,11 +123,11 @@ def test_approvals_are_saved_and_default_stays_unedited():
     draft = draft_of(cfg)
     draft["addon_enabled"] = {"fsrs_helper/easy_days": "undoable"}
     default = next(g for g in draft["roles"] if g["id"] == "default")
-    default["grants"].append("addon:fsrs_helper/easy_days")  # what approving does on the page
+    default["grants"].append("addon:fsrs_helper/easy_days")
     new_cfg, _, errors = page.config_from_page(cfg, draft)
     assert errors == []
     assert new_cfg["addon_enabled"] == {"fsrs_helper/easy_days": "undoable"}
-    assert new_cfg["roles"] == {}  # Default is still at its defaults
+    assert new_cfg["roles"] == {}
 
 
 @pytest.mark.parametrize("approvals", [{"fsrs_helper/easy_days": "read"}, {"no slash": "undoable"}])
@@ -147,7 +142,7 @@ def test_invalid_approvals_are_refused(approvals):
 def test_the_page_lists_providers_and_their_actions():
     providers = {p["id"]: p for p in page.providers_for_page()}
     fsrs = providers["fsrs_helper"]
-    assert fsrs["unsupported"]  # no FSRS Helper in the headless suite
+    assert fsrs["unsupported"]
     assert {a["key"]: a["impact"] for a in fsrs["actions"]}["fsrs_helper/easy_dates"] == "read"
 
 
@@ -222,7 +217,6 @@ def test_opening_other_devices_needs_confirmation_once():
     draft = {**draft_of(cfg), "no_key_remote_role": "read_only", "confirm_remote": True}
     new_cfg, _, errors = page.config_from_page(cfg, draft)
     assert errors == [] and new_cfg["no_key_remote_role"] == "read_only"
-    # Saving again without changing it needs no new confirmation.
     assert page.config_from_page(new_cfg, draft_of(new_cfg))[2] == []
 
 
@@ -276,8 +270,8 @@ def test_bridge_state_new_key_copy_and_close():
     assert len(cmd(b, "new_key")) == 32
     cmd(b, "copy", "abc")
     cmd(b, "dirty", True)
-    assert b.dirty is True  # X or Esc now asks first
-    cmd(b, "close")  # Discard in that prompt
+    assert b.dirty is True
+    cmd(b, "close")
     assert events == [("copy", "abc"), "close"] and b.dirty is False
 
 
@@ -295,19 +289,18 @@ def test_bridge_save_applies_and_stays_open(monkeypatch):
 
     def save_settings(mw, cfg, disable_ankiconnect=False):
         saved.append((cfg, disable_ankiconnect))
-        mw.addonManager.cfg = cfg  # what writing the config does
+        mw.addonManager.cfg = cfg
 
     monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings", save_settings)
     draft = draft_of(fresh())
     draft["apps"] = [{"name": "Phone", "key": "p" * 32, "role": "read_only"}]
     res = cmd(b, "save", draft)
-    assert res["ok"] and res["cfg"]["apps"][0]["name"] == "Phone"  # the page's new baseline
+    assert res["ok"] and res["cfg"]["apps"][0]["name"] == "Phone"
     assert saved[0][0]["apps"][0]["name"] == "Phone" and saved[0][1] is False
-    assert events == []  # stays open; no server-level change, so no restart
+    assert events == []
 
 
 def test_bridge_state_carries_what_the_page_edits_as_cfg():
-    # Kiso's shell keeps state.cfg as the page's saved and draft config.
     b, _ = bridge()
     state = cmd(b, "state")
     assert state["cfg"] == page.page_draft(state) == draft_of(fresh())
@@ -341,7 +334,6 @@ def test_bridge_save_errors_keep_the_page_open(monkeypatch):
     b, events = bridge()
     draft = {**draft_of(fresh()), "no_key_remote_role": "everything"}
     errors = cmd(b, "save", draft)["errors"]
-    # Each error says where to fix it, so the page can take the user there.
     assert {
         "message": "Confirm that other devices may connect without a key.",
         "page": "nokey",
@@ -453,7 +445,7 @@ def test_state_offers_the_takeover_once():
     mw = SimpleNamespace(addonManager=FakeManager(fresh()))
     b = page.SettingsBridge(mw, restart=print, close=print, copy=print, offer_takeover=True)
     assert cmd(b, "state")["offer_takeover"] is True
-    assert cmd(b, "state")["offer_takeover"] is False  # a Save reloads state; no second offer
+    assert cmd(b, "state")["offer_takeover"] is False
 
 
 def test_state_carries_defaults_and_restoring_keeps_import_history():
@@ -474,7 +466,7 @@ def test_page_assets_are_inlined():
     html = page._page_html()
     assert "/*STYLE*/" not in html and "/*SCRIPT*/" not in html
     assert "pycmd(" in html and "--t-canvas" in html
-    assert DEFAULTS["gates"]  # the page renders at least the server switches
+    assert DEFAULTS["gates"]
 
 
 def test_server_field_errors_point_at_their_field():
@@ -510,7 +502,7 @@ def test_bridge_reads_and_clears_the_request_log():
     res = cmd(b, "requests", {"client": "app:Yomitan", "failed": True, "text": ""})
     assert [e["path"] for e in res["entries"]] == ["/v1/notes"]
     assert [(c["label"], c["requests"], c["failed"]) for c in res["clients"]] == [("Yomitan", 2, 1)]
-    assert len(cmd(b, "requests")["entries"]) == 2  # no filters
+    assert len(cmd(b, "requests")["entries"]) == 2
     assert cmd(b, "clear_requests") is True and request_log.clients() == []
 
 

@@ -1,12 +1,6 @@
 """
-Turning Tsunagi off in Tools -> Add-ons.
-
-Anki unloads add-ons only when it restarts: toggleEnabled just writes the
-add-on's meta.json, and no hook announces it. So without this the server kept
-running, port and all, until the next restart. Kiso's Addon wraps
-toggleEnabled (on_toggle in the root __init__.py) and calls ServerSwitch, which
-lets the user stop it now instead, and start it again if they turn Tsunagi
-back on in the same session.
+Anki unloads add-ons only when it restarts: toggleEnabled just writes the add-on's meta.json, and
+no hook announces it.
 """
 
 from typing import Any, Callable
@@ -18,8 +12,6 @@ TEXT = (
 
 
 class ServerSwitch:
-    """What turning Tsunagi off or on means for its running server."""
-
     def __init__(
         self,
         *,
@@ -36,13 +28,11 @@ class ServerSwitch:
             self.stop()
             self.stopped_here = True
         elif enabled and self.stopped_here:
-            # Turned back on after stopping it here: run as if never turned off.
             self.stopped_here = False
             self.start()
 
 
 def ask_to_stop(parent: Any) -> bool:
-    """Qt prompt: True to stop the server now."""
     from aqt.qt import QMessageBox
 
     box = QMessageBox(parent)

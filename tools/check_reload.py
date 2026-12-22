@@ -45,7 +45,6 @@ def check(app, shots, base):
     until(app, lambda: not t.is_alive(), 30)
     assert box == [200], box
 
-    # A read waits on Anki's main thread; send one while the main thread is busy.
     box, shown = [], []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))
     t.start()
@@ -62,7 +61,7 @@ def check(app, shots, base):
     assert shown[0].startswith("Tsunagi: reloaded"), shown
     print("PASS: a reload lets the request in progress finish, without blocking Anki", flush=True)
 
-    server = sys.modules[root.__name__ + ".tsunagi.app"]  # the reloaded module
+    server = sys.modules[root.__name__ + ".tsunagi.app"]
     assert server.server_url() == url, server.server_url()
     box = []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))

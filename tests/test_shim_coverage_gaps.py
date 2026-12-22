@@ -1,9 +1,3 @@
-"""Behavioral cases missing from the action execution inventory.
-
-Reference: anki-connect de6e6e1b8aaf4ae195eb1d1ff6db5409b99b2a3e,
-plugin/__init__.py: apiReflect, deckNameFromId, modelTemplateRemove.
-"""
-
 import pytest
 
 from tsunagi.http.compat.registry import registry

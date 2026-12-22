@@ -1,5 +1,3 @@
-"""Cross-thread waits: the default deadline, and FOREVER for long work."""
-
 import threading
 
 import pytest
@@ -21,7 +19,6 @@ def test_default_deadline_is_op_timeout(monkeypatch):
 
 
 def test_forever_outlasts_op_timeout(monkeypatch):
-    # A sync longer than op_timeout_seconds must not answer 503 while it runs on.
     monkeypatch.setattr(ops, "op_timeout", lambda: 0.05)
     assert ops._wait(later(0.3), {"result": "synced"}, ops.FOREVER, "Sync") == "synced"
 
@@ -37,15 +34,13 @@ def test_closing_the_profile_ends_waits_with_a_503(monkeypatch):
         assert caught.value.status_code == 503
     finally:
         ops.closing.clear()
-    assert ops.wait(later(0.05), 1) and not ops.wait(later(1), 0.05)  # otherwise as before
+    assert ops.wait(later(0.05), 1) and not ops.wait(later(1), 0.05)
 
 
 def test_a_collection_op_sees_the_requests_caller_on_its_own_thread(
     col, reset_settings, monkeypatch
 ):
-    # Anki runs CollectionOps on a worker thread, which does not inherit the
-    # request's context; what the op publishes (review events) must still
-    # know the app that sent it.
+    # Anki runs CollectionOps on a worker thread, which does not inherit the request's context
     from tsunagi.shared.permissions import current_caller
 
     class ThreadedOp:
@@ -81,7 +76,6 @@ def test_a_collection_op_sees_the_requests_caller_on_its_own_thread(
 
 
 def test_only_tsunagis_wrapper_is_unwrapped(col):
-    # An Anki result can have a `value` of its own; it comes back whole.
     from anki.collection import OpChanges
 
     class Result:
@@ -91,4 +85,4 @@ def test_only_tsunagis_wrapper_is_unwrapped(col):
     result = Result()
     assert ops.collection_op_call(lambda col: result) is result
     assert ops.collection_op_call(lambda col: ops.ValueWithChanges(5, OpChanges())) == 5
-    assert ops.collection_op_call(lambda col: 7) == 7  # a bare value gets empty changes
+    assert ops.collection_op_call(lambda col: 7) == 7

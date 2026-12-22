@@ -9,29 +9,6 @@ T = TypeVar("T", bound=BaseModel)
 
 
 def normalize_field_names(data: Dict[str, Any], schema: Type[T]) -> Dict[str, Any]:
-    """
-    Normalize field names in a dictionary using a Pydantic schema's aliases.
-
-    Accepts both clean field names (fields, templates, sort_field) and
-    Anki's abbreviated names (flds, tmpls, sortf), then returns a dictionary
-    with Anki's field names for use with Anki's API.
-
-    Args:
-        data: Input dictionary with either clean or abbreviated field names
-        schema: Pydantic schema class with field aliases
-
-    Returns:
-        Dictionary with Anki's abbreviated field names
-
-    Example:
-        >>> from tsunagi.shared.schemas.models import NoteTypePatch
-        >>> normalize_field_names({"sort_field": 1, "name": "Basic"}, NoteTypePatch)
-        {"sortf": 1, "name": "Basic"}
-
-        >>> normalize_field_names({"sortf": 1, "name": "Basic"}, NoteTypePatch)
-        {"sortf": 1, "name": "Basic"}
-    """
-    # Validate and parse using the schema (accepts both names due to allow_population_by_field_name=True)
     validated = schema.parse_obj(data)
 
     return validated.dict(by_alias=True, exclude_none=True)
@@ -102,11 +79,8 @@ def validate_subresource_order(
 
 def ensure_name_free(kind: str, name: Any, others: Any) -> None:
     """
-    Refuse a name another item already has. Anki keeps deck,
-    note type, field, template and preset names unique ignoring case, and on a
+    Anki keeps deck, note type, field, template and preset names unique ignoring case, and on a
     clash renames silently (`Front+`, `Basic-93af0`) or keeps both (presets).
-    `others` are the other items' names, without the one being renamed, so a
-    change of case alone is still allowed.
     """
     folded = str(name).casefold()
     if any(str(other).casefold() == folded for other in others):
@@ -114,12 +88,6 @@ def ensure_name_free(kind: str, name: Any, others: Any) -> None:
 
 
 def parse_include(text: Any, allowed: Sequence[str]) -> set:
-    """
-    `include`: the extra parts a response should carry, comma-separated
-    (`cards,duplicate_ids`). Each costs a step before the response is sent,
-    so none is there unless asked for. An unknown part doesn't
-    match the operation: a 422 like any other parameter that doesn't.
-    """
     from fastapi.exceptions import RequestValidationError
 
     parts = {p.strip() for p in str(text or "").split(",") if p.strip()}

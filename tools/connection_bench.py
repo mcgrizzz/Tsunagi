@@ -1,11 +1,3 @@
-"""Bounded, unpooled HTTP clients for the live Anki connection benchmark.
-
-Each attempt opens one socket, sends one request, and makes no retry. The timer
-includes connecting, sending, receiving, and checking the complete response.
-These JSON endpoints use Content-Length; unexpected framing is reported rather
-than treated as a successful reply. No requests in this module modify Anki.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -80,7 +72,6 @@ def validate_ids(payload, native, expected_digest):
     if native:
         if payload.get("next_cursor") is not None:
             raise ValueError("Native response was paginated; omitted limit must return all IDs")
-        # A one-field projection may return the scalar values directly.
         ids = [item if type(item) is int else item["id"] for item in payload["items"]]
     else:
         ids = payload["result"]
@@ -186,7 +177,6 @@ def summarize(samples, elapsed_ms):
 
 
 async def abandon(endpoint, wire, timeout):
-    """Send bytes and close with RST, without assuming the server received them."""
     writer = None
     started = time.perf_counter()
     result = {"outcome": "pending", "stage": "connect"}
@@ -218,7 +208,6 @@ async def abandon(endpoint, wire, timeout):
 
 
 async def stalled_upload(endpoint, partial_wire, probe_wire, timeout, validate):
-    """Keep one body incomplete while an independent, valid query is attempted."""
     _, writer = await asyncio.wait_for(
         asyncio.open_connection(endpoint.host, endpoint.port), timeout
     )
@@ -227,7 +216,7 @@ async def stalled_upload(endpoint, partial_wire, probe_wire, timeout, validate):
         await writer.drain()
         await asyncio.sleep(0.1)  # allow the upstream 25 ms poller to accept it
         probe = asyncio.create_task(exchange(endpoint, probe_wire, 1, validate))
-        await asyncio.sleep(2)  # still open when the probe's one-second deadline expires
+        await asyncio.sleep(2)
         return await probe
     finally:
         writer.close()

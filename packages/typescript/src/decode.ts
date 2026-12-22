@@ -1,4 +1,3 @@
-/** Wire values to client values, driven by the generated field tables (packages/spec/behavior.md, Names and values). */
 import { ProtocolError } from "./errors.js";
 import { objectFields } from "./generated.js";
 import type { DecodedObjects } from "./generated.js";
@@ -10,14 +9,10 @@ export interface FieldType {
 }
 export interface FieldDescription extends FieldType {
   readonly wire: string;
-  /** Wire value (a code, or a string) to the client's name. */
   readonly values?: Readonly<Record<string, string | null>>;
   readonly nullable?: boolean;
-  /** In an answer, a field the server may leave out. */
   readonly optional?: boolean;
-  /** Other resources it is built from (x-from). */
   readonly from?: readonly string[];
-  /** Only when narrow() selects it (a note field's text): whole objects leave it out. */
   readonly selectOnly?: boolean;
 }
 export type Fields = Readonly<Record<string, FieldDescription>>;
@@ -64,11 +59,9 @@ export function decodeField(field: FieldDescription, value: unknown): unknown {
   return field.values[String(value)];
 }
 
-/** An object's fields when it is whole: all but the select-only ones. */
 export const wholeNames = (fields: Fields): string[] =>
   Object.keys(fields).filter((name) => !fields[name]!.selectOnly);
 
-/** An object in client names; `names` limits it to those fields (a query's selection). */
 export function decodeObject(
   fields: Fields,
   value: unknown,
@@ -81,7 +74,6 @@ export function decodeObject(
   return result;
 }
 
-/** A generated answer type, decoded and checked. */
 export function decodeAs<K extends keyof DecodedObjects>(
   type: K,
   value: unknown,
@@ -90,7 +82,6 @@ export function decodeAs(type: keyof typeof objectFields, value: unknown): objec
   return decodeObject(objectFields[type], value);
 }
 
-/** The wire value for a client value name (a code, or a string). */
 export function wireValue(field: FieldDescription, name: unknown): string | number {
   const found = Object.keys(field.values ?? {}).find((key) => field.values![key] === name);
   if (found === undefined) throw new TypeError(`Unknown value: ${String(name)}`);

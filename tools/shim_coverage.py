@@ -1,13 +1,3 @@
-"""Opt-in pytest action inventory; execution evidence, not a parity certificate.
-
-Run from the repository root:
-    python -m pytest -p tools.shim_coverage --shim-coverage=/tmp/shim-coverage.json
-    python -m tools.shim_coverage /tmp/shim-coverage.json docs/archive/shim_coverage_matrix.md
-
-The report records parameter names/types, never field contents or credentials.
-Dispatcher-only actions (multi/requestPermission) need separate protocol tests.
-"""
-
 import functools
 import json
 from pathlib import Path
@@ -86,7 +76,6 @@ def pytest_collection_finish(session):
         "numprocesses", default=0
     ):
         raise pytest.UsageError("--shim-coverage requires a single pytest process")
-    # Import after collection: conftest installs Anki's test environment first.
     from tsunagi.http.compat.registry import registry
 
     recorder = Recorder(registry)

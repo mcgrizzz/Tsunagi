@@ -6,7 +6,6 @@ class TestReads:
 
     def test_nested_scheduler_keys_survive(self, client):
         conf = client.get("/v1/deck-presets").json()["items"][0]
-        # Passed through untyped on purpose - a schema would drop unknown keys.
         assert conf["new"]["perDay"] == 20
         assert conf["rev"]["perDay"] == 200
 
@@ -36,7 +35,7 @@ class TestMutations:
         assert resp.status_code == 201
         conf = resp.json()["result"]
         assert conf["name"] == "Cram" and conf["id"] != 1
-        assert conf["new"]["perDay"] == 20  # inherited from the clone source
+        assert conf["new"]["perDay"] == 20
 
     def test_create_without_clone(self, client):
         conf = self._create(client).json()["result"]
@@ -54,8 +53,8 @@ class TestMutations:
             "result"
         ]
         assert conf["new"]["perDay"] == 40
-        assert conf["new"]["initialFactor"] == 2500  # sibling keys preserved
-        assert conf["rev"]["perDay"] == 200  # other groups untouched
+        assert conf["new"]["initialFactor"] == 2500
+        assert conf["rev"]["perDay"] == 200
 
     def test_patch_cannot_move_the_id(self, client):
         cid = self._create(client, clone=1).json()["result"]["id"]
@@ -98,6 +97,5 @@ class TestAssignment:
         ]["id"]
         client.post("/v1/decks", json={"name": "JP"})
         did = [d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
-        # No separate endpoint: assignment is a property of the deck.
         deck = client.patch(f"/v1/decks/{did}", json={"preset_id": cid}).json()["result"]
         assert deck["preset_id"] == cid

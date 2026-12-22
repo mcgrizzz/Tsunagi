@@ -1,5 +1,3 @@
-"""Live derived model counts must not make ordinary metadata queries expensive."""
-
 from unittest.mock import Mock, patch
 
 import pytest

@@ -72,7 +72,6 @@ def check(app, shots, base):
         assert box == [200], box
         app.processEvents()
 
-    # Focused, as at start: a change redraws the deck list.
     mw.show()
     mw.activateWindow()
     mw.web.setFocus()
@@ -81,7 +80,6 @@ def check(app, shots, base):
     until(app, lambda: redraws, 10, "a change while focused didn't redraw the deck list")
     print("PASS: a change while focused redraws the deck list", flush=True)
 
-    # Minimized with the focus Qt gave it: a change only marks the deck list out of date.
     mw.setWindowState(Qt.WindowState.WindowMinimized)
     until(app, mw.isMinimized, 10, "the window never minimized")
     assert aqt.utils.current_window() is mw, (
@@ -94,14 +92,12 @@ def check(app, shots, base):
     assert not redraws, f"{len(redraws)} redraws while minimized"
     print("PASS: three changes while minimized redraw nothing", flush=True)
 
-    # Restored: the deck list is redrawn once, being out of date.
     mw.setWindowState(Qt.WindowState.WindowNoState)
     until(app, lambda: not mw.isMinimized(), 10, "the window never restored")
     until(app, lambda: redraws, 10, "restoring the window didn't redraw the out-of-date deck list")
     assert len(redraws) == 1, f"{len(redraws)} redraws on restore"
     print("PASS: restoring the window redraws the deck list once", flush=True)
 
-    # The setting off: Anki as it is, redrawing after a change while minimized.
     settings.update(defer_unseen_redraws=False)
     mw.setWindowState(Qt.WindowState.WindowMinimized)
     until(app, mw.isMinimized, 10, "the window never minimized")

@@ -20,13 +20,6 @@ _RESERVED = (
 
 
 def sanitize_media_filename(name: object) -> str:
-    """
-    Return the NFC-normalized bare filename, or raise ValidationError (400).
-
-    This is user-controlled input that becomes a filesystem path, so the
-    rules are deliberately strict and rejecting rather than rewriting: a
-    silently "cleaned" name would not match what the caller stored.
-    """
     if not isinstance(name, str) or not name.strip():
         raise ValidationError("filename is required")
     if name != name.strip():
@@ -54,8 +47,6 @@ def sanitize_media_filename(name: object) -> str:
 
 
 class MediaRow(BaseModel):
-    """A row of GET /v1/media: one file in the media folder."""
-
     filename: str = Field(description="File name in the media folder.")
     size: int = Field(..., description="File size in bytes.")
     modified: int = Field(..., description="Last modified, Unix seconds.")
@@ -63,13 +54,13 @@ class MediaRow(BaseModel):
 
 class MediaUpload(RequestBody):
     filename: Optional[str] = None
-    data: Optional[str] = None  # base64
-    path: Optional[str] = None  # server-local file (local_files permission)
+    data: Optional[str] = None
+    path: Optional[str] = None
     url: Optional[str] = None
 
 
 class MediaStored(BaseModel):
-    filename: str  # the name Anki actually stored
+    filename: str
     requested_filename: Optional[str] = Field(
         None, description="The filename sent; null when none was.", **NULLABLE
     )

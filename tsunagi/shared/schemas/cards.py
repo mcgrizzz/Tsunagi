@@ -15,7 +15,6 @@ class FsrsMemoryState(RequestBody):
     difficulty: float = Field(description="How hard the card is, from 1 (easiest) to 10 (hardest).")
 
 
-# A card's queue, by name: also in the cards.answered event.
 QUEUES = {
     0: "new",
     1: "learning",
@@ -29,14 +28,6 @@ QUEUES = {
 
 
 class CardInfo(BaseModel):
-    """
-    A card row with human-readable names (Anki wire names as aliases).
-
-    Everything here is a plain column read - no backend call - including the
-    FSRS state. FSRS is Anki's default scheduler, so it is part of a card,
-    not an extra.
-    """
-
     class Config:
         extra = "ignore"
         allow_population_by_field_name = True
@@ -162,7 +153,6 @@ class CardInfo(BaseModel):
         **NULLABLE,
     )
 
-    # Derived from the columns above - free, so always present.
     suspended: bool = Field(False, description="True when the card is suspended (queue -1).")
     buried: bool = Field(
         False,
@@ -190,7 +180,6 @@ class CardInfo(BaseModel):
         **derived("decks"),
     )
 
-    # Need the note or the template renderer, so only built when asked for.
     note_type_name: Optional[str] = Field(
         None, description="Name of the card's note type.", **derived("note_types")
     )
@@ -218,8 +207,6 @@ class CardInfo(BaseModel):
         ),
         **NULLABLE,
     )
-    # FSRS recall probability right now, via col.card_stats_data - a backend
-    # call per card, so want-gated like the renderer fields.
     retrievability: Optional[float] = Field(
         None,
         description=(
@@ -241,7 +228,7 @@ class CardIds(AliasedRequestBody):
 
 class ForgetRequest(CardIds):
     # Anki's own defaults. AnkiConnect's forgetCards passes restore_position
-    # True instead; that difference lives in the compat layer, not here.
+    # True instead.
     restore_position: bool = Field(alias="restorePosition", default=False)
     reset_counts: bool = Field(alias="resetCounts", default=False)
 
@@ -308,15 +295,11 @@ class AnswerRequest(RequestBody):
 
 class SetCardValuesRequest(AliasedRequestBody):
     card_id: int = Field(alias="cardId")
-    # Raw card columns, written as-is: the route lists them; values are integers.
     values: dict
-    # Scheduling/linkage columns are refused unless this is true.
     force: bool = False
 
 
 class BatchRequest(RequestBody):
-    # Entries stay raw dicts here: each is validated against ITS verb's
-    # request model by the route, keyed on "op".
     operations: List[dict]
 
 

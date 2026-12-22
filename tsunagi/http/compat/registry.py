@@ -1,11 +1,3 @@
-"""
-Action registry for AnkiConnect compatibility layer.
-
-Maps AnkiConnect action names to handler functions. Handlers either take the
-raw params dict, or - when registered with a pydantic params model - the
-validated model instance.
-"""
-
 from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional, Tuple, Type
@@ -61,7 +53,6 @@ class AnkiConnectRegistry:
         return action_name in self._handlers
 
     def permission_of(self, action_name: str) -> str:
-        """The permission a registered action declared."""
         return self._permissions[action_name]
 
     def list_actions(self) -> list[str]:

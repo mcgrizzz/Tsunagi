@@ -33,7 +33,6 @@ test("sync submits with an idempotency key and polls the accepted job without re
     },
   });
   assert.deepEqual(await anki.collection.sync(), { status: 0, serverMessage: "" });
-  // The first write reads the server session once, for resending (packages/spec/behavior.md, Resending).
   assert.deepEqual(
     calls.map((call) => [call.method, call.url.pathname]),
     [
@@ -61,7 +60,7 @@ test("sync accepts supplied keys for deliberate recovery using the current serve
   const operation = await anki.collection.startSync({ idempotencyKey: "saved-sync" });
   await operation.wait();
   await anki.collection.sync({ idempotencyKey: "saved-sync" });
-  assert.deepEqual(keys, [null, "saved-sync", "saved-sync"]); // the session read, once
+  assert.deepEqual(keys, [null, "saved-sync", "saved-sync"]);
 });
 
 test("uncertain sync submissions retain their cause and key without automatic retry", async (t) => {
@@ -106,7 +105,7 @@ test("uncertain sync submissions retain their cause and key without automatic re
         checkCause(error);
         return true;
       });
-      assert.equal(calls, 2); // the session read, then the one submission
+      assert.equal(calls, 2);
     });
   }
 });
@@ -135,5 +134,5 @@ test("the older raw form keys a write only when given a key, and still reports u
       },
     );
   }
-  assert.deepEqual(keys, [null, null, "explicit-key"]); // a keyed write reads the session first
+  assert.deepEqual(keys, [null, null, "explicit-key"]);
 });

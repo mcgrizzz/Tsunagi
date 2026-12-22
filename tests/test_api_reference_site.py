@@ -1,7 +1,3 @@
-"""The public API reference (tools/build_api_reference.py) is the local
-reference page, read-only, over the API description: it fails here, not in
-the release's Pages job, when the page or the description changes under it."""
-
 import importlib.util
 import json
 from pathlib import Path

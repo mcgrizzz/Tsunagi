@@ -1,5 +1,3 @@
-"""PATCH bodies are typed: OpenAPI shows each schema, and a bad body is the usual 422."""
-
 import pytest
 
 

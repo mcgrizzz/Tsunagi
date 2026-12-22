@@ -1,5 +1,3 @@
-"""Check explicit registrations from disk, without starting Anki, Qt or Node."""
-
 import ast
 import sys
 from collections import defaultdict
@@ -11,7 +9,6 @@ if __package__ in (None, ""):
 
 from packages.spec.cases.source import build  # noqa: E402
 
-# These two real-Anki checks are run by hand (docs/development.md).
 MANUAL_QT = {"check_media", "check_fsrs_helper_provider"}
 
 

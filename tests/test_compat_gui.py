@@ -1,9 +1,3 @@
-"""
-guiBrowse: opens the Browser on the Qt main thread, searches, returns card ids.
-The aqt dialog surface is stubbed per-test - the module itself must stay
-importable with no Qt present.
-"""
-
 import sys
 import types
 
@@ -33,7 +27,6 @@ class FakeBrowser:
 
 @pytest.fixture()
 def browser(monkeypatch):
-    """Install aqt.dialogs / aqt.qt just for this test."""
     import aqt
 
     b = FakeBrowser()
@@ -109,8 +102,6 @@ class TestGuiBrowse:
 
 
 def test_modules_import_without_qt():
-    # No aqt.dialogs / aqt.qt installed here: every Qt import is function-local,
-    # which is what lets the addon load before Anki has a main window.
     import tsunagi.adapters.anki.gui as adapter
     import tsunagi.adapters.events as events
     import tsunagi.adapters.settings_page as settings_page
@@ -155,10 +146,6 @@ def test_every_gui_action_is_registered():
 
 
 def test_native_gui_routes_are_mounted():
-    """
-    The GUI needs a live main window to *do* anything, but /v1 must still
-    expose it - a native client should never have to fall back to the shim.
-    """
     from tsunagi.app import app
 
     paths = {r.path for r in app.routes}

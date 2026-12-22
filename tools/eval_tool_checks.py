@@ -64,7 +64,6 @@ def git(*args):
 
 
 def shown(commit, path):
-    """A file as it was at a commit; None when it wasn't there."""
     found = subprocess.run(
         ["git", "-C", str(ROOT), "show", f"{commit}:{path}"],
         capture_output=True,
@@ -75,9 +74,6 @@ def shown(commit, path):
 
 
 def parts(source):
-    """A declaration's pin, and each of its SENDS entries, its ENVELOPE, its
-    undeclared actions and the files read as a comparable dump (comments and
-    layout left out)."""
     pin, entries = None, {}
     for node in ast.parse(source).body:
         if not isinstance(node, ast.Assign):
@@ -100,7 +96,6 @@ def parts(source):
 
 
 def cases(ref="origin/main"):
-    """[{tool, commit (Tsunagi's), title, read, latest, expected}] from a branch's history, oldest first."""
     out = []
     log = git(
         "log",
@@ -126,7 +121,7 @@ def cases(ref="origin/main"):
         ).split():
             before, after = shown(f"{commit}^", path), shown(commit, path)
             if not before or not after:
-                continue  # a tool added or removed
+                continue
             (read, old), (latest, new) = parts(before), parts(after)
             if not read or not latest or read == latest:
                 continue
@@ -145,7 +140,6 @@ def cases(ref="origin/main"):
 
 
 def declaration_then(case, scratch):
-    """The tool's declaration module and call sites as they were before the case's commit."""
     folder = Path(scratch) / "declarations" / case["commit"] / case["tool"]
     folder.mkdir(parents=True)
     path = folder / "client.py"
@@ -161,7 +155,6 @@ def declaration_then(case, scratch):
 
 
 def run(case, module, saved, scratch, context, done):
-    """The check's outcome on a case: {pieces, changed, verdicts, moved} or {error}."""
     work = Path(scratch) / "checkouts" / case["commit"]
     work.mkdir(parents=True, exist_ok=True)
     r = check(case["tool"], module, work, saved=saved, at=case["latest"])
@@ -185,7 +178,6 @@ def run(case, module, saved, scratch, context, done):
 
 
 def score(case, r):
-    """ok, missed or false alarm."""
     if r["moved"]:
         return "MISSED" if case["expected"] else "ok"
     return "ok" if case["expected"] else "false alarm"
@@ -234,7 +226,6 @@ def main():
         flush=True,
     )
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
-    # What the model is shown and how it's asked: its instructions, each piece's message, its tools.
     prompt = hashlib.sha256(
         "".join(
             [SYSTEM, json.dumps(TOOLS), *map(inspect.getsource, (declaration, review, ask, look))]
@@ -259,7 +250,7 @@ def main():
             except Busy as e:
                 print(f"Stopped: {e}")
                 break
-            except Exception as e:  # an old declaration that no longer loads, a repo gone
+            except Exception as e:
                 r = {"error": f"{type(e).__name__}: {e}"}
             finally:
                 save()

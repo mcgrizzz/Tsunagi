@@ -1,5 +1,3 @@
-"""Scalar's browser integration and the shared API introduction."""
-
 API_DESCRIPTION = """## Overview
 
 Tsunagi provides a REST API for your running Anki collection. Browse the endpoints
@@ -190,7 +188,6 @@ when you use a write operation.
 [Swagger](/docs) · [ReDoc](/redoc) · [OpenAPI JSON](/openapi.json)
 """
 
-# Pin the standalone bundle so an upstream release cannot silently change the UI.
 SCALAR_SCRIPT_URL = (
     "https://cdn.jsdelivr.net/npm/@scalar/api-reference@1.68.0/dist/browser/standalone.js"
 )

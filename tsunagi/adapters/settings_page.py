@@ -1,13 +1,3 @@
-"""
-The settings page: plain HTML/JS (tsunagi/web/settings.*) in an AnkiWebView
-dialog, the way Anki shows its own deck options. The page talks to Python only
-over Anki's pycmd bridge, never through Tsunagi's HTTP server, so no API
-client, extension or card template can reach it.
-
-Module level is pure dict-in/dict-out logic, tested headless; the Qt shell
-(open_settings) keeps its aqt imports local so this module imports without Qt.
-"""
-
 from __future__ import annotations
 
 import re
@@ -30,12 +20,9 @@ from .settings_dialog import (
 )
 
 WEB_DIR = Path(__file__).resolve().parents[1] / "web"
-_GEOM_KEY = "tsunagiSettingsPage"  # not the old Qt dialog's saved size
+_GEOM_KEY = "tsunagiSettingsPage"
 _PREFIX = "tsunagi:"
 
-# What each permission means, in the role editor's words: (area, label, short
-# label for role summaries, description). Areas in display order; a test keeps
-# this in step with shared/permissions.py.
 AREAS: List[Tuple[str, str, str, str]] = [
     (
         "read",
@@ -97,7 +84,6 @@ NAMES: Dict[str, str] = {
 }
 _NAME_LABEL = {"events:reviews": NAMES["reviews_live"]}
 
-# (setting, label, short label for "Used by" lists, help)
 NO_KEY_ROWS = [
     (
         "no_key_local_role",
@@ -147,8 +133,6 @@ def _role_default(rid: str, approvals: Any) -> Optional[Dict[str, Any]]:
 
 
 def _approvals(value: Any) -> Dict[str, str]:
-    # A value that is no longer an impact (such as an old "normal") is dropped,
-    # so the action shows as disabled rather than blocking Save.
     ok = ("undoable", "destructive")
     return {k: v for k, v in value.items() if v in ok} if isinstance(value, dict) else {}
 
@@ -168,8 +152,6 @@ def _roles_for_page(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
                 "name": str(spec.get("name") or rid),
                 "grants": default["grants"] if rid not in custom and default else grants,
                 "builtin": default is not None,
-                # Without add-on approvals: the page adds its draft's own
-                # (Default also has every approved undoable action).
                 "default": _role_default(rid, {}),
             }
         )
@@ -177,8 +159,7 @@ def _roles_for_page(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def providers_for_page() -> List[Dict[str, Any]]:
-    """The add-ons offering actions, for the Add-ons page (main thread)."""
-    from . import addon_actions, providers  # noqa: F401  (registers the bundled ones)
+    from . import addon_actions, providers  # noqa: F401
 
     return [
         {
@@ -199,11 +180,10 @@ def providers_for_page() -> List[Dict[str, Any]]:
         }
         for p in sorted(addon_actions.PROVIDERS.values(), key=lambda p: p.title.lower())
         if p.items
-    ]  # a provider of events only has nothing to enable
+    ]
 
 
 def page_state(cfg: Dict[str, Any], ankiconnect: Dict[str, Any]) -> Dict[str, Any]:
-    """Everything the page renders, for `cfg` (the saved config, or defaults)."""
     return {
         "version": ADDON_VERSION,
         "fields": [f._asdict() for f in FIELDS],
@@ -245,7 +225,6 @@ def page_state(cfg: Dict[str, Any], ankiconnect: Dict[str, Any]) -> Dict[str, An
 
 
 def _stored_roles(roles: List[Dict[str, Any]], approvals: Any) -> Dict[str, Any]:
-    """Only user-made roles and edited built-ins are saved."""
     out = {}
     for g in roles:
         spec = {"name": g["name"].strip(), "grants": sorted(set(g["grants"]))}
@@ -256,9 +235,6 @@ def _stored_roles(roles: List[Dict[str, Any]], approvals: Any) -> Dict[str, Any]
 
 
 class PageError(str):
-    """A validation message that also says where to fix it, so Save can take
-    the user there. Still a str for callers that only show the text."""
-
     page: str
     field: Optional[str]
 
@@ -299,7 +275,6 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
     for rid in BUILTIN_ROLES:
         if rid not in ids:
             add(f"The built-in role {BUILTIN_ROLES[rid]['name']!r} cannot be deleted.", "roles")
-    # Each names its app and points at its field (app-name-<row>, app-key-<row>).
     names = [a["name"].strip() for a in draft["apps"]]
     keys = [a["key"] for a in draft["apps"]]
     for i, name in enumerate(names):
@@ -339,14 +314,11 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
 def config_from_page(
     cfg: Dict[str, Any], draft: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], bool, List[str]]:
-    """(new_cfg, restart_needed, errors) for the page's draft on top of `cfg`."""
     values = {**draft["values"], "gates": draft["gates"]}
     errors = [_value_error(e) for e in validate_values(values)] + validate_access(cfg, draft)
     if errors:
         return cfg, False, errors
     new_cfg, restart = config_from_form(cfg, values)
-    # "enabled" is stored only when off, and "origin" only for a website that
-    # asked for access, so other apps keep their old shape.
     new_cfg["apps"] = [
         {
             "name": a["name"].strip(),
@@ -366,9 +338,6 @@ def config_from_page(
 
 
 def page_draft(state: Dict[str, Any]) -> Dict[str, Any]:
-    """The part of page_state the page edits and Save sends back: Kiso's shell
-    keeps it as `saved` and `draft`, and compares slices of it for each page's
-    unsaved dot."""
     draft = {
         "values": dict(state["values"]),
         "gates": {g["key"]: g["on"] for g in state["gates"]},
@@ -388,14 +357,10 @@ def _page_html() -> str:
     def read(name: str) -> str:
         return (WEB_DIR / name).read_text(encoding="utf-8")
 
-    # Inlined into Kiso's shell: nothing is served, and no web exports are needed.
     return page_html(css=[read("settings.css")], js=[read("settings.js")])
 
 
 class SettingsBridge(Bridge):
-    """Handles the page's pycmd("tsunagi:{op, arg}") calls; returns JSON values.
-    Kiso's Bridge dispatches them and answers dirty and close."""
-
     prefix = _PREFIX
 
     def __init__(
@@ -407,15 +372,13 @@ class SettingsBridge(Bridge):
         copy: Callable[[str], None],
         offer_takeover: bool = False,
     ) -> None:
-        super().__init__(close=close)  # close the window, no questions asked
+        super().__init__(close=close)
         self.mw = mw
-        self.offer_takeover = offer_takeover  # open with the AnkiConnect takeover (first start)
-        self.restart = restart  # restart(enabled): apply server-level keys
+        self.offer_takeover = offer_takeover
+        self.restart = restart
         self.copy = copy
 
     def saved(self) -> Dict[str, Any]:
-        # Persisted truth, not the live singleton: server-level keys the
-        # running server hasn't picked up yet must display as saved.
         return _migrate(dict(self.mw.addonManager.getConfig(ADDON_PACKAGE) or {}))[0]
 
     def _status(self) -> Dict[str, Any]:
@@ -425,10 +388,7 @@ class SettingsBridge(Bridge):
 
     def op_state(self, _arg: Any) -> Dict[str, Any]:
         status = self._status()
-        # Defaults ride along for "Restore defaults" (per page and global);
-        # saving applies the draft over the saved config, so import history
-        # and other bookkeeping survive a restore.
-        offer, self.offer_takeover = self.offer_takeover, False  # once, not after a Save
+        offer, self.offer_takeover = self.offer_takeover, False
         state = page_state(self.saved(), status)
         return {
             **state,
@@ -446,7 +406,6 @@ class SettingsBridge(Bridge):
         return True
 
     def _takeover_config(self) -> Tuple[Dict[str, Any], Dict[str, Any], Dict[str, Any]]:
-        """(saved config, the same with AnkiConnect's key, websites and port, AnkiConnect's config)."""
         from .dialogs import ANKICONNECT_ID, ankiconnect_import_changes
 
         ac = self.mw.addonManager.getConfig(ANKICONNECT_ID)
@@ -456,7 +415,6 @@ class SettingsBridge(Bridge):
         return base, {**base, **ankiconnect_import_changes(base, ac, include_port=True)}, ac
 
     def op_takeover_preview(self, _arg: Any) -> Dict[str, Any]:
-        """What taking over from AnkiConnect would change, for the dialog."""
         from .config import default_app_key
         from .dialogs import ankiconnect_network_host
 
@@ -477,9 +435,6 @@ class SettingsBridge(Bridge):
         }
 
     def op_takeover(self, other_devices: Optional[bool]) -> Dict[str, Any]:
-        """Apply the takeover at once over the saved config (the page has no
-        unsaved changes), then restart the server on AnkiConnect's port.
-        `other_devices` is the user's choice when AnkiConnect let them connect."""
         from .dialogs import ankiconnect_network_host, let_other_devices_connect
         from .settings_dialog import save_settings
 
@@ -499,8 +454,6 @@ class SettingsBridge(Bridge):
         return {"ok": True, "state": self.op_state(None), "new_key": new_key}
 
     def op_save(self, draft: Dict[str, Any]) -> Dict[str, Any]:
-        """Save stays open and returns the saved draft as the page's new
-        baseline (the X/Esc prompt's Save then asks to close)."""
         from .settings_dialog import save_settings
 
         new_cfg, restart, errors = config_from_page(self.saved(), draft)
@@ -529,7 +482,6 @@ class SettingsBridge(Bridge):
         return {"ok": True, "cfg": self.op_state(None)["cfg"]}
 
     def op_requests(self, arg: Any) -> Dict[str, Any]:
-        """Every client's totals, and the requests matching the page's filters."""
         from . import request_log
 
         f = arg if isinstance(arg, dict) else {}
@@ -560,14 +512,12 @@ def open_settings(mw: Any, *, offer_takeover: bool = False) -> None:
 
 
 def make_dialog(mw: Any, *, offer_takeover: bool = False) -> Any:
-    """The settings dialog, not yet shown (tools/check_settings_dialog.py drives it)."""
     from aqt.qt import QApplication, QTimer
 
     from .._kiso.settings import make_dialog as kiso_dialog
     from .settings_dialog import _restart_server
 
     def restart(enabled: bool) -> None:
-        # After the bridge call returns, so the reply reaches the page first.
         QTimer.singleShot(0, lambda: _restart_server(mw, enabled=enabled))
 
     return kiso_dialog(

@@ -1,8 +1,3 @@
-"""
-The event stream's messages are in the API description: each type has a schema, and what the
-server sends matches it, so clients can generate their decoding instead of keeping it by hand.
-"""
-
 import threading
 from types import SimpleNamespace
 
@@ -80,7 +75,7 @@ def test_what_the_stream_sends_matches_its_schema(client):
     catalog = event_catalog()
     seen = set()
     for name, data in frames:
-        catalog[name]["schema"].parse_obj(data)  # extra fields are refused too
+        catalog[name]["schema"].parse_obj(data)
         seen.add(name)
     assert {
         "ready",

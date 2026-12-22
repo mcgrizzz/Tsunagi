@@ -1,11 +1,6 @@
 """
-Review history (the revlog).
-
-Reads, plus one write: insert_reviews, AnkiConnect's insertReviews. The
-scheduler is normally the only thing that appends to the revlog, and inserting
-rows behind its back discards the undo history and cached study queues (Anki's
-own dbproxy behaviour) - the write exists for history imports, not for
-recording reviews.
+Inserting rows behind the scheduler's back discards the undo history and cached study queues
+(Anki's own dbproxy behaviour).
 """
 
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
@@ -16,13 +11,9 @@ from ...shared.sql_query import Column, ColumnSource
 from ..ops import as_collection_op, as_query_op
 from .id_queries import select_ids, select_rows
 
-# Raw review rows are needed here: Anki's GetReviewLogs returns processed
-# statistics without all revlog columns (for example, usn). Keep that storage
-# dependency in this adapter; prefer Anki APIs when they preserve the data.
-# Column order is fixed once here so every query below builds the same row.
+# Anki's GetReviewLogs returns processed statistics without all revlog columns (for example, usn).
 COLUMNS = ("id", "cid", "usn", "ease", "ivl", "lastIvl", "factor", "time", "type")
 _SELECT = "select " + ", ".join(COLUMNS) + " from revlog"
-# ReviewInfo's field names for COLUMNS, in the same order.
 _NAMES = (
     "id",
     "card_id",
@@ -36,7 +27,6 @@ _NAMES = (
 )
 
 
-# Every review field is an integer column: all of them can go into the id query.
 REVIEW_SQL = ColumnSource(
     "revlog",
     {name: Column(column, "int") for column, name in zip(COLUMNS, _NAMES, strict=True)},
@@ -47,16 +37,12 @@ REVIEW_SQL = ColumnSource(
 
 
 def _row(values: Sequence[int], names: Sequence[str] = _NAMES) -> Dict[str, int]:
-    # Every revlog column is an integer read from Anki's own table, so rows are
-    # built with ReviewInfo's names instead of being validated one by one.
-    # tests/test_review_rows.py checks they match the schema on each CI runtime.
     return dict(zip(names, values, strict=True))
 
 
 def _rows(
     col: Collection, where: str = "", wants: Optional[Set[str]] = None
 ) -> List[Dict[str, int]]:
-    # Read only the requested fields, plus id for paging; None means all of them.
     pairs = [
         (c, n)
         for c, n in zip(COLUMNS, _NAMES, strict=True)
@@ -74,31 +60,16 @@ def _rows(
 
 
 def _in_clause(values: Sequence[int]) -> str:
-    # Ids are ints we produced, so interpolation is safe here and avoids
-    # SQLite's 999-variable ceiling that getReviewsOfCards has to batch around.
     return "(" + ",".join(str(int(v)) for v in values) + ")"
 
 
 @as_query_op
 def all_review_ids(col: Collection) -> List[int]:
-    """
-    Every revlog id, in review order.
-
-    Ids only, deliberately: a mature collection has hundreds of thousands of
-    reviews, and the planner hydrates one page of them at a time. Reading a
-    single integer column is what keeps a bare listing cheap.
-    """
     return [int(i) for i in col.db.list("select id from revlog order by id")]
 
 
 @as_query_op
 def page_review_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
-    """
-    The next `limit` revlog ids after `after_id` (None = from the start),
-    ascending. The keyset page for GET /v1/reviews: the id column is the
-    primary key, so this is an index walk - a bare listing never materializes
-    the whole revlog again.
-    """
     if after_id is None:
         return [
             int(i) for i in col.db.list("select id from revlog order by id limit ?", int(limit))
@@ -140,17 +111,6 @@ def _find_cards(col: Collection, query: str) -> List[int]:
 
 @as_query_op
 def find_review_ids(col: Collection, query: str) -> List[int]:
-    """
-    Revlog ids for the cards an Anki search matches.
-
-    Anki's search language is about cards and notes, not reviews, so `search`
-    means "reviews of the cards this matches" - which is what makes
-    `?search=deck:JP` work and gives cardReviews a native home.
-
-    An empty query is the whole collection, and routing that through
-    find_cards() only to build a huge IN clause would be pure waste - read the
-    revlog directly instead.
-    """
     if not query or not query.strip():
         return [int(i) for i in col.db.list("select id from revlog order by id")]
     card_ids = _find_cards(col, query)
@@ -168,11 +128,6 @@ def find_review_ids(col: Collection, query: str) -> List[int]:
 def search_review_rows(
     col: Collection, query: str, wants: Optional[Set[str]] = None
 ) -> List[Dict[str, int]]:
-    """
-    Every review find_review_ids would return, read in one query: reviews of
-    the cards the search matches (all reviews for the empty query), ascending
-    by id. The planner uses this for a complete, unfiltered result.
-    """
     if not query or not query.strip():
         return _rows(col, "", wants)
     card_ids = _find_cards(col, query)
@@ -183,8 +138,6 @@ def search_review_rows(
 
 @as_query_op
 def ordered_review_ids(col: Collection, query: str, name: str, descending: bool) -> List[int]:
-    """Reviews of the cards a search matches (all reviews for ""), sorted by
-    one of their fields; ties in ascending id, as Anki's sorts break them."""
     column = dict(zip(_NAMES, COLUMNS, strict=True))[name]
     where = ""
     if query and query.strip():
@@ -201,15 +154,12 @@ def ordered_review_ids(col: Collection, query: str, name: str, descending: bool)
 
 @as_query_op
 def review_search_condition(col: Collection, query: str) -> Tuple[str, List[Any]]:
-    """A search as a revlog condition: the reviews of the cards it matches."""
     card_ids = _find_cards(col, query)
     return (f"cid in {_in_clause(card_ids)}" if card_ids else "0"), []
 
 
 @as_query_op
 def current_intervals(col: Collection, ids: Sequence[int]) -> Dict[int, int]:
-    """Each card's interval as the card holds it now: what getIntervals
-    answers for a card that has no review history."""
     return (
         {
             int(i): int(v)
@@ -277,11 +227,6 @@ def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
 def reviews_of_deck(
     col: Collection, deck_name: str, after_id: Any = 0, *, _compat: bool = False
 ) -> List[List[Any]]:
-    """
-    Rows for one existing deck, as arrays, excluding its subdecks.
-
-    A missing deck returns no rows.
-    """
     deck = col.decks.by_name(deck_name)
     if deck is None:
         return []
@@ -317,7 +262,6 @@ _NOT_REVIEWS = (4, 5)
 
 @as_query_op
 def reviews_today(col: Collection) -> int:
-    """Reviews since the last day rollover, counted as Anki's statistics count them."""
     return int(
         col.db.scalar(
             "select count() from revlog where id >= ? and type not in (?, ?)",
@@ -330,10 +274,6 @@ def reviews_today(col: Collection) -> int:
 
 @as_query_op
 def reviews_by_day(col: Collection) -> List[List[Any]]:
-    """
-    [[YYYY-MM-DD, count], ...] newest first, counted as Anki's review graph
-    counts them: each day runs from one rollover to the next.
-    """
     from datetime import date, timedelta
 
     cutoff = col.sched.day_cutoff
@@ -353,7 +293,6 @@ def reviews_by_day(col: Collection) -> List[List[Any]]:
 
 @as_query_op
 def collection_stats_html(col: Collection, whole_collection: bool = True) -> str:
-    """Anki's own stats report as HTML, for getCollectionStatsHTML."""
     stats = col.stats()
     stats.wholeCollection = bool(whole_collection)
     return stats.report()
@@ -367,7 +306,7 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
     Every requested card gets an entry, empty when it has no reviews, and each
     review omits `cid` - the key already carries it. Canonical's shape.
     """
-    keys = COLUMNS[:1] + COLUMNS[2:]  # everything except cid
+    keys = COLUMNS[:1] + COLUMNS[2:]
     out: Dict[int, List[Dict[str, Any]]] = {int(c): [] for c in card_ids}
     if not out:
         return out
@@ -383,31 +322,16 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
     return out
 
 
-# Card-oriented revlog reads (AnkiConnect's areDue / getIntervals).
-#
-# They answer questions about cards rather than about reviews, but they are
-# revlog reads, so they live here - one module owns the revlog SQL.
-
-
 def _scoped_card_ids(col: Collection, card_ids: Sequence[int], state: str) -> Set[int]:
-    """
-    Which of `card_ids` match a search state ("is:new", "is:due", ...) - ONE
-    search for the whole batch: `cid:a,b,c` compiles to an indexed
-    `c.id in (...)` in Anki's search engine, so this replaces a search PER
-    CARD with a single scoped one.
-    """
     if not card_ids:
         return set()
+    # `cid:a,b,c` compiles to an indexed `c.id in (...)` in Anki's search engine
     query = "cid:" + ",".join(str(int(c)) for c in card_ids) + " " + state
     return {int(i) for i in col.find_cards(query)}
 
 
 @as_query_op
 def card_intervals(col: Collection, card_ids: Sequence[int], complete: bool = False) -> List[Any]:
-    """
-    Intervals a card has been given, newest last. 0 for an unseen card -
-    including a card put in the review queue without ever being answered.
-    """
     ids = [int(c) for c in card_ids]
     new_ids = _scoped_card_ids(col, ids, "is:new")
     ivls: Dict[int, List[int]] = {}
@@ -431,14 +355,9 @@ def card_intervals(col: Collection, card_ids: Sequence[int], complete: bool = Fa
 @as_query_op
 def cards_are_due(col: Collection, card_ids: Sequence[int]) -> List[bool]:
     """
-    AnkiConnect areDue, including its revlog-based learning-card branch: an
-    interval below -1200 means the card is in intraday learning, where due-ness
-    is a wall-clock question the search index cannot answer.
-
-    Three batch reads regardless of how many cards were asked about: one
-    is:new search, one grouped revlog query, one is:due search over whatever
-    is left. A reviewless non-new card falls through to the is:due search
-    and an unknown id defaults to False.
+    AnkiConnect areDue, including its revlog-based learning-card branch: an interval below -1200
+    means the card is in intraday learning, where due-ness is a wall-clock question the search
+    index cannot answer.
     """
     import time as _time
 
@@ -452,7 +371,7 @@ def cards_are_due(col: Collection, card_ids: Sequence[int]) -> List[bool]:
             + _in_clause(seen)
             + " order by id"
         ):
-            last[int(cid)] = (float(date), int(ivl))  # newest row wins
+            last[int(cid)] = (float(date), int(ivl))
     need_due = [c for c in seen if c not in last or last[c][1] >= -1200]
     due_ids = _scoped_card_ids(col, need_due, "is:due")
 

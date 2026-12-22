@@ -1,9 +1,3 @@
-"""
-The bundled FSRS Helper provider against a stub package shaped like the add-on (its modules,
-entry points and return values). The real add-on is checked by
-tools/check_fsrs_helper_provider.py.
-"""
-
 import datetime
 import sys
 import threading
@@ -30,7 +24,7 @@ class Manager(FakeAddonManager):
             "easy_dates": ["2026-12-25", "2026-10-01"],
             "auto_disperse_after_reschedule": False,
         }
-        self.updated = []  # what the add-on's config-updated action received
+        self.updated = []
 
     def getConfig(self, name):
         return dict(self.config) if name == HELPER else None
@@ -50,8 +44,10 @@ class Hook(list):
 
 
 class Stub:
-    """The add-on's entry points. Resets fire on a timer, the way the add-on's
-    on_done callbacks run on the main thread after the call returns."""
+    """
+    Resets fire on a timer, the way the add-on's on_done callbacks run on the main thread after the
+    call returns.
+    """
 
     def __init__(self, mw, manager):
         self.mw, self.manager, self.calls = mw, manager, []
@@ -207,12 +203,12 @@ def test_easy_days_waits_for_the_add_ons_resets(client, helper, disperse):
     assert snap["result"]["result"] == {"cards": 20, "message": "20 cards rescheduled"}
     assert snap["result"]["settled"] is True
     assert helper.calls == [("easy_days", None)]
-    assert list(helper.hooks.state_did_reset) == []  # watch removed its hook
+    assert list(helper.hooks.state_did_reset) == []
 
 
 def test_missing_chained_reset_is_reported_unsettled(client, helper):
     helper.manager.config["auto_disperse_after_reschedule"] = True
-    helper.resets = 1  # the disperse never ends
+    helper.resets = 1
     snap = run(client, "easy_days")
     assert snap["status"] == "done" and snap["result"]["settled"] is False
 
@@ -227,7 +223,7 @@ def test_fsrs_off_is_refused_before_calling_the_add_on(client, col, helper):
 def test_set_easy_dates_writes_config_and_applies_them(client, col, helper):
     snap = run(client, "set_easy_dates", {"dates": ["2026-09-30", "2026-09-01", "2026-09-29"]})
     assert snap["status"] == "done", snap["error"]
-    assert helper.manager.config["easy_dates"] == ["2026-09-29", "2026-09-30"]  # past dropped
+    assert helper.manager.config["easy_dates"] == ["2026-09-29", "2026-09-30"]
     # The add-on is told, so its in-memory copy cannot save stale dates back.
     assert [c["easy_dates"] for c in helper.manager.updated] == [["2026-09-29", "2026-09-30"]]
     today = col.sched.today

@@ -5,8 +5,6 @@ from typing import Any, Callable, Iterable, List, Optional, Tuple, TypeVar
 
 T = TypeVar("T")
 
-# The open collection, set by the app (tsunagi/app.py). A cursor names it, so
-# one from another profile is refused instead of paging that collection.
 collection: Callable[[], str] = lambda: ""
 
 
@@ -27,7 +25,6 @@ def _b64u_decode(s: str) -> dict:
 
 
 def _decode(cursor: Any) -> dict:
-    """The cursor's state, once it's known to be this collection's."""
     try:
         if not isinstance(cursor, str) or not cursor:
             raise ValueError
@@ -46,7 +43,6 @@ def _decode(cursor: Any) -> dict:
 
 
 def decode_cursor(cursor: Optional[str], *, key_type: type = int) -> dict:
-    """Decode an opaque continuation token, rejecting malformed state."""
     if cursor is None:
         return {}
     state = _decode(cursor)
@@ -73,7 +69,6 @@ def encode_cursor(state: dict) -> str:
 
 
 def decode_keyset_cursor(cursor: Optional[str]) -> Optional[Tuple[Any, int]]:
-    """A column-ordered query's cursor: the last row's value and id."""
     if cursor is None:
         return None
     state = _decode(cursor)
@@ -91,7 +86,6 @@ def decode_keyset_cursor(cursor: Optional[str]) -> Optional[Tuple[Any, int]]:
 
 
 def decode_order_cursor(cursor: Optional[str]) -> dict:
-    """An ordered query's cursor: the position after the last row, and that row's id."""
     if cursor is None:
         return {}
     state = _decode(cursor)
