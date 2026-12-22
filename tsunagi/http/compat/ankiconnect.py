@@ -52,8 +52,10 @@ def _default_settings():
 def _default_ask(origin: Any) -> PermissionDecision:
     from ...adapters.dialogs import ask_permission_dialog
     from ...adapters.settings import settings
+    from ...adapters.settings_page import role_sentence
 
-    return ask_permission_dialog(origin, settings.role(settings.get("no_key_local_role"))[0])
+    role, grants = settings.role(settings.get("no_key_local_role"))
+    return ask_permission_dialog(origin, role, role_sentence(grants, settings.addon_enabled()))
 
 
 def request_permission(

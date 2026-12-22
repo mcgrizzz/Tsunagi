@@ -164,6 +164,7 @@ def answer_access(qt, act, request=None):
         address=None,
         existing=None,
         roles=[("default", "Default"), ("read_only", "Read-only")],
+        access={"default": "Can do a lot.", "read_only": "Can look."},
         role="default",
     )
     results = []
@@ -239,6 +240,7 @@ def test_a_program_is_shown_unchecked_and_its_text_escaped(qt_host):
             address="192.168.1.5",
             existing=("<i>Yomine</i>", "Read-only", False),
             roles=[("default", "Default")],
+            access={"default": "Can do a lot."},
             role="default",
         ),
     )

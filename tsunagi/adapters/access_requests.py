@@ -18,6 +18,7 @@ class AccessAsk:
     address: Optional[str]
     existing: Optional[Tuple[str, str, bool]]
     roles: List[Tuple[str, str]]
+    access: Dict[str, str]
     role: str
 
 
@@ -125,6 +126,8 @@ def _ask_and_apply(
     app_name: str,
     role: Optional[str],
 ) -> Dict[str, Any]:
+    from .settings_page import role_sentence
+
     apps = [dict(a) for a in settings.get("apps") or [] if isinstance(a, dict)]
     roles = _roles(settings)
     found = _existing(apps, origin, app_name)
@@ -142,6 +145,10 @@ def _ask_and_apply(
             address=None if local else address,
             existing=existing,
             roles=roles,
+            access={
+                rid: role_sentence(settings.role(rid)[1], settings.addon_enabled())
+                for rid, _ in roles
+            },
             role=_suggested_role(roles, role),
         )
     )

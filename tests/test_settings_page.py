@@ -6,7 +6,7 @@ import pytest
 from tsunagi.adapters import settings_page as page
 from tsunagi.adapters.config import DEFAULTS, _migrate
 from tsunagi.adapters.settings import Settings
-from tsunagi.shared.permissions import PERMISSIONS, PUBLIC
+from tsunagi.shared.permissions import BUILTIN_ROLES, PERMISSIONS, PUBLIC
 
 
 def fresh():
@@ -21,7 +21,63 @@ def test_catalog_labels_every_permission():
     catalog = page.permission_catalog()
     listed = {a["area"] for a in catalog} | {n["name"] for a in catalog for n in a["names"]}
     assert {p for p in PERMISSIONS if p != PUBLIC} <= listed
-    assert all(n["label"] for a in catalog for n in a["names"])
+    assert all(n["label"] and n["description"] for a in catalog for n in a["names"])
+
+
+@pytest.mark.parametrize(
+    "grants, enabled, sentence",
+    [
+        (
+            BUILTIN_ROLES["default"]["grants"],
+            {},
+            (
+                "Can see, change and delete everything in your collection. Can open Anki's "
+                "windows, sync, import and export decks, switch profile and close Anki."
+            ),
+        ),
+        (
+            BUILTIN_ROLES["read_only"]["grants"],
+            {},
+            "Can see your whole collection. Can't change or delete anything.",
+        ),
+        (
+            BUILTIN_ROLES["everything"]["grants"],
+            {"cards/wipe": "destructive"},
+            (
+                "Can see, change and delete everything in your collection. Can open Anki's "
+                "windows, sync, import and export decks, switch profile and close Anki. Can read "
+                "any file you can open and save over your files. Can overwrite FSRS memory. Can "
+                "run add-on actions, including destructive ones."
+            ),
+        ),
+        ([], {}, "Can't do anything."),
+        (["events:changes"], {}, "Can't do anything."),
+        (
+            ["read", "write:notes", "write:media"],
+            {},
+            "Can see your whole collection. Can change and delete notes and media.",
+        ),
+        (
+            ["read:cards", "read:decks", "read:reviews"],
+            {},
+            (
+                "Can see cards with their text, decks and review history. "
+                "Can't change or delete anything."
+            ),
+        ),
+        (["write:reviews"], {}, "Can add to your review history."),
+        (["write"], {}, "Can change and delete everything in your collection."),
+        (
+            ["read:tags", "local_files"],
+            {},
+            "Can see tags. Can read any file you can open. Can't change or delete anything.",
+        ),
+        (["addon:cards/tidy"], {"cards/tidy": "undoable"}, "Can run add-on actions."),
+        (["addon:cards/tidy"], {}, "Can't do anything."),
+    ],
+)
+def test_a_role_is_described_by_what_it_allows(grants, enabled, sentence):
+    assert page.role_sentence(grants, enabled) == sentence
 
 
 def test_untouched_draft_saves_the_same_config():
