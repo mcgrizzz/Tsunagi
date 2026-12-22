@@ -1,3 +1,4 @@
+import errno
 import socket
 import sys
 from typing import Tuple
@@ -108,7 +109,16 @@ def load_config() -> dict:
     return kiso_config.load(mw.addonManager, ADDON_PACKAGE, _migrate)
 
 
-def _bindable(host: str, port: int) -> bool:
+class CannotStart(RuntimeError):
+    """`reason` completes "Tools can't connect: …"; `advice` says what to do about it."""
+
+    def __init__(self, reason: str, advice: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.advice = advice
+
+
+def _check_bind(host: str, port: int) -> None:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     # As uvicorn binds (asyncio sets SO_REUSEADDR on POSIX only): without it,
     # connections a stopped server closed (TIME_WAIT) make the port look busy
@@ -117,21 +127,40 @@ def _bindable(host: str, port: int) -> bool:
         s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     try:
         s.bind((host, port))
-        return True
-    except OSError:
-        return False
+    except OSError as exc:
+        if isinstance(exc, socket.gaierror) or exc.errno == errno.EADDRNOTAVAIL:
+            raise CannotStart(
+                f"{host} isn't an address of this computer",
+                "Set Host to 127.0.0.1, or to 0.0.0.0 to let other devices connect too.",
+            ) from exc
+        if exc.errno == errno.EADDRINUSE:
+            raise CannotStart(
+                f"port {port} is already in use",
+                "Another program or add-on has it, or another copy of Anki is open. "
+                "Close it and try again, or choose another port.",
+            ) from exc
+        if exc.errno == errno.EACCES:
+            raise CannotStart(
+                f"port {port} isn't available",
+                "The system or another program has reserved it. Choose another port.",
+            ) from exc
+        raise CannotStart(
+            f"port {port} on {host} can't be opened ({exc.strerror or exc})",
+            "Choose another port or host.",
+        ) from exc
     finally:
         s.close()
 
 
+def _bindable(host: str, port: int) -> bool:
+    try:
+        _check_bind(host, port)
+    except CannotStart:
+        return False
+    return True
+
+
 def choose_port(cfg: dict) -> int:
-    host = cfg["host"]
-    explicit = int(cfg.get("port") or 0)
-    prefer = int(cfg.get("prefer_port") or 8765)
-    if explicit > 0:
-        if _bindable(host, explicit):
-            return explicit
-        raise RuntimeError(f"Configured port {explicit} is busy")
-    if _bindable(host, prefer):
-        return prefer
-    raise RuntimeError(f"Port {prefer} is busy (another server or addon using it?)")
+    port = int(cfg.get("port") or 0) or int(cfg.get("prefer_port") or 8765)
+    _check_bind(cfg["host"], port)
+    return port

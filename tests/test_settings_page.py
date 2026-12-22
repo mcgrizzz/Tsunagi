@@ -353,10 +353,31 @@ def test_bridge_reports_whether_the_server_runs(monkeypatch):
     assert cmd(b, "server_status") == {
         "running": True,
         "url": "http://127.0.0.1:7777",
+        "problem": None,
         "last": None,
     }
     monkeypatch.setattr("tsunagi.app.server_url", lambda: None)
-    assert cmd(b, "server_status") == {"running": False, "url": None, "last": None}
+    problem = {"message": "Tools can't connect: port 7777 is already in use.", "advice": "…"}
+    monkeypatch.setattr("tsunagi.app.start_problem", lambda: problem)
+    assert cmd(b, "server_status") == {
+        "running": False,
+        "url": None,
+        "problem": problem,
+        "last": None,
+    }
+
+
+def test_try_again_starts_the_server_and_answers_its_status(monkeypatch):
+    b, _ = bridge()
+    started = []
+    monkeypatch.setattr(
+        "tsunagi.app.start_server", lambda mw, announce_failure: started.append(announce_failure)
+    )
+    monkeypatch.setattr(
+        "tsunagi.app.server_url", lambda: "http://127.0.0.1:7777" if started else None
+    )
+    assert cmd(b, "try_again")["running"] is True
+    assert started == [False]
 
 
 def test_server_status_names_who_connected_last():

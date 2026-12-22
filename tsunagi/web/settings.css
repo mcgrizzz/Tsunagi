@@ -235,6 +235,9 @@ button.primary { background: var(--t-accent); border-color: var(--t-accent); col
 .flash, .flash td { animation: t-flash 2.4s ease-out; }
 
 .warn { background: var(--t-warn-bg); border: 1px solid var(--t-danger); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+.warn.problem { display: flex; align-items: center; gap: 16px; }
+.warn.problem > div { flex: 1; }
+.warn.problem[hidden] { display: none; }
 
 footer {
   position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box;

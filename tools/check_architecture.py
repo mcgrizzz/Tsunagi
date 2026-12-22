@@ -16,9 +16,12 @@ ALLOWED = {
 
 SETTINGS_IMPORTS = {
     ("adapters/settings_dialog.py", "app.server_url"),
+    ("adapters/settings_dialog.py", "app.start_problem"),
     ("adapters/settings_dialog.py", "app.start_server"),
     ("adapters/settings_dialog.py", "app.stop_server_then"),
     ("adapters/settings_page.py", "app.server_url"),
+    ("adapters/settings_page.py", "app.start_problem"),
+    ("adapters/settings_page.py", "app.start_server"),
 }
 
 

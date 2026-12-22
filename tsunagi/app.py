@@ -2,7 +2,7 @@ import json
 import threading
 from dataclasses import dataclass
 from dataclasses import field as _field
-from typing import Any, Callable, Literal, Optional
+from typing import Any, Callable, Dict, Literal, Optional
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.routing import APIRoute
@@ -12,7 +12,7 @@ from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from .adapters import idempotency
 from .adapters.anki import collection as anki_collection
-from .adapters.config import choose_port, load_config
+from .adapters.config import CannotStart, choose_port, load_config
 from .adapters.settings import make_persist, settings
 from .http.compat import (
     actions as _compat_actions,  # noqa: F401
@@ -466,6 +466,7 @@ class _ServerState:
     started: bool = False
     host: str = "127.0.0.1"
     timers: list = _field(default_factory=list)
+    problem: Optional[Dict[str, str]] = None
 
 
 _SERVER_STATE = _ServerState()
@@ -511,9 +512,10 @@ def _serve(server: Any, session_id: str) -> None:
         broker.begin_drain(session_id)
 
 
-def start_server(mw) -> None:
+def start_server(mw, *, announce_failure: bool = True) -> None:
     if _SERVER_STATE.started:
         return
+    _SERVER_STATE.problem = None
     from .adapters import ops
 
     ops.closing.clear()
@@ -596,7 +598,17 @@ def start_server(mw) -> None:
             broker.begin_drain(session_id)
         _drop_timers()
         log.exception("Server failed to start")
-        msg = f"Tsunagi failed to start: {e}"
+        known = isinstance(e, CannotStart)
+        problem = {
+            "message": f"Tools can't connect: {e.reason if known else f'Tsunagi failed to start ({e})'}.",
+            "advice": e.advice
+            if known
+            else "Try again. If it keeps failing, report it with Tsunagi's log.",
+        }
+        _SERVER_STATE.problem = problem
+        if not announce_failure:
+            return
+        msg = f"{problem['message']} Open Tools → 🔗 Tsunagi to try again."
         try:
             from aqt.qt import QTimer
             from aqt.utils import tooltip
@@ -626,6 +638,10 @@ def _set_app_nap(*, allowed: bool) -> None:
 def server_url() -> Optional[str]:
     st = _SERVER_STATE
     return f"http://{st.host}:{st.port}" if st.started else None
+
+
+def start_problem() -> Optional[Dict[str, str]]:
+    return _SERVER_STATE.problem
 
 
 def begin_stop(reason: str = "shutdown") -> Callable[[], bool]:

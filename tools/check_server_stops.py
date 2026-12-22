@@ -88,6 +88,19 @@ def check(app, shots, base):
             "PASS: Stop now lets the request in progress finish, without blocking Anki", flush=True
         )
 
+        with (
+            socket.create_server(("127.0.0.1", 7777)),
+            patch.object(aqt.utils, "showWarning", lambda msg, **kw: shown.append(msg)),
+        ):
+            settings_dialog._restart_server(aqt.mw, enabled=True)
+            until(
+                app,
+                lambda: any("port 7777 is already in use." in m for m in shown),
+                30,
+                f"no reason given: {shown}",
+            )
+        print("PASS: a restart that fails says why", flush=True)
+
     app_module().start_server(aqt.mw)
     thread, box = waiting_request()
     took = timed(lambda: app_module().stop_server("profile_closed"))

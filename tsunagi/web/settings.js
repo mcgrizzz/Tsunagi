@@ -541,6 +541,7 @@ const PAGE = {
     const ac = S.ankiconnect;
     return [
       header("Connection", "How your tools reach Anki."),
+      startProblemBox(),
       connectCard(),
       h("section", { class: "card" },
         h("div", { class: "check" }, input(field("enabled")),
@@ -902,6 +903,22 @@ function connectCard() {
     row("Last connection", lastConnectionText()));
 }
 
+let startProblem = null;   // why the server couldn't start: {message, advice}
+function startProblemBox() {
+  if (!startProblem) return h("div", { id: "startProblem", hidden: true });
+  const edited = ["enabled", "host", "port", "prefer_port"].some((k) => draft.values[k] !== saved.values[k]);
+  return h("div", { id: "startProblem", class: "warn problem", role: "alert" },
+    h("div", {}, h("b", {}, startProblem.message),
+      h("div", { class: "help" }, edited ? "Save to try again with your changes." : startProblem.advice)),
+    !edited && h("button", { type: "button", id: "tryAgain", onclick: tryAgain }, "Try again"));
+}
+
+async function tryAgain() {
+  showServer(await call("try_again"));
+  notify(startProblem ? "Still can't connect" : "Tools can connect now");
+  document.getElementById("tryAgain")?.focus();
+}
+
 let lastConnection;   // undefined until the first poll, then the newest request's client or null
 function lastConnectionText() {
   const c = lastConnection;
@@ -1110,10 +1127,14 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
 // Whether the server is up, polled: saving can restart it, Anki can stop it.
 let serverUrl;   // undefined until the first poll, then the URL or null
 async function pollServer() {
-  const st = await call("server_status");
+  showServer(await call("server_status"));
+}
+function showServer(st) {
   const url = st && st.running ? st.url : null;
   lastConnection = st && st.last;
   refresh("lastConnection", lastConnectionText);
+  startProblem = (st && st.problem) || null;
+  refresh("startProblem", startProblemBox);
   if (url === serverUrl) return;
   const el = document.getElementById("server");
   const first = serverUrl === undefined;
@@ -1153,7 +1174,7 @@ Kiso.setup({
     shownPage = page;
   },
   afterRender: renderTakeover,
-  onChange: () => refresh("connect", connectCard),
+  onChange: () => { refresh("connect", connectCard); refresh("startProblem", startProblemBox); },
   // An error opens what its field is folded in, so Save can focus the field.
   onSaveError: (err) => {
     const row = /^app-(?:key|name)-(\d+)$/.exec(err.field || "");

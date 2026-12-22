@@ -266,6 +266,29 @@ def check(app, screenshot):
             "PASS: the address follows the port and host, and the last connection shows", flush=True
         )
 
+        server_app = tsunagi("app")
+        until(app, server_app.begin_stop())
+        other = socket.create_server(("127.0.0.1", 7777))
+        server_app.start_server(aqt.mw, announce_failure=False)
+        until(app, lambda: js(app, dlg, "$('#tryAgain') !== null"))
+        text = js(app, dlg, "$('#startProblem').textContent")
+        assert "Tools can't connect: port 7777 is already in use." in text, text
+        if screenshot:
+            js(app, dlg, "$('#main').scrollTop = 0")
+            shoot(app, dlg, screenshot, "server-problem")
+        js(app, dlg, "$('#port').focus(); setv('#port', '7778')")
+        assert js(app, dlg, "$('#tryAgain') === null && document.activeElement.id === 'port'")
+        assert "Save to try again" in js(app, dlg, "$('#startProblem').textContent")
+        js(app, dlg, "$('#cancel').click(); $('#tryAgain').click()")
+        until(app, lambda: js(app, dlg, "$('#status').textContent") == "Still can't connect")
+        assert js(app, dlg, "document.activeElement.id") == "tryAgain"
+        other.close()
+        js(app, dlg, "$('#tryAgain').click()")
+        until(app, lambda: js(app, dlg, "$('#startProblem').hidden"))
+        assert server_app.server_url() == "http://127.0.0.1:7777"
+        assert "Server running" in js(app, dlg, "$('#server').textContent")
+        print("PASS: a start error shows on the page, and Try again starts the server", flush=True)
+
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "$('#row_0') !== null"))
         assert js(app, dlg, "document.activeElement.id") == "appName_0"

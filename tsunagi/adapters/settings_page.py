@@ -666,11 +666,22 @@ class SettingsBridge(Bridge):
         return True
 
     def op_server_status(self, _arg: Any) -> Dict[str, Any]:
-        from ..app import server_url
+        from ..app import server_url, start_problem
         from . import request_log
 
         url = server_url()
-        return {"running": url is not None, "url": url, "last": request_log.last()}
+        return {
+            "running": url is not None,
+            "url": url,
+            "problem": start_problem(),
+            "last": request_log.last(),
+        }
+
+    def op_try_again(self, _arg: Any) -> Dict[str, Any]:
+        from ..app import start_server
+
+        start_server(self.mw, announce_failure=False)
+        return self.op_server_status(None)
 
 
 def open_settings(mw: Any, *, offer_takeover: bool = False) -> None:

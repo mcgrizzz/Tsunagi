@@ -224,7 +224,7 @@ def gate_rows(cfg: Dict[str, Any]) -> List[Tuple[str, str, str, bool]]:
 def _restart_server(mw: Any, *, enabled: bool) -> None:
     from aqt.utils import showWarning, tooltip
 
-    from ..app import server_url, start_server, stop_server_then
+    from ..app import server_url, start_problem, start_server, stop_server_then
 
     def stopped(ok: bool) -> None:
         if not ok:
@@ -234,14 +234,15 @@ def _restart_server(mw: Any, *, enabled: bool) -> None:
                 "apply the server settings."
             )
             return
-        start_server(mw)
+        start_server(mw, announce_failure=False)
+        problem = start_problem()
         url = server_url()
         if url:
             tooltip(f"Tsunagi server restarted on {url}")
+        elif problem:
+            showWarning(f"{problem['message']}\n\n{problem['advice']}")
         elif not enabled:
             tooltip("Tsunagi server stopped")
-        else:
-            showWarning("The Tsunagi server did not restart - see the console for details.")
 
     stop_server_then(mw, stopped)
 
