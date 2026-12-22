@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Any, Collection, Dict, FrozenSet, Optional
@@ -149,3 +150,18 @@ def denied_message(caller: Caller, permission: str) -> str:
         f"{caller.name} has the role {caller.role_name!r}, which does not "
         f"allow {permission}; change it in Tsunagi's settings"
     )
+
+
+_DENIED = re.compile(
+    r"( is turned off; turn it on under Apps & keys in"
+    r"|, which does not allow (?P<permission>\S+); change it in) Tsunagi's settings$"
+)
+
+
+def denial_in(message: str) -> Optional[Dict[str, Any]]:
+    """What a message ending in `denied_message` refused, or None for any other message."""
+    found = _DENIED.search(message)
+    if not found:
+        return None
+    permission = found["permission"]
+    return {"refused": "role" if permission else "off", "permission": permission}

@@ -2,7 +2,9 @@ import threading
 from collections import deque
 from typing import Any, Dict, List, Optional
 
-from .settings import NO_KEY_LOCAL, NO_KEY_REMOTE
+from ..shared.compat_errors import API_KEY_ERROR
+from ..shared.permissions import Caller, denial_in
+from .settings import EXTENSION_ORIGINS, NO_KEY_LOCAL, NO_KEY_REMOTE
 
 PER_CLIENT = 50
 MAX_KEYLESS = 50
@@ -16,14 +18,39 @@ def _client_of(entry: Dict[str, Any]) -> Dict[str, str]:
     app = entry.get("app")
     if app and app not in (NO_KEY_LOCAL, NO_KEY_REMOTE):
         return {"id": "app:" + app, "label": app, "kind": "app"}
-    if entry.get("origin"):
-        return {"id": "origin:" + entry["origin"], "label": entry["origin"], "kind": "website"}
+    origin = entry.get("origin")
+    if origin:
+        extension = origin.startswith(EXTENSION_ORIGINS)
+        return {
+            "id": "origin:" + origin,
+            "label": "Browser extension" if extension else origin,
+            "kind": "extension" if extension else "website",
+        }
     label = NO_KEY_LOCAL if entry.get("local") else NO_KEY_REMOTE
     return {"id": "nokey:" + label, "label": label, "kind": "no_key"}
 
 
-def failed(entry: Dict[str, Any]) -> bool:
-    return (entry.get("status") or 0) >= 400 or bool(entry.get("error"))
+def set_caller(entry: Dict[str, Any], caller: Caller, key: Any) -> None:
+    entry.update(
+        app=caller.name,
+        app_off=not caller.enabled,
+        role=caller.role,
+        role_name=caller.role_name,
+        unknown_key=bool(key) and caller.key is None,
+    )
+
+
+def set_error(entry: Dict[str, Any], message: str) -> None:
+    entry.update(denial_in(message) or {})
+    if message == API_KEY_ERROR:
+        entry["refused"] = "key"
+    entry["error"] = message[:200]
+
+
+def result(entry: Dict[str, Any]) -> str:
+    if entry.get("refused") or entry.get("status") in (401, 403):
+        return "refused"
+    return "error" if (entry.get("status") or 0) >= 400 or entry.get("error") else "ok"
 
 
 def add(entry: Dict[str, Any]) -> None:
@@ -46,7 +73,7 @@ def add(entry: Dict[str, Any]) -> None:
         _clients[who["id"]] = client
         client["entries"].append(entry)
         client["requests"] += 1
-        client["failed"] += failed(entry)
+        client["failed"] += result(entry) != "ok"
         client["last"] = entry.get("time")
 
 
@@ -66,13 +93,15 @@ def last() -> Optional[Dict[str, Any]]:
         "kind": client["kind"],
         "local": bool(entry.get("local")),
         "time": entry.get("time"),
-        "refused": entry.get("status") in (401, 403),
+        "refused": result(entry) == "refused",
     }
 
 
 def recent(
     client: Optional[str] = None, failed_only: bool = False, text: str = ""
 ) -> List[Dict[str, Any]]:
+    from .request_reasons import explain
+
     with _lock:
         pools = (
             [_clients[client]] if client in _clients else [] if client else list(_clients.values())
@@ -81,18 +110,19 @@ def recent(
     needle = text.strip().lower()
     out = []
     for e in sorted(entries, key=lambda e: e.get("time") or 0, reverse=True):
-        if failed_only and not failed(e):
+        if failed_only and result(e) == "ok":
             continue
+        e = {**e, "result": result(e), "reason": explain(e)}
         if (
             needle
             and needle
             not in " ".join(
                 str(e.get(k) or "")
-                for k in ("method", "path", "action", "origin", "app", "error", "status")
+                for k in ("method", "path", "action", "origin", "app", "error", "reason", "status")
             ).lower()
         ):
             continue
-        out.append(dict(e))
+        out.append(e)
         if len(out) == MAX_SHOWN:
             break
     return out

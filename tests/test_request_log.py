@@ -2,6 +2,8 @@ import pytest
 from access import key_required
 
 from tsunagi.adapters import request_log
+from tsunagi.adapters.request_reasons import explain
+from tsunagi.shared.permissions import PERMISSIONS, PUBLIC, Caller, denied_message
 
 
 @pytest.fixture(autouse=True)
@@ -65,6 +67,198 @@ def test_ankiconnect_requests_record_the_action_and_its_error(client, reset_sett
     assert (denied["action"], denied["status"]) == ("deckNames", 200)
     assert denied["app"] == "No key, this computer" and "api key" in denied["error"]
     assert '"k"' not in repr(denied) and "'k'" not in repr(ok)
+
+
+SITE = "https://site.example"
+BLOCKED = {"X-Api-Key": "k", "Origin": SITE}
+
+
+def role(*grants, **app):
+    return {
+        "apps": [{"name": "Tool", "key": "k", "role": "narrow", **app}],
+        "roles": {"narrow": {"name": "Narrow", "grants": list(grants)}},
+        "no_key_local_role": "none",
+    }
+
+
+@pytest.mark.parametrize(
+    "config, method, path, headers, why, reason",
+    [
+        (role("read"), "GET", "/v1/decks", {}, "key", "It sent no key, and it needs one."),
+        (
+            role("read"),
+            "GET",
+            "/v1/decks",
+            {"X-Api-Key": "old"},
+            "key",
+            "It sent a key that no app has.",
+        ),
+        (
+            role("read"),
+            "DELETE",
+            "/v1/decks/1",
+            {"X-Api-Key": "k"},
+            "role",
+            "Tool has the role Narrow, which can't change decks.",
+        ),
+        (
+            role("read", enabled=False),
+            "GET",
+            "/v1/decks",
+            {"X-Api-Key": "k"},
+            "off",
+            "Tool is turned off.",
+        ),
+        (role("read"), "GET", "/v1/decks", BLOCKED, "site", "This website isn't allowed."),
+        (
+            role("read"),
+            "OPTIONS",
+            "/v1/decks",
+            {"Origin": SITE, "Access-Control-Request-Method": "GET"},
+            "site",
+            "This website isn't allowed.",
+        ),
+        (
+            role("read", origin=SITE),
+            "GET",
+            "/v1/decks",
+            {"Origin": SITE},
+            "site_key",
+            "This website has its own key, but didn't send it.",
+        ),
+        (
+            role("read", origin=SITE, enabled=False),
+            "GET",
+            "/v1/decks",
+            BLOCKED,
+            "site_key",
+            "Tool is turned off.",
+        ),
+        (
+            role("read"),
+            "GET",
+            "/v1/decks",
+            {"Host": "pc.example:7777"},
+            "host",
+            "It used the address pc.example:7777, which isn't allowed.",
+        ),
+    ],
+)
+def test_a_refused_v1_request_says_why(
+    client, reset_settings, config, method, path, headers, why, reason
+):
+    reset_settings.update(**config)
+    assert client.request(method, path, headers=headers).status_code in (401, 403)
+    [e] = request_log.recent()
+    assert (e["result"], e["refused"], e["reason"]) == ("refused", why, reason)
+    assert request_log.clients()[0]["failed"] == 1
+
+
+@pytest.mark.parametrize(
+    "config, key, action, headers, result, reason",
+    [
+        (role("read"), None, "deckNames", {}, "refused", "It sent no key, and it needs one."),
+        (
+            role("read"),
+            "k",
+            "createDeck",
+            {},
+            "refused",
+            "Tool has the role Narrow, which can't change decks.",
+        ),
+        (role("read", enabled=False), "k", "deckNames", {}, "refused", "Tool is turned off."),
+        (
+            role("read"),
+            "k",
+            "deckNames",
+            {"Origin": SITE},
+            "refused",
+            "This website isn't allowed.",
+        ),
+        (role("read"), "k", "nope", {}, "error", "AnkiConnect has no action with this name."),
+        (role("read"), "k", "deckNames", {}, "ok", None),
+    ],
+)
+def test_an_ankiconnect_request_says_why(
+    client, reset_settings, config, key, action, headers, result, reason
+):
+    reset_settings.update(**config)
+    client.post("/", json={"action": action, "version": 6, "key": key}, headers=headers)
+    [e] = request_log.recent()
+    assert (e["result"], e["reason"]) == (result, reason)
+
+
+@pytest.mark.parametrize("version", [4, 6])
+def test_a_multi_shows_the_failures_inside_it(client, reset_settings, version):
+    reset_settings.update(**role("read"))
+    actions = [
+        {"action": "deckNames", "key": "k"},
+        {"action": "createDeck", "key": "k", "params": {"deck": "New"}},
+        {"action": "nope", "key": "k"},
+    ]
+    client.post(
+        "/",
+        json={"action": "multi", "version": version, "key": "k", "params": {"actions": actions}},
+    )
+    client.post(
+        "/",
+        json={
+            "action": "multi",
+            "version": version,
+            "key": "k",
+            "params": {"actions": actions[:1]},
+        },
+    )
+    fine, partly = request_log.recent()
+    assert (fine["result"], fine["reason"]) == ("ok", None)
+    assert partly["result"] == "refused"
+    assert partly["reason"] == (
+        "2 of 3 actions failed. createDeck: Tool has the role Narrow, which can't change decks."
+    )
+
+
+def test_denied_access_is_refused(client, reset_settings):
+    reset_settings.update(ankiconnect_ignore_origins=[SITE])
+    client.post("/", json={"action": "requestPermission", "version": 6}, headers={"Origin": SITE})
+    client.post("/v1/permissions:request", headers={"Origin": SITE})
+    for e in request_log.recent():
+        assert (e["status"], e["result"]) == (200, "refused")
+        assert e["reason"] == "It asked for access and wasn't allowed."
+
+
+def test_a_blocked_page_of_ankis_own_is_not_called_a_website(client, reset_settings, monkeypatch):
+    page = "http://127.0.0.1:41234"
+    monkeypatch.setattr(reset_settings, "anki_page_origin", page)
+    assert client.get("/v1/decks", headers={"Origin": page}).status_code == 403
+    [e] = request_log.recent()
+    assert e["reason"] == "Anki's own pages aren't allowed."
+
+
+def test_a_v1_error_keeps_its_message(client):
+    client.get("/v1/nowhere")
+    [e] = request_log.recent()
+    assert (e["result"], e["reason"]) == ("error", "Not Found")
+
+
+def test_every_permission_has_words_for_a_refusal():
+    for permission in sorted(PERMISSIONS - {PUBLIC}) + ["addon:x/y"]:
+        for enabled in (True, False):
+            caller = Caller("Tool", "r", "Role, with a comma", frozenset(), "k", True, enabled)
+            e = entry(1, app="Tool", status=403)
+            request_log.set_caller(e, caller, "k")
+            request_log.set_error(e, "importing is disabled; " + denied_message(caller, permission))
+            assert e["refused"] == ("role" if enabled else "off")
+            assert explain(e).startswith("Tool has the role Role" if enabled else "Tool is turned")
+
+
+def test_browser_extensions_are_named_as_such():
+    request_log.add(entry(1, origin="moz-extension://abc"))
+    [c] = request_log.clients()
+    assert (c["label"], c["kind"], c["id"]) == (
+        "Browser extension",
+        "extension",
+        "origin:moz-extension://abc",
+    )
 
 
 def entry(t, app=None, origin=None, local=True, status=200, error=None, path="/v1/decks"):

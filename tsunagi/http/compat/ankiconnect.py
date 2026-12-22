@@ -16,6 +16,7 @@ from __future__ import annotations
 import logging
 from typing import Any, Callable, Dict, Optional
 
+from ...adapters import request_log
 from ...adapters.dialogs import PermissionDecision
 from ...adapters.settings import from_program
 from ...shared.compat_errors import (
@@ -200,6 +201,27 @@ def handle_ankiconnect_rpc(
     finally:
         read_only.reset(read_only_token)
         current_caller.reset(token)
+
+
+def _failure(reply: Any) -> Optional[str]:
+    error = reply.get("error") if isinstance(reply, dict) else None
+    return error if isinstance(error, str) else None
+
+
+def log_reply(entry: Dict[str, Any], body: Dict[str, Any], reply: Any) -> None:
+    """AnkiConnect answers errors with 200, and a `multi` hides its actions' errors in its result."""
+    error = _failure(reply)
+    result = reply["result"] if isinstance(reply, dict) and "result" in reply else reply
+    if error is None and body["action"] == "multi":
+        replies = zip(body["params"]["actions"], map(_failure, result), strict=False)
+        failures = [(sub.get("action"), failure) for sub, failure in replies if failure is not None]
+        if failures:
+            action, error = failures[0]
+            entry["batch"] = (len(failures), len(result), str(action)[:100])
+    if error is not None:
+        request_log.set_error(entry, error)
+    elif body["action"] == "requestPermission" and result["permission"] == "denied":
+        entry["refused"] = "asked"
 
 
 def origin_allowed_for(

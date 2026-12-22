@@ -47,7 +47,7 @@ def demo_requests(request_log):
             "/",
             "https://unknown.example",
             "No key, this computer",
-            "requestPermission",
+            "deckNames",
             403,
         ),
         (-9, "POST", "/v1/notes", None, "Old script", None, 403),
@@ -70,6 +70,10 @@ def demo_requests(request_log):
             200,
         ),
     ]
+    refusals = {
+        "https://unknown.example": {"refused": "site"},
+        "Old script": {"refused": "off"},
+    }
     for dt, method, path, origin, app, action, status in rows:
         request_log.add(
             {
@@ -80,11 +84,10 @@ def demo_requests(request_log):
                 "local": True,
                 "app": app,
                 "action": action,
-                "error": "Old script is turned off; turn it on under Apps & keys in Tsunagi's settings"
-                if app == "Old script"
-                else None,
+                "error": None,
                 "status": status,
                 "ms": 3.2,
+                **(refusals.get(origin) or refusals.get(app) or {}),
             }
         )
 

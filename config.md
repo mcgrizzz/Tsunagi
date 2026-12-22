@@ -257,14 +257,17 @@ An app whose role doesn't exist gets nothing.
 ![The Recent requests page](docs/images/settings-requests.png)
 
 Requests since Anki started, including refused ones, so you can see which tool
-is calling and why something failed.
+is calling and why something failed. A refused request says why, with a link to
+the setting that decides it.
 
-- Grouped by client: an app by name, otherwise the website, otherwise this
-  computer or other devices. Click a client to see only its requests.
-- Each client keeps its last 50 requests and running totals.
-- Filter by client, failures only, or text. **Clear log** empties it.
-- Kept in memory only. Never reachable through the API, and never records
-  keys or request contents.
+- Grouped by tool: an app by name, otherwise the website or browser extension,
+  otherwise this computer or other devices. Click one to see only its requests.
+- Each keeps its last 50 requests and running totals.
+- **Result** is OK, Refused or Error. Point at it for the HTTP status and the
+  time taken, and at a tool for the exact website or extension address.
+- Filter by tool, failures only, or text. **Clear log** empties it.
+- Kept in memory only. Never reachable through the API. It records no keys and
+  no request contents, but an error can quote a part, such as a mistyped search.
 
 ## Settings without a field
 

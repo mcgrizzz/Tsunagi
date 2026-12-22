@@ -207,11 +207,70 @@ def check(app, screenshot):
         until(
             app,
             lambda: (
-                "No requests since Anki started" in js(app, dlg, "$('#requestsBody').textContent")
+                "Nothing has connected since Anki started. Check that the tool uses "
+                "http://127.0.0.1:7777." in js(app, dlg, "$('#requestsBody').textContent")
             ),
         )
         assert request_log.clients() == []
         print("PASS: recent requests per client, filters and clear", flush=True)
+
+        yomitan = {"app": "Yomitan", "role": "default", "role_name": "Default"}
+        extension = "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn"
+        refusals = [
+            ({}, {"refused": "host", "host": "pc.example"}, "Open Connection", "allowed_hosts"),
+            ({"origin": "https://a.example"}, {"refused": "site"}, "Open Websites", "web"),
+            ({"origin": extension}, {"refused": "key"}, "Open Apps & keys", "apps"),
+            (yomitan, {"refused": "off", "app_off": True}, "Open app", "apps"),
+            (yomitan, {"refused": "role", "permission": "write:notes"}, "Open role", "roles"),
+        ]
+        for i, (who, why, _, _) in enumerate(refusals):
+            request_log.add(
+                {
+                    "time": now + i,
+                    "method": "POST",
+                    "path": "/v1/notes",
+                    "local": True,
+                    "status": 403,
+                    "ms": 0.4,
+                    **who,
+                    **why,
+                }
+            )
+        js(
+            app,
+            dlg,
+            "for (const cfg of [saved, draft]) "
+            "cfg.apps = [{ name: 'Yomitan', key: 'k', role: 'default', enabled: true }]; "
+            "refreshRequests()",
+        )
+        until(app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 5"))
+        text = js(app, dlg, "$('#requestsBody').textContent")
+        assert "Yomitan has the role Default, which can't change notes." in text, text
+        assert "Browser extension" in text and "Refused" in text and extension not in text, text
+        js(app, dlg, "window.kept = $('.request-more button'); refreshRequests()")
+        time.sleep(0.2)
+        app.processEvents()
+        assert js(app, dlg, "window.kept.isConnected"), (
+            "a refresh replaced a link that was the same"
+        )
+        if screenshot:
+            shoot(app, dlg, screenshot, "requests-refused")
+        for i, (_, _, label, lands) in enumerate(reversed(refusals)):
+            button = f"document.querySelectorAll('.request-more button')[{i}]"
+            assert js(app, dlg, button + ".textContent").startswith(label), label
+            js(app, dlg, button + ".click()")
+            if lands == "allowed_hosts":
+                assert js(app, dlg, "document.activeElement.id") == lands
+            else:
+                assert js(app, dlg, "page") == lands
+            js(app, dlg, "go('requests')")
+            until(
+                app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 5")
+            )
+        assert js(app, dlg, "$('#save').disabled")
+        js(app, dlg, "saved.apps = []; draft.apps = []; openRows.clear()")
+        request_log.clear()
+        print("PASS: a refused request says why and links to its setting", flush=True)
 
         js(app, dlg, "go('server'); $('#host').focus(); setv('#host', '127.0.0.2')")
         assert js(
