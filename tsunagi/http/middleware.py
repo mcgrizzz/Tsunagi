@@ -78,8 +78,12 @@ def log_refusal(scope: Any, why: str, **facts: Any) -> None:
 
 
 def log_refused_site(scope: Any, settings: Any, origin: str) -> None:
+    scheme, _, site = origin.partition("://")
+    other = {"http": "https", "https": "http"}.get(scheme)
     if settings.is_blocked_anki_page(origin):
         log_refusal(scope, "anki_page")
+    elif other and f"{other}://{site}" in (settings.get("cors_allowlist") or []):
+        log_refusal(scope, "site_scheme", uses=scheme, listed=f"{other}://{site}")
     else:
         log_refusal(scope, "site" if settings.site_app(origin) is None else "site_key")
 
