@@ -35,13 +35,11 @@ caps = SourceCaps(
         ),
     ],
     columns_fetchers={
-        frozenset({"id", "name"}): get_deck_names_and_ids,  # single backend query
+        frozenset({"id", "name"}): get_deck_names_and_ids,
     },
     mutations=mutation_caps,
 )
 
-# Query: GET /v1/decks, POST /v1/decks/query
-# Mutations: POST /v1/decks, PATCH /v1/decks/{deck_id}, DELETE /v1/decks/{deck_id}
 router = create_resource_routes(
     path="/v1/decks",
     caps=caps,

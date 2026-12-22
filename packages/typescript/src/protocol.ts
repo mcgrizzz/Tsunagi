@@ -87,8 +87,6 @@ export interface WirePage {
   total: number | null;
 }
 
-// ----- Request bodies: client names in, the API's names out -----
-
 function deckRef(value: Reference): { deck_name: string } | { deck_id: number } {
   if (typeof value === "string" && value.length > 0) return { deck_name: value };
   if (value && typeof value === "object" && Object.keys(value).length === 1 && "id" in value)
@@ -234,8 +232,6 @@ export const ratingCode = (rating: unknown) => {
   return wireValue(resources.reviews.fields.rating, rating) as number;
 };
 
-// ----- Answers -----
-
 /** One result per submitted item, in input order; a missing or repeated index is a protocol error. */
 function items<T, F extends { index: number }>(
   count: number,
@@ -259,8 +255,6 @@ function items<T, F extends { index: number }>(
 export function decodeSync(value: unknown): SyncResult {
   return decodeAs("SyncResult", value);
 }
-
-// ----- Requests -----
 
 interface Call<O extends Operation> {
   params?: Readonly<Record<string, string | number>>;

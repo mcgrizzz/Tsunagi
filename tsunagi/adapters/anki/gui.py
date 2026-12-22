@@ -57,11 +57,6 @@ def _add_dialog() -> Any:
     return _existing_dialog("AddCards")
 
 
-# ====================
-# Browser
-# ====================
-
-
 def _apply_reorder(browser: Any, reorder: Dict[str, Any]) -> None:
     from aqt.qt import Qt
 
@@ -361,11 +356,6 @@ def ac_edit_note(note_id: int) -> None:
     call_on_main(_edit)
 
 
-# ====================
-# Add Cards
-# ====================
-
-
 def _run_gui_media(prepare, media, load_media):
     """Keep Qt-owned state in UI callbacks and run the media loader between them."""
     if load_media is None:
@@ -638,11 +628,6 @@ def set_add_note_data(
     return _run_gui_media(_prepare, media, _load_media)
 
 
-# ====================
-# Reviewer
-# ====================
-
-
 def review_active() -> bool:
     def _check() -> bool:
         mw = _mw()
@@ -785,11 +770,6 @@ def undo_last() -> Optional[str]:
         return None
     call_on_main(gui_hooks.state_did_undo, out)  # as Anki's own undo announces it
     return out.operation
-
-
-# ====================
-# Navigation and windows
-# ====================
 
 
 def deck_browser() -> bool:

@@ -57,7 +57,6 @@ caps = SourceCaps(
         rows=search_review_rows,
         reads=("cards", "notes", "decks", "note_types", "tags"),
     ),
-    # Every review field is a column: where clauses go into the id query (backlog 9.13).
     sql=REVIEW_SQL,
     # order= sorts by any review field in SQL; Anki doesn't sort reviews (backlog 8.1).
     order=OrderSpec(
@@ -71,7 +70,6 @@ caps = SourceCaps(
     # insertReviews - is the hand-written POST below.
 )
 
-# Query: GET /v1/reviews (?search=...), POST /v1/reviews/query
 router = create_resource_routes(
     path="/v1/reviews",
     caps=caps,

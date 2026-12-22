@@ -68,8 +68,6 @@ function load(state) {
   draft = clone(state.cfg);
 }
 
-// ---------- per-page revert and restore (both only change the draft) ----------
-
 const serverKeys = () => S.fields.filter((f) => f.key !== "cors_allowlist").map((f) => f.key);
 
 function sliceOf(p, d) {
@@ -139,8 +137,6 @@ function header(title, lead) {
     pageActions());
 }
 
-// ---------- fields ----------
-
 const field = (key) => S.fields.find((f) => f.key === key);
 const setNum = (obj, key) => (e) => { const n = Number(e.target.value); obj[key] = Number.isInteger(n) ? n : e.target.value; };
 
@@ -167,15 +163,11 @@ function row(label, control, help, forId) {
            h("div", {}, control, help && h("div", { class: "help" }, help)));
 }
 
-// ---------- roles ----------
-
 const roleById = (id) => draft.roles.find((r) => r.id === id);
 const roleName = (id) => (roleById(id) || { name: id + " (missing)" }).name;
 const areaNames = (area) => namesOf(area).map((n) => n.name);
 const sameGrants = (a, b) => [...a].sort().join() === [...b].sort().join();
 const sameRole = (a, b) => a.name === b.name && sameGrants(a.grants, b.grants);
-
-// ---------- add-on actions ----------
 
 const addonName = (key) => "addon:" + key;
 const allActions = () => S.providers.flatMap((p) => p.actions.map((a) => ({ ...a, provider: p.title })));
@@ -326,8 +318,6 @@ function roleSelect(value, onchange, id, label) {
 }
 
 const userLinks = (users) => users.map((u, i) => [i ? ", " : "", link(u.label, () => go(u.page))]);
-
-// ---------- pages ----------
 
 const PAGE = {
   server() {
@@ -698,8 +688,6 @@ function addonParts(r, area, st, locked, setGrants) {
       }))));
   })];
 }
-
-// ---------- taking over from AnkiConnect ----------
 
 // Server page: AnkiConnect's state and the way to take over from it. The
 // takeover saves at once, so it waits until nothing else is unsaved.

@@ -11,8 +11,6 @@ from pydantic import BaseModel, Field
 
 from .wrappers import NULLABLE, RequestBody
 
-# ----------------- Jobs -----------------
-
 
 class JobProgress(BaseModel):
     current: int
@@ -47,9 +45,6 @@ class JobSubmitted(BaseModel):
     stats: dict
 
 
-# ----------------- Requests -----------------
-
-
 class ComputeParamsRequest(RequestBody):
     search: str = ""
     current_params: Optional[List[float]] = None
@@ -80,9 +75,6 @@ class SimulateRequest(RequestBody):
     review_limit: int = 0
     max_interval: int = 0
     search: str = ""
-
-
-# ----------------- Synchronous verb responses -----------------
 
 
 class SimulateResult(BaseModel):

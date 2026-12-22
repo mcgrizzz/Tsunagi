@@ -161,11 +161,6 @@ def create_notes(
     )
 
 
-# ====================
-# Upsert (backlog 7.1)
-# ====================
-
-
 def _matches(
     col: Collection, req: NoteUpsert, note: Any, nt: Dict[str, Any], deck_id: int
 ) -> List[int]:

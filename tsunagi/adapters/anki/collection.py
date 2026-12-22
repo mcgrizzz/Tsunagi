@@ -31,7 +31,7 @@ from ..ops import (
 
 SYNC_AUTH_MISSING = "sync: auth not configured"
 
-# Set by the sync_will_start/sync_did_finish hooks in the add-on root.
+# Set by the sync_will_start/sync_did_finish hooks in tsunagi/feature.py.
 syncing = False
 
 
@@ -380,7 +380,6 @@ def import_package(
 
 
 def submit_import_package(path, *, on_started, on_success, on_failure, **options):
-    """Submit exactly one import through the same write/notification path."""
     from ..ops import collection_op_run_async
 
     def run(col):
@@ -392,7 +391,6 @@ def submit_import_package(path, *, on_started, on_success, on_failure, **options
 
 @as_query_op
 def collection_capabilities(col: Any) -> Dict[str, Any]:
-    """Read native support and collection settings without running mutations or jobs."""
     from .fsrs import capabilities
 
     import_available = hasattr(col._backend, "get_import_anki_package_presets")

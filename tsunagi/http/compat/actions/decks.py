@@ -1,10 +1,3 @@
-"""
-AnkiConnect compatibility handlers for deck actions.
-
-Shared adapters handle ordinary deck operations. Dedicated compatibility
-operations preserve legacy lookup, configuration and due-tree behavior.
-"""
-
 from typing import Any, Dict, List
 
 from pydantic import BaseModel

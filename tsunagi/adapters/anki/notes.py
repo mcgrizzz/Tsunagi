@@ -315,11 +315,6 @@ def fields_check_impl(col: Collection, note: Any) -> int:
     return int(note.fields_check())
 
 
-# ====================
-# Reads
-# ====================
-
-
 @as_query_op
 def page_note_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
     """
@@ -347,8 +342,6 @@ def find_note_ids(col: Collection, query: str) -> List[int]:
     try:
         return [int(i) for i in col.find_notes(query)]
     except Exception as e:
-        # A malformed search is a client error; without this every typo'd
-        # search string becomes a 500.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise
@@ -378,7 +371,7 @@ def get_notes_by_ids(
             note = col.get_note(nid)
         except Exception as e:
             if type(e).__name__ == "NotFoundError":
-                continue  # missing ids are skipped, like get_models_by_ids
+                continue
             raise
         out.append(_note_row(col, note, model_names, wants, cards_by_nid, text))
     return out
@@ -495,11 +488,6 @@ def check_notes(
                 )
             )
     return results
-
-
-# ====================
-# Mutations
-# ====================
 
 
 def _prepare_note(

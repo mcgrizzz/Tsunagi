@@ -6,8 +6,6 @@ from pydantic import BaseModel, Field, root_validator
 
 from .wrappers import NULLABLE, AliasedRequestBody, coded
 
-# ----------------- Response Schemas -----------------
-
 
 class DeckInfo(BaseModel):
     """Schema11 deck dict with human-readable names (Anki wire names as aliases)."""
@@ -15,7 +13,7 @@ class DeckInfo(BaseModel):
     class Config:
         extra = "ignore"
         anystr_strip_whitespace = True
-        allow_population_by_field_name = True  # Accept both field names and aliases
+        allow_population_by_field_name = True
 
     id: int = Field(description="Deck id.")
     name: str = Field(description='Full deck name, with "::" between levels.')
@@ -154,9 +152,6 @@ class DeckInfo(BaseModel):
     total_in_deck: Optional[int] = Field(
         None, description="Cards in this deck itself, not counting subdecks."
     )
-
-
-# ----------------- Request Schemas -----------------
 
 
 class DeckRequest(AliasedRequestBody):

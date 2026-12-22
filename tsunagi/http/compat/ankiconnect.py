@@ -244,7 +244,6 @@ def handle_ankiconnect_rpc(
         # carry a useful message, so don't hide them behind ACTION_FAILED.
         return _error(str(e))
     except Exception:
-        # Server error - log internally, return a generic string to the client
         logging.getLogger(__name__).exception("AnkiConnect action failed")
         return _error(ACTION_FAILED)
     finally:
@@ -270,13 +269,6 @@ def origin_allowed_for(
 
 
 def get_available_actions() -> Dict[str, list[str]]:
-    """
-    List all available AnkiConnect actions (registered handlers plus the
-    dispatcher-level multi/requestPermission).
-
-    Returns:
-        Dictionary with 'actions' key containing list of action names
-    """
     global _ACTIONS_CACHE
     if _ACTIONS_CACHE is None:
         # Registration is import-time and immutable afterwards.

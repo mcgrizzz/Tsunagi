@@ -112,7 +112,6 @@ def ask_permission_dialog(
     return _ask_on_main(build, PermissionDecision(), timeout=timeout)
 
 
-# What the built-in roles let an app do, for the access prompt.
 ROLE_BLURBS = {
     "default": "Read and change your collection, including deleting notes and decks, and open Anki's windows.",
     "read_only": "Read your collection; change nothing.",
@@ -271,7 +270,6 @@ def offer_ankiconnect_import() -> None:
 
 
 def ankiconnect_import_record() -> dict:
-    """Metadata saved with an accepted import, never when merely previewing it."""
     return {
         "ankiconnect_import_offered": True,
         "ankiconnect_imported_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -279,7 +277,6 @@ def ankiconnect_import_record() -> dict:
 
 
 def ankiconnect_status(manager: Any) -> dict:
-    """Inspect installation and saved enabled state without changing either."""
     installed = ANKICONNECT_ID in manager.allAddons()
     return {
         "installed": installed,

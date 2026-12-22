@@ -83,8 +83,6 @@ class DeleteNotesParams(BaseModel):
     notes: List[int]
 
 
-# ---- media attached to a note spec -------------------------------------
-
 _MARKUP = {"picture": '<img src="{}">', "audio": "[sound:{}]", "video": "[sound:{}]"}
 
 
@@ -178,9 +176,6 @@ def _resolve_media(
                     # but do not fetch attachments it will never reach.
                     return out
     return out
-
-
-# ---- actions -----------------------------------------------------------
 
 
 def _resolve_note_media(spec, *, updating: bool = False) -> List[Dict[str, Any]]:
@@ -448,7 +443,6 @@ def ac_canAddNote(p: AddNoteParams) -> bool:
 @registry.register("canAddNoteWithErrorDetail", params=AddNoteParams, permission="read:notes")
 def ac_canAddNoteWithErrorDetail(p: AddNoteParams) -> Dict[str, Any]:
     can_add, error = _can_add(p.note)
-    # Success carries no "error" key at all.
     return {"canAdd": True} if can_add else {"canAdd": False, "error": error}
 
 

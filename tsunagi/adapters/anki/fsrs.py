@@ -40,7 +40,6 @@ _OPERATIONS = {
 
 
 def capabilities(backend: Any) -> Dict[str, Any]:
-    """Report which operations this backend provides, without invoking them."""
     operations: Dict[str, Dict[str, Any]] = {
         name: {"available": callable(getattr(backend, method, None))}
         for name, method in _OPERATIONS.items()

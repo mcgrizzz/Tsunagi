@@ -350,9 +350,6 @@ def _paged_scan(
     return out, cur
 
 
-# ----- PATCH bodies (backlog 6.57) -----
-
-
 def _set_parameters(fn: Callable, parameters: list[inspect.Parameter]) -> None:
     """FastAPI reads this signature when registering the route."""
     # Callable omits the signature override that inspect reads on Python functions.
@@ -382,8 +379,6 @@ def _sent(updates: Any) -> Any:
         else updates
     )
 
-
-# ----- order= (backlog 8.1) -----
 
 _ORDER = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*(?::\s*(asc|desc)\s*)?$", re.IGNORECASE)
 _SCALARS = (str, int, float, bool)
@@ -863,7 +858,6 @@ def _query_page(
 
         rows = plan.fetch(wants)
 
-        # Filter rows if where clauses provided
         if where:
             pred = build_predicate(where)
             rows = [r for r in rows if pred(_as_dict(r))]
@@ -955,20 +949,6 @@ def create_resource_routes(
         - PATCH {path}/{id} - Partial update (if mutations.patch provided)
         - DELETE {path}/{id} - Delete (if mutations.delete provided)
         - Subresource operations (if mutations.subresources provided)
-
-    Example:
-        router = create_resource_routes(
-            path="/v1/note-types",
-            caps=SourceCaps(...),
-            row_model=NoteTypeInfo,
-            id_getter=make_id_getter("id"),
-            resource_name="note_type",
-            resource_plural="note_types",
-            tag="Note Types",
-            permission_resource="note_types",
-            description="Note types define the structure of cards in Anki."
-        )
-        app.include_router(router)
     """
     router = APIRouter()
 
@@ -1040,7 +1020,6 @@ def create_resource_routes(
         f"read:{permission_resource}", prepare_select, read_rows
     )
 
-    # GET endpoint - query params in URL
     @router.get(
         path,
         response_model=response_model,
@@ -1119,7 +1098,6 @@ def create_resource_routes(
             description="Opaque next_cursor from the previous response. Omit to start at page one; malformed or empty cursors return 400.",
         ),
     ) -> Any:
-        """Query resource collection with URL parameters."""
         # Keyword args: _execute_query's positional order must never be
         # assumed here - a silent shift would land `shape` in `search`.
         return query_response(
@@ -1139,7 +1117,6 @@ def create_resource_routes(
             )
         )
 
-    # POST endpoint - query params in body
     @router.post(
         post_path,
         response_model=response_model,
@@ -1153,7 +1130,6 @@ def create_resource_routes(
     def _post_query(
         query: QueryRequest = Body(..., description="Query parameters in request body"),
     ) -> Any:
-        """Query resource collection with POST body parameters."""
         return query_response(
             _execute_query(
                 select=query.select,
@@ -1171,15 +1147,12 @@ def create_resource_routes(
             )
         )
 
-    # Mutation endpoints (if mutations provided)
     if mutations := caps.mutations:
-        # POST {path} - Create
         if create := mutations.create:
 
             def _create(
                 data: Dict[str, Any] = Body(..., description=f"{resource_label} data to create"),
             ) -> MutationResult[Any]:
-                """Create a new resource."""
                 with track_operation("create") as stats:
                     result = create(_sent(data))
                     return MutationResult(result=_plain(result), stats=stats)
@@ -1197,14 +1170,12 @@ def create_resource_routes(
                 openapi_extra=write_permission,
             )(handle_mutation_errors("create")(_create))
 
-        # PATCH {path}/{id} - Partial update
         if patch := mutations.patch:
 
             def _patch(
                 id: int = Path(..., description=f"{resource_label} ID"),
                 updates: Dict[str, Any] = Body(..., description="Fields to update"),
             ) -> MutationResult[Any]:
-                """Partially update a resource."""
                 with track_operation("patch") as stats:
                     result = patch(id, _sent(updates))
                     if result is None:
@@ -1225,7 +1196,6 @@ def create_resource_routes(
                 openapi_extra=write_permission,
             )(handle_mutation_errors("update")(_patch))
 
-        # DELETE {path}/{id} - Delete
         if delete := mutations.delete:
 
             @router.delete(
@@ -1241,7 +1211,6 @@ def create_resource_routes(
             def _delete(
                 id: int = Path(..., description=f"{resource_label} ID to delete"),
             ) -> DeletionResult:
-                """Delete a resource."""
                 with track_operation("delete") as stats:
                     success = delete(id)
                     if not success:
@@ -1250,7 +1219,6 @@ def create_resource_routes(
                         )
                     return DeletionResult(success=True, affected_ids=[id], stats=stats)
 
-        # Subresource routes - pass parent tag to keep all operations under same tag
         for subres_name, subres_caps in mutations.subresources.items():
             _add_subresource_routes(
                 router,
@@ -1276,62 +1244,29 @@ def _add_subresource_routes(
     parent_tag: str,
     openapi_extra: Dict[str, Any],
 ):
-    """
-    Add routes for a subresource (fields, templates, etc.)
+    """Add routes for a subresource such as fields or templates.
 
-    This function uses a dynamic handler creation pattern with inspect.Signature
-    manipulation to achieve semantic path parameter naming in FastAPI.
-
-    WHY THIS PATTERN EXISTS:
-    FastAPI matches path parameters by name. For semantic URLs like:
-        /v1/note-types/{note_type_id}/fields/{field_id}
-
-    We want the handler to receive parameters named 'note_type_id' and 'field_id'
-    (not generic names like 'parent_id' and 'sub_id').
-
-    The problem: We can't know the exact parameter names at code-writing time
-    because this function is generic and handles multiple subresource types
-    (fields, templates, etc.) under different parent resources.
-
-    THE SOLUTION:
-    1. Create handler functions dynamically with **kwargs
-    2. Use inspect.Signature to inject proper parameter names and type hints
-    3. FastAPI reads the signature and matches path params correctly
-
-    ALTERNATIVE APPROACHES CONSIDERED:
-    - FastAPI Depends(): Doesn't support dynamic path parameter names
-    - Class-based views: Adds complexity, doesn't solve the core issue
-    - Generic parameter names: Loses semantic meaning in API docs
-
-    TRADEOFFS:
-    ✓ Pros: Semantic URLs, good API docs, consistent naming conventions
-    ✗ Cons: Complex code, harder to debug, limited IDE autocomplete
-
-    All subresource operations use the parent resource's tag for unified grouping.
+    FastAPI matches path parameters by name, and the names (note_type_id, field_id) depend
+    on the resource, so each handler takes **kwargs and gets a signature that names them.
     """
     path_name = caps.path_name or subres_name
 
-    # Path-param type for the sub-resource identifier, per the spec's id_type
     sub_id_annotation = int if getattr(caps, "id_type", "str") == "int" else str
 
-    # Create semantic parameter names (e.g., "note_type_id", "field_id")
     parent_id_param = f"{parent_resource_name}_id"
     parent_words = parent_resource_name.replace("_", " ")
     # Remove trailing 's' for singular subresource name (fields -> field, templates -> template)
     sub_resource_singular = subres_name.rstrip("s") if subres_name.endswith("s") else subres_name
     sub_id_param = f"{sub_resource_singular}_id"
 
-    # Build paths with semantic names
     base_path = f"{parent_path}/{{{parent_id_param}}}/{path_name}"
     item_path = f"{base_path}/{{{sub_id_param}:path}}"
 
-    # Capitalize for operation IDs and summaries
     sub_resource_singular_title = sub_resource_singular.title()
     subres_name_title = subres_name.title()
 
-    # POST - Create subresource item
     if caps.create:
-        # Create wrapper to rename parameters dynamically
+
         def make_create_handler(parent_param_name: str):
             @handle_mutation_errors(f"create_{subres_name}")
             def handler(**kwargs):
@@ -1374,7 +1309,6 @@ def _add_subresource_routes(
             openapi_extra=openapi_extra,
         )
 
-    # PATCH - Update subresource item
     if caps.patch:
 
         def make_patch_handler(parent_param_name: str, sub_param_name: str):
@@ -1427,7 +1361,6 @@ def _add_subresource_routes(
             openapi_extra=openapi_extra,
         )
 
-    # DELETE - Remove subresource item
     if caps.delete:
 
         def make_delete_handler(parent_param_name: str, sub_param_name: str):
@@ -1473,7 +1406,6 @@ def _add_subresource_routes(
             openapi_extra=openapi_extra,
         )
 
-    # PUT :order - Reorder subresource items
     if caps.reorder:
 
         def make_reorder_handler(parent_param_name: str):
@@ -1528,7 +1460,6 @@ def make_id_getter(id_key: str = "id"):
         else:
             v = getattr(r, id_key, None)
         if v is None:
-            # Explain exactly which keys were present
             keys = (
                 list(r.keys())
                 if isinstance(r, dict)

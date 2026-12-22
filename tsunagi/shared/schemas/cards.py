@@ -7,8 +7,6 @@ from pydantic import BaseModel, Field, StrictBool, validator
 from .notes import NoteField, unique_ids
 from .wrappers import NULLABLE, AliasedRequestBody, RequestBody, coded, derived
 
-# ----------------- Response Schemas -----------------
-
 
 class FsrsMemoryState(RequestBody):
     """FSRS's per-card memory model. Null until the card has been reviewed."""
@@ -141,7 +139,6 @@ class CardInfo(BaseModel):
         ),
     )
 
-    # FSRS. Null on a card FSRS has not seen (never reviewed, or SM-2 only).
     memory_state: Optional[FsrsMemoryState] = Field(
         None, description=("FSRS memory state; null until FSRS has scheduled the card."), **NULLABLE
     )
@@ -230,9 +227,6 @@ class CardInfo(BaseModel):
         ),
         **NULLABLE,
     )
-
-
-# ----------------- Scheduling verb requests -----------------
 
 
 class CardIds(AliasedRequestBody):

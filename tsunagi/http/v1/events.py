@@ -7,8 +7,8 @@ The generator waits on an asyncio.Event that the broker sets, through
 call_soon_threadsafe, whenever it queues an event for this stream or shuts
 down. A 1 s ceiling on the wait also notices the caller's key or role changing.
 
-Events are published from Qt-main-thread hook callbacks registered in the
-addon root __init__.py; see adapters/events.py for the broker and the
+Events are published from Qt-main-thread hook callbacks registered in
+tsunagi/feature.py; see adapters/events.py for the broker and the
 dispatch rules.
 """
 

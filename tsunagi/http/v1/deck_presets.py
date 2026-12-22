@@ -26,8 +26,6 @@ caps = SourceCaps(
     ),
 )
 
-# Query: GET /v1/deck-presets, POST /v1/deck-presets/query
-# Mutations: POST /v1/deck-presets, PATCH|DELETE /v1/deck-presets/{id}
 router = create_resource_routes(
     path="/v1/deck-presets",
     caps=caps,

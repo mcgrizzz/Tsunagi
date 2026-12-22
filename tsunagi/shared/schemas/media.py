@@ -53,9 +53,6 @@ def sanitize_media_filename(name: object) -> str:
     return unicodedata.normalize("NFC", name)
 
 
-# ----------------- Schemas -----------------
-
-
 class MediaRow(BaseModel):
     """A row of GET /v1/media: one file in the media folder."""
 

@@ -5,10 +5,9 @@ Verb routes rather than resources - `POST /v1/gui:browse` opens a window, it
 does not create one - following the same `resource:verb` convention as
 /v1/cards:suspend and /v1/note-types:find-replace.
 
-Everything here needs a live Qt main window, so it is exercised by the manual
-smoke checklist rather than the test suite. The handlers stay thin for exactly
-that reason: the logic they call lives in adapters/anki/gui.py, which the
-AnkiConnect shim uses too.
+Everything here needs a live Qt main window, so tools/check_*.py test it in
+an offscreen Anki. The handlers stay thin: the logic they call lives in
+adapters/anki/gui.py, which the AnkiConnect shim uses too.
 """
 
 import time
@@ -66,11 +65,6 @@ def _verb(
         )(handle_mutation_errors(path)(fn))
 
     return decorate
-
-
-# ====================
-# Browser
-# ====================
 
 
 @_verb(
@@ -141,11 +135,6 @@ def _names(
     return deck or deck_name, note_type or note_type_name
 
 
-# ====================
-# Add Cards
-# ====================
-
-
 @_verb(
     "add-cards",
     "Open Add Cards",
@@ -193,11 +182,6 @@ def set_add_note_data(body: SetAddNoteDataRequest = Body(...)) -> GuiResult:
         spec["tags"] = body.tags
 
     return GuiResult(ok=g.set_add_note_data(spec, body.append) is True, stats=_stats(start))
-
-
-# ====================
-# Reviewer
-# ====================
 
 
 @router.get(
@@ -294,11 +278,6 @@ def play_audio() -> GuiResult:
 def undo() -> UndoResult:
     start = time.perf_counter()
     return UndoResult(undone=g.undo_last(), stats=_stats(start))
-
-
-# ====================
-# Navigation
-# ====================
 
 
 @_verb("deck-browser", "Show the deck list", "Returns Anki to the deck list.")

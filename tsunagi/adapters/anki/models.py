@@ -26,11 +26,9 @@ from ..event_results import card_changes
 from ..ops import ValueWithChanges, as_collection_op, as_query_op
 
 
-@as_query_op  # Read, off the UI thread
+@as_query_op
 def list_models(col: Collection, wants=None) -> List[NoteTypeInfo]:
-    return [
-        NoteTypeInfo.parse_obj(m) for m in col.models.all()
-    ]  # 1 query + 3*each notetype This is worst case since it runs on all notetypes
+    return [NoteTypeInfo.parse_obj(m) for m in col.models.all()]
 
 
 @as_query_op
@@ -119,10 +117,9 @@ def get_raw_models(
 
 
 @as_query_op
-def get_model_names_and_ids(col: Collection, wants=None) -> List[Mapping[str, Any]]:  # 1 query
+def get_model_names_and_ids(col: Collection, wants=None) -> List[Mapping[str, Any]]:
     res: List[Mapping[str, Any]] = []
     for nt in col.models.all_names_and_ids():
-        # nt.id is NotetypeId -> int() is fine
         res.append({"id": int(nt.id), "name": nt.name})
     return res
 
@@ -145,16 +142,12 @@ def _saved(mm, model_id: int, changes=None, event_changes=None) -> Any:
     )
 
 
-# requires: name, flds (need a name), tmpls
-# optional: field properties, template properties, type, css
-@as_collection_op  # Undoable, background thread
+@as_collection_op
 def create_model(col: Collection, data: Dict[str, Any]) -> NoteTypeInfo:
     mm = col.models
 
-    # Normalize field names (accepts both "fields"/"flds", "templates"/"tmpls", etc.)
     data = normalize_field_names(data, NoteTypeCreate)
 
-    # Validate required fields
     validate_required_keys(data, ["name"])
     name = data["name"]
     flds = validate_nonempty_list(data, "flds", "field")
@@ -162,26 +155,20 @@ def create_model(col: Collection, data: Dict[str, Any]) -> NoteTypeInfo:
 
     ensure_name_free("Note type", name, [n.name for n in mm.all_names_and_ids()])
 
-    # Create new model (defaults to standard type)
     m = mm.new(name)
 
-    # Set to cloze type if explicitly requested
     if data.get("type") == 1:
         m["type"] = 1
 
-    # Copy optional model-level properties
     copy_if_present(data, m, ["css"])
 
-    # Add fields
     for fld_data in flds:
-        # Normalize field data (accepts both "plain_text"/"plainText", etc.)
         fld_data = normalize_field_names(fld_data, FieldCreate)
 
         validate_required_keys(fld_data, ["name"])
         ensure_name_free("Field", fld_data["name"], [f["name"] for f in m["flds"]])
         fm = mm.new_field(fld_data["name"])
 
-        # Copy optional field properties (using Anki's names after normalization)
         copy_if_present(
             fld_data,
             fm,
@@ -200,22 +187,17 @@ def create_model(col: Collection, data: Dict[str, Any]) -> NoteTypeInfo:
 
         mm.add_field(m, fm)
 
-    # Add templates
     for idx, tmpl_data in enumerate(tmpls, start=1):
-        # Normalize template data
         tmpl_data = normalize_field_names(tmpl_data, TemplateCreate)
 
-        # Default to "Card #" if no name provided
         template_name = tmpl_data.get("name", f"Card {idx}")
         ensure_name_free("Template", template_name, [t["name"] for t in m["tmpls"]])
         t = mm.new_template(template_name)
 
-        # Copy optional template properties
         copy_if_present(tmpl_data, t, ["qfmt", "afmt", "bqfmt", "bafmt"])
 
         mm.add_template(m, t)
 
-    # Save the model to collection
     changes = mm.add(m)
 
     return _saved(mm, m["id"], changes)
@@ -275,24 +257,13 @@ def find_and_replace_in_models(
     )
 
 
-# ====================
-# Top-Level Mutations
-# ====================
-
-
 @as_collection_op
 def patch_model(col: Collection, model_id: int, updates: Dict[str, Any]) -> NoteTypeInfo:
-    """
-    Update top-level model properties (name, css, sort_field/sortf).
-
-    PATCH /v1/note-types/{id}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
         raise ResourceNotFoundError("Note type", model_id)
 
-    # Normalize field names (accepts both "sort_field"/"sortf", etc.)
     updates = normalize_field_names(updates, NoteTypePatch)
     if "name" in updates:
         ensure_name_free(
@@ -310,11 +281,6 @@ def patch_model(col: Collection, model_id: int, updates: Dict[str, Any]) -> Note
 
 @as_collection_op
 def delete_model(col: Collection, model_id: int) -> bool:
-    """
-    Delete a model/notetype.
-
-    DELETE /v1/note-types/{id}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
@@ -324,31 +290,19 @@ def delete_model(col: Collection, model_id: int) -> bool:
     return ValueWithChanges(True, changes)
 
 
-# ====================
-# Field Subresource Mutations
-# ====================
-
-
 @as_collection_op
 def create_field(col: Collection, model_id: int, field_data: Dict[str, Any]) -> NoteTypeInfo:
-    """
-    Add a new field to a model.
-
-    POST /v1/note-types/{id}/fields
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
         raise ResourceNotFoundError("Note type", model_id)
 
-    # Normalize field names (accepts both "plain_text"/"plainText", etc.)
     field_data = normalize_field_names(field_data, FieldCreate)
 
     validate_required_keys(field_data, ["name"])
     ensure_name_free("Field", field_data["name"], [f["name"] for f in m["flds"]])
     field = mm.new_field(field_data["name"])
 
-    # Apply optional field properties (using Anki's names after normalization)
     copy_if_present(
         field_data,
         field,
@@ -374,29 +328,21 @@ def create_field(col: Collection, model_id: int, field_data: Dict[str, Any]) -> 
 def patch_field(
     col: Collection, model_id: int, field_name: str, updates: Dict[str, Any]
 ) -> NoteTypeInfo:
-    """
-    Update a field's properties.
-
-    PATCH /v1/note-types/{id}/fields/{name}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
         raise ResourceNotFoundError("Note type", model_id)
 
-    # Normalize field names (accepts both "plain_text"/"plainText", etc.)
     updates = normalize_field_names(updates, FieldPatch)
 
     field = find_in_subresource(m, "flds", field_name, "name")
 
-    # Special handling for rename
     if "name" in updates:
         ensure_name_free("Field", updates["name"], [f["name"] for f in m["flds"] if f is not field])
         # This helper saves and refreshes rewritten template references before
         # the final save below; rename_field alone leaves the working dict stale.
         mm.renameField(m, field, updates["name"])
 
-    # Direct property updates (using Anki's names after normalization)
     copy_if_present(
         updates,
         field,
@@ -419,11 +365,6 @@ def patch_field(
 
 @as_collection_op
 def delete_field(col: Collection, model_id: int, field_name: str) -> NoteTypeInfo:
-    """
-    Remove a field from a model.
-
-    DELETE /v1/note-types/{id}/fields/{name}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
@@ -440,12 +381,6 @@ def delete_field(col: Collection, model_id: int, field_name: str) -> NoteTypeInf
 
 @as_collection_op
 def reorder_fields(col: Collection, model_id: int, order: List[str]) -> NoteTypeInfo:
-    """
-    Reorder fields in a model.
-
-    PUT /v1/note-types/{id}/fields:order
-    Body: {"order": ["field1", "field2", ...]}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
@@ -453,18 +388,12 @@ def reorder_fields(col: Collection, model_id: int, order: List[str]) -> NoteType
 
     validate_subresource_order(m, "flds", order, "name")
 
-    # Reposition each field to its new index
     for new_idx, field_name in enumerate(order):
         field = find_in_subresource(m, "flds", field_name, "name")
         mm.reposition_field(m, field, new_idx)
 
     changes = mm.update_dict(m)
     return _saved(mm, model_id, changes)
-
-
-# ====================
-# Template Subresource Mutations
-# ====================
 
 
 def template_cards(col: Collection, *model_ids: int) -> Any:
@@ -477,25 +406,17 @@ def template_cards(col: Collection, *model_ids: int) -> Any:
 
 @as_collection_op
 def create_template(col: Collection, model_id: int, template_data: Dict[str, Any]) -> NoteTypeInfo:
-    """
-    Add a new template to a model.
-
-    POST /v1/note-types/{id}/templates
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
         raise ResourceNotFoundError("Note type", model_id)
 
-    # Normalize template data
     template_data = normalize_field_names(template_data, TemplateCreate)
 
-    # Default name if not provided
     name = template_data.get("name", f"Card {len(m['tmpls']) + 1}")
     ensure_name_free("Template", name, [t["name"] for t in m["tmpls"]])
     template = mm.new_template(name)
 
-    # Apply optional template properties
     copy_if_present(template_data, template, ["qfmt", "afmt", "bqfmt", "bafmt"])
 
     mm.add_template(m, template)
@@ -508,17 +429,11 @@ def create_template(col: Collection, model_id: int, template_data: Dict[str, Any
 def patch_template(
     col: Collection, model_id: int, template_name: str, updates: Dict[str, Any]
 ) -> NoteTypeInfo:
-    """
-    Update a template's properties.
-
-    PATCH /v1/note-types/{id}/templates/{name}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
         raise ResourceNotFoundError("Note type", model_id)
 
-    # Normalize template data
     updates = normalize_field_names(updates, TemplatePatch)
 
     template = find_in_subresource(m, "tmpls", template_name, "name")
@@ -527,7 +442,6 @@ def patch_template(
             "Template", updates["name"], [t["name"] for t in m["tmpls"] if t is not template]
         )
 
-    # Apply property updates
     copy_if_present(updates, template, ["name", "qfmt", "afmt", "bqfmt", "bafmt"])
 
     cards = template_cards(col, model_id) if "qfmt" in updates else None
@@ -537,11 +451,6 @@ def patch_template(
 
 @as_collection_op
 def delete_template(col: Collection, model_id: int, template_name: str) -> NoteTypeInfo:
-    """
-    Remove a template from a model.
-
-    DELETE /v1/note-types/{id}/templates/{name}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
@@ -561,12 +470,6 @@ def delete_template(col: Collection, model_id: int, template_name: str) -> NoteT
 
 @as_collection_op
 def reorder_templates(col: Collection, model_id: int, order: List[str]) -> NoteTypeInfo:
-    """
-    Reorder templates in a model.
-
-    PUT /v1/note-types/{id}/templates:order
-    Body: {"order": ["template1", "template2", ...]}
-    """
     mm = col.models
     m = mm.get(model_id)
     if not m:
@@ -574,7 +477,6 @@ def reorder_templates(col: Collection, model_id: int, order: List[str]) -> NoteT
 
     validate_subresource_order(m, "tmpls", order, "name")
 
-    # Reposition each template to its new index
     for new_idx, template_name in enumerate(order):
         template = find_in_subresource(m, "tmpls", template_name, "name")
         mm.reposition_template(m, template, new_idx)

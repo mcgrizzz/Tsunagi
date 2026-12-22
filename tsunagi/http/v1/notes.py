@@ -121,10 +121,7 @@ caps = SourceCaps(
         id_field="id",
         reads=("cards", "decks", "note_types", "tags"),
     ),
-    # where clauses on note columns, and first_field by checksum, go into the
-    # id query, with or without a search (backlog 9.13).
     sql=NOTE_SQL,
-    # order= uses Anki's Browser sorts, in notes mode (backlog 8.1).
     order=OrderSpec(
         names=lambda: sort_names(True),
         documented=NOTE_SORTS,
@@ -137,8 +134,6 @@ caps = SourceCaps(
     ),
 )
 
-# Query: GET /v1/notes (?search=...), POST /v1/notes/query
-# Mutations: POST /v1/notes, PATCH /v1/notes/{note_id}, DELETE /v1/notes/{note_id}
 router = create_resource_routes(
     path="/v1/notes",
     caps=caps,

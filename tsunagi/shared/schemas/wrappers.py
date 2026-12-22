@@ -3,7 +3,6 @@ from typing import Dict, Generic, List, Literal, Optional, Sequence, TypedDict, 
 from pydantic import BaseModel, Field
 from pydantic.generics import GenericModel
 
-# Scalars we may return when shape=scalar
 Scalar = Union[str, int, float, bool, None]
 
 
@@ -52,7 +51,6 @@ class ErrorBody(BaseModel):
     )
 
 
-# Free-form projected object (when select=... returns dicts)
 class ProjectedObject(BaseModel):
     class Config:
         extra = "allow"
@@ -91,7 +89,6 @@ class DeletionResult(BaseModel):
     stats: dict
 
 
-# Wrapper for POST queries, for more complicated and/or structured
 class QueryRequest(RequestBody):
     select: Optional[str] = None
     where: Optional[List[str]] = None

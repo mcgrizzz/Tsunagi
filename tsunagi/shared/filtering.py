@@ -1,4 +1,3 @@
-# tsunagi/shared/filtering.py
 from __future__ import annotations
 
 import json
@@ -173,8 +172,6 @@ def parse_where(clause_text: str) -> Clause:
         raise WhereParseError(f"Malformed where clause {clause_text!r}: {e}") from e
 
 
-# ----- Accessors (compiled & cached) -----
-
 Accessor = Callable[[Mapping[str, Any]], Iterable[Any]]
 
 
@@ -215,9 +212,6 @@ def _compile_accessor(tokens: Tuple[str, ...]) -> Accessor:
         return _walk(obj[first], 1)
 
     return _access
-
-
-# ----- Operators -----
 
 
 def _eq_strict(a: Any, b: Any) -> bool:
@@ -299,10 +293,10 @@ def _compile_membership(coll: Any, *, negate: bool) -> Callable[[Iterable[Any]],
 
 _OPS: Dict[str, Callable[..., bool]] = {
     "==": _any_eq,
-    "!=": _none_eq,  # NONE equals
+    "!=": _none_eq,
     "~=": _substr,
-    "^=": _starts,  # starts with (backlog 6.71)
-    "$=": _ends,  # ends with
+    "^=": _starts,
+    "$=": _ends,
     ">": partial(_cmp, op=">"),
     ">=": partial(_cmp, op=">="),
     "<": partial(_cmp, op="<"),

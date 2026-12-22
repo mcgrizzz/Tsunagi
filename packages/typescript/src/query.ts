@@ -130,10 +130,6 @@ export interface PageOptions extends RequestOptions {
   total?: boolean;
 }
 
-/**
- * Immutable and lazy: only take/page/iterate/count send a request. Without
- * select, rows have every field, as the server sends them.
- */
 /** The resources Tsunagi sends events for. */
 export type WatchResource = "notes" | "cards" | "reviews" | "decks" | "noteTypes" | "tags";
 const watchable = new Set<string>(["notes", "cards", "reviews", "decks", "noteTypes", "tags"]);
@@ -161,6 +157,9 @@ const notBrowsable = {
 export type BrowserResource = "cards" | "notes";
 
 /**
+ * Immutable and lazy: only take/page/iterate/count send a request. Without
+ * select, rows have every field, as the server sends them.
+ *
  * W and B are true, or the reason watch() or openBrowser() can't take the
  * query: a misuse is a compile error that says why, and a TypeError with the
  * same words at run time.

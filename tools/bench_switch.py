@@ -173,7 +173,6 @@ def set_disabled(folder, disabled):
 
 
 def addon_states():
-    """Each add-on folder with a meta.json -> whether it is disabled."""
     return {
         path.parent.name: bool(json.loads(path.read_text(encoding="utf-8")).get("disabled", False))
         for path in sorted(ADDONS.glob("*/meta.json"))

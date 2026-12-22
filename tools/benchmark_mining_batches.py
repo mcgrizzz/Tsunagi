@@ -141,11 +141,6 @@ class Http:
         return payload
 
 
-# --------------------------------------------------------------------------
-# The mined notes
-# --------------------------------------------------------------------------
-
-
 def b64(data):
     return base64.b64encode(data).decode()
 
@@ -325,11 +320,6 @@ def variants(batches=BATCHES, chunks=CHUNKS):
     return out
 
 
-# --------------------------------------------------------------------------
-# Setup, cleanup
-# --------------------------------------------------------------------------
-
-
 async def cleanup(h):
     ids = await h.action("findNotes", query=f'"deck:{DECK}"')
     if ids:
@@ -358,11 +348,6 @@ async def template_fields(h):
 def pct(values, p):
     values = sorted(values)
     return values[min(len(values) - 1, round(p / 100 * (len(values) - 1)))]
-
-
-# --------------------------------------------------------------------------
-# Behaviour checks
-# --------------------------------------------------------------------------
 
 
 async def probe_main_thread(h, stop, samples):
@@ -522,9 +507,6 @@ async def check_duplicate(h, template, report):
         },
     }
     await cleanup(h)
-
-
-# --------------------------------------------------------------------------
 
 
 async def run(args, report):
