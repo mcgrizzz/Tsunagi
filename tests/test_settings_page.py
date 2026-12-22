@@ -277,8 +277,8 @@ def test_app_errors_name_the_app_and_point_at_its_field():
     assert [(str(e), e.page, e.field) for e in errors] == [
         ("An app needs a name.", "apps", "app-name-1"),
         ("Two apps have the same name, 'A'; rename one.", "apps", "app-name-2"),
-        ("'A' needs a key; use New key.", "apps", "app-key-2"),
-        ("'A' and 'B' have the same key; use New key on one.", "apps", "app-key-3"),
+        ("'A' needs a key; use Replace.", "apps", "app-key-2"),
+        ("'A' and 'B' have the same key; use Replace on one.", "apps", "app-key-3"),
     ]
 
 
@@ -406,7 +406,7 @@ def test_bridge_save_errors_keep_the_page_open(monkeypatch):
     errors = cmd(b, "save", draft)["errors"]
     assert {
         "message": "Confirm that other devices may connect without a key.",
-        "page": "nokey",
+        "page": "apps",
         "field": "confirmRemote",
     } in errors
     assert events == []

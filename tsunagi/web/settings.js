@@ -8,7 +8,6 @@
 const PAGES = [
   ["server", "Server"],
   ["apps", "Apps & keys"],
-  ["nokey", "Requests without a key"],
   ["web", "Websites & Anki pages"],
   ["addons", "Add-ons"],
   ["roles", "Roles"],
@@ -20,7 +19,6 @@ const PAGES = [
 Object.assign(ICONS, {
   server: "M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01",
   apps: "M14.5 9.5a4 4 0 1 1-1.2-2.8M13.3 10.7 20 17.4V20h-2.6v-2h-2v-2h-2l-.7-.7",
-  nokey: "M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M4 12h11M11 8l4 4-4 4",
   web: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z",
   addons: "M5 8h3.5a2 2 0 1 1 3.5-1.5V8H19v4.5a2 2 0 1 0 0 4V20H5z",
   roles: "M4 5h16v14H4zM9 11a2 2 0 1 0 0-.01M6 16c.6-1.7 1.7-2.5 3-2.5s2.4.8 3 2.5M14 10h3M14 13h3",
@@ -31,7 +29,7 @@ Object.assign(ICONS, {
 
 let editing = null;    // role id open in the role editor, or null for the list
 let takeover = null;   // the AnkiConnect takeover dialog: {startup, preview, busy, done, otherDevices, newKey}
-const openApps = new Set();   // app rows showing their detail (full key, New key, Remove)
+const openRows = new Set();   // open rows on Apps & keys: an app's index, or a no_key_*_role setting
 const openAreas = new Set();
 
 const link = (label, onclick, attrs) => h("button", { type: "button", class: "link", onclick, ...attrs }, label);
@@ -55,9 +53,11 @@ function notify(text) {
 function copyKey(key, button) {
   call("copy", key);
   if (button) {
+    const label = button.textContent;
+    if (label === "Copied") return;
     button.textContent = "Copied";
     button.classList.add("done");
-    setTimeout(() => { if (button.isConnected) { button.textContent = "Copy"; button.classList.remove("done"); } }, 1500);
+    setTimeout(() => { if (button.isConnected) { button.textContent = label; button.classList.remove("done"); } }, 1500);
   }
 }
 
@@ -72,8 +72,7 @@ const serverKeys = () => S.fields.filter((f) => f.key !== "cors_allowlist").map(
 
 function sliceOf(p, d) {
   if (p === "server") return serverKeys().map((k) => d.values[k]);
-  if (p === "apps") return d.apps;
-  if (p === "nokey") return S.no_key_rows.map((r) => d[r.setting]);
+  if (p === "apps") return [d.apps, S.no_key_rows.map((r) => d[r.setting])];
   if (p === "web") return [d.values.cors_allowlist, d.gates];
   if (p === "roles") return d.roles;
   if (p === "addons") return d.addon_enabled;
@@ -82,8 +81,12 @@ function sliceOf(p, d) {
 
 const REVERT = {
   server: (d) => { for (const k of serverKeys()) d.values[k] = saved.values[k]; },
-  apps: (d) => { d.apps = clone(saved.apps); openApps.clear(); },
-  nokey: (d) => { for (const r of S.no_key_rows) d[r.setting] = saved[r.setting]; d.confirm_remote = false; },
+  apps: (d) => {
+    d.apps = clone(saved.apps);
+    openRows.clear();
+    for (const r of S.no_key_rows) d[r.setting] = saved[r.setting];
+    d.confirm_remote = false;
+  },
   web: (d) => { d.values.cors_allowlist = saved.values.cors_allowlist; d.gates = clone(saved.gates); },
   roles: (d) => {
     // Keep new roles something still uses, so reverting here cannot break another page.
@@ -109,7 +112,6 @@ const REVERT = {
 
 const RESTORE = {
   server: (d) => { for (const k of serverKeys()) d.values[k] = S.defaults.values[k]; },
-  nokey: (d) => { for (const r of S.defaults.no_key_rows) d[r.setting] = r.role; d.confirm_remote = false; },
   web: (d) => { d.values.cors_allowlist = S.defaults.values.cors_allowlist;
                 for (const g of S.defaults.gates) d.gates[g.key] = g.on; },
   addons: (d) => {
@@ -131,10 +133,10 @@ function roleActions(revert, restore) {
                              title: "Back to the defaults for this role only. Nothing changes until Save." }, "Restore this role's defaults"));
 }
 
-function header(title, lead) {
-  return h("header", { class: "page-head" },
+function header(title, lead, button) {
+  return h("header", { class: "page-head" + (button ? " has-button" : "") },
     h("div", {}, h("h1", {}, title), lead && h("p", { class: "lead" }, lead)),
-    pageActions());
+    pageActions(), button);
 }
 
 const field = (key) => S.fields.find((f) => f.key === key);
@@ -165,32 +167,75 @@ function row(label, control, help, forId) {
 
 const roleById = (id) => draft.roles.find((r) => r.id === id);
 const roleName = (id) => (roleById(id) || { name: id + " (missing)" }).name;
-// The same sentence as role_sentence in adapters/settings_page.py, for a role not saved yet.
-function roleSentence({ grants }, enabled = draft.addon_enabled) {
+function reach({ grants }, enabled = draft.addon_enabled) {
   const has = (name) => grants.includes(name) || grants.includes(name.split(":")[0]);
-  const listed = (words) => words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0];
   const namesIn = (area) => S.catalog.find((a) => a.area === area).names;
   const nouns = (area) => namesIn(area).filter((n) => has(n.name)).map((n) => n.noun);
   const whole = (area) => namesIn(area).every((n) => has(n.name));
-  const sees = nouns("read"), changes = nouns("write");
-  const deletes = changes.filter((noun) => noun !== "review history");
+  const changes = nouns("write");
   const actions = Object.entries(enabled).filter(([key]) => has("addon:" + key)).map(([, impact]) => impact);
+  return {
+    has, changes, actions, sees: nouns("read"), seesAll: whole("read"), changesAll: whole("write"),
+    // Review history can only be added to.
+    deletes: changes.filter((noun) => noun !== "review history"),
+    looksOnly: !changes.length && !actions.length && !["gui", "manage", "memory_state"].some(has),
+  };
+}
+const listed = (words) => words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0];
+
+// The same sentence as role_sentence in adapters/settings_page.py, for a role not saved yet.
+function roleSentence(role, enabled) {
+  const { has, sees, seesAll, changes, changesAll, deletes, actions, looksOnly } = reach(role, enabled);
   const more = [["gui", "open Anki's windows"], ["sync", "sync"], ["manage", "import and export decks"],
-                ["manage", "switch profile"], ["manage", "close Anki"]].filter(([g]) => grants.includes(g)).map(([, what]) => what);
-  const said = whole("read") && whole("write") ? ["Can see, change and delete everything in your collection."] : [
-    sees.length && `Can see ${whole("read") ? "your whole collection" : listed(sees)}.`,
-    whole("write") ? "Can change and delete everything in your collection."
+                ["manage", "switch profile"], ["manage", "close Anki"]].filter(([g]) => has(g)).map(([, what]) => what);
+  const said = seesAll && changesAll ? ["Can see, change and delete everything in your collection."] : [
+    sees.length && `Can see ${seesAll ? "your whole collection" : listed(sees)}.`,
+    changesAll ? "Can change and delete everything in your collection."
       : deletes.length && `Can change and delete ${listed(deletes)}.`,
-    !whole("write") && changes.length > deletes.length && "Can add to your review history.",
+    !changesAll && changes.length > deletes.length && "Can add to your review history.",
   ].filter(Boolean);
   if (more.length) said.push(`Can ${listed(more)}.`);
-  if (grants.includes("local_files")) said.push("Can read any file you can open" + (grants.includes("manage") ? " and save over your files." : "."));
-  if (grants.includes("memory_state")) said.push("Can overwrite FSRS memory.");
+  if (has("local_files")) said.push("Can read any file you can open" + (has("manage") ? " and save over your files." : "."));
+  if (has("memory_state")) said.push("Can overwrite FSRS memory.");
   if (actions.length) said.push(`Can run add-on actions${actions.includes("destructive") ? ", including destructive ones" : ""}.`);
   if (!said.length) return "Can't do anything.";
-  if (!changes.length && !actions.length && !["gui", "manage", "memory_state"].some((g) => grants.includes(g)))
-    said.push("Can't change or delete anything.");
+  if (looksOnly) said.push("Can't change or delete anything.");
   return said.join(" ");
+}
+
+// A role in a few words, for a closed row. Roles that fit none of them get the full sentence, cut to two lines.
+function roleShort(role) {
+  if (!role) return "This role no longer exists";
+  if (!role.grants.length) return "Can't connect";
+  const { has, sees, seesAll, changesAll, deletes, looksOnly } = reach(role);
+  if (S.catalog.every((a) => role.grants.includes(a.area))) return "Can do everything, including with your files";
+  const files = has("local_files") ? ", and use your files" : "";
+  if (seesAll && changesAll) return "Can see, change and delete everything" + files;
+  if (looksOnly && sees.length) return "Can only look" + files;
+  const few = (words) => words.length > 2 ? "some things" : listed(words);
+  if (sees.length && deletes.length)
+    return `Can see ${seesAll ? "everything" : few(sees)}, change ${changesAll ? "everything" : few(deletes)}${files}`;
+  return roleSentence(role);
+}
+
+// [allowed, text] pairs. `fromHere`: requests with this role can come from this computer.
+function roleAbilities(role, fromHere = true) {
+  const { has, sees, seesAll, changes, changesAll, deletes, actions } = reach(role);
+  const windows = [has("gui") && "open Anki's windows", has("sync") && "sync"].filter(Boolean);
+  const capital = (text) => text[0].toUpperCase() + text.slice(1);
+  return [
+    [sees.length, seesAll ? "See everything in your collection" : sees.length ? "See " + listed(sees) : "See your collection"],
+    [changes.length, changesAll ? "Change and delete everything" : deletes.length ? "Change and delete " + listed(deletes)
+      : changes.length ? "Add to your review history" : "Change or delete anything"],
+    [has("manage"), "Import and export decks, close Anki"],
+    [windows.length, capital(listed(windows.length ? windows : ["open Anki's windows", "sync"]))],
+    // Any role that allows something gives a program on this computer its files too.
+    [has("local_files"), has("local_files") || !role.grants.length || !fromHere ? "Use your files"
+      : "Use your files, unless it's a program on this computer"],
+    [has("memory_state"), "Overwrite FSRS memory"],
+    Object.keys(draft.addon_enabled).length > 0 &&
+      [actions.length, "Run add-on actions" + (actions.includes("destructive") ? ", including destructive ones" : "")],
+  ].filter(Boolean);
 }
 const areaNames = (area) => namesOf(area).map((n) => n.name);
 const sameGrants = (a, b) => [...a].sort().join() === [...b].sort().join();
@@ -330,35 +375,142 @@ function summary(role) {
   return parts.length ? parts.join(", ") : "Nothing";
 }
 
-function usersOf(id) {
-  const users = draft.apps.filter((a) => a.role === id).map((a) => ({ label: a.name || "(unnamed app)", page: "apps" }));
-  for (const r of S.no_key_rows) if (draft[r.setting] === id) users.push({ label: "No key: " + r.short, page: "nokey" });
-  return users;
+// Opens a row on Apps & keys, by app index or no_key_*_role setting, and goes to it.
+function showRow(at) {
+  openRows.add(at);
+  go("apps");
+  document.getElementById("row_" + at)?.scrollIntoView({ block: "nearest" });
 }
 
-function roleSelect(value, onchange, id, label) {
-  return h("span", { class: "role-pick" },
-    h("select", { id, "aria-label": label, onchange: (e) => { onchange(e.target.value); changed(true); } },
-      draft.roles.map((r) => h("option", { value: r.id, selected: r.id === value }, r.name)),
-      roleById(value) ? null : h("option", { value, selected: true }, value + " (missing)")),
-    link("View", () => go("roles", value), { title: "Open this role" }));
+function usersOf(id) {
+  return draft.apps.map((a, i) => ({ label: a.name || "(unnamed app)", at: i, role: a.role }))
+    .concat(S.no_key_rows.map((r) => ({ label: "Without a key, " + r.label.toLowerCase(), at: r.setting, role: draft[r.setting] })))
+    .filter((u) => u.role === id);
+}
+
+// A redraw replaces every control, so the one in use needs its focus back.
+function redraw(id) {
+  changed(true);
+  document.getElementById(id)?.focus();
+}
+
+function accessRow({ at, name, sub, roleId, on = true, first, last, panel }) {
+  const open = openRows.has(at);
+  const role = roleById(roleId);
+  const id = "open_" + at;
+  const toggle = () => { open ? openRows.delete(at) : openRows.add(at); redraw(id); };
+  const short = on ? roleShort(role) : "Turned off";
+  return h("div", { class: "access-row" + (on ? "" : " off"), id: "row_" + at },
+    h("div", { class: "access-line", onclick: (e) => { if (!e.target.closest("button, input")) toggle(); } },
+      first,
+      h("div", { class: "who" }, h("b", { title: name }, name), sub && h("div", { class: "sub" }, sub)),
+      h("div", { class: "what" }, h("div", { title: roleName(roleId) }, roleName(roleId)),
+        h("div", { class: "sub" + (on && role?.grants.includes("local_files") ? " warn-text" : ""), title: short }, short)),
+      h("div", { class: "end" }, !open && last),
+      h("button", { type: "button", class: "disclosure", id, onclick: toggle, "aria-expanded": String(open),
+                    "aria-label": (open ? "Close " : "Open ") + name }, icon("chevron"))),
+    open && h("div", { class: "access-panel" }, panel()));
+}
+
+function roleRows(at, roleId, setRole, own) {
+  const role = roleById(roleId);
+  const id = "role_" + at;
+  const isApp = typeof at === "number";
+  const others = usersOf(roleId).filter((u) => u.at !== at);
+  const apps = others.filter((u) => typeof u.at === "number").length;
+  const sharers = [apps && `${apps} ${isApp ? "other " : ""}app${apps > 1 ? "s" : ""}`,
+                   apps < others.length && (isApp ? "tools without a key" : "other tools without a key")].filter(Boolean);
+  const verb = apps === 1 && sharers.length === 1 ? "uses" : "use";
+  const shared = role?.grants.length > 0 && sharers.length > 0;
+  return [
+    row("Role", h("span", { class: "role-pick" }, h("select", { id, onchange: (e) => { setRole(e.target.value); redraw(id); } },
+        draft.roles.map((r) => h("option", { value: r.id, selected: r.id === roleId }, r.name)),
+        role ? null : h("option", { value: roleId, selected: true }, roleId + " (missing)")),
+      role && link(roleId === "none" ? "View role" : "Edit role", () => go("roles", roleId))),
+      shared && [`${listed(sharers).replace(/^./, (c) => c.toUpperCase())} ${verb} this role. `,
+        link(own.label, () => addRole(own.name, role.grants, setRole))], id),
+    role && row("It can", h("ul", { class: "can" }, roleAbilities(role, at !== "no_key_remote_role").map(([can, text]) =>
+      h("li", { class: can ? null : "no" }, h("span", { class: "sr-only" }, can ? "Yes: " : "No: "), text)))),
+  ];
+}
+
+function keyNote(app) {
+  if (!saved.apps.some((a) => a.key === app.key)) return "This key works once you save.";
+  return app.origin ? "The website already has this key. If you replace it, the website has to ask for access again."
+    : "Paste it into the tool's \"API key\" setting.";
+}
+
+function appRow(app, i) {
+  const name = app.name || "(unnamed app)";
+  const note = h("div", { class: "help" }, keyNote(app));
+  const nameId = "appName_" + i, keyId = "appKey_" + i, onId = "appOn_" + i;
+  return accessRow({
+    at: i, name, sub: app.origin && "Website", roleId: app.role, on: app.enabled,
+    first: h("input", { type: "checkbox", id: onId, class: "app-on", checked: app.enabled, "aria-label": name + " is on",
+      title: app.enabled ? "On. Untick to turn this app off: requests with its key are refused until you turn it back on"
+        : "Off: requests with this key are refused. Tick to turn it back on",
+      onchange: (e) => { app.enabled = e.target.checked; redraw(onId); } }),
+    last: app.key && link("Copy key", (e) => copyKey(app.key, e.currentTarget), { "aria-label": "Copy the key of " + name }),
+    panel: () => [
+      row("Name", h("input", { type: "text", id: nameId, class: "app-name", value: app.name, "data-field": "app-name-" + i,
+        oninput: (e) => {
+          app.name = e.target.value;
+          document.querySelector(`#row_${i} .who b`).textContent = app.name || "(unnamed app)";
+        } }), null, nameId),
+      app.origin && row("Website", app.origin, "It asked for access and you allowed it. It can connect only with this key, while this app is on."),
+      roleRows(i, app.role, (v) => { app.role = v; }, { label: "Give this app its own", name }),
+      row("Key", h("span", { class: "key-line" },
+        h("input", { type: "text", id: keyId, class: "key", spellcheck: "false", "data-field": "app-key-" + i, value: app.key,
+                     oninput: (e) => { app.key = e.target.value; note.textContent = keyNote(app); } }),
+        link("Copy", (e) => copyKey(app.key, e.currentTarget), { "aria-label": "Copy the key" }),
+        link("Replace", async () => {
+          app.key = await call("new_key");
+          copyKey(app.key);
+          notify("New key copied. It works once you save; until then the old key stays active.");
+          document.getElementById("replaceKey_" + i)?.focus();
+        }, { id: "replaceKey_" + i, title: "Replace with a new random key and copy it. The old key stops working after Save." })), note, keyId),
+      h("div", { class: "row" }, h("span"), h("button", { type: "button", class: "quiet danger", onclick: () => {
+        draft.apps.splice(i, 1);
+        openRows.clear();
+        redraw("addApp");
+      } }, "Remove app")),
+    ],
+  });
+}
+
+function noKeyRow(r) {
+  return accessRow({
+    at: r.setting, name: r.label, sub: r.who, roleId: draft[r.setting],
+    panel: () => [
+      h("p", { class: "help" }, r.help),
+      roleRows(r.setting, draft[r.setting], (v) => { draft[r.setting] = v; draft.confirm_remote = false; },
+               { label: "Give these tools their own", name: "Without a key" }),
+    ],
+  });
+}
+
+async function addApp() {
+  const key = await call("new_key");
+  let n = draft.apps.length + 1;
+  while (draft.apps.some((a) => a.name === "New app " + n)) n++;
+  const i = draft.apps.push({ name: "New app " + n, key, role: "default", enabled: true }) - 1;
+  openRows.add(i);
+  copyKey(key);
+  notify("New app added and its key copied. The key works once you save.");
+  document.getElementById("appName_" + i).select();
 }
 
 // The two questions people open a role for, answered from what it allows now.
-function roleAnswers({ grants }) {
-  const has = (name) => grants.includes(name) || grants.includes(name.split(":")[0]);
-  const writes = S.catalog.find((a) => a.area === "write").names;
-  // Review history can only be added to.
-  const deletes = writes.filter((n) => has(n.name) && n.name !== "write:reviews")
-    .map((n) => n.name === "write:notes" ? "notes and their cards" : n.noun);
-  if (Object.entries(draft.addon_enabled).some(([key, impact]) => impact === "destructive" && has("addon:" + key)))
-    deletes.push("whatever destructive add-on actions remove");
-  const saves = grants.includes("manage") ? ", and save over them with Export" : "";
+function roleAnswers(role) {
+  const { has, changesAll, deletes, actions } = reach(role);
+  const removes = deletes.map((noun) => noun === "notes" ? "notes and their cards" : noun);
+  if (actions.includes("destructive")) removes.push("whatever destructive add-on actions remove");
+  const saves = has("manage") ? ", and save over them with Export" : "";
   return [
-    ["Can it delete things?", writes.every((n) => has(n.name)) ? "Yes: notes, cards, decks and everything else"
-      : deletes.length ? "Yes: " + deletes.join(", ") : "No"],
-    ["Can it use your files?", grants.includes("local_files") ? `Yes, read any file you can open${saves}`
-      : grants.length ? "Programs on this computer: yes. Websites, extensions and other devices: no." : "No"],
+    ["Can it delete things?", changesAll ? "Yes: notes, cards, decks and everything else"
+      : removes.length ? "Yes: " + removes.join(", ") : "No"],
+    ["Can it use your files?", has("local_files") ? `Yes, read any file you can open${saves}`
+      : role.grants.length ? "Programs on this computer: yes. Websites, extensions and other devices: no." : "No"],
   ];
 }
 
@@ -368,15 +520,18 @@ function freeRoleName(name) {
   return free;
 }
 
-function addRole(name, grants) {
+// `give` hands the new role to an app before its page opens.
+function addRole(name, grants, give) {
   let n = 1;
   while (roleById("custom_" + n)) n++;
-  draft.roles.push({ id: "custom_" + n, name: freeRoleName(name), grants });
-  go("roles", "custom_" + n);
+  const id = "custom_" + n;
+  draft.roles.push({ id, name: freeRoleName(name), grants: [...grants] });
+  if (give) give(id);
+  go("roles", id);
   document.getElementById("roleName").select();
 }
 
-const userLinks = (users) => users.map((u, i) => [i ? ", " : "", link(u.label, () => go(u.page))]);
+const userLinks = (users) => users.map((u, i) => [i ? ", " : "", link(u.label, () => showRow(u.at))]);
 
 const PAGE = {
   server() {
@@ -393,7 +548,7 @@ const PAGE = {
         row("Port", h("input", { type: "number", id: "port", "data-field": "port", min: 1, max: 65535, value: port, oninput: setPort }),
           "Must be free: if another program is using it, Tsunagi doesn't start.", "port"),
         row("Host", input(field("host")),
-          "127.0.0.1: this computer only. Any other address lets other devices connect; they need a key (see Requests without a key).", "host"),
+          "127.0.0.1: this computer only. Any other address lets other devices connect; they need a key (see Apps & keys).", "host"),
         row("Other host names", input(field("allowed_hosts")),
           "Names this computer is reached by through a proxy on it, such as Tailscale Serve (pc.tailnet.ts.net). " +
           "One per line, without http:// or a port. Requests through a proxy count as other devices.", "allowed_hosts"),
@@ -411,73 +566,25 @@ const PAGE = {
   },
 
   apps() {
-    const rows = draft.apps.map((app, i) => {
-      const open = openApps.has(i);
-      const toggle = () => { open ? openApps.delete(i) : openApps.add(i); changed(true); };
-      const out = [h("tr", { class: app.enabled ? "app" : "app off" },
-        h("td", { class: "approve" }, h("input", { type: "checkbox", class: "app-on", checked: app.enabled,
-          "aria-label": "Turn " + app.name + " on", title: app.enabled
-            ? "On. Untick to turn this app off: requests with its key are refused until you turn it back on"
-            : "Off: requests with this key are refused. Tick to turn it back on",
-          onchange: (e) => { app.enabled = e.target.checked; changed(true); } })),
-        h("td", {}, h("input", { type: "text", class: "app-name", "aria-label": "App name", value: app.name, "data-field": "app-name-" + i,
-                                 oninput: (e) => { app.name = e.target.value; } }),
-          app.origin && h("div", { class: "help", title: "This website asked for access and you allowed it. " +
-                                   "It can call Tsunagi while this app is on." }, app.origin)),
-        h("td", {}, roleSelect(app.role, (v) => { app.role = v; }, null, "Role of " + app.name)),
-        h("td", {}, h("span", { class: "key-preview", title: "Key (More shows it in full)" },
-                      app.key ? "••••" + app.key.slice(-4) : "no key"),
-          link("Copy", (e) => copyKey(app.key, e.currentTarget), { title: "Copy the key" })),
-        h("td", { class: "end" }, h("button", { type: "button", class: "disclosure", onclick: toggle, "aria-expanded": String(open),
-          "aria-label": (open ? "Hide" : "Show") + " the key and actions for " + app.name,
-          title: open ? "Hide the key and actions" : "Show the key, New key and Remove" }, icon("chevron"))))];
-      if (open) {
-        out.push(h("tr", { class: "app-detail" }, h("td", { colspan: 5 },
-          h("div", { class: "detail" },
-            h("label", { class: "detail-label" }, "Key"),
-            h("input", { type: "text", class: "key", "aria-label": "Key of " + app.name, spellcheck: "false", "data-field": "app-key-" + i,
-                         value: app.key, oninput: (e) => { app.key = e.target.value; } }),
-            h("button", { type: "button", title: "Replace with a new random key and copy it. The old key stops working after Save.",
-                          onclick: async () => { app.key = await call("new_key"); copyKey(app.key); notify("New key copied. It works once you save; until then the old key stays active."); } }, "New key"),
-            h("span", { class: "spacer" }),
-            h("button", { type: "button", class: "danger", "aria-label": "Remove " + app.name,
-                          onclick: () => { draft.apps.splice(i, 1); openApps.clear(); changed(true); } }, "Remove app")))));
-      }
-      return out;
-    });
-    return [
-      header("Apps & keys", "Give each tool its own key and role. Tools send the key as the X-Api-Key header, " +
-             "or as \"key\" in AnkiConnect requests. Untick an app to turn it off without losing its key or role."),
-      h("section", { class: "card flush" },
-        draft.apps.length
-          ? h("table", { class: "table" },
-              h("thead", {}, h("tr", {}, h("th", {}, "On"), h("th", {}, "App"), h("th", {}, "Role"), h("th", {}, "Key"), h("th", {}))),
-              h("tbody", {}, rows))
-          : h("p", { class: "empty" }, "No apps yet. Tools on this computer work without a key; add an app to give " +
-              "one its own role, or to connect from another device."),
-        h("div", { class: "card-foot" },
-          h("button", { type: "button", id: "addApp", onclick: async () => {
-            const key = await call("new_key");
-            let n = draft.apps.length + 1;
-            while (draft.apps.some((a) => a.name === "New app " + n)) n++;
-            draft.apps.push({ name: "New app " + n, key, role: "default", enabled: true });
-            openApps.add(draft.apps.length - 1);
-            copyKey(key);
-            notify("New app added and its key copied. The key works once you save.");
-          } }, "Add app"))),
-    ];
-  },
-
-  nokey() {
     const remoteChanged = draft.no_key_remote_role !== "none" && draft.no_key_remote_role !== saved.no_key_remote_role;
+    const restoreNoKey = S.defaults.no_key_rows.some((r) => draft[r.setting] !== r.role);
     return [
-      header("Requests without a key", "A request with no key, or a key no app has, gets the role of where it comes from."),
-      h("section", { class: "card flush" },
-        h("table", { class: "table" },
-          h("thead", {}, h("tr", {}, h("th", {}, "Source"), h("th", {}, "Role"))),
-          h("tbody", {}, S.no_key_rows.map((r) => h("tr", {},
-            h("td", {}, h("b", {}, r.label), h("div", { class: "help" }, r.help)),
-            h("td", {}, roleSelect(draft[r.setting], (v) => { draft[r.setting] = v; draft.confirm_remote = false; }, r.setting, r.label))))))),
+      header("Apps & keys", "Which tools can use Anki, and what each may do.",
+        h("button", { type: "button", id: "addApp", onclick: addApp }, "Add app")),
+      h("section", { class: "card flush access" }, draft.apps.length ? draft.apps.map(appRow)
+        : h("p", { class: "empty" }, "No apps yet. Tools on this computer work without a key; add an app to give " +
+            "one its own role, or to connect from another device.")),
+      h("div", { class: "section-head" },
+        h("div", {}, h("h2", {}, "Tools without a key"),
+          h("p", { class: "lead" }, "Most tools, like Yomitan, connect without one. An app you turn off can still get in this way.")),
+        restoreNoKey && h("button", { type: "button", class: "quiet", id: "restoreNoKey",
+          title: "Back to the default roles for tools without a key. Nothing changes until Save.",
+          onclick: () => {
+            for (const r of S.defaults.no_key_rows) draft[r.setting] = r.role;
+            draft.confirm_remote = false;
+            changed(true);
+          } }, "Restore defaults")),
+      h("section", { class: "card flush access" }, S.no_key_rows.map(noKeyRow)),
       remoteChanged && h("div", { class: "warn" },
         h("div", { class: "check" },
           h("input", { type: "checkbox", id: "confirmRemote", "data-field": "confirmRemote", checked: draft.confirm_remote,
@@ -524,7 +631,7 @@ const PAGE = {
   roles() {
     if (editing && roleById(editing)) return roleEditor(roleById(editing));
     return [
-      header("Roles", "A role is a set of permissions. Each app, and each source of requests without a key, has one."),
+      header("Roles", "A role is a set of permissions. Each app has one, and so do tools without a key."),
       h("section", { class: "card flush" },
         h("table", { class: "table roles" },
           h("thead", {}, h("tr", {}, h("th", {}, "Role"), h("th", {}, "Allows"), h("th", {}, "Used by"), h("th", {}))),
@@ -535,7 +642,7 @@ const PAGE = {
             return h("tr", { "data-role": r.id },
               h("td", {}, h("b", {}, r.name), def ? h("span", { class: "tag" }, edited ? "Built-in, edited" : "Built-in") : null),
               h("td", { class: "summary" }, strip(r), h("div", {}, summary(r))),
-              h("td", { class: "users" }, users.length ? users.map((u) => link(u.label, () => go(u.page)))
+              h("td", { class: "users" }, users.length ? users.map((u) => link(u.label, () => showRow(u.at)))
                                                         : h("span", { class: "muted" }, "Not used")),
               h("td", { class: "end" }, link(r.id === "none" ? "View" : "Edit", () => go("roles", r.id), { "data-edit": r.id })));
           }))),
@@ -825,7 +932,7 @@ function takeoverResult(p) {
       link("Copy", (e) => copyKey(takeover.newKey, e.currentTarget), { title: "Copy the key" })),
     h("p", { class: "lead" }, "If a device connects to this computer by name instead of IP address, add the name under Server → Other host names."),
     h("p", { class: "next" }, "Using a tool that can't send a key? See ",
-      link("Requests without a key", () => { takeover = null; go("nokey"); }, { id: "takeoverNoKey" })),
+      link("Tools without a key", () => { takeover = null; showRow("no_key_remote_role"); }, { id: "takeoverNoKey" })),
   ];
 }
 
@@ -982,15 +1089,15 @@ Kiso.setup({
     shownPage = page;
   },
   afterRender: renderTakeover,
-  // A key error opens its app's row, so Save can focus the key.
+  // An app's error opens its row, so Save can focus the field.
   onSaveError: (err) => {
-    const row = /^app-key-(\d+)$/.exec(err.field || "");
-    if (row) openApps.add(Number(row[1]));
+    const row = /^app-(?:key|name)-(\d+)$/.exec(err.field || "");
+    if (row) openRows.add(Number(row[1]));
     if ((err.field || "").startsWith("role-name-")) editing = err.field.slice("role-name-".length);
   },
   // Cancel drops unsaved edits on every page; what was open for them goes too.
   onCancel: () => {
-    openApps.clear();
+    openRows.clear();
     if (editing && !saved.roles.some((r) => r.id === editing)) editing = null;
   },
 });

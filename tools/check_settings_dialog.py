@@ -148,7 +148,7 @@ def check(app, screenshot):
                 "ms": 0.4,
             }
         )
-        for page in ("server", "apps", "nokey", "web", "addons", "roles", "requests"):
+        for page in ("server", "apps", "web", "addons", "roles", "requests"):
             js(app, dlg, f"go('{page}')")
             assert js(app, dlg, "$('main h1') !== null")
             if page == "requests":
@@ -229,35 +229,35 @@ def check(app, screenshot):
         print("PASS: typing or ticking enables Save at once", flush=True)
 
         js(app, dlg, "go('apps'); $('#addApp').click()")
-        until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 1"))
-        assert js(app, dlg, "$('.app-detail .key') !== null")
+        until(app, lambda: js(app, dlg, "$('#row_0') !== null"))
+        assert js(app, dlg, "document.activeElement.id") == "appName_0"
         assert js(app, dlg, "!$('#save').disabled")
         assert "works once you save" in js(app, dlg, "$('#status').textContent")
-        js(app, dlg, "$('.app button.disclosure').click()")
-        assert js(
-            app,
-            dlg,
-            "$('.app-detail') === null && $('.app button.disclosure').getAttribute('aria-expanded') === 'false'",
-        )
-        js(app, dlg, "$('.app button.disclosure').click()")
-        assert js(app, dlg, "$('.app-detail') !== null")
+        assert "works once you save" in js(app, dlg, "$('#row_0 .access-panel').textContent")
+        assert js(app, dlg, "$('#row_0 .end').textContent") == ""
+        js(app, dlg, "$('#open_0').click()")
+        assert js(app, dlg, "$('#row_0 .access-panel') === null")
+        assert js(app, dlg, "$('#open_0').getAttribute('aria-expanded')") == "false"
+        assert js(app, dlg, "document.activeElement.id") == "open_0"
+        js(app, dlg, "$('#row_0 .end button').click()")
+        assert js(app, dlg, "$('#row_0 .end button').textContent") == "Copied"
+        assert js(app, dlg, "$('#row_0 .access-panel') === null")
+        js(app, dlg, "$('#row_0 .who').click()")
+        assert js(app, dlg, "$('#row_0 .access-panel') !== null")
+        js(app, dlg, "setv('#appName_0', 'Phone', 'input'); setv('#role_0', 'read_only', 'change')")
+        assert js(app, dlg, "document.activeElement.id") == "role_0"
+        assert js(app, dlg, "$('#row_0 .who').textContent") == "Phone"
+        assert js(app, dlg, "$('#row_0 .what').textContent") == "Read-onlyCan only look"
+        js(app, dlg, "$('#appOn_0').click()")
+        assert js(app, dlg, "$('#row_0').classList.contains('off') && !$('#appOn_0').checked")
+        assert js(app, dlg, "$('#row_0 .what .sub').textContent") == "Turned off"
+        if screenshot:
+            shoot(app, dlg, screenshot, "apps-edited")
         js(
             app,
             dlg,
-            "[...document.querySelectorAll('.app button.link')].find((b) => b.textContent === 'Copy').click()",
+            "showRow('no_key_local_role'); setv('#role_no_key_local_role', 'none', 'change')",
         )
-        assert js(
-            app,
-            dlg,
-            "[...document.querySelectorAll('.app button.link')].some((b) => b.textContent === 'Copied')",
-        )
-        js(app, dlg, "setv('.app .app-name', 'Phone'); setv('.app select', 'read_only', 'change')")
-        assert js(app, dlg, "$('.app .app-on').checked")
-        js(app, dlg, "$('.app .app-on').click()")
-        assert js(app, dlg, "$('.app').classList.contains('off') && !$('.app .app-on').checked")
-        if screenshot:
-            shoot(app, dlg, screenshot, "apps-edited")
-        js(app, dlg, "go('nokey'); setv('#no_key_local_role', 'none', 'change')")
         save(app, dlg)
         app_row = store["cfg"]["apps"][0]
         assert (app_row["name"], app_row["role"], len(app_row["key"])) == ("Phone", "read_only", 32)
@@ -268,14 +268,9 @@ def check(app, screenshot):
 
         dlg = open_page(app)
         js(app, dlg, "go('apps'); $('#addApp').click()")
-        until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 2"))
-        js(
-            app,
-            dlg,
-            f"setv('[data-field=app-key-1]', {app_row['key']!r});"
-            "document.querySelectorAll('.app button.disclosure')[1].click()",
-        )
-        assert js(app, dlg, "$('.app-detail') === null")
+        until(app, lambda: js(app, dlg, "$('#row_1') !== null"))
+        js(app, dlg, f"setv('#appKey_1', {app_row['key']!r}, 'input'); $('#open_1').click()")
+        assert js(app, dlg, "$('.access-panel') === null")
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
         assert "'Phone' and 'New app 2' have the same key" in js(
@@ -283,9 +278,79 @@ def check(app, screenshot):
         )
         assert js(app, dlg, "$('[data-page=apps]').getAttribute('aria-current') === 'true'")
         assert js(app, dlg, "document.activeElement.dataset.field") == "app-key-1"
+        js(
+            app,
+            dlg,
+            "setv('#appKey_1', 'its-own-key', 'input'); setv('#appName_1', 'Phone', 'input')",
+        )
+        js(app, dlg, "$('#open_1').click(); go('server'); $('#save').click()")
+        until(app, lambda: "same name" in js(app, dlg, "$('#errors').textContent"))
+        assert js(app, dlg, "document.activeElement.dataset.field") == "app-name-1"
         close(app, dlg)
         assert len(store["cfg"]["apps"]) == 1
         print("PASS: an app error opens the app at its field", flush=True)
+
+        dlg = open_page(app)
+        js(app, dlg, "go('apps'); $('#addApp').click()")
+        until(app, lambda: js(app, dlg, "$('#row_1') !== null"))
+        js(
+            app,
+            dlg,
+            "setv('#appName_1', 'Reader', 'input'); setv('#role_1', 'read_only', 'change')",
+        )
+        panel = js(app, dlg, "$('#row_1 .access-panel').textContent")
+        assert "1 other app uses this role." in panel, panel
+        assert "Yes: See everything in your collection" in panel, panel
+        assert "No: Change or delete anything" in panel, panel
+        assert "No: Use your files, unless it's a program on this computer" in panel, panel
+        if screenshot:
+            shoot(app, dlg, screenshot, "apps-open")
+        js(app, dlg, "$('#row_1 .help button.link').click()")
+        assert js(app, dlg, "[$('#roleName').value, document.activeElement.id].join()") == (
+            "Reader,roleName"
+        )
+        assert "Used by Reader" in js(app, dlg, "$('.page-head').textContent")
+        js(app, dlg, "$('.page-head .lead button.link').click()")
+        assert js(app, dlg, "$('#row_1 .access-panel') !== null")
+        assert js(app, dlg, "draft.apps.map((a) => a.role).join()") == "read_only,custom_1"
+        assert js(app, dlg, "$('#row_1 .what').textContent") == "ReaderCan only look"
+        js(
+            app,
+            dlg,
+            "showRow('no_key_local_role'); setv('#role_no_key_local_role', 'read_only', 'change')",
+        )
+        shared = js(app, dlg, "$('#row_no_key_local_role .row .help').textContent")
+        assert shared.startswith("1 app uses this role."), shared
+        js(app, dlg, "setv('#role_1', 'read_only', 'change')")
+        shared = js(app, dlg, "$('#role_1').closest('.row').querySelector('.help').textContent")
+        assert shared.startswith("1 other app and tools without a key use this role."), shared
+        key = js(app, dlg, "draft.apps[1].key")
+        js(app, dlg, "$('#replaceKey_1').click()")
+        until(app, lambda: js(app, dlg, "draft.apps[1].key") != key)
+        until(app, lambda: js(app, dlg, "document.activeElement.id") == "replaceKey_1")
+        js(app, dlg, "$('#row_1 button.danger').click()")
+        assert js(app, dlg, "$('#row_1') === null && document.activeElement.id === 'addApp'")
+        close(app, dlg)
+        print("PASS: an app's role, its own role, a new key and removal", flush=True)
+
+        shorts = {
+            "": "Can't connect",
+            "read": "Can only look",
+            "read write": "Can see, change and delete everything",
+            "read local_files": "Can only look, and use your files",
+            "read write local_files": "Can see, change and delete everything, and use your files",
+            "read write:notes write:media": "Can see everything, change notes and media",
+            "read:notes read:decks read:tags write": "Can see some things, change everything",
+            "read manage": "Can see your whole collection. Can import and export decks, switch profile and close Anki.",
+        }
+        dlg = open_page(app)
+        for grants, text in shorts.items():
+            shown = js(app, dlg, f"roleShort({{grants: {grants.split()}}})")
+            assert shown == text, (grants, shown)
+        everything = js(app, dlg, "roleShort(roleById('everything'))")
+        assert everything == "Can do everything, including with your files"
+        close(app, dlg)
+        print("PASS: roles in a few words", flush=True)
 
         dlg = open_page(app)
         for role, risk, tip in (
@@ -293,7 +358,11 @@ def check(app, screenshot):
             ("everything", "Can read any file you can open and save over your files.", True),
             ("read_only", "Can see your whole collection. Can't change or delete", False),
         ):
-            js(app, dlg, f"go('nokey'); setv('#no_key_remote_role', '{role}', 'change')")
+            js(
+                app,
+                dlg,
+                f"showRow('no_key_remote_role'); setv('#role_no_key_remote_role', '{role}', 'change')",
+            )
             warning = js(app, dlg, "$('.warn').textContent")
             assert risk in warning and ("choose Read-only" in warning) == tip, warning
             if screenshot:
@@ -317,29 +386,32 @@ def check(app, screenshot):
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
         assert "Confirm that other devices" in js(app, dlg, "$('#errors').textContent")
         assert dlg.isVisible() and store["cfg"]["no_key_remote_role"] == "none"
-        assert js(app, dlg, "$('[data-page=nokey]').getAttribute('aria-current') === 'true'")
+        assert js(app, dlg, "$('[data-page=apps]').getAttribute('aria-current') === 'true'")
         assert js(app, dlg, "document.activeElement.id") == "confirmRemote"
-        assert js(app, dlg, "$('[data-page=nokey] .dot') !== null && $('#revertPage') !== null")
+        assert js(app, dlg, "$('[data-page=apps] .dot') !== null && $('#revertPage') !== null")
         js(
             app,
             dlg,
-            "go('server'); setv('#host', '0.0.0.0'); go('nokey'); $('#revertPage').click()",
+            "go('server'); setv('#host', '0.0.0.0'); go('apps'); $('#revertPage').click()",
         )
         assert (
-            js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()")
+            js(app, dlg, "[draft.no_key_local_role, draft.no_key_remote_role].join()")
             == "none,none"
         )
         assert js(app, dlg, "$('#revertPage') === null && $('[data-page=server] .dot') !== null")
-        js(app, dlg, "$('#restorePage').click()")
+        js(app, dlg, "$('#restoreNoKey').click()")
         assert (
-            js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()")
+            js(app, dlg, "[draft.no_key_local_role, draft.no_key_remote_role].join()")
             == "default,none"
         )
-        js(app, dlg, "go('server'); $('#revertPage').click(); go('nokey')")
+        js(app, dlg, "go('server'); $('#revertPage').click(); go('apps')")
+        assert js(app, dlg, "$('#restorePage') === null && $('#restoreNoKey') === null")
         js(
             app,
             dlg,
-            "setv('#no_key_local_role', 'none', 'change'); setv('#no_key_remote_role', 'read_only', 'change');"
+            "showRow('no_key_local_role'); showRow('no_key_remote_role');"
+            "setv('#role_no_key_local_role', 'none', 'change');"
+            "setv('#role_no_key_remote_role', 'read_only', 'change');"
             "$('#confirmRemote').click()",
         )
         save(app, dlg)
@@ -543,13 +615,15 @@ def check(app, screenshot):
         dlg.reject()
         until(app, lambda: not dlg.isVisible())
         dlg = open_page(app)
-        js(app, dlg, "go('nokey'); setv('#no_key_local_role', 'default', 'change')")
+        js(
+            app,
+            dlg,
+            "showRow('no_key_local_role'); setv('#role_no_key_local_role', 'default', 'change')",
+        )
         until(app, lambda: dlg.kiso_bridge.dirty)
         dlg.reject()
         until(app, lambda: js(app, dlg, "$('.dialog') !== null"))
-        assert dlg.isVisible() and "Requests without a key" in js(
-            app, dlg, "$('.dialog').textContent"
-        )
+        assert dlg.isVisible() and "Apps & keys" in js(app, dlg, "$('.dialog').textContent")
         if screenshot:
             shoot(app, dlg, screenshot, "close-prompt")
         js(app, dlg, "$('#keepEditing').click()")
@@ -560,7 +634,11 @@ def check(app, screenshot):
         until(app, lambda: not dlg.isVisible())
         assert store["cfg"] == before
         dlg = open_page(app)
-        js(app, dlg, "go('nokey'); setv('#no_key_local_role', 'default', 'change')")
+        js(
+            app,
+            dlg,
+            "showRow('no_key_local_role'); setv('#role_no_key_local_role', 'default', 'change')",
+        )
         until(app, lambda: dlg.kiso_bridge.dirty)
         dlg.reject()
         until(app, lambda: js(app, dlg, "$('.dialog') !== null"))
@@ -635,7 +713,7 @@ def check(app, screenshot):
                         shoot(app, dlg, screenshot, name + "-done")
                     if other_devices:
                         js(app, dlg, "$('#takeoverNoKey').click()")
-                        assert js(app, dlg, "$('#no_key_remote_role') !== null")
+                        assert js(app, dlg, "$('#role_no_key_remote_role') !== null")
                         js(app, dlg, "go('server')")
                     else:
                         js(app, dlg, "$('#takeoverDone').click()")
