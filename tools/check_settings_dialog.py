@@ -219,6 +219,12 @@ def check(app, screenshot):
         refusals = [
             ({}, {"refused": "host", "host": "pc.example"}, "Open Connection", "allowed_hosts"),
             ({"origin": "https://a.example"}, {"refused": "site"}, "Open Websites", "web"),
+            (
+                {"origin": "http://b.example"},
+                {"refused": "site_scheme", "uses": "http", "listed": "https://b.example"},
+                "Open Websites",
+                "web",
+            ),
             ({"origin": extension}, {"refused": "key"}, "Open Apps & keys", "apps"),
             (yomitan, {"refused": "off", "app_off": True}, "Open app", "apps"),
             (yomitan, {"refused": "role", "permission": "write:notes"}, "Open role", "roles"),
@@ -243,7 +249,7 @@ def check(app, screenshot):
             "cfg.apps = [{ name: 'Yomitan', key: 'k', role: 'default', enabled: true }]; "
             "refreshRequests()",
         )
-        until(app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 5"))
+        until(app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 6"))
         text = js(app, dlg, "$('#requestsBody').textContent")
         assert "Yomitan has the role Default, which can't change notes." in text, text
         assert "Browser extension" in text and "Refused" in text and extension not in text, text
@@ -265,7 +271,7 @@ def check(app, screenshot):
                 assert js(app, dlg, "page") == lands
             js(app, dlg, "go('requests')")
             until(
-                app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 5")
+                app, lambda: js(app, dlg, "document.querySelectorAll('.request-more').length === 6")
             )
         assert js(app, dlg, "$('#save').disabled")
         js(app, dlg, "saved.apps = []; draft.apps = []; openRows.clear()")

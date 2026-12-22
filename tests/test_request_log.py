@@ -226,6 +226,19 @@ def test_denied_access_is_refused(client, reset_settings):
         assert e["reason"] == "It asked for access and wasn't allowed."
 
 
+@pytest.mark.parametrize("uses, listed", [("http", "https"), ("https", "http")])
+@pytest.mark.parametrize("path", ["/v1/decks", "/"])
+def test_a_website_listed_with_the_other_scheme_says_so(client, reset_settings, uses, listed, path):
+    reset_settings.update(cors_allowlist=[f"{listed}://site.example:8000"])
+    headers = {"Origin": f"{uses}://site.example:8000"}
+    body = {"action": "deckNames", "version": 6}
+    assert client.request("POST", path, json=body, headers=headers).status_code == 403
+    [e] = request_log.recent()
+    assert e["reason"] == (
+        f"This website uses {uses}://, but your list has {listed}://site.example:8000."
+    )
+
+
 def test_a_blocked_page_of_ankis_own_is_not_called_a_website(client, reset_settings, monkeypatch):
     page = "http://127.0.0.1:41234"
     monkeypatch.setattr(reset_settings, "anki_page_origin", page)

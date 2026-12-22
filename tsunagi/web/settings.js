@@ -718,7 +718,7 @@ function fixFor(e) {
     case "key": case "site_key": return link("Open Apps & keys", () => go("apps"));
     case "asked": if (!draft.blocked.some((b) => b.blocked && b.name === e.origin)) return null;
       // falls through: the page lists it
-    case "site": case "anki_page": return link("Open Websites & Anki pages", () => go("web"));
+    case "site": case "site_scheme": case "anki_page": return link("Open Websites & Anki pages", () => go("web"));
     case "host": return link("Open Connection", () => {
       sections.set("advanced", true);
       go("server");

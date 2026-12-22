@@ -172,6 +172,7 @@ call Tsunagi from a browser. Tools outside a browser aren't affected.
 - Add a site as `https://app.asbplayer.dev` (with any port). `app.asbplayer.dev`
   or a page's whole address works too: saving turns it into the site's address,
   with `https://`, or `http://` for `localhost`, an IP address or a `.local` name.
+  If the site uses the other one, **Recent requests** says so.
 - `*` allows every website you open, without asking you. The page says what
   they could do, and asks you to confirm.
 - Clicking **Yes** on an AnkiConnect permission request adds the site here.

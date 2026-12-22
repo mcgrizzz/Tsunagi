@@ -42,6 +42,8 @@ def _refusal(entry: Dict[str, Any]) -> Optional[str]:
         return "It sent no key, and it needs one."
     if why == "site":
         return "This website isn't allowed."
+    if why == "site_scheme":
+        return f"This website uses {entry['uses']}://, but your list has {entry['listed']}."
     if why == "anki_page":
         return "Anki's own pages aren't allowed."
     if why == "site_key":
