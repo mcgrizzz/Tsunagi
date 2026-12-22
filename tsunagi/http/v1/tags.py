@@ -26,7 +26,6 @@ from ...shared.schemas.tags import (
     TagRow,
 )
 
-# Query: GET /v1/tags, POST /v1/tags/query, with the parameters every list takes.
 router = create_resource_routes(
     path="/v1/tags",
     caps=SourceCaps(fetch_all=lambda wants=None: [{"name": t} for t in all_tags()], key_type=str),

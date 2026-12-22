@@ -6,8 +6,6 @@ from pydantic import BaseModel, Field, validator
 
 from .wrappers import AliasedRequestBody, RequestBody, coded
 
-# ----------------- Response Schemas -----------------
-
 # revlog.type. Anki records why a row was written, which is the difference
 # between a real answer and a bookkeeping entry.
 REVIEW_LEARN = 0
@@ -96,9 +94,6 @@ class ReviewInfo(AliasedRequestBody):
         if not -(2**63) <= value < 2**63:
             raise ValueError("must fit in 64 bits")
         return value
-
-
-# ----------------- Request Schemas -----------------
 
 
 class InsertReviewsRequest(RequestBody):

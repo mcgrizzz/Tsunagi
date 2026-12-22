@@ -26,7 +26,6 @@ def _graphs(col: Collection, search: str) -> Any:
     try:
         return col._backend.graphs(search=search, days=0)  # 0: all history
     except Exception as e:
-        # A malformed search is the client's mistake, a 400, as in find_card_ids.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise

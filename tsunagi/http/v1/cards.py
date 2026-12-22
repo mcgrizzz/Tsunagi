@@ -67,7 +67,6 @@ def _int_id(v: Any) -> Any:
 
 
 caps = SourceCaps(
-    # ID discovery stays paginated; scalar hydration reads bounded SQL batches.
     indices=[
         IndexSpec(path=("id",), fetch_values=get_card_rows_by_ids, coerce=_int_id),
         IndexSpec(path=("note_id",), fetch_values=get_cards_of_notes, coerce=_int_id),
@@ -80,9 +79,7 @@ caps = SourceCaps(
         page_ids=page_card_ids,
         reads=("notes", "decks", "note_types", "tags"),
     ),
-    # where clauses on card columns go into the id query (backlog 9.13).
     sql=CARD_SQL,
-    # order= uses Anki's Browser sorts (backlog 8.1).
     order=OrderSpec(
         names=lambda: sort_names(False),
         documented=CARD_SORTS,
@@ -99,7 +96,6 @@ caps = SourceCaps(
     # legitimately change about a card is a scheduling verb below.
 )
 
-# Query: GET /v1/cards (?search=...), POST /v1/cards/query
 router = create_resource_routes(
     path="/v1/cards",
     caps=caps,

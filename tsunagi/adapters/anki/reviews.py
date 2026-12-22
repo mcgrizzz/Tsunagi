@@ -133,8 +133,6 @@ def _find_cards(col: Collection, query: str) -> List[int]:
     try:
         return col.find_cards(query)
     except Exception as e:
-        # A malformed search is a client error; without this every typo'd
-        # search string becomes a 500. Same guard as find_card_ids.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise
@@ -224,7 +222,6 @@ def current_intervals(col: Collection, ids: Sequence[int]) -> Dict[int, int]:
 
 @as_query_op
 def missing_card_ids(col: Collection, ids: Sequence[int]) -> List[int]:
-    """Which of `ids` are not cards."""
     found = (
         set(col.db.list(f"select id from cards where id in {_in_clause(ids)}")) if ids else set()
     )
@@ -233,17 +230,11 @@ def missing_card_ids(col: Collection, ids: Sequence[int]) -> List[int]:
 
 @as_query_op
 def existing_review_ids(col: Collection, ids: Sequence[int]) -> List[int]:
-    """Which of `ids` are already review rows."""
     return (
         [int(i) for i in col.db.list(f"select id from revlog where id in {_in_clause(ids)}")]
         if ids
         else []
     )
-
-
-# ====================
-# The one write
-# ====================
 
 
 @as_collection_op
@@ -282,11 +273,6 @@ def insert_reviews(col: Collection, rows: Sequence[Sequence[Any]]) -> int:
     return len(clean)
 
 
-# ====================
-# Aggregates
-# ====================
-
-
 @as_query_op
 def reviews_of_deck(
     col: Collection, deck_name: str, after_id: Any = 0, *, _compat: bool = False
@@ -311,7 +297,6 @@ def reviews_of_deck(
 
 @as_query_op
 def latest_review_id(col: Collection, deck_name: str) -> int:
-    """Newest revlog id in a deck, or 0. Same by-name resolution as above."""
     deck = col.decks.by_name(deck_name)
     if deck is None:
         return 0

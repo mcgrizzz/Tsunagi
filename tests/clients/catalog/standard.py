@@ -9,8 +9,6 @@ clients use. The states (setup=) are for any catalog entry.
 
 from clients.support import B64, case, note, raw
 
-# ----- Collection states, for setup= -----
-
 
 def revlog(col, cid, ivl, last_ivl, factor, ease=3, kind=1, at_ms=None):
     """A review log row (kind 0 learn, 1 review), at at_ms or a fixed time."""
@@ -80,8 +78,6 @@ def second_note(front="猫", back="cat", deck_name="Default"):
 
     return setup
 
-
-# ----- Standard requests -----
 
 WHOLE = ("",)
 NEW = note(fields={"Front": "猫", "Back": "cat"})
@@ -411,7 +407,6 @@ STANDARD = [
 ]
 
 
-# ----- Card states -----
 # The actions whose answer the Shim builds from a card's scheduling, each run
 # with a card in every state a collection has. A state's setup returns
 # ctx["cards"], the cards to ask about.
@@ -507,7 +502,6 @@ STATES = [
 ]
 
 
-# ----- Envelopes -----
 # Every envelope clients use, on three requests: one that answers, one whose
 # answer is an error, one with required params.
 

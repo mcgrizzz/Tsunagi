@@ -6,14 +6,12 @@ from pydantic import BaseModel, Field
 
 from .wrappers import NULLABLE, AliasedRequestBody, coded
 
-# ----------------- Note types -----------------
-
 
 class NoteTypeField(BaseModel):
     class Config:
         extra = "ignore"
         anystr_strip_whitespace = True
-        allow_population_by_field_name = True  # Accept both field names and aliases
+        allow_population_by_field_name = True
 
     name: str = Field(description="Field name.")
     index: int = Field(alias="ord", description="Field position, from 0.")
@@ -22,11 +20,9 @@ class NoteTypeField(BaseModel):
     )
     rtl: bool = Field(False, description="Edit the field right to left.")
 
-    # display info
     font: Optional[str] = Field(None, description="Font used for the field in the editor.")
     size: Optional[int] = Field(None, description="Font size used for the field in the editor.")
 
-    # schema 11 extras
     description: str = Field(
         "", description="Text shown inside the field in the editor while it is empty."
     )
@@ -60,7 +56,7 @@ class CardTemplate(BaseModel):
     class Config:
         extra = "ignore"
         anystr_strip_whitespace = True
-        allow_population_by_field_name = True  # Accept both field names and aliases
+        allow_population_by_field_name = True
 
     name: str = Field(description="Template name.")
     index: int = Field(
@@ -89,11 +85,6 @@ class CardTemplate(BaseModel):
 
 # req entries are [template_ord, "none|all|any", [field_ords]]
 ReqEntry = Tuple[int, str, List[int]]
-
-
-# ----------------- Request Schemas -----------------
-# These mirror the response models but are used for parsing request bodies
-# They support both clean names and Anki's abbreviated names via aliasing
 
 
 class FieldCreate(AliasedRequestBody):
@@ -191,14 +182,11 @@ class NoteTypePatch(AliasedRequestBody):
     type: Optional[int] = None
 
 
-# ----------------- Response Schemas -----------------
-
-
 class NoteTypeInfo(BaseModel):
     class Config:
         extra = "ignore"
         anystr_strip_whitespace = True
-        allow_population_by_field_name = True  # Accept both field names and aliases
+        allow_population_by_field_name = True
 
     id: int = Field(description="Note type id.")
     name: str = Field(description="Note type name.")

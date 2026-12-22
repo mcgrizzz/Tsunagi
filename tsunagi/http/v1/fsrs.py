@@ -73,11 +73,6 @@ def _submit(body: ComputeParamsRequest | EvaluateParamsRequest, start: float) ->
     )
 
 
-# ====================
-# Jobs (submit / poll / abort)
-# ====================
-
-
 @_verb(
     "compute-params",
     "Optimize FSRS parameters",
@@ -173,10 +168,6 @@ def abort_job(job_id: str) -> JobInfo:
     f.request_abort()
     return JobInfo(progress=None, stats=_stats(start), **jobs.snapshot(job_id))
 
-
-# ====================
-# Simulator
-# ====================
 
 _SIM_NOTE = (
     "Fields pass through to Anki's simulator verbatim; give real "

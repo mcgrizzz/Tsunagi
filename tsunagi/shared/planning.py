@@ -16,7 +16,7 @@ from typing import (
     Union,
 )
 
-from .filtering import parse_where  # we'll read ops & tokens directly
+from .filtering import parse_where
 from .schemas.wrappers import Scalar
 from .selecting import selected_top_fields
 from .sql_query import ColumnSource, all_ids, compile_where, filter_ids
@@ -37,20 +37,16 @@ CoerceFn = Callable[[Any], Optional[Any]]
 SearchIdsFn = Callable[[str], List[int]]
 BoundIdsFn = Callable[[], List[int]]  # search query already bound
 
-# Mutation operations
 CreateFn = Callable[[Dict[str, Any]], Row]  # (data) -> result (for top-level create)
 PatchFn = Callable[[int, Dict[str, Any]], Row]  # (id, updates) -> result (for top-level patch)
 DeleteFn = Callable[[int], bool]  # (id) -> success (for top-level delete)
 
-# Subresource mutation operations
 SubresourceCreateFn = Callable[[int, Dict[str, Any]], Row]  # (parent_id, data) -> result
 SubresourcePatchFn = Callable[
     [int, Any, Dict[str, Any]], Row
 ]  # (parent_id, sub_id, updates) -> result
 SubresourceDeleteFn = Callable[[int, Any], Row]  # (parent_id, sub_id) -> result
 SubresourceReorderFn = Callable[[int, List[Any]], Row]  # (parent_id, order) -> result
-
-# ---- Capabilities ----
 
 
 @dataclass(frozen=True)
@@ -122,7 +118,6 @@ class OrderSpec:
     by_column: bool = False
 
 
-# Subresource Mutation Capabilities
 @dataclass
 class SubresourceMutations:
     """Define mutations for a sub-resource (e.g., fields, templates)"""
@@ -139,7 +134,6 @@ class SubresourceMutations:
     reorder: Optional[SubresourceReorderFn] = None
 
 
-# Mutation Capabilities
 @dataclass
 class MutationCaps:
     create: Optional[CreateFn] = None
@@ -154,18 +148,17 @@ class MutationCaps:
     subresources: Dict[str, SubresourceMutations] = field(default_factory=dict)
 
 
-# Source Capabilities
 @dataclass
 class SourceCaps:
     # Optional: resources backed by search (notes) deliberately supply none, so
     # materializing every row is unreachable.
     fetch_all: Optional[FetchAllFn] = None
-    indices: Optional[List[IndexSpec]] = None  # optional list of indices
+    indices: Optional[List[IndexSpec]] = None
     columns_fetchers: Optional[Dict[FrozenSet[str], FetchColumnsFn]] = (
         None  # optional: exact top-level sets → fetcher
     )
-    search: Optional[SearchSpec] = None  # optional: backend search
-    mutations: Optional[MutationCaps] = None  # optional: mutation operations
+    search: Optional[SearchSpec] = None
+    mutations: Optional[MutationCaps] = None
     scan: Optional[ScanSpec] = None
     # Fields built by the same costly hydration step. Defer a group only when
     # the predicate does not already need that work (e.g. question and answer).
@@ -187,8 +180,6 @@ class SourceCaps:
 
 @dataclass(frozen=True)
 class FetchPlan:
-    """Read all matching rows in one call."""
-
     mode: str
     fetch: FetchAllFn
 

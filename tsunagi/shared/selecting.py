@@ -121,16 +121,12 @@ class _SelectTransformer(Transformer):
     def RP(self, _):
         return Discard
 
-    # start
     def start(self, *sels):
-        # tuple instead of list as its immutable
         return tuple(sels)
 
-    # scalars
     def scalar(self, name_tok):
         return SelectScalar(path=(str(name_tok),))
 
-    # arrays
     def string(self, tok):
         return json.loads(tok)
 
@@ -228,9 +224,6 @@ def _kept(values: List[Any], where: Optional[ElementFilter]) -> List[Any]:
             return False
 
     return [v for v in values if keep(v)]
-
-
-# ---------- Cache directly on Tuple[SelectNode, ...] ----------
 
 
 @lru_cache(maxsize=128)
@@ -384,7 +377,6 @@ def referenced_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
     return tops
 
 
-# So we can do data-fetching optimization later
 def selected_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
     """
     If select asks ONLY for top-level scalars (e.g., 'id,name'), return that set.

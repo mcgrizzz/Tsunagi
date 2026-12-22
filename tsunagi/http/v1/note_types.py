@@ -4,11 +4,8 @@ from functools import partial
 from fastapi import Body
 
 from ...adapters.anki.models import (
-    # Field subresource mutations
     create_field,
-    # Top-level mutations
     create_model,
-    # Template subresource mutations
     create_template,
     delete_field,
     delete_model,
@@ -84,13 +81,11 @@ mutation_caps = MutationCaps(
 caps = SourceCaps(
     scan=ScanSpec(find_ids=get_model_ids, hydrate=partial(get_models_by_ids, include_counts=True)),
     indices=[
-        # Faster simply because we don't call get() on all models
         IndexSpec(
             path=("id",),
             fetch_values=partial(get_models_by_ids, include_counts=True),
             coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None,
         ),
-        # Same as above but 1 total extra query
         IndexSpec(
             path=("name",),
             fetch_values=lambda xs, wants=None: get_models_by_names(
@@ -99,19 +94,12 @@ caps = SourceCaps(
         ),
     ],
     columns_fetchers={
-        frozenset(
-            {"id", "name"}
-        ): get_model_names_and_ids,  # Fastest because this only runs 1 SQL query under the hood
+        frozenset({"id", "name"}): get_model_names_and_ids,
         frozenset({"id", "name", "note_count"}): get_model_names_and_counts,
     },
     mutations=mutation_caps,
 )
 
-# Creates comprehensive note type endpoints:
-# Query: GET /v1/note-types, POST /v1/note-types/query
-# Top-level: POST /v1/note-types, PATCH /v1/note-types/{id}, DELETE /v1/note-types/{id}
-# Fields: POST/PATCH/DELETE /v1/note-types/{note_type_id}/fields/..., PUT /v1/note-types/{note_type_id}/fields:order
-# Templates: POST/PATCH/DELETE /v1/note-types/{note_type_id}/templates/..., PUT /v1/note-types/{note_type_id}/templates:order
 router = create_resource_routes(
     path="/v1/note-types",
     caps=caps,

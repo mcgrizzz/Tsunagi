@@ -323,7 +323,6 @@ def send_case(send, col, c: Case, ctx) -> Dict[str, Any]:
             undo()
 
 
-# ----- Shapes: what a client sends, without its data -----
 # A client's SENDS lists each distinct request it sends to an action as a
 # shape, matched exactly by some catalog entry: the same keys present and
 # absent. In a shape, str, int and float stand for any such value, PATH for

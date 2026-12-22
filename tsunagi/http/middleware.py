@@ -35,7 +35,7 @@ from ..shared.permissions import (
 )
 
 # Paths the auth middleware lets through without resolving a caller:
-# - "/"        : GET redirects to docs; POST is the AnkiConnect RPC, which
+# - "/"        : GET is the API reference; POST is the AnkiConnect RPC, which
 #                checks the AnkiConnect-style top-level "key" body field in
 #                the dispatcher instead of headers.
 # - docs       : opened in a browser, where custom headers can't be sent. The

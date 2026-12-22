@@ -122,7 +122,6 @@ class UpdateModelStylingParams(BaseModel):
     model: Any = ...
 
 
-# --- shared lookups -----------------------------------------------------
 # The native adapters raise their own 404-shaped errors; canonical's strings
 # are different and clients match on them, so resolve here and raise those.
 
@@ -148,7 +147,6 @@ def _require_template(model: Dict[str, Any], template_name: str) -> Dict[str, An
 
 
 def _moved(names: List[str], name: str, index: int) -> List[str]:
-    """`names` with `name` moved to `index` - the full order reorder_* wants."""
     rest = [n for n in names if n != name]
     return rest[:index] + [name] + rest[index:]
 
@@ -187,7 +185,6 @@ def ac_findModelsById(p: FindModelsByIdParams) -> List[Dict[str, Any]]:
     return read_models_raw(p.modelIds, by_id=True)
 
 
-# --- raw schema11 reads -------------------------------------------------
 # These go through get_raw_models rather than NoteTypeInfo for the same reason
 # findModelsBy* does: NoteTypeField.font/size are Optional, so a curated shape
 # would turn "Anki always sets this" into a lying null.
@@ -257,9 +254,6 @@ def ac_modelStyling(p: ModelFieldNamesParams) -> Dict[str, str]:
     return {"css": _raw_model(p.modelName)["css"]}
 
 
-# --- creation and bulk edits --------------------------------------------
-
-
 @registry.register("createModel", params=CreateModelParams, permission="write:note_types")
 def ac_createModel(p: CreateModelParams) -> Dict[str, Any]:
     from ....adapters.anki.compat import create_model_raw
@@ -295,9 +289,6 @@ def ac_updateModelStyling(p: UpdateModelStylingParams) -> None:
     from ....adapters.anki.compat import update_model_raw
 
     update_model_raw(p.model, templates=False)
-
-
-# --- template edits -----------------------------------------------------
 
 
 @registry.register(

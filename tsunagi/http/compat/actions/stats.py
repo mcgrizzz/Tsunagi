@@ -94,7 +94,6 @@ class InsertReviewsParams(BaseModel):
 
 @registry.register("insertReviews", params=InsertReviewsParams, permission="write:reviews")
 def ac_insertReviews(p: InsertReviewsParams) -> None:
-    """Use the native integer writer; preserve legacy scalar values and errors."""
     from ....adapters.anki.compat import insert_scalar_reviews
 
     ordinary = isinstance(p.reviews, list) and all(

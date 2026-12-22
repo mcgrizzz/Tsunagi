@@ -35,7 +35,6 @@ def _contained_path(col: Collection, filename: str) -> str:
 
 @as_query_op
 def media_dir_path(col: Collection) -> str:
-    """Absolute path of the collection's media folder."""
     return col.media.dir()
 
 
@@ -79,7 +78,6 @@ def match_media_name(col: Collection, name: str) -> Optional[List[str]]:
 
 @as_query_op
 def resolve_media_path(col: Collection, filename: str) -> Optional[str]:
-    """Absolute path of an existing media file, or None."""
     name = sanitize_media_filename(filename)
     path = _contained_path(col, name)
     return path if os.path.isfile(path) else None

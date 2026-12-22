@@ -5,7 +5,6 @@ from typing import Any, Dict, FrozenSet, List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, Field, StrictBool, root_validator, validator
 
-# ----------------- Response Schemas -----------------
 from .creation import INPUT_INDEX_DESCRIPTION
 from .media import MediaStored, MediaUpload
 from .wrappers import NULLABLE, AliasedRequestBody, RequestBody, derived
@@ -101,9 +100,6 @@ class NoteInfo(BaseModel):
     cards: Optional[List[int]] = Field(
         None, description="Ids of the note's cards, in template order."
     )
-
-
-# ----------------- Request Schemas -----------------
 
 
 class NoteFieldValue(RequestBody):
@@ -325,9 +321,6 @@ class NoteTypeChangeResult(BaseModel):
     stats: dict
 
 
-# ----------------- Duplicate/empty check -----------------
-
-
 class NoteCheckResult(BaseModel):
     index: int = Field(description="Zero-based position in the request.")
     can_add: bool
@@ -413,8 +406,6 @@ class NoteCreateResponse(BaseModel):
     created: List[NoteCreated] = Field(default_factory=list)
     failed: List[NoteCreateFailure] = Field(default_factory=list)
 
-
-# ----------------- Upsert (backlog 7.1) -----------------
 
 FieldRule = Literal["keep", "replace", "replace_if_empty", "append"]
 

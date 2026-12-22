@@ -3,7 +3,7 @@ In-memory event broker feeding the SSE stream at GET /v1/events.
 
 Cross-request state in the jobs.py/settings.py shape: a module singleton
 guarded by a lock, written from the Qt main thread (gui_hooks callbacks in
-the root __init__.py) and drained from the server's asyncio loop. Pure
+tsunagi/feature.py) and drained from the server's asyncio loop. Pure
 stdlib - protobuf OpChanges objects arrive duck-typed, so this module stays
 importable headless.
 

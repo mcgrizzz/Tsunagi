@@ -72,8 +72,6 @@ class Feature:
         self.undo_fixes = []
         return begin_stop()
 
-    # ---------- profile ----------
-
     def _profile_open(self) -> None:
         from ._kiso.logs import attach_to_anki
         from .log import set_level
@@ -112,8 +110,6 @@ class Feature:
 
         start_server(self.mw)
         return True
-
-    # ---------- event-stream feeders ----------
 
     def _op_executed(self, changes, handler=None) -> None:
         from .adapters.day_change import check_after

@@ -237,11 +237,6 @@ def _card_row(
     }
 
 
-# ====================
-# Reads
-# ====================
-
-
 @as_query_op
 def page_card_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
     """
@@ -270,8 +265,6 @@ def find_card_ids(col: Collection, query: str) -> List[int]:
     try:
         return [int(i) for i in col.find_cards(query)]
     except Exception as e:
-        # A malformed search is a client error; without this every typo'd
-        # search string becomes a 500.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise
@@ -298,7 +291,7 @@ def _get_cards_by_ids(
             card = col.get_card(int(cid))
         except Exception as e:
             if type(e).__name__ == "NotFoundError":
-                continue  # missing ids are skipped, like get_notes_by_ids
+                continue
             raise
         out.append(build(col, card, deck_names, retrievability, wants, text))
     return out
@@ -427,11 +420,6 @@ def cards_suspended(col: Collection, card_ids: Sequence[int]) -> List[Optional[b
                 continue
             raise
     return out
-
-
-# ====================
-# Scheduling mutations
-# ====================
 
 
 def _count(changes: Any) -> int:
@@ -895,7 +883,6 @@ def _ease_affected(col: Collection, body: Any) -> Any:
 
 
 def _batch_card_ids(operations: Sequence[Any], *_a: Any, **_k: Any) -> Dict[str, Any]:
-    """Union of every card id in the batch, in first-seen order."""
     out: List[int] = []
     seen: set = set()
     for _name, body in operations:

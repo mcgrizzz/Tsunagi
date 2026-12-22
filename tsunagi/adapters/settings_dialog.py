@@ -38,7 +38,7 @@ class Field(NamedTuple):
 
 # The form, in display order. Keys not listed here (gates aside, which render
 # as their own section) never appear in the dialog and pass through saves
-# untouched: import history, config_version, dev_watch_seconds.
+# untouched: import history, config_version.
 FIELDS: Tuple[Field, ...] = (
     Field(
         "enabled",

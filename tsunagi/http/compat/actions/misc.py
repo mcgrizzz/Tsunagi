@@ -1,7 +1,3 @@
-"""
-AnkiConnect compatibility handlers: miscellaneous actions.
-"""
-
 from typing import Any, Dict
 
 from pydantic import BaseModel

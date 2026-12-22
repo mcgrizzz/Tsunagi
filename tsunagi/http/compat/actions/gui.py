@@ -78,11 +78,6 @@ def _media_of(note: Any, *, on_resolved=None) -> List[Dict[str, Any]]:
     return []
 
 
-# ====================
-# Browser
-# ====================
-
-
 @registry.register("guiBrowse", params=GuiBrowseParams, permission="gui")
 def ac_guiBrowse(p: GuiBrowseParams) -> List[int]:
     return g.ac_browse(p.query, p.reorderCards)
@@ -113,11 +108,6 @@ def ac_guiEditNote(p: NoteParams) -> None:
     return None
 
 
-# ====================
-# Add Cards
-# ====================
-
-
 @registry.register("guiAddCards", params=GuiAddCardsParams, permission="gui")
 def ac_guiAddCards(p: GuiAddCardsParams) -> int:
     try:
@@ -141,11 +131,6 @@ def ac_guiAddNoteSetData(p: GuiAddNoteSetDataParams) -> Any:
         )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
-
-
-# ====================
-# Reviewer
-# ====================
 
 
 @registry.register("guiReviewActive", permission="gui")
@@ -190,11 +175,6 @@ def ac_guiUndo(_params: Optional[Dict[str, Any]] = None) -> bool:
 @registry.register("guiPlayAudio", permission="gui")
 def ac_guiPlayAudio(_params: Optional[Dict[str, Any]] = None) -> bool:
     return _gui_call(g.play_audio)
-
-
-# ====================
-# Navigation and windows
-# ====================
 
 
 @registry.register("guiDeckBrowser", permission="gui")

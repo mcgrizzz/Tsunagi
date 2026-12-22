@@ -15,8 +15,6 @@ from ...shared.planning import SourceCaps
 from ...shared.route_factory import create_resource_routes
 from ...shared.schemas.statistics import ReviewDay, TodayStatistics
 
-# GET /v1/review-days, POST /v1/review-days/query: every shared parameter
-# (where=date>="2026-01-01", order=date:desc, include=total, limit, cursor).
 # `search` decides what the rows count, so the source is `searched`.
 router = create_resource_routes(
     path="/v1/review-days",

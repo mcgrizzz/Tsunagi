@@ -54,7 +54,6 @@ class FakeStore:
                 return r
         return None
 
-    # --- queries ---
     def fetch_all(self, wants=None):
         return copy.deepcopy(self.rows)
 
@@ -64,7 +63,6 @@ class FakeStore:
     def fetch_id_name(self, wants=None):
         return [{"id": r["id"], "name": r["name"]} for r in self.rows]
 
-    # --- mutations ---
     def create(self, data):
         new = {
             "id": max((r["id"] for r in self.rows), default=0) + 1,
@@ -89,7 +87,6 @@ class FakeStore:
         self.rows.remove(row)
         return True
 
-    # --- subresource (fields) ---
     def _parent(self, rid):
         row = self._get(rid)
         if row is None:

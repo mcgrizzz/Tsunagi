@@ -6,17 +6,12 @@ import zipfile
 from pathlib import Path
 from typing import Optional
 
-# --- Paths --------------------------------------------------------------------
-
 TOOLS = Path(__file__).resolve().parent
 ROOT = TOOLS.parent
 DIST = ROOT / "dist"
 
-# Windows Anki paths
 ANKI_ADDON_DIR = Path(r"C:\Users\Andrew\AppData\Roaming\Anki2\addons21\tsunagi")
 ANKI_CONSOLE_EXE = Path(r"C:\Users\Andrew\AppData\Local\Programs\Anki\anki-console.bat")
-
-# --- Helpers ------------------------------------------------------------------
 
 
 def sh(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
@@ -25,7 +20,6 @@ def sh(cmd: list[str], check: bool = True) -> subprocess.CompletedProcess:
 
 
 def kill_process(image_name: str) -> None:
-    """Silently kill a process by name if running (Windows)."""
     try:
         subprocess.run(
             ["taskkill", "/IM", image_name, "/F", "/T"], check=False, capture_output=True
@@ -35,21 +29,16 @@ def kill_process(image_name: str) -> None:
 
 
 def latest_zip(dist_dir: Path) -> Optional[Path]:
-    """Return the newest built add-on (a zip under an .ankiaddon name)."""
     zips = sorted(dist_dir.glob("*.ankiaddon"), key=lambda p: p.stat().st_mtime, reverse=True)
     return zips[0] if zips else None
 
 
 def extract_zip(src: Path, dest: Path) -> None:
-    """Wipe destination and extract ZIP there."""
     if dest.exists():
         shutil.rmtree(dest)
     dest.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(src) as z:
         z.extractall(dest)
-
-
-# --- Main ---------------------------------------------------------------------
 
 
 def main() -> int:

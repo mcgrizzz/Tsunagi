@@ -858,8 +858,6 @@ class TestScalarHydration:
 
 class TestScopedAffectedCounts:
     def test_verbs_never_search_the_whole_collection(self, seeded, col):
-        # affected-counting used to intersect against a WHOLE-collection
-        # search; now every query is scoped to the ids it asks about.
         searches = []
         orig = col.find_cards
         col.find_cards = lambda q, **kw: searches.append(q) or orig(q, **kw)

@@ -1,7 +1,3 @@
-"""
-Custom error classes and utilities for API operations.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -26,8 +22,6 @@ from fastapi.exceptions import RequestValidationError
 
 
 class ResourceNotFoundError(Exception):
-    """Raised when a parent resource doesn't exist"""
-
     def __init__(self, resource_type: str, resource_id: int):
         self.resource_type = resource_type
         self.resource_id = resource_id
@@ -36,8 +30,6 @@ class ResourceNotFoundError(Exception):
 
 
 class SubresourceNotFoundError(Exception):
-    """Raised when a subresource item doesn't exist"""
-
     def __init__(self, parent_type: str, parent_id: int, subres_type: str, subres_id: str):
         self.parent_type = parent_type
         self.parent_id = parent_id
@@ -48,8 +40,6 @@ class SubresourceNotFoundError(Exception):
 
 
 class ValidationError(Exception):
-    """Raised when request data is invalid"""
-
     def __init__(self, message: str):
         self.status_code = 400
         super().__init__(message)
@@ -74,8 +64,6 @@ class ConflictError(Exception):
 
 
 class DuplicateNoteError(Exception):
-    """Raised when adding a note that duplicates an existing one"""
-
     def __init__(self, note_ids: list):
         self.note_ids = note_ids
         self.status_code = 409
@@ -254,19 +242,6 @@ T = TypeVar("T")
 
 @contextmanager
 def track_operation(operation_name: str) -> Generator[Dict[str, Any], None, None]:
-    """
-    Context manager to track operation timing and metadata.
-
-    Yields a stats dictionary that will be populated with timing information.
-    The duration_ms will be automatically calculated when the context exits.
-
-    Usage:
-        with track_operation("create") as stats:
-            result = perform_operation()
-            # stats dict is updated with duration_ms when exiting
-
-        # stats now contains {"duration_ms": 12.345, "operation": "create"}
-    """
     stats: Dict[str, Any] = {"operation": operation_name}
     start = time.perf_counter()
     try:
@@ -349,7 +324,6 @@ def handle_mutation_errors(
         if isinstance(exc, ValueError):
             return HTTPException(status_code=400, detail=str(exc))
         if isinstance(exc, HTTPException):
-            # Pass through existing HTTPExceptions without wrapping
             return exc
         # Log the real error server-side; don't leak internals to clients.
         logging.getLogger(__name__).error("%s failed", operation_name.capitalize(), exc_info=exc)
