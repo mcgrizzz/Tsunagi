@@ -16,7 +16,7 @@ reviewed 2026-10-03 against Tsunagi 0.5.1 and Anki 26.09.
 - Each app's key and role decide what it may do. Untick an app's **On** box or
   give it a **New key** to stop it.
 - A tool you haven't given a role of its own gets the Default role. It allows
-  what AnkiConnect allows, except letting websites and browser extensions read
+  what AnkiConnect allows, except letting websites and browser extensions name
   files on this computer, and leaves out a few other risky things ([what's off by default](#whats-off-by-default)).
 - Card templates and other add-ons' pages inside Anki can't use it unless you
   turn that on.
@@ -27,9 +27,10 @@ reviewed 2026-10-03 against Tsunagi 0.5.1 and Anki 26.09.
   can be undone in Anki, but a client can make many quickly. Media files and
   add-on actions aren't undone that way.
 - **Files on the computer:** an app allowed to read files on this computer can
-  have Anki read any file you can, store it as media and fetch it back.
-  Programs on this computer are allowed; websites, extensions and other
-  devices only with a role that has **Read files on this computer**.
+  have Anki read any file you can, store it as media and fetch it back. If it
+  may also manage the collection, it can export a deck over any file you can
+  change. Programs on this computer are allowed; websites, extensions and other
+  devices only with a role that has **Read and save files on this computer**.
 - **The local network:** a media `url` upload makes Anki fetch that address
   and store the answer, which the caller can read back.
 - **Anki's windows:** GUI actions open dialogs, switch profiles and answer
@@ -60,19 +61,22 @@ with. Give each one only to a tool that needs it, through its role on the
 **Roles** page. Card templates have a switch of their own instead, on
 **Websites & Anki pages**.
 
-- **Reading files on this computer.** AnkiConnect lets a client store media by
-  naming a file's path: Anki copies the file into its media folder, and the
-  client reads it back as media. Any client that can reach the API, including
-  a website you allowed, could read any file your account can (SSH keys,
-  browser password databases, documents), and media sync could upload it to
-  AnkiWeb. Browsers stop websites reading your files; this would get around
+- **Reading and saving files on this computer.** AnkiConnect lets a client
+  store media by naming a file's path: Anki copies the file into its media
+  folder, and the client reads it back as media. Any client that can reach the
+  API, including a website you allowed, could read any file your account can
+  (SSH keys, browser password databases, documents), and media sync could
+  upload it to AnkiWeb. Browsers stop websites reading your files; this would get around
   that. So only programs on this computer may name a path, as they could
   read the file themselves: a request with an `Origin` a browser sends (a web
-  page or an extension) or from another device needs a role with **Read files
-  on this computer**.
-  - Cost: a website or extension that names a path is refused. It can send
-    the file's contents (`data`) or a `url` instead. Other people's programs
-    on a shared computer count as this computer too
+  page or an extension) or from another device needs a role with **Read and
+  save files on this computer**. Importing and exporting by path follow the
+  same rule, because an export replaces the file it's given.
+  - Cost: a website or extension that names a path is refused. For media it can
+    send the file's contents (`data`) or a `url` instead. AnkiConnect's
+    `exportPackage` still lets it create a new `.apkg` file named without a
+    folder, because logseq-anki-sync backs up that way from Logseq's website.
+    Other people's programs on a shared computer count as this computer too
     ([gap 5](#known-gaps)).
 - **Card templates and add-on pages.** Scripts in Anki's own pages, including
   the card templates of shared decks you downloaded, could read, change or
@@ -305,7 +309,8 @@ Where Tsunagi differs:
 
 - It checks `Host`, which defeats DNS rebinding.
 - It answers disallowed preflights with 403 rather than 200.
-- Reading a file by its path is off for websites, extensions and other devices.
+- Reading or saving a file by its path is off for websites, extensions and other
+  devices.
 - It refuses Anki's own pages. Otherwise it keeps AnkiConnect's origin rule,
   so gap 2 applies to both.
 

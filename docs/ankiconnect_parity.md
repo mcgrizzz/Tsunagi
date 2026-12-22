@@ -22,11 +22,14 @@ Tsunagi handles it.
 - **Permissions.** Each action needs a permission from the caller's role
   ([configuration](../config.md#roles)). Keyless requests from this computer
   get the Default role, which allows everything AnkiConnect does except one
-  thing: **websites reading local files**. A media `path` (in
-  `storeMediaFile`, or in the media of `addNote`/`addNotes`) works for
-  programs on this computer, as in AnkiConnect. A website or browser extension
-  (a request with a browser's `Origin`) and other devices need the
-  `local_files` permission, which only the Everything role has by default.
+  thing: **websites using files on this computer**. A `path` (in
+  `storeMediaFile`, the media of `addNote`/`addNotes`, `importPackage` or
+  `exportPackage`) works for programs on this computer, as in AnkiConnect. A
+  website or browser extension (a request with a browser's `Origin`) and other
+  devices need the `local_files` permission, which only the Everything role has
+  by default.
+  Without it, `exportPackage` can still create a new `.apkg` file named without
+  a folder.
 - A key is checked for each action, including inside `multi`. A refused action
   returns the usual `{"result": null, "error": "..."}` naming the app, its role
   and what's missing.
@@ -279,10 +282,10 @@ that operation. Requests containing media are checked one note at a time.
 | Action | Status | Notes |
 | --- | --- | --- |
 | `apiReflect` | implemented | Exact scope omission, validation errors, requested order and duplicate-action behavior covered by `test_shim_coverage_gaps.py`. |
-| `exportPackage` | implemented | Preserves AnkiConnect's legacy package format, media inclusion and `includeSched` behavior. Bypasses deprecated wrappers on newer Anki; retains the original exporter on older versions. |
+| `exportPackage` | implemented | Deviation: a website, browser extension or other device without the `local_files` permission can only create a new `.apkg` file named without a folder. Preserves AnkiConnect's legacy package format, media inclusion and `includeSched` behavior. Bypasses deprecated wrappers on newer Anki; retains the original exporter on older versions. |
 | `getActiveProfile` | implemented | Tested with a stand-in main window (`tests/test_v1_collection.py`). |
 | `getProfiles` | implemented | Checked by hand only (needs Anki's profile manager). |
-| `importPackage` | implemented | Preserves AnkiConnect's import behavior, including scheduling. On newer Anki, calls the backend directly with the wrapper's fixed options. Tsunagi API imports separately follow saved Anki choices and accept explicit overrides. |
+| `importPackage` | implemented | Deviation: a website, browser extension or other device needs the `local_files` permission. Preserves AnkiConnect's import behavior, including scheduling. On newer Anki, calls the backend directly with the wrapper's fixed options. Tsunagi API imports separately follow saved Anki choices and accept explicit overrides. |
 | `loadProfile` | implemented | Checked by hand only (needs Anki's profile manager). The collection is unavailable mid-switch; requests get a 503. |
 | `multi` | implemented |  |
 | `reloadCollection` | implemented | Returns `null` with an open collection. This is a no-op on supported Anki versions: it leaves caches and undo history intact. The Tsunagi API's reload endpoint is deprecated for the same reason. |

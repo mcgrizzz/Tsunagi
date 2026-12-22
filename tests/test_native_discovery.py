@@ -37,6 +37,8 @@ def test_permissions_apply_to_the_operation_or_its_option(client, reset_settings
         "POST /v1/media",
         "POST /v1/notes",
         "PATCH /v1/notes/{id}",
+        "POST /v1/collection:export",
+        "POST /v1/collection:import",
     ):
         assert operations[key]["status"] == "available"
         assert operations[key]["options"]["path"]["status"] == (
@@ -89,6 +91,7 @@ def test_discovery_does_not_expose_keys_or_change_collection(client, col, reset_
 def test_import_restrictions_are_in_the_same_report(client):
     expected = client.get("/v1/collection/import-options").json()["unsupported_options"]
     options = report(client)["operations"]["POST /v1/collection:import"]["options"]
+    assert options.pop("path")["status"] == "available"
     assert set(options) == set(expected)
     assert all(value["status"] == "unsupported" for value in options.values())
 

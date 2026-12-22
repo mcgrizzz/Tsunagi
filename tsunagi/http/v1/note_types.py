@@ -118,9 +118,7 @@ router = create_resource_routes(
 
 @router.post(
     "/v1/note-types:find-replace",
-    openapi_extra=requires(
-        "write:notes", because="AnkiConnect's findAndReplaceInModels needs it too"
-    ),
+    openapi_extra=requires("write:note_types"),
     response_model=FindReplaceResult,
     summary="Find and replace across templates and styling",
     description="Literal (not regex) replacement in card templates and CSS. Name one note type by `note_type_id` or `note_type_name`, or omit both to sweep every note type. Only note types that actually contained the text are touched or counted.",

@@ -244,7 +244,9 @@ def ac_createModel(p: CreateModelParams) -> Dict[str, Any]:
     )
 
 
-@registry.register("findAndReplaceInModels", params=FindAndReplaceParams, permission="write:notes")
+@registry.register(
+    "findAndReplaceInModels", params=FindAndReplaceParams, permission="write:note_types"
+)
 def ac_findAndReplaceInModels(p: FindAndReplaceParams) -> int:
     from ....adapters.anki.compat import replace_in_models_raw
 

@@ -171,7 +171,7 @@ function roleRisk(id) {
   const what = grants.includes("write") ? "read, change and delete your notes and decks"
     : grants.includes("read") && grants.every((g) => /^(read|events)(:|$)/.test(g)) ? "read your whole collection"
     : `do everything the role “${roleName(id)}” allows`;
-  return what + (grants.includes("local_files") ? ", and read files on this computer" : "");
+  return what + (grants.includes("local_files") ? ", and read and save files on this computer" : "");
 }
 const areaNames = (area) => namesOf(area).map((n) => n.name);
 const sameGrants = (a, b) => [...a].sort().join() === [...b].sort().join();
