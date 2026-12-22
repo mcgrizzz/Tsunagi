@@ -24,7 +24,15 @@ from ..adapters import idempotency, ops, request_log
 from ..adapters.events import broker
 from ..adapters.settings import from_program, is_loopback_host
 from ..shared.errors import ValidationError
-from ..shared.permissions import ADDON, PUBLIC, allows, current_caller, denied_message
+from ..shared.permissions import (
+    ADDON,
+    PUBLIC,
+    allows,
+    current_caller,
+    denied_message,
+    only_reads,
+    read_only,
+)
 
 # Paths the auth middleware lets through without resolving a caller:
 # - "/"        : GET redirects to docs; POST is the AnkiConnect RPC, which
@@ -311,12 +319,17 @@ async def check_route_permission(request: Request) -> None:
     """App-wide dependency: the caller must have the route's x-permission."""
     extra = getattr(request.scope.get("route"), "openapi_extra", None) or {}
     permission = extra.get("x-permission")
+    read_only.set(
+        f"{request.method} {request.scope['route'].path} ({permission})"
+        if only_reads(permission)
+        else None
+    )
     if permission == PUBLIC:
         return
     caller = current_caller.get()
     if caller is None:
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
-    if permission is None:  # tests/test_permissions.py keeps this unreachable
+    if permission is None:  # app.py refuses to load such a route
         raise HTTPException(status_code=403, detail="This route declares no permission")
     if permission == ADDON:
         return  # the handler checks addon:<provider>/<item>

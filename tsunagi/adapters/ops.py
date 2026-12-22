@@ -14,7 +14,7 @@ from aqt.operations import CollectionOp, QueryOp
 from typing_extensions import Concatenate, ParamSpec
 
 from ..shared.errors import AnkiBusyError, CollectionUnavailableError
-from ..shared.permissions import current_caller
+from ..shared.permissions import current_caller, read_only
 from .event_results import freeze_changes
 from .events import ApiOp, broker
 
@@ -340,7 +340,19 @@ def collection_op_run_async(
     event_details: Optional[dict[str, Any]] = None,
     **kwargs: P.kwargs,
 ) -> None:
-    """Run a write through Anki's CollectionOp, reporting completion via callbacks."""
+    """Run a write through Anki's CollectionOp, reporting completion via callbacks.
+
+    Fails, whoever the caller is, inside a route or action that declares a read or `public`.
+    """
+    if reader := read_only.get():
+        name = getattr(fn, "__qualname__", repr(fn))
+        on_failure(
+            RuntimeError(
+                f"{reader} started the collection write {name}. Declare a write permission, "
+                "or use a query op if it changes nothing."
+            )
+        )
+        return
     # Capture identity only; collection methods still run on Anki's op thread.
     collection = mw.col
     caller = current_caller.get()  # the request's; not visible on the main thread

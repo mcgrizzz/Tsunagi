@@ -6,6 +6,7 @@ from dataclasses import field as _field
 from typing import Any, Callable, Literal, Optional
 
 from fastapi import Depends, FastAPI, Request
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import HTMLResponse, JSONResponse, Response
@@ -53,7 +54,7 @@ from .http.v1.tags import router as tags_router
 from .log import log
 from .shared import pagination
 from .shared.errors import register_exception_handlers
-from .shared.permissions import PUBLIC, requires
+from .shared.permissions import PUBLIC, declaration_problem, requires
 from .shared.schemas.capabilities import CallerInfo, Versions
 from .shared.schemas.creation import IDEMPOTENCY_HELP
 from .shared.schemas.wrappers import NULLABLE, ErrorBody
@@ -350,7 +351,9 @@ app.add_middleware(RequestLogMiddleware, settings=settings)
 
 # Replacement for the disabled default /redoc (see the FastAPI() call): same
 # path (so AUTH_EXEMPT_PATHS still covers it), same page, working bundle.
-@app.get("/redoc", include_in_schema=False, openapi_extra=requires(PUBLIC))
+@app.get(
+    "/redoc", include_in_schema=False, openapi_extra=requires(PUBLIC, because="API documentation")
+)
 def redoc_page():
     from fastapi.openapi.docs import get_redoc_html
 
@@ -369,7 +372,7 @@ def redoc_page():
     response_class=HTMLResponse,
     tags=["Health"],
     operation_id="rootLandingPage",
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="API documentation"),
 )
 async def root_landing_page(request: Request) -> Any:
     """Serve Scalar against the same OpenAPI document used by Swagger and ReDoc."""
@@ -393,7 +396,7 @@ async def root_landing_page(request: Request) -> Any:
     description="AnkiConnect-compatible POST endpoint at root. Send action and params in JSON body.",
     tags=["AnkiConnect Compatibility"],
     operation_id="ankiConnectRpc",
-    openapi_extra=requires(PUBLIC),  # each action declares its own
+    openapi_extra=requires(PUBLIC, because="Each action declares its own"),
 )
 async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     """
@@ -469,7 +472,7 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     description="Get a list of all registered AnkiConnect-compatible actions",
     tags=["AnkiConnect Compatibility"],
     operation_id="listAnkiConnectActions",
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Lists names, no user data"),
 )
 def list_ankiconnect_actions() -> dict:
     """
@@ -534,7 +537,7 @@ _SERVER_STATE = _ServerState()
     ),
     tags=["Health"],
     operation_id="checkHealth",
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Lets a client test its connection and key"),
 )
 def health(request: Request) -> Health:
     """Get API health status including version, port and collection state."""
@@ -769,3 +772,13 @@ def stop_server(reason: str = "shutdown") -> bool:
         log.warning("Server thread did not stop within 5s; abandoning it (daemon)")
         return False
     return True
+
+
+# Keep this last, after every route. A permission that doesn't fit its path stops the app here.
+if _problems := [
+    problem
+    for route in app.routes
+    if isinstance(route, APIRoute)
+    and (problem := declaration_problem(route.methods, route.path, route.openapi_extra))
+]:
+    raise ValueError("Route permissions:\n" + "\n".join(_problems))

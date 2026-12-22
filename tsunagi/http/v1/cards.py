@@ -113,7 +113,13 @@ router = create_resource_routes(
 )
 
 
-def _verb(path: str, summary: str, description: str, permission: str = "write:cards") -> Callable:
+def _verb(
+    path: str,
+    summary: str,
+    description: str,
+    permission: str = "write:cards",
+    because: Optional[str] = None,
+) -> Callable:
     """
     Register a batch scheduling route.
 
@@ -132,7 +138,7 @@ def _verb(path: str, summary: str, description: str, permission: str = "write:ca
             description=description,
             tags=["Cards"],
             operation_id=operation_id,
-            openapi_extra=requires(permission),
+            openapi_extra=requires(permission, because=because),
         )(handle_mutation_errors(path)(fn))
 
     return decorate
@@ -279,6 +285,7 @@ def ease(body: SetEaseRequest = Body(...)) -> VerbResult:
     "unchanged; an explicit null clears it. Needs the memory_state "
     "permission, which only the Everything role has by default.",
     permission="memory_state",
+    because="Overwrites FSRS's own estimates",
 )
 def set_memory_state(body: SetMemoryStateRequest = Body(...)) -> VerbResult:
     start = time.perf_counter()

@@ -66,7 +66,7 @@ def _stats(start: float) -> dict:
     "/v1/capabilities",
     # Any accepted caller (backlog 6.62): an app missing permissions is the one
     # that most needs to read which, and why.
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Shows any caller what it may do"),
     response_model=Capabilities,
     summary="Native API capabilities",
     description=(
@@ -122,7 +122,7 @@ def meta() -> CollectionMeta:
 
 @router.get(
     "/v1/profiles",
-    openapi_extra=requires("read:collection"),
+    openapi_extra=requires("read:collection", because="Names the open collection"),
     response_model=ProfileList,
     summary="List profiles",
     description="Every Anki profile, and which one is currently open.",
@@ -137,7 +137,7 @@ def profiles() -> ProfileList:
 
 @router.post(
     "/v1/profiles:load",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Switches the whole collection"),
     response_model=ProfileLoadResult,
     summary="Switch profile",
     description=(
@@ -160,7 +160,7 @@ def load(body: ProfileLoad = Body(...)) -> ProfileLoadResult:
 
 @router.post(
     "/v1/collection:sync",
-    openapi_extra=requires("sync"),
+    openapi_extra=requires("sync", because="Sends the collection to AnkiWeb"),
     response_model=SyncResult,
     responses={202: {"model": JobSubmitted, "description": "Sync still running; poll the job"}},
     summary="Sync the collection",
@@ -220,7 +220,7 @@ def _job_answer(job, result_model, start: float):
 
 @router.post(
     "/v1/collection:export",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Writes a file with the collection's data"),
     response_model=CollectionActionResult,
     summary="Export a deck",
     description=(
@@ -259,7 +259,7 @@ def import_options() -> ImportPreferences:
 
 @router.post(
     "/v1/collection:import",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Can change every resource"),
     response_model=ImportResult,
     responses={202: {"model": JobSubmitted, "description": "Import still running; poll the job"}},
     summary="Import a package",
@@ -305,7 +305,7 @@ def import_(body: ImportRequest = Body(...)) -> Union[ImportResult, JSONResponse
 
 @router.post(
     "/v1/collection:check-database",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Repairs the whole database"),
     response_model=CollectionActionResult,
     summary="Check the database",
     description="Runs Anki's Check Database, which rebuilds indexes and fixes inconsistencies.",

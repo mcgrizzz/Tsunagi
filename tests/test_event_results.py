@@ -1,5 +1,7 @@
 """Completed mutation IDs, without event records or extra collection reads."""
 
+from contextvars import Context
+
 import pytest
 from anki.collection import OpChanges
 from test_events_broker import recorded_ops as recorded_ops
@@ -619,7 +621,7 @@ def test_http_delivers_named_events_with_only_ids(
 
     def after_subscribe(**kwargs):
         token = original(**kwargs)
-        saved.append(new_note())
+        saved.append(Context().run(new_note))  # another client, not this stream
         op = recorded_ops[-1]
         dispatch_op(op.result.changes, op.initiator)
         return token

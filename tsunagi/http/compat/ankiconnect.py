@@ -35,7 +35,7 @@ from ...shared.compat_errors import (
     UNSUPPORTED_ACTION,
 )
 from ...shared.errors import ValidationError as TsunagiValidationError
-from ...shared.permissions import allows, current_caller, denied_message
+from ...shared.permissions import allows, current_caller, denied_message, only_reads, read_only
 from .registry import registry
 from .request_validation import legacy_envelope
 
@@ -232,6 +232,10 @@ def handle_ankiconnect_rpc(
         return _success(version, subs)
 
     token = current_caller.set(caller)
+    permission = registry.permission_of(action)
+    read_only_token = read_only.set(
+        f"AnkiConnect action {action} ({permission})" if only_reads(permission) else None
+    )
     try:
         return _success(version, registry.handle(action, params))
     except (ValueError, TsunagiValidationError) as e:
@@ -244,6 +248,7 @@ def handle_ankiconnect_rpc(
         logging.getLogger(__name__).exception("AnkiConnect action failed")
         return _error(ACTION_FAILED)
     finally:
+        read_only.reset(read_only_token)
         current_caller.reset(token)
 
 

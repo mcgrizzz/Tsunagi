@@ -926,6 +926,7 @@ def create_resource_routes(
     resource_plural: str,
     tag: str,
     permission_resource: str,
+    permission_because: Optional[str] = None,
     description: str = "",
     post_path: Optional[str] = None,
 ) -> APIRouter:
@@ -942,6 +943,7 @@ def create_resource_routes(
         tag: OpenAPI tag for grouping (e.g., "Note Types", "Decks", "Cards")
         permission_resource: Queries need read:<this>, mutations write:<this>
             (shared/permissions.py)
+        permission_because: Why permission_resource isn't the one `path` names
         description: Brief description of the resource (included in operation descriptions)
         post_path: Optional custom path for POST query endpoint (default: path + "/query")
 
@@ -982,8 +984,8 @@ def create_resource_routes(
         resource_plural.replace("_", " "),
     )
     resource_label = resource_words.capitalize()
-    read_permission = requires(f"read:{permission_resource}")
-    write_permission = requires(f"write:{permission_resource}")
+    read_permission = requires(f"read:{permission_resource}", because=permission_because)
+    write_permission = requires(f"write:{permission_resource}", because=permission_because)
 
     response_model = documented_rows(row_model, resource_name)
     # The sort names the API description lists (6.101): cards and notes take
