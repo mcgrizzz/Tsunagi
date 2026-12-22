@@ -20,8 +20,8 @@
   // =====================================================================
   const POPUP_START = new Set(["canAddNotesWithErrorDetail", "POST /v1/notes:check"]);
   let session = null;   // set once the benchmark data is in; 2. reads its timings
-  load("benchmarks").then(({ runs: [bench] }) => {   // the newest run
-    const w = bench.workloads.find(x => x.name === "mine_session");
+  load("mine-session").then(bench => {   // just mine_session from the newest run (~10 kB instead of all benchmarks)
+    const w = bench.workload;
     const lanes = API.map(([label, color]) => ({ label, color, r: w.results[label] }));
     const when = `Measured ${fmt.date(bench.measured)}${bench.reused?.AnkiConnect ? ` (AnkiConnect ${fmt.date(bench.reused.AnkiConnect)})` : ""} with Tsunagi ${esc(bench.tsunagi)}, Anki ${esc(bench.anki)}${bench.ankiconnect ? ` and AnkiConnect (${esc(bench.ankiconnect)})` : ""}, on one computer; the middle of ${w.results.AnkiConnect.trials_ms.length} runs.`;
     if (!lanes.every(l => l.r.log)) {
@@ -116,7 +116,7 @@
     let clip, head, counters, x, laneTop, laneBottom, drawnAt = 0;
     function build() {
       const W = Math.round($("s-replay").clientWidth) || 1000, narrow = W < 560;
-      const left = narrow ? 0 : 150, right = narrow ? 0 : 150, top = 26, laneH = narrow ? 24 : 30, gap = narrow ? 30 : 16;
+      const left = narrow ? 0 : 150, right = narrow ? 0 : 150, top = narrow ? 26 : 38, laneH = narrow ? 24 : 34, gap = narrow ? 30 : 18;
       x = t => left + (W - left - right) * t / T;
       laneTop = i => top + i * (laneH + gap) + (narrow ? 18 : 0);
       laneBottom = laneTop(lanes.length - 1) + laneH;
@@ -128,25 +128,29 @@
       // A label every 0.1, 0.2, 0.5, 1 or 2 s, whichever leaves room for each.
       const step = [100, 200, 500, 1000, 2000].find(st => (W - left - right) * st / T >= 48) ?? 5000;
       for (let t = 0; t <= T; t += step) {
-        axis.append(s("line", { x1: x(t), x2: x(t), y1: top - 6, y2: laneBottom + 4 }));
+        axis.append(s("line", { x1: x(t), x2: x(t), y1: top - (narrow ? 6 : 16), y2: laneBottom + 4 }));
         axis.append(s("text", { x: x(t), y: 12, "text-anchor": t === 0 && narrow ? "start" : "middle" }, t === 0 ? "0" : t >= 1000 ? `${t / 1000} s` : `${t} ms`));
       }
       svg.append(axis);
       counters = lanes.map((l, i) => {
         const y = laneTop(i);
         svg.append(s("rect", { class: "lane", x: left, y, width: W - left - right, height: laneH, rx: 5 }));
+        // Ghosted preview of the finished run so skimmers see the 22× difference even before pressing Play.
+        const ghost = s("g");
         const g = s("g", { "clip-path": "url(#s-clip)" });
         let lastTick = -Infinity;
         l.reqs.forEach(q => {
-          const r = s("rect", { class: "req", x: x(q.start_ms), y: y + 4, width: Math.max(1.2, x(q.end_ms) - x(q.start_ms)), height: laneH - 8, rx: 2, fill: l.color });
+          const rx = x(q.start_ms), rw = Math.max(1.2, x(q.end_ms) - rx);
+          ghost.append(s("rect", { class: "req ghost", x: rx, y: y + 4, width: rw, height: laneH - 8, rx: 2, fill: l.color }));
+          const r = s("rect", { class: "req", x: rx, y: y + 4, width: rw, height: laneH - 8, rx: 2, fill: l.color });
           bindTip(r, `<b>${esc(q.what)}</b>${esc(l.label)}, popup ${q.popup}<div class="m">${fmt.ms(q.end_ms - q.start_ms)} · ${fmt.bytes(q.bytes)} answered</div>`);
           g.append(r);
           if (POPUP_START.has(q.what) && !narrow) {
-            g.append(s("line", { class: "tick", x1: x(q.start_ms), x2: x(q.start_ms), y1: y - 4, y2: y }));
-            if (x(q.start_ms) - lastTick > 18) { g.append(s("text", { x: x(q.start_ms) + 2, y: y - 4, style: "font-size:10.5px" }, q.popup)); lastTick = x(q.start_ms); }
+            g.append(s("line", { class: "tick", x1: rx, x2: rx, y1: y - 4, y2: y }));
+            if (rx - lastTick > 18) { g.append(s("text", { x: rx + 2, y: y - 4, style: "font-size:10.5px" }, q.popup)); lastTick = rx; }
           }
         });
-        svg.append(g);
+        svg.append(ghost, g);
         if (narrow) {
           // The name and count above the lane; the count on the right.
           const name = s("text", { class: "lbl", x: 0, y: y - 6 }, l.label, s("tspan", { class: "sub", dx: 6 }, `${l.reqs.length} requests`));
@@ -154,20 +158,20 @@
           svg.append(name, n);
           return { n, sub: null };
         }
-        svg.append(s("text", { class: "lbl", x: 0, y: y + 13 }, l.label), s("text", { x: 0, y: y + 28 }, `${l.reqs.length} requests`));
-        const n = s("text", { class: "num", x: W - right + 12, y: y + 13 });
-        const sub = s("text", { x: W - right + 12, y: y + 28 });
+        svg.append(s("text", { class: "lbl", x: 0, y: y + 14 }, l.label), s("text", { x: 0, y: y + 31 }, `${l.reqs.length} requests`));
+        const n = s("text", { class: "num", x: W - right + 12, y: y + 14 });
+        const sub = s("text", { x: W - right + 12, y: y + 31 });
         svg.append(n, sub);
         return { n, sub };
       });
-      head = s("line", { class: "head", x1: left, x2: left, y1: top - 6, y2: laneBottom + 4 });
+      head = s("line", { class: "head", x1: left, x2: left, y1: top - (narrow ? 6 : 16), y2: laneBottom + 4 });
       svg.append(head);
       $("s-replay").replaceChildren(svg);
       drawnAt = W;
     }
     build();
 
-    let t = 0, speed = 1, raf = null, last = 0;
+    let t = 0, speed = 1, raf = null, last = 0, lastExplain = "";
     const [ac, shim, ts] = lanes;
     function draw() {
       showReaders(t);
@@ -185,7 +189,8 @@
       else if (t < ac.end) msg = `The shim is done too, in <strong>${fmt.ms(shim.end)}</strong>: the same ${shim.reqs.length} requests as AnkiConnect, from the same tool, answered faster. AnkiConnect is still going.`;
       else msg = `Done. AnkiConnect: ${ac.reqs.length} requests, ${fmt.ms(ac.end)}. Tsunagi's shim answers the same requests ${fmt.x(ac.end / shim.end)} faster, with no change to the tool. ` +
         `The Tsunagi API needs ${ts.reqs.length} requests and is ${fmt.x(ac.end / ts.end)} faster: each popup asks for what it needs in fewer requests (see 2). Hover a block for its request.`;
-      $("s-explain").innerHTML = `${msg}<br><span class="muted">${when}</span>`;
+      const explainHtml = `${msg}<br><span class="muted">${when}</span>`;
+      if (explainHtml !== lastExplain) { $("s-explain").innerHTML = explainHtml; lastExplain = explainHtml; }
     }
     function frame(now) {
       t = Math.min(T, t + (now - last) * speed);
@@ -296,10 +301,18 @@
     function card(q, key, index) {
       const t = timed[key]?.[index];
       if (t) ms[key] += t.end_ms - t.start_ms;
-      return h("div", { class: "req-card new", style: { "--fc": key === "ac" ? "var(--api-ac)" : "var(--api-ts)" } },
+      const el = h("div", { class: "req-card new", style: { "--fc": key === "ac" ? "var(--api-ac)" : "var(--api-ts)" } },
         h("div", { class: "t" }, h("b", {}, q.what), h("span", {}, t ? fmt.ms(t.end_ms - t.start_ms) : "")),
         h("pre", { class: "json" }, q.body),
         h("div", { class: "ans" }, "→ ", q.answer));
+      const toggle = () => {
+        if (!el.classList.contains("old")) return;
+        const on = el.classList.toggle("expanded");
+        el.setAttribute("aria-expanded", String(on));
+      };
+      el.addEventListener("click", toggle);
+      el.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); toggle(); } });
+      return el;
     }
     function render() {
       [...$("p-goals").children].forEach((li, i) => li.className = i === step - 1 ? "now" : i < step - 1 ? "done" : "");
@@ -316,7 +329,14 @@
           "The same result both ways: the benchmark checks both leave the same notes, files and suspended card.";
     }
     function add() {
-      document.querySelectorAll("#popup .req-card").forEach(c => c.classList.replace("new", "old") || c.classList.add("old"));
+      document.querySelectorAll("#popup .req-card").forEach(c => {
+        c.classList.replace("new", "old") || c.classList.add("old");
+        c.classList.remove("expanded");
+        c.setAttribute("tabindex", "0");
+        c.setAttribute("role", "button");
+        c.setAttribute("aria-expanded", "false");
+        c.title = "Click to expand or collapse";
+      });
       const st = STEPS[step];
       for (const key of ["ac", "ts"]) {
         $(`p-${key}`).append(...st[key].map(q => card(q, key, counts[key]++)));
@@ -327,10 +347,15 @@
       step = 0; counts.ac = counts.ts = ms.ac = ms.ts = 0;
       $("p-ac").replaceChildren(); $("p-ts").replaceChildren();
     }
-    // Bring the step's new requests into view, under the controls that stay at the top; at the end, the totals.
+    // Only scroll when the new card or final totals actually fall below the viewport,
+    // so the Yomitan mock popup stays visible while stepping through early steps.
     function reveal() {
       const target = step === STEPS.length ? document.querySelector("#popup .payoff") : document.querySelector("#popup .req-card.new");
-      target?.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+      if (!target) return;
+      const r = target.getBoundingClientRect();
+      if (r.bottom > innerHeight - 16 || r.top < 64) {
+        target.scrollIntoView({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+      }
     }
     function goTo(n) {
       reset();
@@ -355,16 +380,28 @@
   // changes made in Anki a 0.5 s one; when the wait runs out, one scan finds what changed.
   const TYPING_DELAY = 2000, OP_DELAY = 500;
   const note = { front: $("e-front").value, back: $("e-back").value, tags: [] };
+  let paused = false, pausedAt = 0, pauseOffset = 0;
+  const clock = () => (paused ? pausedAt : performance.now()) - pauseOffset;
+  let onPauseChange = () => {};
+  function setPaused(on) {
+    if (on === paused) return;
+    if (on) { pausedAt = performance.now(); paused = true; }
+    else { pauseOffset += performance.now() - pausedAt; paused = false; }
+    const btn = $("e-pause");
+    if (btn) btn.textContent = paused ? "Resume" : "Pause";
+    onPauseChange();
+  }
   const sent = [];   // when the stream told the app: {at, by}
   const changes = [];   // when the note changed in Anki
-  const states = [{ at: performance.now(), front: note.front, back: note.back, tags: [] }];   // the note after each change, and its cause
+  const states = [{ at: clock(), front: note.front, back: note.back, tags: [] }];   // the note after each change, and its cause
   function changed(cause) {
-    const at = performance.now();
+    if (paused) setPaused(false);
+    const at = clock();
     changes.push(at);
     states.push({ at, cause, front: note.front, back: note.back, tags: [...note.tags] });
   }
   let timer = null, deadline = 0, delay = 0, lastCause = null, waitRaf = null;
-  const t0 = performance.now();
+  const t0 = clock();
   const BACKS = ["a dog", "a big, friendly dog", "dogs", "dog"];
 
   function explainEvents() {
@@ -380,7 +417,7 @@
   }
   function flush() {
     timer = null;
-    sent.push({ at: performance.now(), by: "ui" });
+    sent.push({ at: clock(), by: "ui" });
     explainEvents();
   }
   function mark(cause, ms) {
@@ -482,7 +519,7 @@
     flash($("e-back"));
     lastCause = "api";
     changed("api");
-    sent.push({ at: performance.now(), by: "api" });
+    sent.push({ at: clock(), by: "api" });
     explainEvents();
   });
   race();
@@ -512,7 +549,7 @@
       lanes.forEach(([label, short, , lane]) => {
         svg.append(s("rect", { class: "lane", x: left, y: lane.y, width: W - left - right, height: lane.h, rx: 5 }));
         svg.append(s("text", { class: "lbl", x: 0, y: lane.y + lane.h / 2 + 5 }, narrow ? short : label));
-        const n = s("text", { class: "num", x: W - right + 12, y: lane.y + lane.h / 2 - 2 }), sub = s("text", { x: W - right + 12, y: lane.y + lane.h / 2 + 12 });
+        const n = s("text", { class: "num", x: W - right + 12, y: lane.y + lane.h / 2 - 3 }), sub = s("text", { x: W - right + 12, y: lane.y + lane.h / 2 + 13 });
         if (!narrow) svg.append(n, sub);
         stats.push({ n, sub });
       });
@@ -529,7 +566,7 @@
     const polls = [];
     seg($("e-rate"), [[2000, "2 s"], [5000, "5 s"], [10000, "10 s, as asbplayer"], [30000, "30 s"]], every, v => {
       every = v;
-      next = Math.max(performance.now(), (polls.at(-1) ?? t0) + v);
+      next = Math.max(clock(), (polls.at(-1) ?? t0) + v);
       draw();
     });
 
@@ -596,11 +633,13 @@
       `So Tsunagi waits for ${OP_DELAY / 1000} s of quiet (${TYPING_DELAY / 1000} s after typing stops), then looks for what changed. ` +
       "A change through the API is Tsunagi's own, so it tells the app at once.</p>";
     const later = ms => (ms < 50 ? "at once" : `${(ms / 1000).toFixed(1)} s later`);
-    let lastTable = "";
+    let lastTable = "", lastNote = "";
+    onPauseChange = () => draw();
+    $("e-pause")?.addEventListener("click", () => setPaused(!paused));
     function draw() {
-      const now = performance.now(), from = now - SPAN;
+      const now = clock(), from = now - SPAN;
       const x = at => left + (W - left - right) * (at - from) / SPAN;
-      for (; next <= now; next += every) polls.push(next);
+      if (!paused) for (; next <= now; next += every) polls.push(next);
       bands.replaceChildren();
       marks.replaceChildren();
 
@@ -641,11 +680,12 @@
       if (html !== lastTable) { table.innerHTML = html + (all.some(b => b.cause !== "api") ? WHY_LATER : ""); lastTable = html; }
 
       const asked = rows[0].length, empty = rows[0].filter(r => r.wait == null).length;
-      note.innerHTML = !changes.length
+      const noteHtml = !changes.length
         ? `The tool on AnkiConnect has asked ${asked} time${asked === 1 ? "" : "s"} since this page opened and found nothing new, because nothing changed. The stream has sent nothing. Change the note above.`
         : `On AnkiConnect, ${asked} requests so far, ${empty} of them for nothing; at this rate a change waits up to ${every / 1000} s to be seen. Asking more often sees changes sooner, with more requests` +
           (rows[0].some(r => r.half.length) ? ", and reads more notes while you're still typing (orange)." : ".") +
           ` The stream told the app ${rows[1].length} time${rows[1].length === 1 ? "" : "s"}, each once its change was done, and sent nothing in between.`;
+      if (noteHtml !== lastNote) { note.innerHTML = noteHtml; lastNote = noteHtml; }
     }
     // Drawn and polling only while it's on screen: back in view, the tool's next poll keeps its rhythm.
     let tick = null;
@@ -653,9 +693,9 @@
       clearInterval(tick);
       tick = null;
       if (entry.isIntersecting) {
-        const now = performance.now();
-        if (next <= now) next = now + every - ((now - next) % every);
-        tick = setInterval(draw, reducedMotion() ? 1000 : 100);
+        const now = clock();
+        if (!paused && next <= now) next = now + every - ((now - next) % every);
+        tick = setInterval(() => { if (!paused) draw(); }, reducedMotion() ? 1000 : 100);
       }
       draw();
     }).observe(chart);
@@ -759,10 +799,19 @@
     });
     function pickRole(v) { role = v; draw(); }
     seg($("r-role"), Object.entries(ROLES).map(([k, r]) => [k, r.name]), role, pickRole);
-    $("r-names").addEventListener("change", e => $("r-waffle").classList.toggle("named", e.target.checked));
-    $("r-keys").innerHTML = '<span><i style="background:var(--accent)"></i>Allowed</span>' +
-      '<span><i style="background:repeating-linear-gradient(135deg,var(--accent) 0 3px,var(--cell-empty) 3px 6px)"></i>Allowed without a file path</span>' +
-      '<span><i class="refused"></i>Refused</span>';
+    function drawKeys(named) {
+      const halfStyle = named
+        ? "background:var(--accent-soft);border:1.5px dashed var(--accent)"
+        : "background:repeating-linear-gradient(135deg,var(--accent) 0 3px,var(--cell-empty) 3px 6px)";
+      $("r-keys").innerHTML = '<span><i style="background:var(--accent)"></i>Allowed</span>' +
+        `<span><i style="${halfStyle}"></i>Allowed without a file path</span>` +
+        '<span><i class="refused"></i>Refused</span>';
+    }
+    $("r-names").addEventListener("change", e => {
+      $("r-waffle").classList.toggle("named", e.target.checked);
+      drawKeys(e.target.checked);
+    });
+    drawKeys(false);
     draw();
   });
 })();

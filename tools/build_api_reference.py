@@ -52,12 +52,53 @@ def build(snapshot: Path, version: str, out: Path) -> None:
     )
 
     html = playground().PLAYGROUND_HTML
+    site_bar_style = (
+        "body { margin: 0; } #loading { padding: 24px; font: 16px system-ui; }\n"
+        "    .tsunagi-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; "
+        "padding: 8px 16px; font: 14px/1.4 system-ui, -apple-system, sans-serif; "
+        "border-bottom: 1px solid #dde3ec; background: #f3f5f8; color: #59647a; }\n"
+        "    .tsunagi-bar a { color: inherit; text-decoration: none; white-space: nowrap; }\n"
+        "    .tsunagi-bar a:hover { color: #24478f; text-decoration: underline; }\n"
+        "    .tsunagi-bar .brand { font-weight: 600; color: #172033; }\n"
+        "    .tsunagi-bar [aria-current] { font-weight: 600; color: #172033; white-space: nowrap; }\n"
+        "    @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .tsunagi-bar { "
+        "background: #0f1420; border-color: #283246; color: #9aa5ba; } "
+        ":root:not([data-theme='light']) .tsunagi-bar .brand, :root:not([data-theme='light']) .tsunagi-bar [aria-current] { color: #e5e9f2; } "
+        ":root:not([data-theme='light']) .tsunagi-bar a:hover { color: #8eaef0; } }\n"
+        "    :root[data-theme='dark'] .tsunagi-bar { background: #0f1420; border-color: #283246; color: #9aa5ba; }\n"
+        "    :root[data-theme='dark'] .tsunagi-bar .brand, :root[data-theme='dark'] .tsunagi-bar [aria-current] { color: #e5e9f2; }\n"
+        "    :root[data-theme='dark'] .tsunagi-bar a:hover { color: #8eaef0; }"
+    )
+    site_bar_html = (
+        '  <nav class="tsunagi-bar" aria-label="Main">'
+        '<a class="brand" href="../">← <span lang="ja">繋ぎ</span> Tsunagi</a>'
+        '<a href="../parity.html">AnkiConnect parity</a>'
+        '<a href="../tools.html">Tested tools</a>'
+        '<a href="../benchmarks.html">Benchmarks</a>'
+        '<a href="../roadmap.html">Roadmap &amp; releases</a>'
+        '<span aria-current="page">API reference</span>'
+        '<a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a>'
+        "</nav>\n"
+        '  <div id="loading">'
+    )
+    theme_init = (
+        '<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,'
+        "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E"
+        "%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E"
+        "%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E"
+        '%3C/svg%3E">\n'
+        "  <script>try{var t=localStorage.getItem('tsunagi-theme');if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>\n"
+        f"  <title>Tsunagi {version} API reference</title>"
+    )
     replacements = {
         "url: '/openapi.json',": "url: 'openapi.json',",
         "baseServerURL: window.location.origin,": "baseServerURL: 'http://127.0.0.1:7777',\n"
-        "        hideTestRequestButton: true,",
+        "        hideTestRequestButton: true,\n"
+        "        darkMode: (document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark',",
         '<a href="/docs">Swagger</a> · <a href="/redoc">ReDoc</a> · <a href="/openapi.json">OpenAPI JSON</a>': '<a href="openapi.json">OpenAPI JSON</a>',
-        "<title>Tsunagi API reference</title>": f"<title>Tsunagi {version} API reference</title>",
+        "<title>Tsunagi API reference</title>": theme_init,
+        "body { margin: 0; } #loading { padding: 24px; font: 16px system-ui; }": site_bar_style,
+        '  <div id="loading">': site_bar_html,
     }
     for old, new in replacements.items():
         if old not in html:

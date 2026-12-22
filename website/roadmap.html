@@ -3,8 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Roadmap and releases</title>
+<title>Roadmap &amp; releases — Tsunagi</title>
 <meta name="description" content="What's being built in Tsunagi now, what's next, and every release so far.">
+<meta property="og:title" content="Roadmap &amp; releases — Tsunagi">
+<meta property="og:description" content="What's being built in Tsunagi now, what's next, and every release so far.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E%3C/svg%3E">
+<script>try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
@@ -31,11 +36,12 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap">
     <div class="top-row">
       <div>
-        <p class="eyebrow"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><a href="parity.html">AnkiConnect parity</a><span class="sep">·</span><a href="tools.html">Tested tools</a><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><span aria-current="page">Roadmap &amp; releases</span><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></p>
+        <nav class="eyebrow" aria-label="Main"><a class="brand" href="./"><span class="ja" lang="ja">繋ぎ</span> Tsunagi</a><span class="sep">·</span><a href="parity.html">AnkiConnect parity</a><span class="sep">·</span><a href="tools.html">Tested tools</a><span class="sep">·</span><a href="benchmarks.html">Benchmarks</a><span class="sep">·</span><span aria-current="page">Roadmap &amp; releases</span><span class="sep">·</span><a href="reference/">API reference</a><span class="sep">·</span><a href="https://github.com/mcgrizzz/Tsunagi">GitHub</a></nav>
         <h1>What's being built, and what <span class="accent">shipped</span></h1>
         <p class="lede">The work in progress and what comes next, then every release, newest first, with what changed.</p>
       </div>
@@ -47,7 +53,7 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <div class="cards" id="stats"></div>
 
   <section class="panel">
@@ -119,12 +125,12 @@
       h("h3", {}, h("a", { href: `#${r.tag}` }, r.tag), " ", h("a", { href: r.url, class: "muted", style: { "font-size": "13px", "font-weight": 400 } }, "on GitHub")),
       h("div", { class: "meta" }, `${fmt.date(r.date)}${changes(r) ? ` · ${changes(r)} changes` : ""}`),
       r.summary ? h("p", { html: prose(r.summary) }) : null,
-      r.sections.length ? h("details", {},
+      r.sections.length ? h("details", { open: i === 0 },
         h("summary", {}, "What changed"),
         r.sections.map(sec => [h("h3", { style: { "font-size": ".95rem" } }, sec.name),
           h("ul", {}, sec.items.map(it => h("li", { html: `<strong>${prose(it.title)}.</strong> ${prose(it.text)}` })))]))
         : h("p", { class: "muted" }, n === 1 ? "The first release." : "No notes for this release."));
-    return h("li", { class: "tl", id: r.tag, style: { "--dc": i === 0 ? "var(--accent)" : "var(--seq-2)" } }, h("span", { class: "dot" }, String(n)), body);
+    return h("li", { class: "tl", id: r.tag, style: { "--dc": i === 0 ? "var(--accent)" : "var(--seq-2)" } }, h("span", { class: "dot", title: `Release #${n}` }, String(n)), body);
   }));
 
   // A release by its tag: scrolled to, its notes open, and the address names it.

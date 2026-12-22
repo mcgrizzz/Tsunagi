@@ -246,7 +246,7 @@ def summary(groups, tool_rows, release_rows):
         w for w in bench["runs"][0]["workloads"] if w["name"] == "mine_session"
     )  # the newest run
     return {
-        "version": version,
+        "version": release_rows[0]["tag"].lstrip("v") if release_rows else version,
         "anki": f"{oldest // 10000}.{oldest // 100 % 100:02d}",
         "released": release_rows[0]["date"] if release_rows else None,
         "releases": len(release_rows),
@@ -263,10 +263,43 @@ def summary(groups, tool_rows, release_rows):
     }
 
 
+def _tool_benchmarks(newest):
+    """Per-tool workload names and speedups from the newest benchmark run,
+    folded into tools.json so tools.html doesn't need the full benchmarks.json."""
+    workloads, speed = {}, {}
+    for w in newest["workloads"]:
+        res = w["results"]
+        ac_ms = res.get("AnkiConnect", {}).get("median_ms")
+        shim_ms = res.get("AnkiConnect Shim", {}).get("median_ms")
+        ts_ms = res.get("Tsunagi API", {}).get("median_ms")
+        ts_from = w.get("tsunagi_from") or ""
+        for raw in w["source"].split(":")[0].split(" / "):
+            name = raw.strip()
+            key = name.lower()
+            workloads.setdefault(key, []).append(w["name"])
+            entry = speed.setdefault(key, {"shim": [], "own": []})
+            if ac_ms and shim_ms:
+                entry["shim"].append([w["name"], ac_ms / shim_ms])
+            if ts_from.startswith(name) and ac_ms and ts_ms:
+                entry["own"].append([w["name"], ac_ms / ts_ms])
+    return workloads, speed
+
+
 def build(out: Path):
     groups = parity()
     tool_rows = tools(groups)
     perms, routes, release_rows = permissions(), native(groups), releases()
+    bench = json.loads((SITE / "data/benchmarks.json").read_text(encoding="utf-8"))
+    newest = bench["runs"][0]
+    bench_workloads, bench_speed = _tool_benchmarks(newest)
+    for t in tool_rows:
+        key = t["name"].lower()
+        if key in bench_workloads:
+            t["benchmarks"] = {
+                "workloads": bench_workloads[key],
+                "shim": bench_speed[key]["shim"],
+                "own": bench_speed[key]["own"],
+            }
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(SITE, out)
     data = out / "data"
@@ -280,7 +313,26 @@ def build(out: Path):
 
     write(
         "tools",
-        {"tools": tool_rows, "groups": list(dict.fromkeys(g["group"] for g in groups.values()))},
+        {
+            "tools": tool_rows,
+            "groups": list(dict.fromkeys(g["group"] for g in groups.values())),
+            "benchmarks_meta": {
+                "ankiconnect": newest.get("ankiconnect"),
+                "reused": newest.get("reused"),
+            },
+        },
+    )
+    mine_session = next(w for w in newest["workloads"] if w["name"] == "mine_session")
+    write(
+        "mine-session",
+        {
+            "measured": newest["measured"],
+            "tsunagi": newest["tsunagi"],
+            "anki": newest["anki"],
+            "ankiconnect": newest.get("ankiconnect"),
+            "reused": newest.get("reused"),
+            "workload": mine_session,
+        },
     )
     used = {}
     for t in tool_rows:
