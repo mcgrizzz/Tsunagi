@@ -299,9 +299,17 @@ def check(app, screenshot):
         # Other devices without a key need the confirmation box; the page's
         # own restore puts both sources back.
         dlg = open_page(app)
-        js(app, dlg, "go('nokey'); setv('#no_key_remote_role', 'read_only', 'change')")
-        if screenshot:
-            shoot(app, dlg, screenshot, "nokey-confirm")
+        # The warning says what the chosen role allows.
+        for role, risk, tip in (
+            ("default", "read, change and delete your notes and decks", True),
+            ("everything", "and read files on this computer", True),
+            ("read_only", "read your whole collection", False),
+        ):
+            js(app, dlg, f"go('nokey'); setv('#no_key_remote_role', '{role}', 'change')")
+            warning = js(app, dlg, "$('.warn').textContent")
+            assert risk in warning and ("choose Read-only" in warning) == tip, warning
+            if screenshot:
+                shoot(app, dlg, screenshot, "nokey-confirm-" + role)
         # Save from another page: it stays open and goes to the field that needs attention.
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
@@ -606,7 +614,12 @@ def check(app, screenshot):
                         assert [a["key"] for a in store["cfg"]["apps"]] == [key]
                     if screenshot:
                         shoot(app, dlg, screenshot, name + "-done")
-                    js(app, dlg, "$('#takeoverDone').click()")
+                    if other_devices:
+                        js(app, dlg, "$('#takeoverNoKey').click()")
+                        assert js(app, dlg, "$('#no_key_remote_role') !== null")
+                        js(app, dlg, "go('server')")
+                    else:
+                        js(app, dlg, "$('#takeoverDone').click()")
                     if startup:  # the window only opened for the takeover
                         until(app, lambda: not dlg.isVisible())
                     else:

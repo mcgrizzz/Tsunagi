@@ -143,7 +143,8 @@ allowing gives it a new key.
   addressed to `127.0.0.1`, `localhost` or `[::1]`, with no proxy in between.
 - Set this computer to **No access** to make every tool use a key.
 - Anything other than **No access** for other devices lets anyone who can
-  reach the port in without a key; the page asks you to confirm.
+  reach the port in without a key; the page says what they could do and asks
+  you to confirm. If the tool only looks things up, choose **Read-only**.
 - A request without a key whose role is No access gets 401 (AnkiConnect:
   `"valid api key must be provided"`).
 
