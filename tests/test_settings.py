@@ -77,7 +77,7 @@ def fake_mw(writes):
 
 
 class TestResolveCaller:
-    """Who a request is: an app by its key, else a No key row (6.5a)."""
+    """Who a request is: an app by its key, else a No key row."""
 
     APPS = {
         "apps": [
@@ -134,7 +134,7 @@ class TestResolveCaller:
         assert from_program(origin) is program
 
     def test_a_program_on_this_computer_may_read_local_files(self):
-        # 6.131: local_files keeps websites and other devices out.
+        # local_files keeps websites and other devices out.
         s = Settings(
             {
                 **self.APPS,

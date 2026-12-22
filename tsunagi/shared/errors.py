@@ -169,7 +169,7 @@ def register_exception_handlers(app: Any, syncing: Callable[[], bool] = lambda: 
 def sent_shape_errors(errors: Sequence[Dict[str, Any]], sent: Any) -> Sequence[Dict[str, Any]]:
     """
     A body that takes one item or an array of them gets errors for both
-    shapes from pydantic; keep the ones for the shape that was sent (6.89).
+    shapes from pydantic; keep the ones for the shape that was sent.
     An array's errors are at body.<position>; an object's are not, apart
     from "value is not a valid list" for the array shape.
     """
@@ -194,7 +194,7 @@ def sent_shape_errors(errors: Sequence[Dict[str, Any]], sent: Any) -> Sequence[D
 
 def field_loc(annotation: Any, loc: Any) -> tuple:
     """
-    A validation error's location with field names for aliases (6.78):
+    A validation error's location with field names for aliases:
     pydantic 1 reports `addTags` where the API description says `add_tags`.
     Walks `annotation` (a model, or lists, dicts and unions of them) along
     `loc`; a part it can't place is kept as it is.

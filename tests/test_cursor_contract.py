@@ -5,7 +5,7 @@ import pytest
 from tsunagi.shared.pagination import encode_cursor
 
 # A dict is a well-formed cursor's state, encoded in the test: a cursor names
-# the open collection (6.120), and there is none at import.
+# the open collection, and there is none at import.
 BAD_CURSORS = ["", "!!!bad-base64!!!", {"last_key": "42"}]
 
 

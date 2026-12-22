@@ -1,5 +1,5 @@
 """
-Permissions, roles and the caller of the current request (backlog 6.5a).
+Permissions, roles and the caller of the current request.
 
 Every route declares one permission with `openapi_extra=requires(...)`,
 which also publishes it in the OpenAPI document as `x-permission`. Without a
@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from typing import Any, Collection, Dict, FrozenSet, Optional
 
 PUBLIC = "public"  # reachable by anyone who can reach the server
-# One add-on item (`addon:<provider>/<item>`, 2b-P). As a route's declaration
+# One add-on item (`addon:<provider>/<item>`). As a route's declaration
 # it means the handler checks the item; as a grant, every approved item.
 ADDON = "addon"
 
@@ -164,7 +164,6 @@ read_only: ContextVar[Optional[str]] = ContextVar("tsunagi_read_only", default=N
 
 
 def permitted(permission: str) -> bool:
-    """Whether the current request's caller has `permission`."""
     caller = current_caller.get()
     return caller is not None and allows(caller.grants, permission)
 

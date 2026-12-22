@@ -165,6 +165,14 @@ function row(label, control, help, forId) {
 
 const roleById = (id) => draft.roles.find((r) => r.id === id);
 const roleName = (id) => (roleById(id) || { name: id + " (missing)" }).name;
+// What someone with this role can do, for the warning about access without a key.
+function roleRisk(id) {
+  const { grants } = roleById(id) || { grants: [] };
+  const what = grants.includes("write") ? "read, change and delete your notes and decks"
+    : grants.includes("read") && grants.every((g) => /^(read|events)(:|$)/.test(g)) ? "read your whole collection"
+    : `do everything the role “${roleName(id)}” allows`;
+  return what + (grants.includes("local_files") ? ", and read files on this computer" : "");
+}
 const areaNames = (area) => namesOf(area).map((n) => n.name);
 const sameGrants = (a, b) => [...a].sort().join() === [...b].sort().join();
 const sameRole = (a, b) => a.name === b.name && sameGrants(a.grants, b.grants);
@@ -423,8 +431,10 @@ const PAGE = {
         h("div", { class: "check" },
           h("input", { type: "checkbox", id: "confirmRemote", "data-field": "confirmRemote", checked: draft.confirm_remote,
                        onchange: (e) => { draft.confirm_remote = e.target.checked; } }),
-          h("label", { for: "confirmRemote" }, "Anyone who can reach this computer's port gets ",
-            h("b", {}, roleName(draft.no_key_remote_role)), " without a key, including every device on your network. I understand."))),
+          h("label", { for: "confirmRemote" }, "I understand that anyone who can reach this computer's port, including every device on your network, can ",
+            h("b", {}, roleRisk(draft.no_key_remote_role)), " without a key.")),
+        roleById(draft.no_key_remote_role)?.grants.includes("write") &&
+          h("div", { class: "help" }, `If the tool only looks things up, choose ${roleName("read_only")} instead.`)),
     ];
   },
 
@@ -767,6 +777,8 @@ function takeoverResult(p) {
     takeover.newKey && h("p", { class: "next" }, h("code", { id: "takeoverKey" }, takeover.newKey), " ",
       link("Copy", (e) => copyKey(takeover.newKey, e.currentTarget), { title: "Copy the key" })),
     h("p", { class: "lead" }, "If a device connects to this computer by name instead of IP address, add the name under Server → Other host names."),
+    h("p", { class: "next" }, "Using a tool that can't send a key? See ",
+      link("Requests without a key", () => { takeover = null; go("nokey"); }, { id: "takeoverNoKey" })),
   ];
 }
 

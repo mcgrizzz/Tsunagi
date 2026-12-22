@@ -1,7 +1,6 @@
 """
-The API description names fields as answers and docs do (backlog 6.72): each
-list documents its row fields, and no schema shows an alias (`cardIds`,
-`ivl`) in place of a field name.
+The API description names fields as answers and docs do: each list documents its row fields, and
+no schema shows an alias (`cardIds`, `ivl`) in place of a field name.
 """
 
 import pytest
@@ -54,7 +53,7 @@ def test_each_list_documents_its_row_fields(spec, path, method, suffix):
     assert "required" not in row  # select keeps only the fields it names
 
 
-# Fields whose numbers stand for something (6.101): each lists its values.
+# Fields whose numbers stand for something: each lists its values.
 CODED = {
     "CardRow": {"type", "queue", "flag"},
     "ReviewRow": {"rating", "type"},
@@ -128,7 +127,6 @@ def _models(cls):
         yield from _models(sub)
 
 
-# 6.103: what the API description didn't say, found by the TypeScript client.
 @pytest.mark.parametrize("path", LISTS)
 def test_search_is_documented_exactly_where_it_works(spec, client, path):
     documented = any(p["name"] == "search" for p in parameters(spec, spec["paths"][path]["get"]))

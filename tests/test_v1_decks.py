@@ -1,7 +1,3 @@
-"""
-Full-app tests for the /v1/decks resource over the fake collection.
-"""
-
 import pytest
 
 
@@ -69,9 +65,8 @@ class TestStats:
         assert jp["new_count"] == 3  # no select means the whole record
 
     def test_deck_absent_from_the_tree_reports_zeros(self, client, col):
-        # Regression: Anki drops the Default deck from deck_due_tree() while
-        # it's empty and other decks exist, and a deck with no node was
-        # reporting null counts - "unknown" where zero is the truth.
+        # Anki drops the Default deck from deck_due_tree() while it's empty and other
+        # decks exist; a deck with no node has zero counts, not null ones.
         self._seed(client)  # a second deck, so Default is dropped
 
         def tree_ids(node):
@@ -168,7 +163,7 @@ def _retention_supported():
 
 
 class TestDesiredRetention:
-    """Per-deck FSRS retention override - proto-backed, absent on 23.10."""
+    """Per-deck FSRS retention override, where this Anki's deck proto has one."""
 
     def _make(self, client, name="Retention"):
         return client.post("/v1/decks", json={"name": name}).json()["result"]["id"]

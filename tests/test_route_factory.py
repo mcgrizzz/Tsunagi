@@ -245,8 +245,8 @@ class TestQueries:
         assert resp.status_code == 400
 
     def test_nested_where_with_columns_covered_select(self, client):
-        # Regression: this combination hit the {id,name} columns fetcher whose
-        # rows lack "fields", so the filter returned [] despite matches.
+        # The {id,name} columns rows lack "fields", so filtering them would return []
+        # despite matches.
         body = client.get(
             "/v1/things",
             params={
@@ -258,8 +258,8 @@ class TestQueries:
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_row_without_id_is_400_not_500(self, store, client):
-        # Regression (P2): HTTPException(400) from make_id_getter must not be
-        # swallowed into a 500 by the generic handler.
+        # HTTPException(400) from make_id_getter must not be swallowed into a 500 by the
+        # generic handler.
         store.rows.append({"name": "orphan"})
         resp = client.get("/v1/things")
         assert resp.status_code == 400
@@ -403,9 +403,9 @@ class TestSearchParam:
         assert len(chunks) > 1 and max(chunks) <= HYDRATE_CHUNK
 
     def test_filter_scans_past_non_matching_rows(self, search_client):
-        # Regression: filtering can't be pushed into the backend search, so a
-        # naive "hydrate one page then filter" returned an empty page when the
-        # first `limit` ids didn't match. The scan must keep going.
+        # Filtering can't be pushed into the backend search, so a naive "hydrate one
+        # page then filter" would return an empty page when the first `limit` ids don't
+        # match. The scan must keep going.
         body = search_client.get(
             "/v1/things", params={"limit": 1, "where": 'name=="Basic (typed)"'}
         ).json()
@@ -458,7 +458,7 @@ class TestSearchParam:
 
 
 class TestAvailabilityErrors:
-    """M1 regression: Anki-busy / collection-closed surface as 503, not 500."""
+    """Anki busy or the collection closed surfaces as 503, not 500."""
 
     def _client(self, caps):
         app = FastAPI()
@@ -610,7 +610,7 @@ class TestKeysetScan:
         assert calls["find_ids"] == 0
 
     def test_search_still_materializes(self, keyset):
-        # Anki search has no keyset form; a real query keeps the old path.
+        # Anki search has no keyset form, so a real query lists every matching id.
         client, calls = keyset
         body = client.get("/v1/things", params={"search": "type0"}).json()
         assert [r["id"] for r in body["items"]] == [1, 3]
@@ -666,8 +666,8 @@ class TestKeysetScan:
 
 class TestIdIndexPaging:
     def test_id_list_hydrates_a_page_not_everything(self):
-        # `where=id in [600 ids]&limit=5` used to hydrate all 600 rows on
-        # every page; the id values ARE row keys, so it pages like a scan.
+        # The id values ARE row keys, so `where=id in [600 ids]&limit=5` pages like a
+        # scan instead of hydrating all 600 rows.
         rows = [{"id": i, "name": f"r{i}", "type": 0, "fields": []} for i in range(1, 601)]
         hydrated = []
 

@@ -140,7 +140,7 @@ def ac_areDue(p: DueParams) -> List[bool]:
 def _refuse_missing(ids: List[int]) -> None:
     # AnkiConnect fails with "list index out of range" on a card that doesn't
     # exist, and on a card with no review history; that one now gets an answer
-    # from its current state, and this one an error naming it (backlog 6.158).
+    # from its current state, and this one an error naming it.
     missing = set(missing_card_ids(ids))
     for cid in ids:
         if cid in missing:

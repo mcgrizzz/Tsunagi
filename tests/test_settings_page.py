@@ -63,7 +63,7 @@ def test_turning_an_app_off_is_saved_and_shown():
 
 
 def test_a_website_apps_origin_survives_saving():
-    """6.124: the origin is what lets the site in; saving must not drop it."""
+    """The origin is what lets the site in; saving must not drop it."""
     cfg = {
         **fresh(),
         "apps": [

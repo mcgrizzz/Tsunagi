@@ -56,7 +56,7 @@ if mw is not None:
 
     def _vendor_refusal():
         """A message if another add-on loaded a different version of the web
-        stack; the server would fail with a traceback on it (backlog 8.3a)."""
+        stack; the server would fail with a traceback on it."""
         try:
             _log_vendor_conflicts()  # all add-ons are imported by now
             blocking = [c for c in vendor.find_clashes(SHARED, CRITICAL) if c.blocks]
@@ -113,7 +113,7 @@ if mw is not None:
         return server_url() is not None
 
     def _stop_now() -> None:
-        # Without blocking Anki: requests in progress finish first (6.80).
+        # Without blocking Anki: requests in progress finish first.
         from aqt.utils import tooltip
 
         from .tsunagi.app import stop_server_then

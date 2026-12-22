@@ -1,6 +1,7 @@
-"""Keys and cursors belong to a profile's collection (6.120): after a switch, a
-keyed retry is a new request and an old cursor is refused; on the same profile
-reopened, both still work."""
+"""
+Keys and cursors belong to a profile's collection: after a switch, a keyed retry is a new
+request and an old cursor is refused; on the same profile reopened, both still work.
+"""
 
 import pytest
 from anki.collection import Collection

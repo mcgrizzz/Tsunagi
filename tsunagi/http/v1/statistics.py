@@ -1,5 +1,5 @@
 """
-Statistics (6.6): today's numbers, and the days studied as a list resource, as
+Statistics: today's numbers, and the days studied as a list resource, as
 Anki's Statistics screen counts them. Read-only; they come from review history,
 so read:reviews.
 """

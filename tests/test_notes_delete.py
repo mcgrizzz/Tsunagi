@@ -1,4 +1,4 @@
-"""POST /v1/notes:delete: several notes in one request and one undo step (backlog 6.60)."""
+"""POST /v1/notes:delete: several notes in one request and one undo step."""
 
 import pytest
 

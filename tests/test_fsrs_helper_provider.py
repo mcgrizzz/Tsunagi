@@ -1,6 +1,8 @@
-"""The bundled FSRS Helper provider (backlog 2b-P) against a stub package shaped
-like the add-on (its modules, entry points and return values as R15 recorded).
-The real add-on is checked by tools/check_fsrs_helper_provider.py."""
+"""
+The bundled FSRS Helper provider against a stub package shaped like the add-on (its modules,
+entry points and return values). The real add-on is checked by
+tools/check_fsrs_helper_provider.py.
+"""
 
 import datetime
 import sys

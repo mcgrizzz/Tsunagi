@@ -102,7 +102,7 @@ def validate_subresource_order(
 
 def ensure_name_free(kind: str, name: Any, others: Any) -> None:
     """
-    Refuse a name another item already has (backlog 6.65). Anki keeps deck,
+    Refuse a name another item already has. Anki keeps deck,
     note type, field, template and preset names unique ignoring case, and on a
     clash renames silently (`Front+`, `Basic-93af0`) or keeps both (presets).
     `others` are the other items' names, without the one being renamed, so a
@@ -117,7 +117,7 @@ def parse_include(text: Any, allowed: Sequence[str]) -> set:
     """
     `include`: the extra parts a response should carry, comma-separated
     (`cards,duplicate_ids`). Each costs a step before the response is sent,
-    so none is there unless asked for (backlog 6.73). An unknown part doesn't
+    so none is there unless asked for. An unknown part doesn't
     match the operation: a 422 like any other parameter that doesn't.
     """
     from fastapi.exceptions import RequestValidationError

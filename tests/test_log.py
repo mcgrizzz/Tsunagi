@@ -1,4 +1,4 @@
-"""Tsunagi's log goes to Anki's per-add-on log file too (backlog 5.3)."""
+"""Tsunagi's log goes to Anki's per-add-on log file too."""
 
 import logging
 from types import SimpleNamespace

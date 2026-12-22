@@ -7,7 +7,7 @@ Scalar = Union[str, int, float, bool, None]
 
 
 # Every request body: a key the body doesn't have is a 422 naming it, not
-# quietly dropped (accept only what takes effect, 6.84).
+# quietly dropped (accept only what takes effect).
 class RequestBody(BaseModel):
     class Config:
         extra = "forbid"
@@ -18,7 +18,7 @@ class AliasedRequestBody(RequestBody):
         allow_population_by_field_name = True
 
 
-# Schema extras for row fields (6.101), passed as Field(..., **extra): what a
+# Schema extras for row fields, passed as Field(..., **extra): what a
 # coded field's numbers mean (short names a client can name its values by;
 # the prose goes in the description), and that a present field can be null.
 def coded(values: Dict[int, str]) -> dict:
@@ -30,12 +30,12 @@ NULLABLE: _Nullable = {"x-nullable": True}
 
 
 # A row field built from other resources (a card's deck_name): a change there
-# changes it (6.105), so a client keeping the field current follows them too.
+# changes it, so a client keeping the field current follows them too.
 def derived(*resources: str) -> dict:
     return {"x-from": list(resources)}
 
 
-# Every error answer (6.105): the description's `default` response. 422s
+# Every error answer: the description's `default` response. 422s
 # also carry `errors` (HTTPValidationError).
 class ErrorBody(BaseModel):
     detail: str = Field(

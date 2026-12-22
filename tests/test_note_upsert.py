@@ -1,4 +1,4 @@
-"""POST /v1/notes:upsert (backlog 7.1): create, or merge into the one match."""
+"""POST /v1/notes:upsert: create, or merge into the one match."""
 
 import pytest
 

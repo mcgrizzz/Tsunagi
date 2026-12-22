@@ -1,4 +1,4 @@
-"""Stopping the server while a request waits on Anki's main thread (backlog 6.80).
+"""Stopping the server while a request waits on Anki's main thread.
 The settings page's restart and the add-on switch's Stop now don't block Anki:
 the request gets its answer, then the server restarts or stays off. Closing the
 profile has to stop at once, before the collection closes: the waiting request

@@ -1,4 +1,4 @@
-"""Cross-thread waits: the default deadline, and FOREVER for long work (7.7a)."""
+"""Cross-thread waits: the default deadline, and FOREVER for long work."""
 
 import threading
 
@@ -21,13 +21,13 @@ def test_default_deadline_is_op_timeout(monkeypatch):
 
 
 def test_forever_outlasts_op_timeout(monkeypatch):
-    # A sync longer than op_timeout_seconds used to answer 503 while it ran on.
+    # A sync longer than op_timeout_seconds must not answer 503 while it runs on.
     monkeypatch.setattr(ops, "op_timeout", lambda: 0.05)
     assert ops._wait(later(0.3), {"result": "synced"}, ops.FOREVER, "Sync") == "synced"
 
 
 def test_closing_the_profile_ends_waits_with_a_503(monkeypatch):
-    # 6.80: a stop that blocks Anki's main thread (profile close) releases the
+    # A stop that blocks Anki's main thread (profile close) releases the
     # requests waiting on it, instead of uvicorn cutting them off as 500s.
     monkeypatch.setattr(ops, "op_timeout", lambda: 5)
     threading.Timer(0.1, ops.closing.set).start()

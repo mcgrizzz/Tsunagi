@@ -50,7 +50,7 @@ AUTH_EXEMPT_PATHS = {
     "/v1/health",
     "/v1/permissions:request",
 }
-# Where a website not yet allowed asks to be: any origin may reach them (6.26).
+# Where a website not yet allowed asks to be: any origin may reach them.
 PERMISSION_PATHS = {"/", "/v1/permissions:request"}
 # The server session on every /v1 response, sent back on a resend as If-Session.
 SESSION_HEADER = "Tsunagi-Session"
@@ -104,9 +104,8 @@ def provided_key(scope) -> Any:
         if auth.lower().startswith("bearer "):
             provided = auth[7:].strip()
     if provided is None and scope["path"] == "/v1/events":
-        # The event stream is consumed by browser EventSource, which -
-        # like the docs pages - cannot send custom headers. For this one
-        # path the key is also accepted as a query parameter.
+        # Browser EventSource can't send custom headers, so for this one path the key is
+        # also accepted as a query parameter.
         from urllib.parse import parse_qs
 
         values = parse_qs(scope.get("query_string", b"").decode()).get("api_key")
@@ -206,7 +205,7 @@ class ApiKeyAuthMiddleware:
 class SessionMiddleware:
     """
     The server's session (a new one each time a profile opens) on every /v1
-    response, `Tsunagi-Session`, and `If-Session` checked against it (6.143).
+    response, `Tsunagi-Session`, and `If-Session` checked against it.
     A client resending a write sends the session it saw before the first
     attempt: when Anki restarted since, the key is forgotten, and after a
     profile switch the write would land in the other collection, so a
@@ -244,7 +243,7 @@ class SessionMiddleware:
 
 class IdempotencyMiddleware:
     """
-    `Idempotency-Key` on every /v1 write (backlog 6.64). Inside the key check,
+    `Idempotency-Key` on every /v1 write. Inside the key check,
     so the key is scoped to the caller. A request with a key gets a journal
     (adapters/idempotency.py) that records its collection writes; a retry with
     the same key, method, path, query and body gets them back instead of
@@ -427,11 +426,10 @@ class DynamicCORSMiddleware:
         host = headers.get("host")
         same_origin = bool(host) and origin == f"{scope.get('scheme', 'http')}://{host}"
         asks = scope["path"] in PERMISSION_PATHS
-        # A website's own app (6.124): a preflight carries no key, so its origin
+        # A website's own app: a preflight carries no key, so its origin
         # passes; the request itself needs the app's key.
         site_app = self.settings.site_app(origin) is not None
 
-        # Preflight
         if scope["method"] == "OPTIONS" and "access-control-request-method" in headers:
             if same_origin or self.settings.is_origin_allowed(origin) or asks or site_app:
                 resp = PlainTextResponse(
@@ -453,7 +451,6 @@ class DynamicCORSMiddleware:
                 )
             return await resp(scope, receive, send)
 
-        # Actual request
         allowed = same_origin or self.settings.origin_allowed_with(origin, provided_key(scope))
         if allowed or (asks and scope["method"] == "POST"):
 

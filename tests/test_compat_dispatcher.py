@@ -29,7 +29,6 @@ TIER1 = {
     "modelFieldNames",
     "findModelsByName",
     "findModelsById",
-    # M4: notes, media, gui
     "addNote",
     "addNotes",
     "canAddNotes",
@@ -190,9 +189,9 @@ class TestMulti:
 
 class TestBrowserOrigins:
     """
-    Regression: Yomitan never calls requestPermission - it goes straight to
-    deckNames with version 2 from a chrome-extension:// origin. With
-    AnkiConnect's default allowlist that must just work.
+    Yomitan never calls requestPermission - it goes straight to deckNames with version 2
+    from a chrome-extension:// origin. With AnkiConnect's default allowlist that must just
+    work.
     """
 
     YOMITAN = "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn"
@@ -224,11 +223,10 @@ class TestBrowserOrigins:
 
 class TestAlwaysEnvelope:
     """
-    Regression: AnkiConnect clients check only `error` and then read `result`.
-    A FastAPI 422 body ({"detail": ...}) has neither key, so it slips past
-    their guard and crashes them on the next property access (asbplayer died
-    with "Cannot read properties of undefined (reading 'length')"). RPC
-    errors from allowed origins must use an envelope.
+    AnkiConnect clients check only `error` and then read `result`. A FastAPI 422 body
+    ({"detail": ...}) has neither key, so it slips past their guard and crashes them on the
+    next property access, as it did asbplayer. RPC errors from allowed origins must use an
+    envelope.
     """
 
     def test_malformed_json_is_an_envelope(self, client):

@@ -185,7 +185,7 @@ class TestCardsInfo:
         assert result[1] == {}
         assert len(result) == 2
 
-    # `fields` (AnkiConnect 0a5be02, API_LEGACY.md cardsInfo; backlog 6.140).
+    # `fields` (AnkiConnect 0a5be02, API_LEGACY.md cardsInfo).
     def test_fields_keeps_only_the_names_asked_for(self, cards):
         client, cids = cards
         result = rpc(
@@ -434,7 +434,7 @@ class TestAreDueBatching:
     def test_reviewless_review_card_is_answered_from_its_state(self, cards, col):
         # A card shoved straight into the review queue (raw column write, no
         # revlog rows) fails upstream with "list index out of range" (rows[-1]);
-        # the Shim answers whether it is due (backlog 6.158).
+        # the Shim answers whether it is due.
         client, cids = cards
         rpc(
             client,
@@ -469,7 +469,7 @@ class TestAreDueBatching:
         assert len(searches) == 1  # one is:new probe for the batch
 
     def test_a_card_that_does_not_exist_is_named(self, cards):
-        # Upstream: "list index out of range" (backlog 6.158).
+        # Upstream: "list index out of range".
         client, cids = cards
         for action in ["areDue", "getIntervals"]:
             assert rpc(client, action, {"cards": [cids[0], 9999999999999]}) == {

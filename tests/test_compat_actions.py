@@ -1,7 +1,4 @@
-"""
-Wire-shape golden tests for the Tier-1 compat actions, against the fake
-collection seed (models: Basic/Cloze; decks: Default).
-"""
+"""Wire shapes of the basic compat actions, on a new Anki collection."""
 
 from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
 from tsunagi.shared.compat_errors import MODEL_NOT_FOUND

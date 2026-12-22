@@ -1,4 +1,4 @@
-"""Tsunagi's writes leave no timers behind on Anki's main window (backlog 6.175).
+"""Tsunagi's writes leave no timers behind on Anki's main window.
 
 For each operation run with progress, Anki's ProgressManager makes two timers
 as children of the main window and never deletes them, so a session of writes

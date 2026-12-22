@@ -247,18 +247,15 @@ def gate_rows(cfg: Dict[str, Any]) -> List[Tuple[str, str, str, bool]]:
     return rows
 
 
-# ====================
-# Saving (main thread; called by the settings page)
-# ====================
+# Saving: on the main thread, called by the settings page.
 
 
 def _restart_server(mw: Any, *, enabled: bool) -> None:
     """
-    Apply server-level keys live: stop uvicorn and start it again on the
-    just-saved config (start_server re-reads everything, including
-    log_level). The stop doesn't block Anki, so requests in progress finish
-    first (6.80). The one case that still needs an Anki restart is a server
-    thread that won't die - its port may still be held.
+    Apply server-level keys live: stop uvicorn and start it again on the just-saved config
+    (start_server re-reads everything, including log_level). The stop doesn't block Anki, so
+    requests in progress finish first. The one case that still needs an Anki restart is a
+    server thread that won't die - its port may still be held.
     """
     from aqt.utils import showWarning, tooltip
 

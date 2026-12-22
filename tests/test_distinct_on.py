@@ -1,4 +1,4 @@
-"""distinct_on=: one row per distinct value of a field, the first in `order` (backlog 8.12)."""
+"""distinct_on=: one row per distinct value of a field, the first in `order`."""
 
 import pytest
 

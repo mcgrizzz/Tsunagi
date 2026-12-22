@@ -1,7 +1,7 @@
 """
-Writes keep Anki's undo history (backlog 6.53). A write without an undo entry
-(skip_undo_entry=True, or raw SQL) wipes the whole history, so after one the
-user could undo nothing, not even what they did before it.
+Writes keep Anki's undo history. A write without an undo entry (skip_undo_entry=True, or raw
+SQL) wipes the whole history, so after one the user could undo nothing, not even what they did
+before it.
 """
 
 import pytest

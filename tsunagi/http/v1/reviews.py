@@ -58,7 +58,7 @@ caps = SourceCaps(
         reads=("cards", "notes", "decks", "note_types", "tags"),
     ),
     sql=REVIEW_SQL,
-    # order= sorts by any review field in SQL; Anki doesn't sort reviews (backlog 8.1).
+    # order= sorts by any review field in SQL; Anki doesn't sort reviews.
     order=OrderSpec(
         names=lambda: list(REVIEW_SQL.columns),
         documented=tuple(REVIEW_SQL.columns),

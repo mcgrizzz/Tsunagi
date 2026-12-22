@@ -36,7 +36,7 @@ def render_query_page(page: Any, floatless: bool = False) -> bytes:
     )
     if floatless and not page.__config__.json_encoders:
         # orjson (Anki's own dependency) first: on a large page it is five
-        # times faster than json, with the same bytes (backlog 6.157). What it
+        # times faster than json, with the same bytes. What it
         # would render differently goes on to the encoders below: str, int,
         # dict and list subclasses, dataclasses and datetimes by passthrough,
         # non-string keys, ints beyond 64 bits and sets by refusing them. It

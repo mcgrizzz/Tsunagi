@@ -1,7 +1,7 @@
 """
-Recent requests, per client, for the settings page's "Recent requests" page
-(backlog 6.4). A busy client cannot push another client's requests out of
-view: each keeps its own last PER_CLIENT requests and running totals.
+Recent requests, per client, for the settings page's "Recent requests" page.
+A busy client cannot push another client's requests out of view: each
+keeps its own last PER_CLIENT requests and running totals.
 
 Clients: an app by name; a request without a key (or refused before the key
 check) by its website origin, else by where it came from. Apps are never

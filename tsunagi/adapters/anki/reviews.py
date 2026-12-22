@@ -209,7 +209,7 @@ def review_search_condition(col: Collection, query: str) -> Tuple[str, List[Any]
 @as_query_op
 def current_intervals(col: Collection, ids: Sequence[int]) -> Dict[int, int]:
     """Each card's interval as the card holds it now: what getIntervals
-    answers for a card that has no review history (backlog 6.158)."""
+    answers for a card that has no review history."""
     return (
         {
             int(i): int(v)
@@ -383,12 +383,10 @@ def card_review_map(col: Collection, card_ids: Sequence[int]) -> Dict[int, List[
     return out
 
 
-# ====================
-# Card-oriented revlog reads (AnkiConnect's areDue / getIntervals)
+# Card-oriented revlog reads (AnkiConnect's areDue / getIntervals).
 #
 # They answer questions about cards rather than about reviews, but they are
 # revlog reads, so they live here - one module owns the revlog SQL.
-# ====================
 
 
 def _scoped_card_ids(col: Collection, card_ids: Sequence[int], state: str) -> Set[int]:

@@ -1,5 +1,5 @@
 """Run the bundled FSRS Helper provider against the real add-on in a disposable
-profile (backlog 2b-P). Not in CI: FSRS Helper is not ours to vendor.
+profile. Not in CI: FSRS Helper is not ours to vendor.
 
     FSRS_HELPER_DIR=/path/to/addons21/759844606 python tools/check_fsrs_helper_provider.py
 """

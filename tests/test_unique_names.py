@@ -1,4 +1,4 @@
-"""A name another item has, ignoring case, is a 409 on create and rename (backlog 6.65, 6.69).
+"""A name another item has, ignoring case, is a 409 on create and rename.
 
 Anki keeps these names unique ignoring case and, on a clash, renames silently
 (`Front+`, `Card 1+`, `Default+`, `Basic-93af0`) or keeps both (presets).

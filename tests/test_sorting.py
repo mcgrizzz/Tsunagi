@@ -1,4 +1,4 @@
-"""The sorts the API description lists are the ones this Anki has (6.101).
+"""The sorts the API description lists are the ones this Anki has.
 
 CI runs this on the newest Anki and the oldest supported one, so a release that
 adds or drops a Browser sort fails here before clients are told the wrong list."""

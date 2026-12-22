@@ -1,6 +1,6 @@
 """
 The parts of a query SQL can answer exactly, for resources whose row fields
-are table columns (cards, notes, reviews; backlog 9.13).
+are table columns (cards, notes, reviews).
 
 A `where` clause is pushed into SQL only when SQL gives the same answer as the
 Python predicate (filtering.py) for every row: an integer column compared with
@@ -143,7 +143,7 @@ def ordered_page(
     """
     (value, id) of the next `limit` rows ordered by the column `name`, ties in
     ascending id, starting after `after` (the last row sent): a page that
-    costs about the same however deep it is (backlog 8.1b). For columns that
+    costs about the same however deep it is. For columns that
     are never null.
     """
     assert source.rows is not None
@@ -198,7 +198,7 @@ def filter_ids(source: ColumnSource, compiled: Compiled, ids: Sequence[int]) -> 
 
 def first_per_value(source: ColumnSource, name: str, ids: Sequence[int]) -> List[int]:
     """`ids`, in their order, keeping the first of each value of the column
-    `name`: what `distinct_on` returns (backlog 8.12). A null is a value too."""
+    `name`: what `distinct_on` returns. A null is a value too."""
     assert source.rows is not None
     expr = source.columns[name].sql
     values: Dict[int, Any] = {}

@@ -1,8 +1,7 @@
 """
-Anki's Browser sorts, by their Browser names, for `order=` on cards and notes
-(backlog 8.1). The sort is Anki's own: `due` orders new, learning and review
-cards as the Browser does. Ties come back in ascending id, in both
-directions, on every checked Anki (2026-09-30).
+Anki's Browser sorts, by their Browser names, for `order=` on cards and notes. The sort is
+Anki's own: `due` orders new, learning and review cards as the Browser does. Ties come back in
+ascending id, in both directions, on every checked Anki (2026-09-30).
 """
 
 from typing import Any, Dict, List
@@ -42,7 +41,7 @@ FIELD_NAMES = {
 }
 
 
-# What the API description lists (6.101): the sorts every supported Anki has,
+# What the API description lists: the sorts every supported Anki has,
 # checked against the running Anki by tests/test_sorting.py.
 CARD_SORTS = (
     "card_modified",

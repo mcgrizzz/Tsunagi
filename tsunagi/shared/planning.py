@@ -89,7 +89,7 @@ class SearchSpec:
     rows: Optional[Callable[[str, Optional[Set[str]]], List[Any]]] = None
     # The other resources whose changes can change what a search matches
     # (deck:, note:, tag:, card states...): the API description's `x-from`
-    # on `search` (6.105), so a client watching a search knows what to follow.
+    # on `search`, so a client watching a search knows what to follow.
     reads: Tuple[str, ...] = ()
 
 
@@ -109,12 +109,12 @@ class OrderSpec:
     """
 
     names: Callable[[], List[str]]  # the sort names available now
-    documented: Sequence[str]  # the names the API description lists (6.101)
+    documented: Sequence[str]  # the names the API description lists
     ordered_ids: Callable[
         [str, str, bool], List[int]
     ]  # (search, name, descending) -> ids in order, ties by id
     # The sort is the column of the same name in the resource's ColumnSource
-    # (reviews), so a page can start after the last row sent (backlog 8.1b).
+    # (reviews), so a page can start after the last row sent.
     by_column: bool = False
 
 
@@ -137,7 +137,7 @@ class SubresourceMutations:
 @dataclass
 class MutationCaps:
     create: Optional[CreateFn] = None
-    # POST body schema, like patch_body (6.99). None: an untyped object, for
+    # POST body schema, like patch_body. None: an untyped object, for
     # bodies whose keys aren't Tsunagi's (deck presets carry Anki's own).
     create_body: Optional[type] = None
     patch: Optional[PatchFn] = None
@@ -251,9 +251,9 @@ def _index_plan(caps: SourceCaps, where_params: Optional[List[str]]) -> Optional
             if not scalars:
                 continue
             if idx.path == ("id",):
-                # The values ARE the row keys, so the id-tier machinery can
-                # page and chunk them: `where=id in [10k ids]&limit=50` used
-                # to hydrate all 10k per page; now it hydrates a page.
+                # The values ARE the row keys, so the id-tier machinery can page
+                # and chunk them: `where=id in [10k ids]&limit=50` hydrates one
+                # page, not all 10k rows.
                 if not _non_null_ids(scalars):
                     raise TypeError("An index returned a null row ID")
                 return IdPlan("index", find_ids=lambda vals=scalars: vals, hydrate=idx.fetch_values)

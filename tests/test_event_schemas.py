@@ -1,7 +1,6 @@
 """
-The event stream's messages are in the API description (6.105): each type has
-a schema, and what the server sends matches it, so clients can generate their
-decoding instead of keeping it by hand.
+The event stream's messages are in the API description: each type has a schema, and what the
+server sends matches it, so clients can generate their decoding instead of keeping it by hand.
 """
 
 import threading

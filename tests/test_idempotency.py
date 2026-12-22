@@ -1,4 +1,4 @@
-"""Idempotency-Key on creating notes and media (backlog 6.2b)."""
+"""Idempotency-Key on creating notes and media."""
 
 import base64
 

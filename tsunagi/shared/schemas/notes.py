@@ -171,7 +171,7 @@ class NoteFiles(RequestBody):
 
 def tags_without_spaces(tags: Optional[List[str]]) -> Optional[List[str]]:
     """Anki splits a tag on whitespace when it saves the note, so "a b" would
-    quietly become two tags (6.75). The AnkiConnect side keeps that."""
+    quietly become two tags. The AnkiConnect side keeps that."""
     for tag in tags or []:
         if any(c.isspace() for c in tag):
             raise ValueError(

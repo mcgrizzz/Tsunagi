@@ -234,10 +234,8 @@ def unique_files(notes):
     return out
 
 
-# --------------------------------------------------------------------------
 # Variants: each returns the created note IDs; `first` records when the
 # first note existed (ms since the start).
-# --------------------------------------------------------------------------
 
 
 async def variant_a(h, notes, t0, first):

@@ -4,8 +4,7 @@ from typing import Tuple
 
 from .._kiso import config as kiso_config
 
-# Top-level package name of the addon (= installed folder name); used as the
-# key for addonManager.getConfig/writeConfig.
+# The installed folder's name, the key for addonManager.getConfig/writeConfig.
 ADDON_PACKAGE = __name__.split(".")[0]
 
 DEFAULTS = {
@@ -13,16 +12,16 @@ DEFAULTS = {
     "host": "127.0.0.1",
     "port": 0,
     "prefer_port": 7777,
-    # Who may do what (backlog 6.5a). Apps are {"name", "key", "role"}, with
-    # "origin" for a website that asked for access (6.124) and "enabled": false
-    # when off; requests without a key use one of the two no_key roles. `roles` holds
-    # user-made roles and edited built-ins (shared/permissions.py).
+    # Who may do what. Apps are {"name", "key", "role"}, with "origin" for a website that
+    # asked for access and "enabled": false when off; requests without a key use one of the
+    # two no_key roles. `roles` holds user-made roles and edited built-ins
+    # (shared/permissions.py).
     "apps": [],
     "no_key_local_role": "default",
     "no_key_remote_role": "none",
     "roles": {},
     # Add-on items the user approved, with the impact approved:
-    # {"fsrs_helper/easy_days": "undoable"} (backlog 2b-P).
+    # {"fsrs_helper/easy_days": "undoable"}.
     "addon_enabled": {},
     # AnkiConnect's default. The "http://localhost" entry also covers
     # 127.0.0.1 origins and browser extensions (see Settings.is_origin_allowed).
@@ -46,7 +45,7 @@ DEFAULTS = {
     "ankiconnect_import_offered": False,
     "ankiconnect_imported_at": None,
     "ankiconnect_ignore_origins": [],
-    # Programs that asked for access by this name, refused without asking (6.124).
+    # Programs that asked for access by this name, refused without asking.
     "ignored_programs": [],
     "config_version": 6,
 }
@@ -99,7 +98,7 @@ def _v5(cfg: dict) -> None:
     cfg.pop("dev_watch_seconds", None)
 
 
-# v6: the API took Anki's names for note types and deck presets (backlog 6.115).
+# v6: the API took Anki's names for note types and deck presets.
 _V6_GRANTS = {
     "read:models": "read:note_types",
     "write:models": "write:note_types",

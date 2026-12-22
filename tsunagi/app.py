@@ -1,4 +1,3 @@
-# tsunagi/app.py
 import json
 import threading
 from dataclasses import dataclass
@@ -65,16 +64,14 @@ def _log(msg: str) -> None:
     log.info(msg)
 
 
-# Cursors and idempotency keys belong to the open collection (6.120).
+# Cursors and idempotency keys belong to the open collection.
 pagination.collection = idempotency.collection
 
-# FastAPI app with comprehensive documentation
 app = FastAPI(
     title="Tsunagi",
     version=ADDON_VERSION,
-    # The default /redoc points at redoc@next on jsdelivr, which now serves
-    # the restructured redoc 3 alpha - browsers refuse it (MIME mismatch under
-    # nosniff). A pinned /redoc route is defined below instead.
+    # The default /redoc loads redoc@next from jsdelivr, which browsers refuse (MIME
+    # mismatch under nosniff). A pinned /redoc route is defined below instead.
     redoc_url=None,
     dependencies=[Depends(check_route_permission)],
     description=API_DESCRIPTION,
@@ -151,8 +148,8 @@ def openapi_with_auth():
             for method, operation in operations.items():
                 if method in {"get", "post", "put", "patch", "delete", "head", "options"}:
                     operation["security"] = [{"ApiKey": []}, {"BearerAuth": []}]
-    # Every write takes an Idempotency-Key (6.74); say so on each (6.103),
-    # defined once and referred to. Reads sent as POST (`/query`) don't need one.
+    # Every write takes an Idempotency-Key; said on each, defined once and referred to.
+    # Reads sent as POST (`/query`) don't need one.
     key = {"$ref": "#/components/parameters/IdempotencyKey"}
     schema["components"].setdefault("parameters", {})["IdempotencyKey"] = {
         "name": "Idempotency-Key",
@@ -160,7 +157,7 @@ def openapi_with_auth():
         "required": False,
         "description": IDEMPOTENCY_HELP,
         "schema": {"type": "string"},
-        # How long a key is kept, for clients that resend (6.143).
+        # How long a key is kept, for clients that resend.
         "x-retention-seconds": int(idempotency.TTL),
     }
     for path, operations in schema["paths"].items():
@@ -184,7 +181,7 @@ def openapi_with_auth():
     from .http.v1.events import describe_events
 
     describe_events(schema)
-    # Every error has the same shape (6.105): said once, as each operation's default answer.
+    # Every error has the same shape: said once, as each operation's default answer.
     schema["components"]["schemas"].setdefault("ErrorBody", ErrorBody.schema())
     schema["components"].setdefault("responses", {})["Error"] = {
         "description": "An error: `detail` says what went wrong; on a 503, `reason` says why Anki can't answer now",
@@ -294,9 +291,8 @@ def _models(cls):
 
 def _show_field_names(components):
     """
-    Pydantic 1 writes schemas by alias (`cardIds`, `ivl`); answers and docs
-    use the field names, so the description shows those (6.72). Aliases are
-    still accepted on input.
+    Pydantic 1 writes schemas by alias (`cardIds`, `ivl`); answers and docs use the field
+    names, so the description shows those. Aliases are still accepted on input.
     """
     for model in set(_models(BaseModel)):
         if not model.__module__.startswith(__package__ + "."):
@@ -349,8 +345,7 @@ app.add_middleware(DynamicCORSMiddleware, settings=settings)
 app.add_middleware(RequestLogMiddleware, settings=settings)
 
 
-# Replacement for the disabled default /redoc (see the FastAPI() call): same
-# path (so AUTH_EXEMPT_PATHS still covers it), same page, working bundle.
+# Replaces the disabled default /redoc at the same path, so AUTH_EXEMPT_PATHS still covers it.
 @app.get(
     "/redoc", include_in_schema=False, openapi_extra=requires(PUBLIC, because="API documentation")
 )
@@ -364,7 +359,6 @@ def redoc_page():
     )
 
 
-# Root GET endpoint - Tsunagi landing page
 @app.get(
     "/",
     summary="Tsunagi API landing page",
@@ -375,7 +369,6 @@ def redoc_page():
     openapi_extra=requires(PUBLIC, because="API documentation"),
 )
 async def root_landing_page(request: Request) -> Any:
-    """Serve Scalar against the same OpenAPI document used by Swagger and ReDoc."""
     # AnkiConnect takes any method: a GET with a body is an RPC
     # (LunaTranslator sends every call as one).
     if await request.body():
@@ -388,7 +381,6 @@ async def root_landing_page(request: Request) -> Any:
     return HTMLResponse(PLAYGROUND_HTML, headers={"Cache-Control": "no-store"})
 
 
-# Root POST endpoint - AnkiConnect compatibility
 @app.post(
     "/",
     response_model=None,  # replies are bare values (version<=4) or envelopes - shape varies
@@ -399,20 +391,6 @@ async def root_landing_page(request: Request) -> Any:
     openapi_extra=requires(PUBLIC, because="Each action declares its own"),
 )
 async def ankiconnect_rpc_endpoint(request: Request) -> Any:
-    """
-    Handle AnkiConnect-style RPC requests at the root path.
-
-    This endpoint mimics AnkiConnect's API for backward compatibility.
-    AnkiConnect clients can point to http://localhost:7777/ instead of http://localhost:8765/
-
-    Example request:
-        POST http://localhost:7777/
-        {
-            "action": "findModelsById",
-            "params": {"modelIds": [123, 456]},
-            "version": 6
-        }
-    """
     # The body is parsed by hand rather than declared as a typed parameter:
     # AnkiConnect clients check only `error` and then read `result`, so a
     # FastAPI 422 body ({"detail": ...}) sails past their guard and crashes
@@ -453,9 +431,8 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     # Anki work happens off the event loop: the handlers block on QueryOp /
     # CollectionOp round-trips to Anki's threads.
     def dispatch_response() -> JSONResponse:
-        # Compatibility handlers already return JSON values. Encode once here
-        # instead of having FastAPI recursively convert the full result again.
-        # Keep large-response encoding off the event loop with the Anki work.
+        # Compatibility handlers return JSON values already: encode once here, off the
+        # event loop, instead of letting FastAPI convert the full result again.
         result = handle_ankiconnect_rpc(body, origin=origin, local=local)
         if entry is not None and isinstance(result, dict) and isinstance(result.get("error"), str):
             entry["error"] = result["error"][:200]  # AnkiConnect errors come back as 200
@@ -464,7 +441,6 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     return await run_in_threadpool(dispatch_response)
 
 
-# Actions listing endpoint
 @app.get(
     "/actions",
     response_model=dict,
@@ -475,12 +451,6 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     openapi_extra=requires(PUBLIC, because="Lists names, no user data"),
 )
 def list_ankiconnect_actions() -> dict:
-    """
-    List all registered AnkiConnect actions.
-
-    Returns:
-        Dictionary with 'actions' key containing list of action names
-    """
     return get_available_actions()
 
 
@@ -540,7 +510,6 @@ _SERVER_STATE = _ServerState()
     openapi_extra=requires(PUBLIC, because="Lets a client test its connection and key"),
 )
 def health(request: Request) -> Health:
-    """Get API health status including version, port and collection state."""
     from aqt import mw
 
     sent = provided_key(request.scope)
@@ -584,7 +553,7 @@ def start_server(mw) -> None:
         settings.configure(cfg, persist=make_persist(mw))
         settings.anki_page_origin = f"http://127.0.0.1:{mw.mediaServer.getPort()}"
 
-        # Other add-ons' action providers (backlog 2b-P); all are loaded by now.
+        # Other add-ons' action providers; all are loaded by now.
         from .adapters import addon_actions
 
         addon_actions.collect()
@@ -636,8 +605,8 @@ def start_server(mw) -> None:
                 # in stop_server closes streams first; this catches stragglers.
                 timeout_graceful_shutdown=3,
                 # uvicorn's 5 s default closes idle connections just as clients
-                # polling every few seconds reuse them (backlog 6.48). config.md
-                # tells clients the value.
+                # polling every few seconds reuse them. config.md tells clients
+                # the value.
                 timeout_keep_alive=75,
             )
         )
@@ -738,9 +707,9 @@ def _drop_timers() -> None:
 
 def stop_server_then(mw: Any, then: Callable[[bool], None], reason: str = "shutdown") -> None:
     """
-    Stop without blocking Anki's main thread, so requests waiting on it finish
-    (6.80); then(stopped) runs on the main thread once the server thread has
-    ended (the port is free), or then(False) if it hasn't within 30 s.
+    Stop without blocking Anki's main thread, so requests waiting on it finish;
+    then(stopped) runs on the main thread once the server thread has ended (the port is
+    free), or then(False) if it hasn't within 30 s.
     """
     from ._kiso.ui import wait_until
 

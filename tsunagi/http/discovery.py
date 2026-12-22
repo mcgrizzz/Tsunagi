@@ -33,9 +33,10 @@ def permission_state(permission, **kwargs):
 
 
 def native_features(support):
-    """Features that would tell an app what it may not read (whether FSRS is
-    on, which add-ons are installed) show as disabled for one without the
-    permission, naming it (backlog 6.62)."""
+    """
+    Features that would tell an app what it may not read (whether FSRS is on, which add-ons
+    are installed) show as disabled for one without the permission, naming it.
+    """
     fsrs = support["fsrs"]
     if permitted("read:collection"):
         fsrs_state = state(
@@ -62,7 +63,7 @@ def native_features(support):
 
 def event_options():
     """What the event stream would send this app, by the name it asks with
-    (`resources=` and `types=` values, 6.83): the stream itself is open to any
+    (`resources=` and `types=` values): the stream itself is open to any
     accepted app for access.changed, so its status alone says little."""
 
     def needs(permission):

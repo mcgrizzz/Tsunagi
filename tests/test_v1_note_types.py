@@ -1,11 +1,9 @@
 """
-Full-app spot checks for /v1/note-types - primarily the alias-leak regression:
-full-row responses must use human field names (fields/templates/sort_field),
-matching the where-DSL vocabulary, not Anki's wire aliases (flds/tmpls/sortf).
+Full rows use human field names (fields/templates/sort_field), as the where-DSL does, not Anki's
+wire aliases (flds/tmpls/sortf).
 
-A real collection ships six stock notetypes, four of which have a `Front`
-field. Assertions here name what they mean instead of relying on a sparse
-collection, and resolve notetype ids from the API - Anki assigns epoch-ms ids.
+A new collection ships six stock notetypes, four of which have a `Front` field, so assertions
+name what they mean. Notetype ids come from the API: Anki assigns epoch-ms ids.
 """
 
 import pytest
@@ -120,10 +118,8 @@ class TestFindReplace:
 
 class TestInvalidTemplates:
     """
-    Regression: Anki rejects a notetype whose template has no field
-    replacement, raising CardTypeError. Nothing mapped it, so a bad request
-    came back as a 500 with a generic "Create failed" - discarding the message
-    Anki wrote for the user. The fake never validated templates at all.
+    Anki rejects a notetype whose template has no field replacement, raising CardTypeError:
+    a 400 with Anki's message, not a 500.
     """
 
     def test_template_without_a_field_replacement_is_400(self, client):
@@ -165,9 +161,8 @@ class TestInvalidTemplates:
 
 class TestClozeCreation:
     def test_create_cloze_model(self, client):
-        # Regression: `type` was absent from NoteTypeCreate, and
-        # normalize_field_names round-trips through the schema, so the key was
-        # dropped and every model came out standard.
+        # normalize_field_names round-trips through NoteTypeCreate: were `type` missing
+        # there, the key would be dropped and every model would come out standard.
         resp = client.post(
             "/v1/note-types",
             json={
@@ -196,10 +191,8 @@ class TestClozeCreation:
 
 class TestOrdinalsAfterMutation:
     """
-    Regression: Anki's new_field()/new_template() return ord=None and the
-    BACKEND assigns ordinals on save, so serializing the in-memory working
-    copy emitted a null ord and failed NoteTypeInfo validation - modelFieldAdd
-    reported an error even though the field had been added.
+    Anki's new_field()/new_template() return ord=None and the backend assigns ordinals on
+    save, so the in-memory working copy can't be the answer.
     """
 
     def test_add_field_returns_valid_ordinals(self, client, basic_id):

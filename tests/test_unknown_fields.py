@@ -1,7 +1,7 @@
 """
-A field a list doesn't have is a 400 naming the ones it does (backlog 6.77).
-`select=ivl` on cards used to answer {"ivl": null}, and `where=ivl>=0` matched
-nothing, so a guessed name looked like an empty result.
+A field a list doesn't have is a 400 naming the ones it does. Otherwise `select=ivl` on cards
+would give {"ivl": null} and `where=ivl>=0` match nothing, so a guessed name would look like an
+empty result.
 """
 
 import pytest

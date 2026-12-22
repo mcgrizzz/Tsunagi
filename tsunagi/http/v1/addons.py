@@ -1,7 +1,7 @@
 """
 Add-ons router - hand-written like tags: a short list keyed by folder name,
 nothing for the query planner. Actions are keyed by provider id instead,
-which is the same on every install (backlog 2b-P).
+which is the same on every install.
 """
 
 import time

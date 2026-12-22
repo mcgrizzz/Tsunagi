@@ -32,7 +32,7 @@ _SCALAR_TYPES = get_args(Scalar)
 # GRAMMAR NOTES
 # - "[]" = iterate array; "." = pluck a child; "(...)" = multi-pluck per element
 # - "[key in [...]]" = iterate only the elements whose key is one of the values
-# - Output keys are the field names; there is no renaming (backlog 6.76)
+# - Output keys are the field names; there is no renaming
 # - Missing values: scalar→None, array→[], missing child in pluck→None
 #
 # Examples:
@@ -179,7 +179,7 @@ def parse_select_csv(select_text: str) -> List[SelectNode]:
         return list(_parse_select_cached(select_text))
     except UnexpectedInput as e:
         if getattr(e, "char", None) == ":":
-            # name:alias renamed the output key until 6.76.
+            # Older versions took name:alias, so say what replaces it.
             raise SelectParseError(
                 "select doesn't rename fields (name:alias); output keys are "
                 "the field names, so rename them in your app"

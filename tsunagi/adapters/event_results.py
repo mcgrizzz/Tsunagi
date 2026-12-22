@@ -21,7 +21,7 @@ def note_result(note: Any, *, created: bool = False) -> dict:
 
 def card_changes(col: Any, where: str, *args: Any) -> Callable[[], dict]:
     """
-    For a write that adds or removes cards as a side effect (6.96): read the
+    For a write that adds or removes cards as a side effect: read the
     cards `where` matches before it; the returned factory, called after it,
     names the cards since deleted, created, or moved to another deck or
     template; the notes deleted with their last card; and as updated, the

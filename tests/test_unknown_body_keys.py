@@ -1,4 +1,4 @@
-"""A key a request body doesn't have is a 422 naming it, not quietly dropped (backlog 6.84)."""
+"""A key a request body doesn't have is a 422 naming it, not quietly dropped."""
 
 
 def body_schemas(api):
@@ -78,7 +78,6 @@ def test_a_batch_step_takes_its_op_but_no_unknown_key(client):
 
 
 def test_create_bodies_are_documented_and_refuse_unknown_keys(client):
-    # 6.99: decks, note types, fields and templates were untyped objects.
     paths = client.get("/openapi.json").json()["paths"]
     for path, schema in [
         ("/v1/decks", "DeckCreate"),

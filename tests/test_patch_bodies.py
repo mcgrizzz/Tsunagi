@@ -1,4 +1,4 @@
-"""PATCH bodies are typed (backlog 6.57): OpenAPI shows each schema, and a bad body is the usual 422."""
+"""PATCH bodies are typed: OpenAPI shows each schema, and a bad body is the usual 422."""
 
 import pytest
 

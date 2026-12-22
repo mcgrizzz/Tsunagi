@@ -85,7 +85,7 @@ def test_a_renamed_file_keeps_its_reference(client, col):
 
 
 def test_upsert_takes_no_attachments(client, col):
-    # Its body doesn't list them (6.110), so they are an unknown key like any other.
+    # Its body doesn't list them, so they are an unknown key like any other.
     response = client.post(
         "/v1/notes:upsert",
         json=note(
@@ -189,7 +189,7 @@ def test_patch_follows_a_renamed_file(client, col):
             },
             "picture 1 (bad.png): 'data' is not valid base64",
         ),
-        # Named as they would be stored, not "(None)" (6.89)
+        # Named as they would be stored, not "(None)"
         ({"audio": {"path": "/nonexistent/missing.mp3"}}, "audio 0 (missing.mp3): no such file"),
         (
             {"audio": {"url": "http://127.0.0.1:1/inu.mp3?v=1"}},
@@ -231,7 +231,7 @@ def test_patch_skips_a_reference_the_field_has(client, col):
 
 
 def test_same_named_files_each_keep_their_own_reference(client, col):
-    # Review finding 2026-10-01: a rename replaced every matching reference.
+    # A rename changes only its own file's reference, not every matching one.
     col.media.write_data("image.png", b"already here")
     body = note(
         "犬",
@@ -253,7 +253,7 @@ def test_same_named_files_each_keep_their_own_reference(client, col):
 def test_a_note_anki_refuses_after_its_files_were_stored_leaves_them_unused(
     client, col, monkeypatch
 ):
-    """6.121: as Anki leaves a pasted picture when Add Cards closes; Check Media finds them."""
+    """As Anki leaves a pasted picture when Add Cards closes; Check Media finds them."""
     from anki.collection import Collection
 
     class InvalidInput(Exception):  # an Anki client error, by name

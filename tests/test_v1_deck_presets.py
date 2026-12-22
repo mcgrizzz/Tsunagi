@@ -1,8 +1,3 @@
-"""
-Full-app tests for /v1/deck-presets over the fake collection.
-"""
-
-
 class TestReads:
     def test_list_includes_the_default(self, client):
         body = client.get("/v1/deck-presets").json()

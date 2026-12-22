@@ -95,8 +95,8 @@ class TestAddNotes:
         assert len(resp["result"]) == 2
 
     def test_rollback_on_any_failure(self, client):
-        # Current canonical is all-or-nothing (the stale GitHub mirror
-        # returned [id, None] instead - this pins the new behavior).
+        # AnkiConnect is all-or-nothing; its stale GitHub mirror returned
+        # [id, None] instead.
         resp = rpc(client, "addNotes", {"notes": [note_spec("鳥"), note_spec(model="Nope")]})
         assert resp["result"] is None
         assert MODEL_NOT_FOUND.format("Nope") in resp["error"]
@@ -484,7 +484,7 @@ class TestMediaActions:
         assert "data" in resp["error"] and "url" in resp["error"]
 
     def test_a_path_is_read_for_programs_but_not_web_pages(self, client, col, tmp_path):
-        # 6.131: Obsidian_to_Anki stores media by path, JL adds pictures by
+        # Obsidian_to_Anki stores media by path, JL adds pictures by
         # path; a web page (its Origin is http) still needs local_files.
         source = tmp_path / "local.png"
         source.write_bytes(PNG)
@@ -590,7 +590,7 @@ class TestMediaActions:
     def test_media_file_names_by_name_answer_as_the_listing(
         self, client, col, monkeypatch, ignore_case
     ):
-        # 6.174: a name without wildcards is one check, not a folder listing;
+        # A name without wildcards is one check, not a folder listing;
         # True stands in for Windows (on this system the stored case is the name's).
         import fnmatch
 

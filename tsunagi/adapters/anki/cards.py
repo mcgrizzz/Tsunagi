@@ -66,7 +66,7 @@ CARD_COLUMN_SQL = {
 }
 # Names the column reader looks up once per page from the id it reads, as
 # _card_row does: the deck's from `did`, the note type's from the note's `mid`.
-# A card read for these alone loaded its note, ~75 µs a card (backlog 6.165).
+# Loading each note for these alone would cost ~75 µs a card.
 # Rows only: where clauses on them aren't columns of the cards table.
 CARD_NAME_SQL = {
     "deck_name": "did",
@@ -437,9 +437,8 @@ def _matching(col: Collection, card_ids: Sequence[int], query: str = "") -> int:
     How many of `card_ids` match `query` (empty query = merely exist).
 
     One search scoped to the ids: `cid:a,b,c` compiles to an indexed
-    `c.id in (...)` in Anki's search engine. The old form ran the query over
-    the WHOLE collection and intersected client-side - asking about 5 cards
-    cost a 150k-card scan.
+    `c.id in (...)` in Anki's search engine. Running the query over
+    the whole collection instead scans every card to ask about 5.
     """
     ids = sorted({int(c) for c in card_ids})
     if not ids:
@@ -836,9 +835,7 @@ RISKY_CARD_COLUMNS = frozenset(
 )
 
 
-# ====================
-# Batch: several verbs, one undo entry
-# ====================
+# Batch: several verbs, one undo entry.
 
 # Verb name (the :verb route names) -> (request model, raw runner). The
 # runner returns (affected, changes) - the same raw the single route uses.
@@ -939,7 +936,7 @@ def batch_cards(col: Collection, operations: Sequence[Any]) -> Any:
 
 
 def _empty_cards_plan(col: Collection, keep_notes: bool) -> Dict[str, Any]:
-    """Anki's Empty Cards report, and what its window's Delete would remove (6.119)."""
+    """Anki's Empty Cards report, and what its window's Delete would remove."""
     notes, card_ids = [], []
     for found in col.get_empty_cards().notes:
         ids = [int(i) for i in found.card_ids]

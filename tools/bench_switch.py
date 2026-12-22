@@ -86,7 +86,7 @@ def minimize(profile):
     Anki redraws the deck list after every change while its window has the
     focus, and Qt keeps the focus it gave the window at start until Windows
     deactivates it, minimized or not. Minimized straight after start, it never
-    is, and every write paid for a redraw nobody saw (backlog 6.161: mining
+    is, and every write paid for a redraw nobody saw (mining
     session 514 against 354 ms). So: activate it, give the foreground to the
     taskbar, then minimize it without activating anything."""
     import ctypes

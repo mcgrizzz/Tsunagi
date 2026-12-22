@@ -1,5 +1,4 @@
-"""Add-on actions (backlog 2b-P): registry, permissions and the job contract,
-against a fake provider."""
+"""Add-on actions: registry, permissions and the job contract, against a fake provider."""
 
 import time
 from concurrent.futures import Future

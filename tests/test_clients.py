@@ -1,5 +1,5 @@
 """
-Tested AnkiConnect clients (6.135, tests/clients/support.py): the catalog's
+Tested AnkiConnect clients (tests/clients/support.py): the catalog's
 entries answered by the Shim as AnkiConnect answers them
 (tests/clients/catalog/reference.json), and each client's declaration
 checked against the catalog.

@@ -17,9 +17,8 @@ for p in (str(_SHARED), str(ROOT), str(ROOT / "tests")):
     if p not in sys.path:
         sys.path.insert(0, p)
 
-# The real Anki library is a test dependency: tests run against the actual
-# Rust backend, not a hand-written imitation of it. A fake collection hid four
-# return-path bugs across M5 - see the M5c section of the plan.
+# The real Anki library, Rust backend included, is a test dependency: a hand-written fake
+# collection hides bugs in what Anki's calls return.
 try:
     import anki.collection
 except ImportError as exc:  # pragma: no cover - environment guard

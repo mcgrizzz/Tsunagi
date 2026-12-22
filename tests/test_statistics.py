@@ -1,4 +1,4 @@
-"""GET /v1/statistics/today and the /v1/review-days list (6.6): Anki's own counts."""
+"""GET /v1/statistics/today and the /v1/review-days list: Anki's own counts."""
 
 import time
 
@@ -123,7 +123,7 @@ def anki_today(col, search):
 
 
 def test_today_is_what_anki_counts(client, col, cards):
-    # 6.170: today and the streak come from the revlog, not Anki's graphs; this holds
+    # Today and the streak come from the revlog, not Anki's graphs; this holds
     # them to Anki's own numbers on each CI Anki, so a change in its rules or its
     # revlog table fails here. Every case its counting turns on: each kind (manual
     # and rescheduled rows aren't answers), each button, lastIvl around 21 days and

@@ -232,7 +232,7 @@ def patch_deck(col: Collection, deck_id: int, updates: Dict[str, Any]) -> DeckIn
     changes = None
     if "name" in updates:
         # Anki's own name lookup (case and `::` spacing as Anki compares them);
-        # a clash would otherwise be renamed `Name+` (backlog 6.65).
+        # a clash would otherwise be renamed `Name+`.
         other = col.decks.by_name(updates["name"])
         if other is not None and int(other["id"]) != int(deck_id):
             raise ConflictError(f"Deck name '{updates['name']}' already exists")

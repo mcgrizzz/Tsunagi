@@ -16,10 +16,9 @@ def _listener():
 
 
 def test_a_port_with_closed_connections_is_free():
-    # A stopped server leaves the connections it closed in TIME_WAIT for about
-    # a minute. On Linux and macOS a plain test bind refused the port then, so
-    # a reload or a settings restart left Tsunagi down; uvicorn (SO_REUSEADDR)
-    # binds it fine.
+    # A stopped server leaves the connections it closed in TIME_WAIT for about a minute. On
+    # Linux and macOS a plain test bind refuses the port then; uvicorn (SO_REUSEADDR) binds
+    # it fine.
     srv = _listener()
     port = srv.getsockname()[1]
     client = socket.create_connection(("127.0.0.1", port))

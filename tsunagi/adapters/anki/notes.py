@@ -47,7 +47,7 @@ _STATE_NAMES = {
     MISSING_CLOZE: "missing_cloze",
 }
 # Named in `reason` only, under state "unknown": a new state would break
-# clients of this minor that check the value (6.85; states in 0.8, 6.133).
+# clients of this minor that check the value (states in 0.8).
 _UNKNOWN_REASONS = {
     NOTETYPE_NOT_CLOZE: "cloze_outside_cloze_note_type",
     FIELD_NOT_CLOZE: "cloze_outside_cloze_field",
@@ -626,7 +626,7 @@ def patch_note(
             reference = _MARKUP[kind].format(stored)
             for field in fields:
                 # A field that has the reference keeps one: a retried PATCH
-                # adds nothing (backlog 6.63), as upsert's append does.
+                # adds nothing, as upsert's append does.
                 if reference not in note[field]:
                     note[field] += reference
 
@@ -665,7 +665,7 @@ def _mapped(
 
 
 def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[str, Any]]:
-    """Anki's change request for the body (None: no notes), and what it does (6.118).
+    """Anki's change request for the body (None: no notes), and what it does.
     Anki takes any note ids with any note type's maps, so the notes are checked here."""
     if body.note_type_id is not None:
         new = col.models.get(int(body.note_type_id))
@@ -781,14 +781,12 @@ def change_note_type(col: Collection, body: NoteTypeChange) -> Any:
     )
 
 
-# ====================
-# AnkiConnect-shaped entry points
+# AnkiConnect-shaped entry points.
 #
 # These exist so the compat layer is a translation over the same internals
 # the native API uses, rather than a second path into Anki. They carry
 # AnkiConnect's quirks (case-insensitive field names, scoped duplicate
 # checks, media-before-dedup) which the native API deliberately does not.
-# ====================
 
 
 def _ac_options(options: Any) -> Dict[str, Any]:
@@ -1172,8 +1170,8 @@ def ac_update_note_fields(
 
 @as_query_op
 def notes_mod_times(col: Collection, note_ids: Sequence[int]) -> List[Dict[str, Any]]:
-    # One indexed read for the whole batch - the old loop deserialized every
-    # note's full field blob to report a single integer per id.
+    # One indexed read for the whole batch: loading each note would deserialize its fields
+    # to report one integer.
     ints = [int(n) for n in note_ids]
     mods: Dict[int, int] = {}
     if ints:

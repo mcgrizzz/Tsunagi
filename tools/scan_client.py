@@ -1,5 +1,5 @@
 """
-Find where a client's code talks to AnkiConnect (6.135), with no LLM: every
+Find where a client's code talks to AnkiConnect, with no LLM: every
 AnkiConnect action it names, where, and hints about its envelope.
 
     python tools/scan_client.py CHECKOUT                 # print what it finds

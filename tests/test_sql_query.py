@@ -1,4 +1,4 @@
-"""The shared SQL layer (backlog 9.13) returns exactly what the Python predicate alone returns."""
+"""The shared SQL layer returns exactly what the Python predicate alone returns."""
 
 import json
 from itertools import pairwise
@@ -136,7 +136,7 @@ def test_sql_path_matches_the_python_path(client, data, monkeypatch, path):
 
 
 def test_deck_scoped_first_field_uses_the_checksum_with_the_search(client, data, monkeypatch):
-    """Backlog 6.40: a search plus first_field used to load every note the search found."""
+    """A search plus first_field must not load every note the search finds."""
     from tsunagi.http.v1.notes import caps
     from tsunagi.shared.planning import make_plan
 

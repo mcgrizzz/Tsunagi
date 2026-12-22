@@ -1,7 +1,3 @@
-"""
-Full-app tests for /v1/cards against a real collection.
-"""
-
 import pytest
 
 
@@ -14,7 +10,7 @@ def add_note(client, front="犬", back="dog", deck="Default", model="Basic"):
 
 @pytest.fixture()
 def seeded(client):
-    """Two notes in Default, one in JP - four cards total? No: Basic has one template."""
+    """Two notes in Default, one in JP, one card each."""
     add_note(client, "犬", "dog")
     add_note(client, "猫", "cat")
     client.post("/v1/decks", json={"name": "JP"})
@@ -98,7 +94,7 @@ class TestReads:
         assert calls == []  # no note loaded for a cheap select
 
         seeded.get("/v1/cards", params={"select": "id,deck_name,note_type_name"})
-        assert calls == []  # names come from SQL (6.165)
+        assert calls == []  # names come from SQL
 
         seeded.get("/v1/cards", params={"select": "id,fields"})
         assert len(calls) == 3  # one per card, only when asked
@@ -129,8 +125,6 @@ class TestReads:
         assert card["decay"] is None
 
     def test_fsrs_state_is_reported(self, seeded, col):
-        # FSRS shipped in 23.10, our floor, and is the default since 24.11 -
-        # memory state is part of a card, not an optional extra.
         from anki.cards import FSRSMemoryState
 
         cid = ids(seeded)[0]
@@ -147,8 +141,7 @@ class TestReads:
         assert row["desired_retention"] == pytest.approx(0.9)
 
     def test_fsrs_fields_degrade_on_older_anki(self, seeded, col):
-        # decay and last_review_time postdate memory_state - anki 23.10, our
-        # floor, has neither - so the reader must report null, not raise.
+        # On an Anki whose cards lack these, the reader reports null, not an error.
         cid = ids(seeded)[0]
         card = col.get_card(cid)
         row = seeded.get("/v1/cards", params={"where": f"id=={cid}", "shape": "object"}).json()[
@@ -219,11 +212,11 @@ class TestSuspendBury:
 
 class TestAffectedCounts:
     """
-    `affected` counts cards the call actually CHANGED, on every verb.
+    `affected` counts cards the call actually changed, on every verb.
 
-    Anki hands back a count for some scheduler ops and a bare OpChanges for
-    others; reporting "however many ids you sent" for the latter meant
-    unsuspending an unsuspended card claimed work it never did.
+    Anki returns a count for some scheduler ops and a bare OpChanges for others; the number
+    of ids sent would claim work that never happened, such as unsuspending an unsuspended
+    card.
     """
 
     def test_suspend_ignores_already_suspended(self, seeded):
@@ -464,8 +457,8 @@ class TestSetMemoryState:
         assert self._write(seeded, {"id": cid}).json()["affected"] == 0
 
     def test_decay_by_version(self, seeded, reset_settings, col):
-        # Per-card decay postdates the 23.10 floor: on a build without it the
-        # whole batch is refused up front (501); where it exists it round-trips.
+        # On an Anki without per-card decay the whole batch is refused up front (501);
+        # where it exists it round-trips.
         self._enable(reset_settings)
         cid = ids(seeded)[0]
         resp = self._write(seeded, {"id": cid, "decay": 0.2})
@@ -479,7 +472,7 @@ class TestSetMemoryState:
 
 
 class TestRetrievability:
-    """The want-gated FSRS recall probability, from Anki's own SQL function (Part B 8.2a)."""
+    """The want-gated FSRS recall probability, from Anki's own SQL function."""
 
     def _rows(self, client):
         return client.get(
@@ -726,8 +719,8 @@ class TestBatch:
 
 class TestKeysetListing:
     def test_bare_listing_never_enumerates_the_collection(self, seeded, col):
-        # The scan tier walks the primary key with LIMIT; find_cards("") was
-        # the old materialize-every-id path.
+        # The scan tier walks the primary key with LIMIT; find_cards("") would list
+        # every id.
         searches, sqls = [], []
         orig_find, orig_list = col.find_cards, col.db.list
         col.find_cards = lambda q, **kw: searches.append(q) or orig_find(q, **kw)

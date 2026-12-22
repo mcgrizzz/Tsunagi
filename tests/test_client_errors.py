@@ -1,7 +1,6 @@
 """
-A client's mistake is never a 500 (backlog 6.70). Each case here answered 500
-when a probe sent typical bad input to every /v1 write: duplicate ids, card id
-0, integers SQLite can't store, unusable file paths.
+A client's mistake is never a 500: duplicate ids, card id 0, integers SQLite can't store,
+unusable file paths.
 """
 
 import pytest

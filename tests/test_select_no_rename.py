@@ -1,6 +1,6 @@
 """
-`select` doesn't rename fields (backlog 6.76): `name:label` renamed the output
-key, a second name for every field that a client can give in one line itself.
+`select` doesn't rename fields: `name:label` would give every field a second name, which a
+client can do in one line itself.
 """
 
 import pytest

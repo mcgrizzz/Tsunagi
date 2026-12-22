@@ -4,7 +4,7 @@ Full-app tests for the FSRS surface: compute/evaluate jobs and the simulator.
 The fake QueryOp (tests/fakes/anki_stubs.py) runs synchronously, so a job is
 already terminal when the submit call returns - these tests assert final
 states. The `running` status, live progress, and abort-mid-flight are Qt
-main-thread behaviour, covered by the manual smoke checklist instead.
+main-thread behaviour and are not covered here.
 """
 
 import pytest
@@ -81,7 +81,7 @@ class TestJobRoutes:
         active = jobs.create("compute_params")
         resp = client.post(f"/v1/jobs/{active.id}:abort")
         # The route only raises the backend's abort flag; the status flips to
-        # `aborted` when the computation acknowledges (manual-smoke territory).
+        # `aborted` when the computation acknowledges.
         assert resp.status_code == 200
         assert resp.json()["status"] == "queued"
 

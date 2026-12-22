@@ -1,13 +1,12 @@
 """
-A client's mistake is never a 500 (backlog 6.70). Sends every /v1 write a
-plausible body built from its OpenAPI schema, then one bad value at a time in
-each field, nested one level: null, 0, -1, numbers beyond 64 bits, NaN, empty
-and odd strings, empty and repeated lists. Path ids get 0, -1, huge and
-unknown values. Whatever the answer, it must not be a 500.
+A client's mistake is never a 500. Sends every /v1 write a plausible body built from its OpenAPI
+schema, then one bad value at a time in each field, nested one level: null, 0, -1, numbers
+beyond 64 bits, NaN, empty and odd strings, empty and repeated lists. Path ids get 0, -1, huge
+and unknown values. Whatever the answer, it must not be a 500.
 
-Not probed here: actions on Anki's windows, the access prompt and check
-database need the real Qt main window (the stub has none; checked offscreen with real Anki), and
-sync, profile switch and exit reach outside the test collection.
+Not probed here: actions on Anki's windows, the access prompt and check database need the real
+Qt main window (the stub has none; checked offscreen with real Anki), and sync, profile switch
+and exit reach outside the test collection.
 """
 
 import json

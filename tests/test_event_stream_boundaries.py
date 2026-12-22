@@ -169,7 +169,7 @@ def test_gap_cannot_resume_a_closed_connection(event_broker, reset_settings, tra
         else:
             reset_settings.update(no_key_local_role="read_only")
             reason = "auth"
-            assert (await next_event(stream))[0] == "access.changed"  # 6.100
+            assert (await next_event(stream))[0] == "access.changed"
         assert (await next_event(stream))[:2] == ("close", {"reason": reason})
         with pytest.raises(StopAsyncIteration):
             await stream.__anext__()
@@ -209,4 +209,4 @@ def test_publish_from_another_thread_wakes_the_stream(event_broker):
 
     name, latency = asyncio.run(consume())
     assert name == "notes.stale"
-    assert latency < 0.05  # the old 250 ms poll averaged far more
+    assert latency < 0.05  # a 250 ms poll would average far more

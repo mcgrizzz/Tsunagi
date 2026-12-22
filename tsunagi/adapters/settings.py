@@ -25,7 +25,7 @@ NO_KEY_REMOTE = "No key, other devices"
 
 def approved_defaults(role_id: Any, approvals: Any) -> frozenset:
     """Add-on grants a built-in role has by default: approved undoable items are
-    part of Default's defaults, so "Reset to default" keeps them (2b-P)."""
+    part of Default's defaults, so "Reset to default" keeps them."""
     if role_id != "default" or not isinstance(approvals, dict):
         return frozenset()
     return frozenset(
@@ -107,7 +107,6 @@ class Settings:
             persist(cfg)  # writeConfig outside the lock
 
     def gate_enabled(self, name: str) -> bool:
-        """True if the opt-in gate `name` (a key under "gates") is enabled."""
         gates = self.get("gates") or {}
         # Anki keeps a saved "gates" dict whole, so gates added later fall back
         # to their defaults.
@@ -145,7 +144,7 @@ class Settings:
         not fall back to a No key row. A program on this computer (`program`,
         see from_program) that is granted anything also gets local_files: it
         could read the files itself, and the permission is for websites and
-        other devices (6.131).
+        other devices.
         """
         match = None
         if isinstance(key, str) and key:
@@ -184,7 +183,7 @@ class Settings:
         )
 
     def site_app(self, origin: Any) -> Optional[Dict[str, Any]]:
-        """The app of a website that asked for access (6.124), on or off."""
+        """The app of a website that asked for access, on or off."""
         for app in self.get("apps") or []:
             if isinstance(app, dict) and origin and app.get("origin") == origin:
                 return app
@@ -193,7 +192,7 @@ class Settings:
     def origin_allowed_with(self, origin: str, key: Any) -> bool:
         """
         An allowed origin, or a website's own origin with its app's key while
-        the app is on (6.124). Only with the key: otherwise a site you allowed
+        the app is on. Only with the key: otherwise a site you allowed
         as Read-only could leave the key out and get the keyless role.
         """
         if self.is_origin_allowed(origin):

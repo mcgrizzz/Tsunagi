@@ -1,4 +1,4 @@
-"""A deck or note type is named by its name or its id in every request (backlog 6.110)."""
+"""A deck or note type is named by its name or its id in every request."""
 
 import pytest
 
@@ -87,7 +87,6 @@ def test_add_cards_takes_ids(client, col, opened):
 
 
 def test_add_cards_prefills_only_with_a_deck_and_a_note_type(client, opened):
-    # It answered "Deck None not found" for a note type without a deck.
     response = client.post(
         "/v1/gui:add-cards", json={"note_type_name": "Basic", "fields": {"Front": "x"}}
     )

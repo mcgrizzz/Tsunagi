@@ -1,6 +1,7 @@
-"""Turning Tsunagi off in Tools > Add-ons offers to stop its server now
-(backlog 6.42); turning it back on in the same session starts the server
-again, and both say so."""
+"""
+Turning Tsunagi off in Tools > Add-ons offers to stop its server now; turning it back on in the
+same session starts the server again, and both say so.
+"""
 
 # isort: off
 # kiso_dev.harness sets Qt up for offscreen use before aqt loads, so it comes first.
@@ -31,7 +32,7 @@ def check(app, shots, base):
     ):
         manager.toggleEnabled(name, False)
         assert url() is None and not manager.addon_meta(name).enabled
-        # Said once the server has stopped: the stop lets requests in progress finish (6.80).
+        # Said once the server has stopped: the stop lets requests in progress finish.
         until(app, lambda: shown, 10, "Stop now never said it stopped")
         assert shown == ["Tsunagi's server stopped."], shown
         print("PASS: turning Tsunagi off stops its server when asked", flush=True)

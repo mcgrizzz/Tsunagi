@@ -406,7 +406,7 @@ async function narrowing() {
 }
 void narrowing;
 
-// Resending (6.143) and watching an app's own copy (6.144).
+// Resending, and watching an app's own copy.
 async function resending() {
   const note = { deck: "Default", noteType: "Basic", fields: { Front: "a" } };
   await anki.notes.create(note, { resendIfUnknown: true });

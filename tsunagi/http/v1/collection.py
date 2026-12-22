@@ -64,7 +64,7 @@ def _stats(start: float) -> dict:
 
 @router.get(
     "/v1/capabilities",
-    # Any accepted caller (backlog 6.62): an app missing permissions is the one
+    # Any accepted caller: an app missing permissions is the one
     # that most needs to read which, and why.
     openapi_extra=requires(PUBLIC, because="Shows any caller what it may do"),
     response_model=Capabilities,

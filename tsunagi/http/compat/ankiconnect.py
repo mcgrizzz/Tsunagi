@@ -80,7 +80,7 @@ def request_permission(
 ) -> Dict[str, Any]:
     """
     AnkiConnect requestPermission contract (API v6), and the approval flow
-    POST /v1/permissions:request shares (6.26).
+    POST /v1/permissions:request shares.
     Known/local callers are granted without a dialog; an unknown browser
     origin triggers a main-thread Yes/No dialog and, on accept, is persisted
     to cors_allowlist (picked up live by the CORS middleware).
@@ -258,7 +258,7 @@ def origin_allowed_for(
     AnkiConnect's rule: a request with no Origin (non-browser client) is fine,
     an allowlisted origin is fine, and requestPermission is always let through
     so a browser client can ask for access. A website that got its own key
-    (6.124) is let in with that key, as on /v1.
+    is let in with that key, as on /v1.
     """
     if origin is None:
         return True
