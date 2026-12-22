@@ -14,6 +14,9 @@ def fresh():
     return _migrate({})[0]
 
 
+FSRS_HELPER = "759844606"
+
+
 def draft_of(cfg):
     return page.page_draft(page.page_state(cfg, {}))
 
@@ -197,10 +200,100 @@ def test_invalid_approvals_are_refused(approvals):
 
 
 def test_the_page_lists_providers_and_their_actions():
-    providers = {p["id"]: p for p in page.providers_for_page()}
+    providers = {p["id"]: p for p in page.providers_for_page({FSRS_HELPER})}
     fsrs = providers["fsrs_helper"]
     assert fsrs["unsupported"]
     assert {a["key"]: a["impact"] for a in fsrs["actions"]}["fsrs_helper/easy_dates"] == "read"
+
+
+def test_the_page_hides_a_bundled_provider_whose_addon_is_not_installed():
+    assert "fsrs_helper" not in {p["id"] for p in page.providers_for_page(set())}
+
+
+def with_websites(text, cfg=None, **changes):
+    cfg = cfg or fresh()
+    draft = draft_of(cfg)
+    draft["values"]["cors_allowlist"] = text
+    return page.config_from_page(cfg, {**draft, **changes})
+
+
+@pytest.mark.parametrize(
+    "typed, stored",
+    [
+        ("https://app.asbplayer.dev/", "https://app.asbplayer.dev"),
+        ("HTTPS://App.Asbplayer.dev:443", "https://app.asbplayer.dev"),
+        ("http://pc_1.lan:80/", "http://pc_1.lan"),
+        ("http://192.168.1.5:3000", "http://192.168.1.5:3000"),
+        ("http://[::1]:8080", "http://[::1]:8080"),
+        ("chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn/", None),
+        ("safari-web-extension://4F2A-B1", "safari-web-extension://4F2A-B1"),
+        ("app://obsidian.md", "app://obsidian.md"),
+        ("file://", "file://"),
+        ("null", "null"),
+    ],
+)
+def test_a_website_is_stored_as_the_browser_sends_it(typed, stored):
+    new_cfg, _, errors = with_websites("http://localhost\n" + typed)
+    assert errors == []
+    assert new_cfg["cors_allowlist"] == ["http://localhost", stored or typed.rstrip("/")]
+
+
+@pytest.mark.parametrize(
+    "typed, says",
+    [
+        ("app.asbplayer.dev", "'app.asbplayer.dev' needs https:// in front (or http://)."),
+        ("localhost:3000", "needs https://"),
+        ("https://a.example/app/", "Use 'https://a.example'."),
+        ("https://a.example:3000?x=1", "Use 'https://a.example:3000'."),
+        ("https://*.example.com", "is not a website address"),
+        ("https://", "is not a website address"),
+        ("https://a.example, https://b.example", "is not a website address"),
+    ],
+)
+def test_a_website_that_could_never_match_is_refused(typed, says):
+    _, _, errors = with_websites(typed)
+    [error] = errors
+    assert says in error and (error.page, error.field) == ("web", "cors_allowlist")
+
+
+def test_a_website_saved_before_the_check_does_not_block_other_changes():
+    cfg = {**fresh(), "cors_allowlist": ["old.example"]}
+    draft = draft_of(cfg)
+    draft["values"]["log_level"] = "info"
+    new_cfg, _, errors = page.config_from_page(cfg, draft)
+    assert errors == [] and new_cfg["cors_allowlist"] == ["old.example"]
+
+
+def test_allowing_every_website_needs_confirming_once():
+    _, _, errors = with_websites("*")
+    assert [(e.page, e.field) for e in errors] == [("web", "confirmAnySite")]
+    new_cfg, _, errors = with_websites("*", confirm_any_site=True)
+    assert errors == [] and new_cfg["cors_allowlist"] == ["*"]
+    assert with_websites("*\nhttps://a.example", new_cfg)[2] == []
+
+
+def test_blocked_websites_and_programs_can_be_removed():
+    cfg = {
+        **fresh(),
+        "ankiconnect_ignore_origins": ["https://a.example", ["odd"], "https://a.example", "same"],
+        "ignored_programs": ["same"],
+    }
+    draft = draft_of(cfg)
+    assert [(b["kind"], b["name"]) for b in draft["blocked"]] == [
+        ("website", "https://a.example"),
+        ("website", "same"),
+        ("program", "same"),
+    ]
+    assert (
+        page.config_from_page(cfg, draft)[0]["ankiconnect_ignore_origins"]
+        == (cfg["ankiconnect_ignore_origins"])
+    )
+    draft["blocked"][0]["blocked"] = draft["blocked"][2]["blocked"] = False
+    meanwhile = {**cfg, "ignored_programs": ["same", "blocked while the page was open"]}
+    new_cfg, _, errors = page.config_from_page(meanwhile, draft)
+    assert errors == []
+    assert new_cfg["ankiconnect_ignore_origins"] == [["odd"], "same"]
+    assert new_cfg["ignored_programs"] == ["blocked while the page was open"]
 
 
 @pytest.mark.parametrize(

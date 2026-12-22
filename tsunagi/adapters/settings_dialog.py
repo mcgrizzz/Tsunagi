@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 import secrets
 from datetime import datetime
-from typing import Any, Dict, List, NamedTuple, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from .config import ADDON_PACKAGE, DEFAULTS
 from .settings import apply_config
@@ -76,8 +76,8 @@ FIELDS: Tuple[Field, ...] = (
         "cors_allowlist",
         "Access",
         "cors_list",
-        "Allowed website origins",
-        tooltip='Browser origins allowed to call the API. "*" allows all; '
+        "Websites that can use Anki",
+        tooltip='Websites allowed to call the API from a browser. "*" allows all; '
         '"http://localhost" also covers 127.0.0.1 and browser '
         "extensions. Applies immediately.",
     ),
@@ -135,8 +135,8 @@ GATE_INFO: Dict[str, Tuple[str, str]] = {
         (
             "Lets JavaScript in your cards and in other add-ons' pages inside Anki "
             "use the API. Leave off unless you use card templates or add-ons "
-            "built for it: a shared deck could otherwise read and change your "
-            "collection while you review."
+            "built for it: a shared deck could otherwise read, change or delete "
+            "your collection while you review."
         ),
     ),
 }
@@ -150,6 +150,33 @@ def _parse_cors(text: str) -> List[str]:
         if origin and origin not in out:
             out.append(origin)
     return out
+
+
+_ORIGIN = re.compile(r"file://|[a-z][a-z0-9+.-]*://([\w.-]+|\[[0-9a-f:.]+\])(:\d{1,5})?", re.ASCII)
+
+
+def clean_origin(line: str) -> str:
+    """As a browser sends it in Origin, which is compared exactly."""
+    scheme, sep, host = line.partition("://")
+    if not sep:
+        return line
+    scheme, host = scheme.lower(), host.removesuffix("/")
+    if scheme in ("http", "https"):
+        host = host.lower().removesuffix(":80" if scheme == "http" else ":443")
+    return f"{scheme}://{host}"
+
+
+def origin_problem(line: str) -> Optional[str]:
+    # "null" is what sandboxed pages send.
+    origin = clean_origin(line)
+    if origin in ("*", "null") or _ORIGIN.fullmatch(origin):
+        return None
+    if "://" not in line:
+        return f"{line!r} needs https:// in front (or http://)."
+    site = _ORIGIN.match(origin)
+    if site and origin[site.end()] in "/?#":
+        return f"{line!r} has more than the website's address. Use {site.group()!r}."
+    return f"{line!r} is not a website address, such as 'https://app.asbplayer.dev'."
 
 
 def form_values_from_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
@@ -183,6 +210,8 @@ def config_from_form(cfg: Dict[str, Any], values: Dict[str, Any]) -> Tuple[Dict[
             parsed: Any = int(values[f.key]) * MIB
         elif f.kind == "cors_list":
             parsed = _parse_cors(values[f.key])
+            if f.key == "cors_allowlist":
+                parsed = list(dict.fromkeys(map(clean_origin, parsed)))
             if parsed == list(cfg.get(f.key) or []):
                 continue
         elif f.kind == "text":

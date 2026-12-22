@@ -472,6 +472,51 @@ def check(app, screenshot):
         close(app, dlg)
         print("PASS: roles in a few words", flush=True)
 
+        before = store["cfg"]
+        store["cfg"] = {**before, "no_key_local_role": "default"}
+        dlg = open_page(app)
+        js(app, dlg, "go('web')")
+        assert js(app, dlg, "$('#anySite').hidden && $('#blocked') === null")
+        js(app, dlg, "setv('#cors_allowlist', 'app.asbplayer.dev'); $('#save').click()")
+        until(app, lambda: "needs https://" in js(app, dlg, "$('#errors').textContent"))
+        assert js(app, dlg, "document.activeElement.id") == "cors_allowlist"
+        if screenshot:
+            shoot(app, dlg, screenshot, "web-format")
+        js(app, dlg, "setv('#cors_allowlist', 'https://App.asbplayer.dev/\\n*')")
+        warning = js(app, dlg, "$('#anySite').textContent")
+        assert "every website I open" in warning and "change and delete" in warning, warning
+        if screenshot:
+            shoot(app, dlg, screenshot, "web-any-site")
+        js(app, dlg, "$('#save').click()")
+        until(app, lambda: js(app, dlg, "document.activeElement.id") == "confirmAnySite")
+        js(app, dlg, "$('#confirmAnySite').click(); $('#save').click()")
+        until(app, lambda: js(app, dlg, "$('#status').textContent === 'Saved'"))
+        assert store["cfg"]["cors_allowlist"] == ["https://app.asbplayer.dev", "*"]
+        assert js(app, dlg, "$('#anySite').hidden === false && $('#confirmAnySite') === null")
+        close(app, dlg)
+        store["cfg"] = {
+            **store["cfg"],
+            "cors_allowlist": ["http://localhost"],
+            "ankiconnect_ignore_origins": ["https://ads.example", "https://b.example"],
+            "ignored_programs": ["Old script"],
+        }
+        dlg = open_page(app)
+        js(app, dlg, "go('web')")
+        assert js(app, dlg, "document.querySelectorAll('#blocked tr').length") == 3
+        if screenshot:
+            shoot(app, dlg, screenshot, "web-blocked")
+        js(app, dlg, "$('#blocked button').click()")
+        assert js(app, dlg, "document.querySelectorAll('#blocked tr').length") == 2
+        js(app, dlg, "$('#revertPage').click()")
+        assert js(app, dlg, "document.querySelectorAll('#blocked tr').length") == 3
+        js(app, dlg, "$('#blocked button').click(); $('#save').click()")
+        until(app, lambda: js(app, dlg, "$('#status').textContent === 'Saved'"))
+        assert store["cfg"]["ankiconnect_ignore_origins"] == ["https://b.example"]
+        assert store["cfg"]["ignored_programs"] == ["Old script"]
+        close(app, dlg)
+        store["cfg"] = before
+        print("PASS: websites are checked, * needs confirming, blocked ones can go", flush=True)
+
         dlg = open_page(app)
         for role, risk, tip in (
             ("default", "Can see, change and delete everything in your collection.", True),
@@ -653,11 +698,9 @@ def check(app, screenshot):
         try:
             dlg = open_page(app)
             js(app, dlg, "go('addons')")
-            assert "Unavailable: FSRS Helper" in js(
-                app, dlg, "$('[data-provider=fsrs_helper]').textContent"
-            )
+            assert js(app, dlg, "$('[data-provider=fsrs_helper]') === null")
             card = js(app, dlg, "$('[data-provider=check_addon]').textContent")
-            assert "0 of 3 enabled" in card and "Can run it" not in card
+            assert "0 of 3 enabled" in card and "can't run until you enable them" in card, card
             if screenshot:
                 shoot(app, dlg, screenshot, "addons-disabled")
             js(app, dlg, "$('[data-approve-all=check_addon]').click()")

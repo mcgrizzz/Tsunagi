@@ -163,20 +163,26 @@ key no app has, gets the role of where it comes from:
 
 ![The Websites & Anki pages page](docs/images/settings-web.png)
 
-**Allowed website origins** (`cors_allowlist`) decides which web pages may
+**Websites that can use Anki** (`cors_allowlist`) decides which web pages may
 call Tsunagi from a browser. Tools outside a browser aren't affected.
 
 - The default `http://localhost` works as in AnkiConnect: it also allows
   `127.0.0.1` pages and **every browser extension**, which is why Yomitan
   works with no setup. Remove it to list extensions one by one.
-- Add a site as `https://app.asbplayer.dev` (with any port); `*` allows everything.
+- Add a site as `https://app.asbplayer.dev` (with any port). Saving tidies a
+  final slash or capitals, and refuses a line that could never match.
+- `*` allows every website you open, without asking you. The page says what
+  they could do, and asks you to confirm.
 - Clicking **Yes** on an AnkiConnect permission request adds the site here.
   Remove it to take access away.
+
+**Blocked** lists the websites and programs you chose **Don't ask again** for.
+**Remove** one to let it ask again. It shows only when there are some.
 
 **Allow card templates and add-on pages** (`gates.anki_page_scripts`, off)
 lets JavaScript inside Anki's own pages (your cards in the reviewer, other
 add-ons' pages) use the API. It's off because a shared deck's card template
-could otherwise read and change your collection while you study. These pages
+could otherwise read, change or delete your collection while you study. These pages
 can't ask for access; this switch is the only way.
 
 ## Add-ons
@@ -188,6 +194,7 @@ Actions other add-ons offer to apps
 An action runs only if it's enabled here **and** the app is allowed to run
 it (see Roles).
 
+- FSRS Helper's actions come with Tsunagi and show only when it's installed.
 - Reading an add-on's data doesn't need enabling.
 - Enabled actions you can undo join the Default role. Destructive ones (can't
   be undone) join only Everything.
@@ -277,9 +284,9 @@ select Tsunagi, **View Files**) and change the `config` section of `meta.json`.
 - `ankiconnect_ignore_origins` (default none): websites whose requests for
   access (AnkiConnect's `requestPermission` or `POST /v1/permissions:request`)
   are refused without asking. Choosing **Don't allow** with **Don't ask again
-  for this website** adds one. Remove it to let the site ask again.
+  for this website** adds one. **Websites & Anki pages** lists them.
 - `ignored_programs` (default none): the same for programs, by the name they
-  asked with (**Don't ask again for this program**).
+  asked with (**Don't ask again for this program**). Listed there too.
 - `ankiconnect_import_offered`, `ankiconnect_imported_at`, `config_version`:
   bookkeeping; don't edit. Set `ankiconnect_import_offered` to `false` to be
   asked again, at the next start, whether to take over from AnkiConnect.

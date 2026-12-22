@@ -73,7 +73,7 @@ const serverKeys = () => S.fields.filter((f) => f.key !== "cors_allowlist").map(
 function sliceOf(p, d) {
   if (p === "server") return serverKeys().map((k) => d.values[k]);
   if (p === "apps") return [d.apps, S.no_key_rows.map((r) => d[r.setting])];
-  if (p === "web") return [d.values.cors_allowlist, d.gates];
+  if (p === "web") return [d.values.cors_allowlist, d.gates, d.blocked];
   if (p === "roles") return d.roles;
   if (p === "addons") return d.addon_enabled;
   return null;  // requests: nothing to save
@@ -87,7 +87,11 @@ const REVERT = {
     for (const r of S.no_key_rows) d[r.setting] = saved[r.setting];
     d.confirm_remote = false;
   },
-  web: (d) => { d.values.cors_allowlist = saved.values.cors_allowlist; d.gates = clone(saved.gates); },
+  web: (d) => {
+    d.values.cors_allowlist = saved.values.cors_allowlist;
+    d.gates = clone(saved.gates);
+    d.blocked = clone(saved.blocked);
+  },
   roles: (d) => {
     // Keep new roles something still uses, so reverting here cannot break another page.
     const used = new Set([...d.apps.map((a) => a.role), ...S.no_key_rows.map((r) => d[r.setting])]);
@@ -339,7 +343,8 @@ function providerCard(p) {
         onclick: () => { ready.forEach((a) => setApproval(a, true)); changed(true); } }, "Enable all")),
     h("div", { class: "addon-status desc" },
       p.unsupported ? h("span", { class: "warn-text" }, "Unavailable: " + p.unsupported + ". Its actions cannot run.")
-                    : "Installed and loaded, so its actions can run.",
+                    : acts.some((a) => approved(a)) || !acts.length ? "Installed."
+                    : "Installed. Its actions can't run until you enable them.",
       notes.length ? " " + notes.join(" ") : ""),
     h("table", { class: "table actions" },
       h("colgroup", {}, h("col", { class: "c-approve" }), h("col", {})),
@@ -531,6 +536,31 @@ function addRole(name, grants, give) {
   document.getElementById("roleName").select();
 }
 
+const listsAnySite = (d) => d.values.cors_allowlist.split("\n").some((line) => line.trim() === "*");
+function anySiteWarning() {
+  if (!listsAnySite(draft)) return h("div", { id: "anySite", hidden: true });
+  const role = roleById(draft.no_key_local_role);
+  const can = h("b", {}, role?.grants.length ? roleSentence(role)
+    : "Nothing for now, because tools without a key on this computer have No access.");
+  return h("div", { id: "anySite", class: "warn" }, listsAnySite(saved)
+    ? ["* lets every website you open use Anki without asking you: ", can]
+    : h("div", { class: "check" },
+        h("input", { type: "checkbox", id: "confirmAnySite", "data-field": "confirmAnySite", checked: draft.confirm_any_site,
+                     onchange: (e) => { draft.confirm_any_site = e.target.checked; } }),
+        h("label", { for: "confirmAnySite" }, "I understand that * lets every website I open use Anki without asking me: ", can)));
+}
+
+function blockedCard() {
+  const blocked = draft.blocked.filter((b) => b.blocked);
+  return blocked.length > 0 && h("section", { class: "card flush", id: "blocked" },
+    h("div", { class: "card-head" }, h("h2", {}, "Blocked"),
+      h("div", { class: "help" }, "You chose \"Don't ask again\" for these, so they're refused when they ask to use Anki. " +
+        "Remove one to let it ask.")),
+    h("table", { class: "table" }, h("tbody", {}, blocked.map((b) =>
+      h("tr", {}, h("td", {}, b.name, b.kind === "program" && h("span", { class: "tag" }, "Program")),
+        h("td", { class: "end" }, link("Remove", () => { b.blocked = false; changed(true); }, { "aria-label": "Remove " + b.name })))))));
+}
+
 const userLinks = (users) => users.map((u, i) => [i ? ", " : "", link(u.label, () => showRow(u.at))]);
 
 const PAGE = {
@@ -601,12 +631,14 @@ const PAGE = {
 
   web() {
     return [
-      header("Websites & Anki pages", "Which web pages may call the API from a browser. Tools outside a browser are not affected."),
+      header("Websites & Anki pages", "Which web pages can use Anki. Tools outside a browser aren't affected."),
       h("section", { class: "card" },
-        h("h2", {}, "Allowed website origins"),
+        h("h2", {}, h("label", { for: "cors_allowlist" }, field("cors_allowlist").label)),
         input(field("cors_allowlist")),
-        h("div", { class: "help" }, "One per line, with http:// or https:// and any port. \"*\" allows all. " +
-          "\"http://localhost\" also covers 127.0.0.1 pages and browser extensions, as in AnkiConnect.")),
+        h("div", { class: "help" }, "One address per line, such as https://app.asbplayer.dev. " +
+          "Keep http://localhost: browser extensions such as Yomitan need it."),
+        anySiteWarning()),
+      blockedCard(),
       h("section", { class: "card" },
         h("h2", {}, "Anki's own pages"),
         S.gates.map((g) => h("div", { class: "check" },
@@ -621,8 +653,8 @@ const PAGE = {
     const orphans = Object.keys(draft.addon_enabled).filter((k) => !known.has(k));
     return [
       header("Add-ons", "Actions your add-ons offer to apps."),
-      h("p", { class: "rule" }, "An action runs only if it is enabled here and the app's role allows it (Roles). " +
-        "Reading data is always enabled; the role decides."),
+      h("p", { class: "rule" }, "An app can run an action only if it is enabled here and the app's role allows it. " +
+        "Enabling an action also allows it for the Default role, unless it is marked Destructive."),
       S.providers.length ? S.providers.map(providerCard)
         : h("section", { class: "card" }, h("p", { class: "empty" }, "No add-on offers actions.")),
       orphans.length > 0 && h("p", { class: "help", id: "orphanApprovals" },
@@ -684,6 +716,8 @@ function fixFor(e) {
       return at >= 0 && link("Open app", () => showRow(at));
     }
     case "key": case "site_key": return link("Open Apps & keys", () => go("apps"));
+    case "asked": if (!draft.blocked.some((b) => b.blocked && b.name === e.origin)) return null;
+      // falls through: the page lists it
     case "site": case "anki_page": return link("Open Websites & Anki pages", () => go("web"));
     case "host": return link("Open Connection", () => {
       sections.set("advanced", true);
@@ -1203,7 +1237,7 @@ Kiso.setup({
     shownPage = page;
   },
   afterRender: renderTakeover,
-  onChange: () => { refresh("connect", connectCard); refresh("startProblem", startProblemBox); },
+  onChange: () => { refresh("connect", connectCard); refresh("startProblem", startProblemBox); refresh("anySite", anySiteWarning); },
   // An error opens what its field is folded in, so Save can focus the field.
   onSaveError: (err) => {
     const row = /^app-(?:key|name)-(\d+)$/.exec(err.field || "");
