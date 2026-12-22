@@ -7,6 +7,7 @@ AnkiConnect action declares one in `registry.register(..., permission=...)`.
 Each app (and each of the two "No key" rows) has one role, and a role
 grants whole areas ("write") or single names ("write:notes").
 """
+
 from __future__ import annotations
 
 from contextvars import ContextVar
@@ -18,25 +19,37 @@ PUBLIC = "public"  # reachable by anyone who can reach the server
 # it means the handler checks the item; as a grant, every approved item.
 ADDON = "addon"
 
-_READ = ("notes", "cards", "decks", "deck_presets", "note_types", "tags", "reviews",
-         "media", "collection", "addons")
+_READ = (
+    "notes",
+    "cards",
+    "decks",
+    "deck_presets",
+    "note_types",
+    "tags",
+    "reviews",
+    "media",
+    "collection",
+    "addons",
+)
 _WRITE = ("notes", "cards", "decks", "deck_presets", "note_types", "tags", "reviews", "media")
 
-PERMISSIONS = frozenset({
-    PUBLIC,
-    *(f"read:{r}" for r in _READ),
-    *(f"write:{r}" for r in _WRITE),
-    "write",  # routes that can change anything (undo)
-    "gui",
-    "sync",
-    "manage",
-    "memory_state",
-    ADDON,
-    # Checked inside handlers or the event stream, not declared by a route.
-    "local_files",
-    "events:changes",
-    "events:reviews",
-})
+PERMISSIONS = frozenset(
+    {
+        PUBLIC,
+        *(f"read:{r}" for r in _READ),
+        *(f"write:{r}" for r in _WRITE),
+        "write",  # routes that can change anything (undo)
+        "gui",
+        "sync",
+        "manage",
+        "memory_state",
+        ADDON,
+        # Checked inside handlers or the event stream, not declared by a route.
+        "local_files",
+        "events:changes",
+        "events:reviews",
+    }
+)
 
 # What a role may list: any permission, or a whole area. Roles may also list
 # `addon:<provider>/<item>` names, which come from the providers (is_grant).
@@ -45,11 +58,15 @@ GRANTS = (PERMISSIONS - {PUBLIC}) | {p.split(":", 1)[0] for p in PERMISSIONS - {
 NO_ACCESS = "none"
 BUILTIN_ROLES: Dict[str, Dict] = {
     # Everything any AnkiConnect client can do, so swapping it in just works.
-    "default": {"name": "Default",
-                "grants": ["read", "write", "gui", "sync", "manage", "events:changes"]},
+    "default": {
+        "name": "Default",
+        "grants": ["read", "write", "gui", "sync", "manage", "events:changes"],
+    },
     "read_only": {"name": "Read-only", "grants": ["read", "events:changes"]},
-    "everything": {"name": "Everything", "grants": sorted(
-        {p.split(":", 1)[0] for p in PERMISSIONS - {PUBLIC}})},
+    "everything": {
+        "name": "Everything",
+        "grants": sorted({p.split(":", 1)[0] for p in PERMISSIONS - {PUBLIC}}),
+    },
     NO_ACCESS: {"name": "No access", "grants": []},
 }
 
@@ -67,13 +84,13 @@ def requires(permission: str) -> Dict[str, str]:
 
 def allows(grants: FrozenSet[str], permission: str) -> bool:
     """A grant covers its own name and, for an area, every name in it."""
-    return (permission == PUBLIC or permission in grants
-            or permission.split(":", 1)[0] in grants)
+    return permission == PUBLIC or permission in grants or permission.split(":", 1)[0] in grants
 
 
 @dataclass(frozen=True)
 class Caller:
     """Who sent a request: an app, or one of the two "No key" rows."""
+
     name: str
     role: str
     role_name: str
@@ -104,5 +121,7 @@ def current_denial(permission: str) -> str:
 def denied_message(caller: Caller, permission: str) -> str:
     if not caller.enabled:
         return f"{caller.name} is turned off; turn it on under Apps & keys in Tsunagi's settings"
-    return (f"{caller.name} has the role {caller.role_name!r}, which does not "
-            f"allow {permission}; change it in Tsunagi's settings")
+    return (
+        f"{caller.name} has the role {caller.role_name!r}, which does not "
+        f"allow {permission}; change it in Tsunagi's settings"
+    )

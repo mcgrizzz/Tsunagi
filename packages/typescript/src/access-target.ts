@@ -1,10 +1,19 @@
 // Internal identity metadata, kept off public objects and request payloads.
 export const accessTarget: unique symbol = Symbol("Tsunagi access target");
-export interface AccessTarget { readonly [accessTarget]: true }
-interface TargetDescription { readonly owner: object; readonly operation: string }
+export interface AccessTarget {
+  readonly [accessTarget]: true;
+}
+interface TargetDescription {
+  readonly owner: object;
+  readonly operation: string;
+}
 const targets = new WeakMap<object, TargetDescription>();
 
-export function registerAccess<T extends object>(target: T, owner: object, operation: string): T & AccessTarget {
+export function registerAccess<T extends object>(
+  target: T,
+  owner: object,
+  operation: string,
+): T & AccessTarget {
   targets.set(target, Object.freeze({ owner, operation }));
   return target as T & AccessTarget;
 }

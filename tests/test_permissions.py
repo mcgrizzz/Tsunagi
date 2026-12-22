@@ -20,16 +20,18 @@ def test_every_route_declares_a_known_permission():
 
 
 def test_every_compat_action_declares_a_known_permission():
-    undeclared = [a for a in registry.list_actions()
-                  if registry.permission_of(a) not in PERMISSIONS]
+    undeclared = [
+        a for a in registry.list_actions() if registry.permission_of(a) not in PERMISSIONS
+    ]
     assert registry.list_actions() and not undeclared
 
 
 def test_default_role_allows_every_ankiconnect_action():
     # Swapping Tsunagi in for AnkiConnect must just work.
     grants = frozenset(BUILTIN_ROLES["default"]["grants"])
-    assert [a for a in registry.list_actions()
-            if not allows(grants, registry.permission_of(a))] == []
+    assert [
+        a for a in registry.list_actions() if not allows(grants, registry.permission_of(a))
+    ] == []
 
 
 def test_unknown_permission_is_rejected():
@@ -58,34 +60,41 @@ def test_read_only_app_reads_but_cannot_write_through_v1(client, col, read_only)
     assert resp.status_code == 403
     assert resp.json()["detail"] == (
         "Dashboard has the role 'Read-only', which does not allow write:decks; "
-        "change it in Tsunagi's settings")
+        "change it in Tsunagi's settings"
+    )
     assert "Nope" not in [d.name for d in col.decks.all_names_and_ids()]
 
 
 def test_read_only_app_reads_but_cannot_write_through_ankiconnect(client, col, read_only):
     names = client.post("/", json={"action": "deckNames", "version": 6, "key": "ro"}).json()
     assert names == {"result": ["Default"], "error": None}
-    denied = client.post("/", json={"action": "createDeck", "version": 6, "key": "ro",
-                                    "params": {"deck": "Nope"}}).json()
+    denied = client.post(
+        "/", json={"action": "createDeck", "version": 6, "key": "ro", "params": {"deck": "Nope"}}
+    ).json()
     assert denied["result"] is None and "does not allow write:decks" in denied["error"]
     assert "Nope" not in [d.name for d in col.decks.all_names_and_ids()]
 
 
 def test_an_app_turned_off_is_refused_and_does_not_fall_back_to_no_key(client, col, reset_settings):
     # This computer's No key row stays Default, so falling back would let it in.
-    reset_settings.update(apps=[{"name": "Yomitan", "key": "yk", "role": "default", "enabled": False}])
+    reset_settings.update(
+        apps=[{"name": "Yomitan", "key": "yk", "role": "default", "enabled": False}]
+    )
     resp = client.get("/v1/decks", headers={"X-Api-Key": "yk"})
     assert resp.status_code == 403
     assert resp.json()["detail"] == (
-        "Yomitan is turned off; turn it on under Apps & keys in Tsunagi's settings")
+        "Yomitan is turned off; turn it on under Apps & keys in Tsunagi's settings"
+    )
     denied = client.post("/", json={"action": "deckNames", "version": 6, "key": "yk"}).json()
     assert denied["result"] is None and "Yomitan is turned off" in denied["error"]
     assert client.get("/v1/decks").status_code == 200  # keyless callers are unaffected
 
 
 def test_undo_needs_all_of_write(client, reset_settings):
-    reset_settings.update(roles={"notes": {"name": "Notes", "grants": ["write:notes", "gui"]}},
-                          no_key_local_role="notes")
+    reset_settings.update(
+        roles={"notes": {"name": "Notes", "grants": ["write:notes", "gui"]}},
+        no_key_local_role="notes",
+    )
     resp = client.post("/v1/gui:undo")
     assert resp.status_code == 403 and "does not allow write" in resp.json()["detail"]
 

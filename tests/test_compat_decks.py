@@ -2,10 +2,11 @@
 Wire-shape golden tests for the AnkiConnect deck and deck-config actions,
 quoted from canonical (git.sr.ht/~foosoft/anki-connect).
 """
+
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import DECKS_NEED_CARDS_TOO
+from tsunagi.shared.compat_errors import DECKS_NEED_CARDS_TOO
 
 
 def rpc(client, action, params=None, version=6):
@@ -16,9 +17,11 @@ def rpc(client, action, params=None, version=6):
 
 
 def add_note(client, front="犬", deck="Default"):
-    return rpc(client, "addNote", {"note": {
-        "deckName": deck, "modelName": "Basic",
-        "fields": {"Front": front, "Back": "x"}}})["result"]
+    return rpc(
+        client,
+        "addNote",
+        {"note": {"deckName": deck, "modelName": "Basic", "fields": {"Front": front, "Back": "x"}}},
+    )["result"]
 
 
 @pytest.fixture()
@@ -49,7 +52,9 @@ class TestChangeDeck:
     def test_moves_cards(self, seeded):
         target = cids(seeded, "deck:Default")
         assert rpc(seeded, "changeDeck", {"cards": target, "deck": "JP"}) == {
-            "result": None, "error": None}
+            "result": None,
+            "error": None,
+        }
         assert cids(seeded, "deck:Default") == []
 
     def test_creates_the_target_deck(self, seeded):
@@ -84,7 +89,9 @@ class TestDeleteDecks:
         # AnkiConnect checks each name against the decks left: deleting the
         # parent took the child with it (Yanki deletes both in one call).
         rpc(seeded, "createDeck", {"deck": "Gone::Child"})
-        resp = rpc(seeded, "deleteDecks", {"decks": ["Gone", "Gone::Child", "Gone"], "cardsToo": True})
+        resp = rpc(
+            seeded, "deleteDecks", {"decks": ["Gone", "Gone::Child", "Gone"], "cardsToo": True}
+        )
         assert resp == {"result": None, "error": None}
         assert not any(name.startswith("Gone") for name in rpc(seeded, "deckNames")["result"])
 
@@ -110,32 +117,41 @@ class TestDeckConfig:
         assert rpc(seeded, "getDeckConfig", {"deck": "JP"})["result"]["new"]["perDay"] == 40
 
     def test_save_unknown_id_is_false(self, seeded):
-        assert rpc(seeded, "saveDeckConfig",
-                   {"config": {"id": 999999, "name": "x"}})["result"] is False
+        assert (
+            rpc(seeded, "saveDeckConfig", {"config": {"id": 999999, "name": "x"}})["result"]
+            is False
+        )
 
     def test_clone_returns_new_id(self, seeded):
         new_id = rpc(seeded, "cloneDeckConfigId", {"name": "Cram"})["result"]
         assert isinstance(new_id, int) and new_id != 1
 
     def test_clone_from_unknown_is_false(self, seeded):
-        assert rpc(seeded, "cloneDeckConfigId",
-                   {"name": "Cram", "cloneFrom": 999999})["result"] is False
+        assert (
+            rpc(seeded, "cloneDeckConfigId", {"name": "Cram", "cloneFrom": 999999})["result"]
+            is False
+        )
 
     def test_set_config_id(self, seeded):
         new_id = rpc(seeded, "cloneDeckConfigId", {"name": "Cram"})["result"]
-        assert rpc(seeded, "setDeckConfigId",
-                   {"decks": ["JP"], "configId": new_id})["result"] is True
+        assert (
+            rpc(seeded, "setDeckConfigId", {"decks": ["JP"], "configId": new_id})["result"] is True
+        )
         assert rpc(seeded, "getDeckConfig", {"deck": "JP"})["result"]["id"] == new_id
 
     def test_set_config_id_unknown_deck_is_false(self, seeded):
-        assert rpc(seeded, "setDeckConfigId",
-                   {"decks": ["Nope"], "configId": 1})["result"] is False
+        assert rpc(seeded, "setDeckConfigId", {"decks": ["Nope"], "configId": 1})["result"] is False
 
     def test_set_config_validates_all_names_before_saving(self, seeded):
         new_id = rpc(seeded, "cloneDeckConfigId", {"name": "Cram"})["result"]
-        assert rpc(seeded, "setDeckConfigId", {
-            "decks": ["JP", "Nope"], "configId": new_id,
-        }) == {"result": False, "error": None}
+        assert rpc(
+            seeded,
+            "setDeckConfigId",
+            {
+                "decks": ["JP", "Nope"],
+                "configId": new_id,
+            },
+        ) == {"result": False, "error": None}
         assert rpc(seeded, "getDeckConfig", {"deck": "JP"})["result"]["id"] == 1
 
     @pytest.mark.parametrize("failed_save", [1, 2])
@@ -179,8 +195,14 @@ class TestDeckStats:
     def test_counts_per_deck(self, seeded):
         result = rpc(seeded, "getDeckStats", {"decks": ["JP"]})["result"]
         (stats,) = result.values()
-        assert set(stats) == {"deck_id", "name", "new_count", "learn_count",
-                              "review_count", "total_in_deck"}
+        assert set(stats) == {
+            "deck_id",
+            "name",
+            "new_count",
+            "learn_count",
+            "review_count",
+            "total_in_deck",
+        }
         assert stats["name"] == "JP"
         assert stats["new_count"] == 1 and stats["total_in_deck"] == 1
 
@@ -192,10 +214,16 @@ class TestDeckStats:
         reply = rpc(seeded, "getDeckStats", {"decks": ["Nope"]})
         assert reply["error"] is None
         did = rpc(seeded, "deckNamesAndIds")["result"]["Nope"]
-        assert reply["result"] == {str(did): {
-            "deck_id": did, "name": "Nope", "new_count": 0,
-            "learn_count": 0, "review_count": 0, "total_in_deck": 0,
-        }}
+        assert reply["result"] == {
+            str(did): {
+                "deck_id": did,
+                "name": "Nope",
+                "new_count": 0,
+                "learn_count": 0,
+                "review_count": 0,
+                "total_in_deck": 0,
+            }
+        }
 
 
 class TestMediaDirPath:

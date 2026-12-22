@@ -11,6 +11,7 @@ itemize, such as rows an undo restored with their old `mod`, stays `.stale`.
 The same quiet point sends `decks.counts` for decks whose due counts moved,
 after answers, suspends, deck changes, syncs and day rollover.
 """
+
 from __future__ import annotations
 
 import logging
@@ -20,7 +21,7 @@ from typing import Any, Callable, Dict, Iterable, Optional, Set, Tuple
 from .event_results import freeze_changes
 from .events import affected_resources, broker
 
-OP_DELAY = 0.5      # seconds of quiet before scanning after an operation
+OP_DELAY = 0.5  # seconds of quiet before scanning after an operation
 TYPING_DELAY = 2.0  # editor saves arrive while typing; wait for a pause
 _GRAVE_RESOURCES = {0: "cards", 1: "notes"}
 _GRAVE_TYPES = {name: kind for kind, name in _GRAVE_RESOURCES.items()}
@@ -44,8 +45,9 @@ class ChangeScan:
         self.graves = self._graves()
 
     def _graves(self) -> Set[Tuple[int, int]]:
-        return {(int(oid), int(kind)) for oid, kind in
-                self.col.db.all("select oid, type from graves")}
+        return {
+            (int(oid), int(kind)) for oid, kind in self.col.db.all("select oid, type from graves")
+        }
 
     def mark(self, flags: Iterable[str], *, typing: bool = False, counts: bool = False) -> None:
         if not (broker.wants("notes.stale") or broker.wants("reviews.stale")):
@@ -82,7 +84,8 @@ class ChangeScan:
 
         for table in ("notes", "cards"):
             for rid, mod in self.col.db.all(
-                    f"select id, mod from {table} where mod >= ?", self.since):
+                f"select id, mod from {table} where mod >= ?", self.since
+            ):
                 add(table, rid, mod, "created" if rid >= since_ms else "updated")
         for rid in self.col.db.list("select id from revlog where id >= ?", since_ms):
             add("reviews", rid, rid // 1000, "created")
@@ -107,13 +110,19 @@ class ChangeScan:
             except Exception:
                 found = {}  # collection closing: fall back to the flags alone
                 logging.getLogger(__name__).debug("Change scan failed", exc_info=True)
-            broker.publish("change", changes=found, by="ui",
-                           affected=affected_resources(flags), anki={"changes": flags})
+            broker.publish(
+                "change",
+                changes=found,
+                by="ui",
+                affected=affected_resources(flags),
+                anki={"changes": flags},
+            )
         if counts_due and broker.wants("decks.counts"):
             self.publish_counts()
 
     def _counts(self) -> Optional[Dict[int, Dict[str, int]]]:
         from .anki.decks import _deck_stats
+
         try:
             return _deck_stats(self.col)
         except Exception:
@@ -125,8 +134,11 @@ class ChangeScan:
         counts = self._counts()
         if counts is None:
             return
-        changed = [{"deck_id": did, **row} for did, row in counts.items()
-                   if did and self.counts.get(did) != row]  # 0 is the tree's root
+        changed = [
+            {"deck_id": did, **row}
+            for did, row in counts.items()
+            if did and self.counts.get(did) != row
+        ]  # 0 is the tree's root
         self.counts = counts
         if changed:
             broker.publish("decks.counts", decks=changed)

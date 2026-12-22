@@ -80,34 +80,46 @@ NAME : /[^\W\d]\w*/
 %ignore WS
 """
 
+
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class SelectScalar:
     path: Tuple[str, ...]
 
+
 # (key, allowed values): keep only the array elements whose key is one of them.
 ElementFilter = Tuple[str, FrozenSet[Scalar]]
 
+
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class SelectArrayPluck:
-    base: Tuple[str, ...]                      # ("flds",)
-    child: Optional[Tuple[str, ...]] = None    # None or ("name",)
+    base: Tuple[str, ...]  # ("flds",)
+    child: Optional[Tuple[str, ...]] = None  # None or ("name",)
     where: Optional[ElementFilter] = None
+
 
 @dataclass(frozen=True, **DATACLASS_SLOTS)
 class SelectArrayMulti:
     base: Tuple[str, ...]
-    children: Tuple[Tuple[str, ...], ...]      # each a path, such as ("name",)
+    children: Tuple[Tuple[str, ...], ...]  # each a path, such as ("name",)
     where: Optional[ElementFilter] = None
+
 
 SelectNode = Union[SelectScalar, SelectArrayPluck, SelectArrayMulti]
 
+
 @v_args(inline=True)
 class _SelectTransformer(Transformer):
+    def ARR(self, _):
+        return None  # every element: no filter
 
-    def ARR(self, _): return None   # every element: no filter
-    def DOT(self, _): return Discard
-    def LP(self, _):  return Discard
-    def RP(self, _):  return Discard
+    def DOT(self, _):
+        return Discard
+
+    def LP(self, _):
+        return Discard
+
+    def RP(self, _):
+        return Discard
 
     # start
     def start(self, *sels):
@@ -143,10 +155,15 @@ class _SelectTransformer(Transformer):
     def arr_multi(self, base_tok, where, items):
         return SelectArrayMulti(base=(str(base_tok),), children=tuple(items), where=where)
 
+
 _parser = Lark(_SELECT_GRAMMAR, parser="lalr", maybe_placeholders=False)
 
+
 class SelectParseError(ValueError): ...
+
+
 class SelectValidationError(ValueError): ...
+
 
 # Stateless (pure methods), so one instance serves every parse - same as
 # filtering's module-level transformer.
@@ -167,8 +184,10 @@ def parse_select_csv(select_text: str) -> List[SelectNode]:
     except UnexpectedInput as e:
         if getattr(e, "char", None) == ":":
             # name:alias renamed the output key until 6.76.
-            raise SelectParseError("select doesn't rename fields (name:alias); output keys are "
-                                   "the field names, so rename them in your app") from None
+            raise SelectParseError(
+                "select doesn't rename fields (name:alias); output keys are "
+                "the field names, so rename them in your app"
+            ) from None
         ctx = e.get_context(select_text)
         raise SelectParseError(
             f"Malformed select:\n{ctx}\n\n"
@@ -177,10 +196,11 @@ def parse_select_csv(select_text: str) -> List[SelectNode]:
             f"  - flds[] (array copy)\n"
             f"  - flds[].name (pluck field from array)\n"
             f"  - flds[].(name,ord) (multi-pluck)\n"
-            f"  - fields[name in [\"Front\",\"Back\"]] (only some elements)"
+            f'  - fields[name in ["Front","Back"]] (only some elements)'
         ) from None
     except Exception as e:
         raise SelectParseError(f"Malformed select: {e}") from e
+
 
 def _as_iterable_list(base_path: Tuple[str, ...]):
     """
@@ -193,6 +213,7 @@ def _as_iterable_list(base_path: Tuple[str, ...]):
     base = Coalesce(base_path, default=[])
     return Coalesce(base, default=[T])
 
+
 def _kept(values: List[Any], where: Optional[ElementFilter]) -> List[Any]:
     """The elements a filter keeps: mappings whose key holds one of its values.
     Anything but a list passes through, as it does for "[]"."""
@@ -203,11 +224,14 @@ def _kept(values: List[Any], where: Optional[ElementFilter]) -> List[Any]:
     def keep(value: Any) -> bool:
         try:
             return isinstance(value, Mapping) and value.get(key) in allowed
-        except TypeError:   # a list or dict under the key matches nothing
+        except TypeError:  # a list or dict under the key matches nothing
             return False
+
     return [v for v in values if keep(v)]
 
+
 # ---------- Cache directly on Tuple[SelectNode, ...] ----------
+
 
 @lru_cache(maxsize=128)
 def _build_spec(nodes: Tuple[SelectNode, ...]) -> Dict[str, object]:
@@ -237,7 +261,8 @@ def _build_spec(nodes: Tuple[SelectNode, ...]) -> Dict[str, object]:
         else:
             raise RuntimeError(f"Unknown node: {n!r}")
     return spec
-        
+
+
 def selection_include(nodes: Sequence[SelectNode]) -> Dict[str, Any]:
     """Pydantic include mask: convert only the values the projection reads."""
     include: Dict[str, Any] = {}
@@ -253,15 +278,19 @@ def selection_include(nodes: Sequence[SelectNode]) -> Dict[str, Any]:
         else:
             paths = list(node.children)
         if node.where is not None and paths:
-            paths.append((node.where[0],))   # the filter reads its key too
+            paths.append((node.where[0],))  # the filter reads its key too
         if len(node.base) != 1 or not paths or any(len(path) != 1 for path in paths):
             include[base] = True
         else:
-            include.setdefault(base, {"__all__": set()})["__all__"].update(path[0] for path in paths)
+            include.setdefault(base, {"__all__": set()})["__all__"].update(
+                path[0] for path in paths
+            )
     return include
 
 
-def _project_simple(obj: Mapping[str, Any], nodes: Sequence[SelectNode]) -> Optional[Dict[str, Any]]:
+def _project_simple(
+    obj: Mapping[str, Any], nodes: Sequence[SelectNode]
+) -> Optional[Dict[str, Any]]:
     """Direct lookups for single-level fields and arrays of dictionaries.
 
     Unusual shapes retain glom's behavior, including whole-projection failure.
@@ -281,20 +310,22 @@ def _project_simple(obj: Mapping[str, Any], nodes: Sequence[SelectNode]) -> Opti
             return None
         values = _kept(values, node.where)
         key = node.base[0]
-        if isinstance(node, SelectArrayPluck) and node.child is None:
-            result[key] = values
-            continue
-        if not all(isinstance(value, Mapping) for value in values):
-            return None
         if isinstance(node, SelectArrayPluck):
-            if len(node.child) != 1:
+            if node.child is None:
+                result[key] = values
+                continue
+            if len(node.child) != 1 or not all(isinstance(value, Mapping) for value in values):
                 return None
-            result[key] = [value.get(node.child[0]) for value in values]
+            field = node.child[0]
+            result[key] = [value.get(field) for value in values]
         else:
             if any(len(path) != 1 for path in node.children):
                 return None
-            result[key] = [{path[0]: value.get(path[0]) for path in node.children}
-                             for value in values]
+            if not all(isinstance(value, Mapping) for value in values):
+                return None
+            result[key] = [
+                {path[0]: value.get(path[0]) for path in node.children} for value in values
+            ]
     return result
 
 
@@ -309,10 +340,14 @@ def project_scalars(obj: Mapping[str, Any], nodes: Sequence[SelectNode]) -> Dict
     except Exception as e:
         raise SelectValidationError(f"Projection failed: {e}") from e
 
+
 def _is_scalar(value: Any) -> bool:
     return isinstance(value, _SCALAR_TYPES)
 
-def maybe_flatten(projected_rows: List[Dict[str, Any]], nodes: Sequence[SelectNode], shape: str) -> List[Any]:
+
+def maybe_flatten(
+    projected_rows: List[Dict[str, Any]], nodes: Sequence[SelectNode], shape: str
+) -> List[Any]:
     """Objects, whatever the select; shape=scalar returns the one selected
     field's bare values instead."""
     if not nodes or (shape or "object").lower() != "scalar":
@@ -326,6 +361,7 @@ def maybe_flatten(projected_rows: List[Dict[str, Any]], nodes: Sequence[SelectNo
     if not all(_is_scalar(v) for v in values):
         raise SelectValidationError("shape=scalar requires the selected field to be a scalar")
     return values
+
 
 def referenced_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
     """
@@ -346,6 +382,7 @@ def referenced_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:
         else:
             tops.add(n.base[0])
     return tops
+
 
 # So we can do data-fetching optimization later
 def selected_top_fields(select_text: Optional[str]) -> Optional[Set[str]]:

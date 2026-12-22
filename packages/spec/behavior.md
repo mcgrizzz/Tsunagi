@@ -14,10 +14,18 @@ either.
   they send, the responses they get and what the client must return. Every
   client runs them in its tests.
 - [`names.json`](names.json) is the client vocabulary that every client's
-  generator reads: names and the operations a client sends.
+  generator reads. It names resources and operations. `readOnlyPosts`
+  identifies named operations that use POST for a read even when the raw
+  endpoint accepts an idempotency key.
 - Each client also runs a live test against the real server in Tsunagi's
   CI (`tests/test_<language>_client.py`), covering the scenarios listed at
   the end of this page.
+
+Each named operation needs a shared example that expects its request through the
+client. Each query resource needs an example making its GET or POST query.
+A raw request alone only exercises the transport. Use
+`python tools/check.py` at the repository root to check coverage
+and the [case format](cases/README.md) against the published API snapshot.
 
 A change to client behavior changes this page and the cases in the same
 commit, and every client follows before it lands.
@@ -451,6 +459,13 @@ that listens: the access cache, `onAccessChange`, and the features below.
   when the last one leaves, or on `close()`. When a listener joins that
   needs something the connection doesn't carry, the client reconnects with
   the new union; listeners already there then see a new `ready`.
+- **Validating events.** Each event carries a JSON object whose `type` matches
+  the event name. A `close` may carry its reason alone. Invalid JSON, a
+  mismatched name or a malformed `ready`, `gap`, `access.changed` or `close`
+  ends the shared connection's listeners with a protocol error. A new
+  subscription can connect immediately. Allow unfamiliar event names and
+  extra fields. Each listener validates the message fields it uses. A bad
+  payload for a particular feature ends the affected subscription.
 - **Keeping it up.**
   - `ready` gives `heartbeat_ms`; with nothing received for three of those,
     the connection is dead.
@@ -553,7 +568,12 @@ under the resource's name, with the union of every listener's columns. The
 watch keeps a key's row from its latest message, cut to its own fields in
 its select's order, so its fingerprint matches a read's. A key whose latest
 message carried no row for it (an older server, a row that couldn't be read
-or is gone) is checked as below. Checking keys with rows:
+or is gone) is checked as below. A supplied row must be an object with a key
+of the declared type. Validate scalar keys against that same field before
+matching rows or building a related search. A malformed key or repeated page
+cursor ends the watch with a protocol error.
+
+Checking keys with rows:
 
 - Without a search or filters, no request: compare the rows.
 - With them, one request for which still match: the query narrowed to those
@@ -625,7 +645,9 @@ the app may not receive what it asked for, and returns a subscription.
   `operations["GET /v1/events"].options["cards.answered"]` to be available;
   otherwise it fails with a permission error carrying the report's reason.
 - **`collection.onSync`**: `started` and `finished` for each sync's `phase`.
-  Needs the `sync` option, like `cards.answered`.
+  Needs the `sync` option, like `cards.answered`. An unknown phase is a protocol
+  error for both sync listeners and watches. Never release pending changes on
+  an invalid phase.
 - **`decks.onCounts`**: `[{deckId, newCount, learnCount, reviewCount,
   totalInDeck}]`, from `decks.counts`. Fails with a permission error when
   `ready.resources` lacks `decks`.

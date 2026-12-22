@@ -6,6 +6,7 @@ request, so runtime changes (e.g. an origin granted via requestPermission)
 take effect immediately. Persistence is an injected callback so this module
 stays importable without aqt (tests construct their own Settings).
 """
+
 from __future__ import annotations
 
 import secrets
@@ -21,12 +22,15 @@ PersistFn = Callable[[Dict[str, Any]], None]
 NO_KEY_LOCAL = "No key, this computer"
 NO_KEY_REMOTE = "No key, other devices"
 
+
 def approved_defaults(role_id: Any, approvals: Any) -> frozenset:
     """Add-on grants a built-in role has by default: approved undoable items are
     part of Default's defaults, so "Reset to default" keeps them (2b-P)."""
     if role_id != "default" or not isinstance(approvals, dict):
         return frozenset()
-    return frozenset(f"{ADDON}:{item}" for item, impact in approvals.items() if impact == "undoable")
+    return frozenset(
+        f"{ADDON}:{item}" for item, impact in approvals.items() if impact == "undoable"
+    )
 
 
 def is_loopback_host(host: Any) -> bool:
@@ -70,8 +74,11 @@ class Settings:
 
     def is_blocked_anki_page(self, origin: Any) -> bool:
         """Anki's own page origin while gates.anki_page_scripts is off."""
-        return (origin is not None and origin == self.anki_page_origin
-                and not self.gate_enabled("anki_page_scripts"))
+        return (
+            origin is not None
+            and origin == self.anki_page_origin
+            and not self.gate_enabled("anki_page_scripts")
+        )
 
     def configure(self, config: Dict[str, Any], persist: Optional[PersistFn]) -> None:
         """
@@ -113,14 +120,20 @@ class Settings:
         if not isinstance(spec, dict):
             return BUILTIN_ROLES[NO_ACCESS]["name"], frozenset()
         grants = spec.get("grants")
-        grants = frozenset(g for g in grants if is_grant(g)) if isinstance(grants, list) else frozenset()
+        grants = (
+            frozenset(g for g in grants if is_grant(g)) if isinstance(grants, list) else frozenset()
+        )
         if role_id not in edited:
             grants |= approved_defaults(role_id, self.get("addon_enabled"))
         return str(spec.get("name") or role_id), grants
 
     def addon_enabled(self) -> Dict[str, str]:
         approvals = self.get("addon_enabled")
-        return {k: v for k, v in approvals.items() if isinstance(v, str)} if isinstance(approvals, dict) else {}
+        return (
+            {k: v for k, v in approvals.items() if isinstance(v, str)}
+            if isinstance(approvals, dict)
+            else {}
+        )
 
     def resolve_caller(self, key: Any, local: bool, program: bool = False) -> Caller:
         """
@@ -139,8 +152,11 @@ class Settings:
             for app in self.get("apps") or []:
                 app_key = app.get("key") if isinstance(app, dict) else None
                 # Compare against every app so timing does not reveal which matched.
-                if (isinstance(app_key, str) and app_key
-                        and secrets.compare_digest(key.encode(), app_key.encode())):
+                if (
+                    isinstance(app_key, str)
+                    and app_key
+                    and secrets.compare_digest(key.encode(), app_key.encode())
+                ):
                     match = match or app
         enabled = True
         if match is not None:
@@ -156,8 +172,16 @@ class Settings:
         program = local and program
         if program and grants:
             grants |= {"local_files"}
-        return Caller(name=name, role=str(role_id), role_name=role_name,
-                      grants=grants, key=key, local=local, enabled=enabled, program=program)
+        return Caller(
+            name=name,
+            role=str(role_id),
+            role_name=role_name,
+            grants=grants,
+            key=key,
+            local=local,
+            enabled=enabled,
+            program=program,
+        )
 
     def site_app(self, origin: Any) -> Optional[Dict[str, Any]]:
         """The app of a website that asked for access (6.124), on or off."""
@@ -176,9 +200,14 @@ class Settings:
             return True
         app = self.site_app(origin)
         app_key = app.get("key") if app else None
-        return (app is not None and app.get("enabled") is not False and isinstance(key, str)
-                and isinstance(app_key, str) and bool(app_key)
-                and secrets.compare_digest(key.encode(), app_key.encode()))
+        return (
+            app is not None
+            and app.get("enabled") is not False
+            and isinstance(key, str)
+            and isinstance(app_key, str)
+            and bool(app_key)
+            and secrets.compare_digest(key.encode(), app_key.encode())
+        )
 
     def add_cors_origin(self, origin: str) -> None:
         allowlist = list(self.get("cors_allowlist", []))
@@ -224,8 +253,10 @@ def make_persist(mw: Any) -> PersistFn:
     threads, so hop to the main thread for addonManager writes.
     Fire-and-forget is fine - the in-memory settings are already updated.
     """
+
     def _persist(c: Dict[str, Any]) -> None:
         mw.taskman.run_on_main(lambda: mw.addonManager.writeConfig(ADDON_PACKAGE, dict(c)))
+
     return _persist
 
 

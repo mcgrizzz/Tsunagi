@@ -38,8 +38,7 @@ def check_reviewer(app, screenshot):
         result = []
         # A page still loading has no body yet; a script that throws never
         # calls back, so read it defensively.
-        web.page().runJavaScript("document.body ? document.body.innerText : ''",
-                                 result.append)
+        web.page().runJavaScript("document.body ? document.body.innerText : ''", result.append)
         try:
             wait(lambda: bool(result))
         except AssertionError:
@@ -52,9 +51,12 @@ def check_reviewer(app, screenshot):
         try:
             wait(lambda: wanted in text(web))
         except AssertionError:
-            print(f"page never showed {wanted!r}: mw.state={aqt.mw.state!r} "
-                  f"reviewer.state={aqt.mw.reviewer.state!r} url={web.url().toString()!r} "
-                  f"{seen.get('callback', '')} last text={seen.get('text')!r}", flush=True)
+            print(
+                f"page never showed {wanted!r}: mw.state={aqt.mw.state!r} "
+                f"reviewer.state={aqt.mw.reviewer.state!r} url={web.url().toString()!r} "
+                f"{seen.get('callback', '')} last text={seen.get('text')!r}",
+                flush=True,
+            )
             raise
 
     def scripts_missing(web):
@@ -121,18 +123,10 @@ def check_reviewer(app, screenshot):
     assert reviewer.card.time_taken() < elapsed
     assert gui.ac_guiPlayAudio() is True
     assert gui.ac_guiShowAnswer() is True
-    wait(
-        lambda: (
-            reviewer.state == "answer"
-            and "Tsunagi reviewer answer" in text(reviewer.web)
-        )
-    )
+    wait(lambda: reviewer.state == "answer" and "Tsunagi reviewer answer" in text(reviewer.web))
     assert gui.ac_guiShowQuestion() is True
     wait(
-        lambda: (
-            reviewer.state == "question"
-            and "Tsunagi reviewer answer" not in text(reviewer.web)
-        )
+        lambda: reviewer.state == "question" and "Tsunagi reviewer answer" not in text(reviewer.web)
     )
     assert gui.ac_guiShowAnswer() is True
     wait_for_page(reviewer.web, "Tsunagi reviewer answer")

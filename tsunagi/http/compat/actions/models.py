@@ -5,6 +5,7 @@ Wire shapes and error strings mirror AnkiConnect exactly (clients
 string-match); full models are serialized with by_alias=True so keys match
 Anki's schema11 names (flds, tmpls, sortf, ...).
 """
+
 import re
 from typing import Any, Dict, List
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel
 from ....adapters.anki.models import (
     get_model_names_and_ids,
 )
-from ..errors import (
+from ....shared.compat_errors import (
     FIELD_NOT_FOUND,
     TEMPLATE_NOT_FOUND,
 )
@@ -125,6 +126,7 @@ class UpdateModelStylingParams(BaseModel):
 # The native adapters raise their own 404-shaped errors; canonical's strings
 # are different and clients match on them, so resolve here and raise those.
 
+
 def _raw_model(name: str) -> Dict[str, Any]:
     from ....adapters.anki.compat import read_models_raw
 
@@ -152,12 +154,12 @@ def _moved(names: List[str], name: str, index: int) -> List[str]:
 
 
 @registry.register("modelNames", permission="read:note_types")
-def ac_modelNames(params: Dict[str, Any]) -> List[str]:
+def ac_modelNames(_params: Dict[str, Any]) -> List[str]:
     return [d["name"] for d in get_model_names_and_ids()]
 
 
 @registry.register("modelNamesAndIds", permission="read:note_types")
-def ac_modelNamesAndIds(params: Dict[str, Any]) -> Dict[str, int]:
+def ac_modelNamesAndIds(_params: Dict[str, Any]) -> Dict[str, int]:
     return {d["name"]: d["id"] for d in get_model_names_and_ids()}
 
 
@@ -169,6 +171,7 @@ def ac_modelFieldNames(p: ModelFieldNamesParams) -> List[str]:
 # findModelsBy* return Anki's raw schema11 dict, exactly as AnkiConnect does.
 # Routing them through NoteTypeInfo would silently drop any schema11 key our
 # schema doesn't model - the v1 API is where the curated shape belongs.
+
 
 @registry.register("findModelsByName", params=FindModelsByNameParams, permission="read:note_types")
 def ac_findModelsByName(p: FindModelsByNameParams) -> List[Dict[str, Any]]:
@@ -189,6 +192,7 @@ def ac_findModelsById(p: FindModelsByIdParams) -> List[Dict[str, Any]]:
 # findModelsBy* does: NoteTypeField.font/size are Optional, so a curated shape
 # would turn "Anki always sets this" into a lying null.
 
+
 @registry.register("modelNameFromId", params=ModelIdParams, permission="read:note_types")
 def ac_modelNameFromId(p: ModelIdParams) -> str:
     from ....adapters.anki.compat import read_models_raw
@@ -196,7 +200,9 @@ def ac_modelNameFromId(p: ModelIdParams) -> str:
     return read_models_raw([p.modelId], by_id=True)[0]["name"]
 
 
-@registry.register("modelFieldDescriptions", params=ModelFieldNamesParams, permission="read:note_types")
+@registry.register(
+    "modelFieldDescriptions", params=ModelFieldNamesParams, permission="read:note_types"
+)
 def ac_modelFieldDescriptions(p: ModelFieldNamesParams) -> List[str]:
     flds = _raw_model(p.modelName)["flds"]
     try:
@@ -208,11 +214,14 @@ def ac_modelFieldDescriptions(p: ModelFieldNamesParams) -> List[str]:
 
 @registry.register("modelFieldFonts", params=ModelFieldNamesParams, permission="read:note_types")
 def ac_modelFieldFonts(p: ModelFieldNamesParams) -> Dict[str, Dict[str, Any]]:
-    return {f["name"]: {"font": f["font"], "size": f["size"]}
-            for f in _raw_model(p.modelName)["flds"]}
+    return {
+        f["name"]: {"font": f["font"], "size": f["size"]} for f in _raw_model(p.modelName)["flds"]
+    }
 
 
-@registry.register("modelFieldsOnTemplates", params=ModelFieldNamesParams, permission="read:note_types")
+@registry.register(
+    "modelFieldsOnTemplates", params=ModelFieldNamesParams, permission="read:note_types"
+)
 def ac_modelFieldsOnTemplates(p: ModelFieldNamesParams) -> Dict[str, List[List[str]]]:
     """{templateName: [[question fields], [answer fields]]} - canonical's parse."""
     out: Dict[str, List[List[str]]] = {}
@@ -238,8 +247,9 @@ def ac_modelFieldsOnTemplates(p: ModelFieldNamesParams) -> Dict[str, List[List[s
 
 @registry.register("modelTemplates", params=ModelFieldNamesParams, permission="read:note_types")
 def ac_modelTemplates(p: ModelFieldNamesParams) -> Dict[str, Dict[str, str]]:
-    return {t["name"]: {"Front": t["qfmt"], "Back": t["afmt"]}
-            for t in _raw_model(p.modelName)["tmpls"]}
+    return {
+        t["name"]: {"Front": t["qfmt"], "Back": t["afmt"]} for t in _raw_model(p.modelName)["tmpls"]
+    }
 
 
 @registry.register("modelStyling", params=ModelFieldNamesParams, permission="read:note_types")
@@ -248,6 +258,7 @@ def ac_modelStyling(p: ModelFieldNamesParams) -> Dict[str, str]:
 
 
 # --- creation and bulk edits --------------------------------------------
+
 
 @registry.register("createModel", params=CreateModelParams, permission="write:note_types")
 def ac_createModel(p: CreateModelParams) -> Dict[str, Any]:
@@ -260,20 +271,26 @@ def ac_createModel(p: CreateModelParams) -> Dict[str, Any]:
 def ac_findAndReplaceInModels(p: FindAndReplaceParams) -> int:
     from ....adapters.anki.compat import replace_in_models_raw
 
-    count, error = replace_in_models_raw(p.modelName, p.findText, p.replaceText, p.front, p.back, p.css)
+    count, error = replace_in_models_raw(
+        p.modelName, p.findText, p.replaceText, p.front, p.back, p.css
+    )
     if error is not None:
         raise ValueError(error)
     return count
 
 
-@registry.register("updateModelTemplates", params=UpdateModelTemplatesParams, permission="write:note_types")
+@registry.register(
+    "updateModelTemplates", params=UpdateModelTemplatesParams, permission="write:note_types"
+)
 def ac_updateModelTemplates(p: UpdateModelTemplatesParams) -> None:
     from ....adapters.anki.compat import update_model_raw
 
     update_model_raw(p.model, templates=True)
 
 
-@registry.register("updateModelStyling", params=UpdateModelStylingParams, permission="write:note_types")
+@registry.register(
+    "updateModelStyling", params=UpdateModelStylingParams, permission="write:note_types"
+)
 def ac_updateModelStyling(p: UpdateModelStylingParams) -> None:
     from ....adapters.anki.compat import update_model_raw
 
@@ -282,12 +299,17 @@ def ac_updateModelStyling(p: UpdateModelStylingParams) -> None:
 
 # --- template edits -----------------------------------------------------
 
-@registry.register("modelTemplateRename", params=TemplateRenameParams, permission="write:note_types")
+
+@registry.register(
+    "modelTemplateRename", params=TemplateRenameParams, permission="write:note_types"
+)
 def ac_modelTemplateRename(p: TemplateRenameParams) -> None:
     return _template_change(p, "rename", name=p.oldTemplateName, value=p.newTemplateName)
 
 
-@registry.register("modelTemplateReposition", params=TemplateRepositionParams, permission="write:note_types")
+@registry.register(
+    "modelTemplateReposition", params=TemplateRepositionParams, permission="write:note_types"
+)
 def ac_modelTemplateReposition(p: TemplateRepositionParams) -> None:
     return _template_change(p, "reposition", name=p.templateName, index=p.index)
 
@@ -307,7 +329,9 @@ def ac_modelFieldRename(p: FieldRenameParams) -> None:
     return _field_change(p, "rename", p.oldFieldName, value=p.newFieldName)
 
 
-@registry.register("modelFieldReposition", params=FieldRepositionParams, permission="write:note_types")
+@registry.register(
+    "modelFieldReposition", params=FieldRepositionParams, permission="write:note_types"
+)
 def ac_modelFieldReposition(p: FieldRepositionParams) -> None:
     return _field_change(p, "reposition", p.fieldName, index=p.index)
 
@@ -327,12 +351,16 @@ def ac_modelFieldSetFont(p: FieldSetFontParams) -> None:
     return _field_change(p, "font", p.fieldName, value=p.font)
 
 
-@registry.register("modelFieldSetFontSize", params=FieldSetFontSizeParams, permission="write:note_types")
+@registry.register(
+    "modelFieldSetFontSize", params=FieldSetFontSizeParams, permission="write:note_types"
+)
 def ac_modelFieldSetFontSize(p: FieldSetFontSizeParams) -> None:
     return _field_change(p, "size", p.fieldName, value=p.fontSize)
 
 
-@registry.register("modelFieldSetDescription", params=FieldSetDescriptionParams, permission="write:note_types")
+@registry.register(
+    "modelFieldSetDescription", params=FieldSetDescriptionParams, permission="write:note_types"
+)
 def ac_modelFieldSetDescription(p: FieldSetDescriptionParams) -> bool:
     return _field_change(p, "description", p.fieldName, value=p.description)
 

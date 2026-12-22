@@ -5,6 +5,7 @@ The Qt dialog is replaced by an injected fake; no aqt involved.
 All calls here use version 6, so successful replies are {"result","error"}
 envelopes (version semantics themselves are covered in test_compat_dispatcher).
 """
+
 import pytest
 from access import key_required
 from fastapi import FastAPI, Request
@@ -21,6 +22,7 @@ from tsunagi.http.compat.registry import registry
 ORIGIN = "https://allowed.test"
 OTHER = "https://unknown.test"
 
+
 @pytest.fixture(autouse=True, scope="module")
 def _test_echo_action():
     """
@@ -32,7 +34,7 @@ def _test_echo_action():
     """
     registry.register("testEcho", permission="public")(lambda params: {"echo": params or None})
     yield
-    registry._handlers.pop("testEcho", None)   # our mess, our cleanup
+    registry._handlers.pop("testEcho", None)  # our mess, our cleanup
     registry._permissions.pop("testEcho", None)
 
 
@@ -131,8 +133,10 @@ class TestEnvelopeOverHttp:
         @app.post("/")
         def endpoint(body: dict, request: Request):
             return handle_ankiconnect_rpc(
-                body, origin=request.headers.get("origin"),
-                settings=s, ask_permission=lambda o: False,
+                body,
+                origin=request.headers.get("origin"),
+                settings=s,
+                ask_permission=lambda o: False,
             )
 
         return TestClient(app)
@@ -143,7 +147,8 @@ class TestEnvelopeOverHttp:
         assert resp.json() == {"result": None, "error": API_KEY_ERROR}
 
     def test_request_permission_denied_envelope(self, client):
-        resp = client.post("/", json={"action": "requestPermission", "version": 6},
-                           headers={"Origin": OTHER})
+        resp = client.post(
+            "/", json={"action": "requestPermission", "version": 6}, headers={"Origin": OTHER}
+        )
         assert resp.status_code == 200
         assert resp.json() == {"result": {"permission": "denied"}, "error": None}

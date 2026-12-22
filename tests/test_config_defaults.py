@@ -42,16 +42,33 @@ class TestMigrate:
         # Kiso's dev watch (a DEV_WATCH file from `kiso sync`) replaced it.
         cfg, changed = _migrate({**DEFAULTS, "dev_watch_seconds": 1, "config_version": 4})
         assert changed
-        assert "dev_watch_seconds" not in cfg and cfg["config_version"] == DEFAULTS["config_version"]
+        assert (
+            "dev_watch_seconds" not in cfg and cfg["config_version"] == DEFAULTS["config_version"]
+        )
 
     def test_v6_renames_note_type_and_preset_grants(self):
         # The API took Anki's names (6.115): a saved role keeps what it allowed.
-        roles = {"miner": {"name": "Miner", "grants": [
-            "read:models", "write:models", "read:deck_configs", "write:deck_configs", "read:notes"]}}
+        roles = {
+            "miner": {
+                "name": "Miner",
+                "grants": [
+                    "read:models",
+                    "write:models",
+                    "read:deck_configs",
+                    "write:deck_configs",
+                    "read:notes",
+                ],
+            }
+        }
         cfg, changed = _migrate({**DEFAULTS, "roles": roles, "config_version": 5})
         assert changed
         assert cfg["roles"]["miner"]["grants"] == [
-            "read:note_types", "write:note_types", "read:deck_presets", "write:deck_presets", "read:notes"]
+            "read:note_types",
+            "write:note_types",
+            "read:deck_presets",
+            "write:deck_presets",
+            "read:notes",
+        ]
 
     def test_v2_install_gains_localhost_allowlist(self):
         # Pre-v3 installs have an empty allowlist, which blocks browser
@@ -61,8 +78,9 @@ class TestMigrate:
         assert cfg["cors_allowlist"] == ["http://localhost"]
 
     def test_migration_keeps_user_origins(self):
-        cfg, _ = _migrate({**DEFAULTS, "cors_allowlist": ["https://mine.test"],
-                           "config_version": 2})
+        cfg, _ = _migrate(
+            {**DEFAULTS, "cors_allowlist": ["https://mine.test"], "config_version": 2}
+        )
         assert cfg["cors_allowlist"] == ["http://localhost", "https://mine.test"]
 
     def test_user_values_preserved(self):

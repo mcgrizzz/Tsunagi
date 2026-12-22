@@ -6,7 +6,7 @@ CLIENT = {
     "name": "logseq-anki-sync",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Logseq blocks to Anki notes",
-    "kind": "sync",   # its heading on the site: mining, sync or other
+    "kind": "sync",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/debanjandhar12/logseq-anki-sync",
     "commit": "d4fb141",
     "read": "2026-12-05",
@@ -22,11 +22,15 @@ CLIENT = {
         "src/sync/tasks/SuspendUnsuspendNotesTask.ts",
         "src/addons/PreviewInAnki.ts",
     ],
-    "uses": ("invoke(): XMLHttpRequest POST, version 6, params always sent ({} when empty); "
-             "multi inner actions carry no version (so AnkiConnect answers them as version 4, bare)"),
-    "notes": ("Rejects a reply that doesn't have exactly two keys, error and result, and throws on a "
-              "truthy error. Matches updateModelTemplates's error text exactly. Writes go through multi "
-              "in batches of 128. guiBrowse and exportPackage (createBackup, a relative path) are not tested."),
+    "uses": (
+        "invoke(): XMLHttpRequest POST, version 6, params always sent ({} when empty); "
+        "multi inner actions carry no version (so AnkiConnect answers them as version 4, bare)"
+    ),
+    "notes": (
+        "Rejects a reply that doesn't have exactly two keys, error and result, and throws on a "
+        "truthy error. Matches updateModelTemplates's error text exactly. Writes go through multi "
+        "in batches of 128. guiBrowse and exportPackage (createBackup, a relative path) are not tested."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}

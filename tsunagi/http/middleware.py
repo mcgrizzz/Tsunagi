@@ -7,6 +7,7 @@ Pure ASGI instead of BaseHTTPMiddleware: neither needs the request body or a
 buffered response, and starlette's BaseHTTPMiddleware adds task-group
 overhead and streaming quirks.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -32,8 +33,15 @@ from ..shared.permissions import ADDON, PUBLIC, allows, current_caller, denied_m
 # - docs       : opened in a browser, where custom headers can't be sent. The
 #                schema leaks structure, not data, on a loopback-bound server.
 # - /v1/health : liveness probe; leaks nothing an open port doesn't already.
-AUTH_EXEMPT_PATHS = {"/", "/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect", "/v1/health",
-                     "/v1/permissions:request"}
+AUTH_EXEMPT_PATHS = {
+    "/",
+    "/docs",
+    "/redoc",
+    "/openapi.json",
+    "/docs/oauth2-redirect",
+    "/v1/health",
+    "/v1/permissions:request",
+}
 # Where a website not yet allowed asks to be: any origin may reach them (6.26).
 PERMISSION_PATHS = {"/", "/v1/permissions:request"}
 # The server session on every /v1 response, sent back on a resend as If-Session.
@@ -43,8 +51,13 @@ SESSION_HEADER = "Tsunagi-Session"
 # Set by a proxy in front of Tsunagi. Tailscale Serve always adds
 # Tailscale-User-Login and strips it from what clients send; the others are the
 # usual reverse-proxy headers. A local program sending one only loses access.
-PROXY_HEADERS = ("tailscale-user-login", "forwarded", "x-forwarded-for",
-                 "x-forwarded-host", "x-real-ip")
+PROXY_HEADERS = (
+    "tailscale-user-login",
+    "forwarded",
+    "x-forwarded-for",
+    "x-forwarded-host",
+    "x-real-ip",
+)
 
 
 def is_local_request(scope) -> bool:
@@ -87,6 +100,7 @@ def provided_key(scope) -> Any:
         # like the docs pages - cannot send custom headers. For this one
         # path the key is also accepted as a query parameter.
         from urllib.parse import parse_qs
+
         values = parse_qs(scope.get("query_string", b"").decode()).get("api_key")
         if values:
             provided = values[0]
@@ -110,9 +124,18 @@ class RequestLogMiddleware:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = Headers(scope=scope)
-        entry = {"time": time.time(), "method": scope["method"], "path": scope["path"],
-                 "origin": headers.get("origin"), "local": is_local_request(scope),
-                 "app": None, "action": None, "error": None, "status": None, "ms": None}
+        entry = {
+            "time": time.time(),
+            "method": scope["method"],
+            "path": scope["path"],
+            "origin": headers.get("origin"),
+            "local": is_local_request(scope),
+            "app": None,
+            "action": None,
+            "error": None,
+            "status": None,
+            "ms": None,
+        }
         scope[LOG_ENTRY] = entry
         start = time.perf_counter()
 
@@ -121,7 +144,9 @@ class RequestLogMiddleware:
                 # Listed once the answer starts, so an event stream shows while open.
                 entry["status"] = message["status"]
                 if entry["app"] is None and scope["path"] != "/":  # "/" names it from the body
-                    entry["app"] = self.settings.resolve_caller(provided_key(scope), entry["local"]).name
+                    entry["app"] = self.settings.resolve_caller(
+                        provided_key(scope), entry["local"]
+                    ).name
                 request_log.add(entry)
             await send(message)
 
@@ -153,8 +178,11 @@ class ApiKeyAuthMiddleware:
         if scope["method"] == "OPTIONS" or scope["path"] in AUTH_EXEMPT_PATHS:
             return await self.app(scope, receive, send)
 
-        caller = self.settings.resolve_caller(provided_key(scope), is_local_request(scope),
-                                              from_program(Headers(scope=scope).get("origin")))
+        caller = self.settings.resolve_caller(
+            provided_key(scope),
+            is_local_request(scope),
+            from_program(Headers(scope=scope).get("origin")),
+        )
         if LOG_ENTRY in scope:
             scope[LOG_ENTRY]["app"] = caller.name
         if caller.key is None and not caller.grants:
@@ -187,10 +215,16 @@ class SessionMiddleware:
         session = broker.session_id
         expected = Headers(scope=scope).get("if-session")
         if expected is not None and expected != session:
-            return await JSONResponse({"detail": (
-                "Anki restarted or switched profile since this write was first sent, so it may or "
-                "may not have happened. Check before writing again.")},
-                status_code=412, headers={SESSION_HEADER: session} if session else None)(scope, receive, send)
+            return await JSONResponse(
+                {
+                    "detail": (
+                        "Anki restarted or switched profile since this write was first sent, so it may or "
+                        "may not have happened. Check before writing again."
+                    )
+                },
+                status_code=412,
+                headers={SESSION_HEADER: session} if session else None,
+            )(scope, receive, send)
 
         async def send_session(message):
             if message["type"] == "http.response.start" and session:
@@ -210,14 +244,18 @@ class IdempotencyMiddleware:
     POST /v1/media record their whole response themselves.
     """
 
-    OWN = {("POST", "/v1/notes"), ("POST", "/v1/media")}
+    OWN = frozenset({("POST", "/v1/notes"), ("POST", "/v1/media")})
 
     def __init__(self, app):
         self.app = app
 
     async def __call__(self, scope, receive, send):
-        if (scope["type"] != "http" or scope["method"] in ("GET", "HEAD", "OPTIONS")
-                or not scope["path"].startswith("/v1/") or (scope["method"], scope["path"]) in self.OWN):
+        if (
+            scope["type"] != "http"
+            or scope["method"] in ("GET", "HEAD", "OPTIONS")
+            or not scope["path"].startswith("/v1/")
+            or (scope["method"], scope["path"]) in self.OWN
+        ):
             return await self.app(scope, receive, send)
         key = Headers(scope=scope).get("idempotency-key")
         if not key:
@@ -235,8 +273,15 @@ class IdempotencyMiddleware:
         fingerprint = hashlib.sha256(scope.get("query_string", b"") + b"\0" + body).hexdigest()
         try:
             journal = idempotency.open_journal(
-                (caller.name if caller else "", idempotency.collection(), scope["method"], scope["path"], key),
-                fingerprint)
+                (
+                    caller.name if caller else "",
+                    idempotency.collection(),
+                    scope["method"],
+                    scope["path"],
+                    key,
+                ),
+                fingerprint,
+            )
         except ValidationError as exc:
             return await JSONResponse({"detail": str(exc)}, status_code=400)(scope, receive, send)
 
@@ -290,8 +335,12 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
         parsed = urlsplit("//" + authority)
         # Reject userinfo, paths and malformed ports instead of extracting a
         # trusted name from an invalid HTTP authority.
-        if (parsed.netloc != authority or parsed.username is not None
-                or parsed.hostname is None or authority.endswith(":")):
+        if (
+            parsed.netloc != authority
+            or parsed.username is not None
+            or parsed.hostname is None
+            or authority.endswith(":")
+        ):
             return False
         _ = parsed.port
         hostname = parsed.hostname
@@ -302,7 +351,8 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
     # Names this computer is reached by through a proxy (allowed_hosts), e.g.
     # the tailnet name in front of Tailscale Serve.
     if isinstance(allowed_hosts, list) and hostname.lower() in (
-            str(h).strip().lower() for h in allowed_hosts):
+        str(h).strip().lower() for h in allowed_hosts
+    ):
         return True
     try:
         address = ip_address(hostname)
@@ -345,10 +395,15 @@ class DynamicCORSMiddleware:
         headers = Headers(scope=scope)
         # Host is a trust boundary even without Origin (same-origin GETs),
         # and before the compatibility permission handshake or CORS allowlist.
-        if not _host_allowed(headers, self.settings.get("host", "127.0.0.1"),
-                             self.settings.get("allowed_hosts") or []):
+        if not _host_allowed(
+            headers,
+            self.settings.get("host", "127.0.0.1"),
+            self.settings.get("allowed_hosts") or [],
+        ):
             return await PlainTextResponse("Disallowed Host header", status_code=403)(
-                scope, receive, send,
+                scope,
+                receive,
+                send,
             )
         origin = headers.get("origin")
         if origin is None:  # not a cross-origin browser request
@@ -366,22 +421,29 @@ class DynamicCORSMiddleware:
         # Preflight
         if scope["method"] == "OPTIONS" and "access-control-request-method" in headers:
             if same_origin or self.settings.is_origin_allowed(origin) or asks or site_app:
-                resp = PlainTextResponse("OK", headers={
-                    # Echo the concrete origin, never the literal "*"
-                    "Access-Control-Allow-Origin": origin,
-                    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
-                    "Access-Control-Allow-Headers": headers.get("access-control-request-headers", "*"),
-                    "Access-Control-Max-Age": "600",
-                    "Vary": "Origin",
-                })
+                resp = PlainTextResponse(
+                    "OK",
+                    headers={
+                        # Echo the concrete origin, never the literal "*"
+                        "Access-Control-Allow-Origin": origin,
+                        "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+                        "Access-Control-Allow-Headers": headers.get(
+                            "access-control-request-headers", "*"
+                        ),
+                        "Access-Control-Max-Age": "600",
+                        "Vary": "Origin",
+                    },
+                )
             else:
-                resp = PlainTextResponse("Disallowed CORS origin", status_code=403,
-                                         headers={"Vary": "Origin"})
+                resp = PlainTextResponse(
+                    "Disallowed CORS origin", status_code=403, headers={"Vary": "Origin"}
+                )
             return await resp(scope, receive, send)
 
         # Actual request
         allowed = same_origin or self.settings.origin_allowed_with(origin, provided_key(scope))
         if allowed or (asks and scope["method"] == "POST"):
+
             async def send_with_cors(message):
                 if message["type"] == "http.response.start":
                     hdrs = MutableHeaders(scope=message)
@@ -389,9 +451,13 @@ class DynamicCORSMiddleware:
                     hdrs["Access-Control-Expose-Headers"] = SESSION_HEADER
                     hdrs.append("Vary", "Origin")
                 await send(message)
+
             return await self.app(scope, receive, send_with_cors)
 
-        detail = ("This website has its own key in Tsunagi: send it as X-Api-Key, or ask for access "
-                  "again" if site_app else "Disallowed CORS origin")
+        detail = (
+            "This website has its own key in Tsunagi: send it as X-Api-Key, or ask for access again"
+            if site_app
+            else "Disallowed CORS origin"
+        )
         resp = PlainTextResponse(detail, status_code=403, headers={"Vary": "Origin"})
         await resp(scope, receive, send)

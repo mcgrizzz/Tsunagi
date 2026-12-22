@@ -4,6 +4,7 @@ arrives on that thread, so waiting there can only time out: it took the whole
 op_timeout_seconds (forever with FOREVER) and then reported Anki as busy. It
 now fails at once and says why.
 """
+
 import time
 
 import pytest
@@ -18,16 +19,23 @@ def deferred(monkeypatch):
     queued = []
     for cls in (anki_stubs.QueryOp, anki_stubs.CollectionOp):
         real = cls.run_in_background
-        monkeypatch.setattr(cls, "run_in_background",
-                            lambda self, *a, _real=real, **k: queued.append(lambda: _real(self, *a, **k)))
+        monkeypatch.setattr(
+            cls,
+            "run_in_background",
+            lambda self, *a, _real=real, **k: queued.append(lambda: _real(self, *a, **k)),
+        )
     monkeypatch.setattr(ops, "op_timeout", lambda: 5.0)
     return queued
 
 
-@pytest.mark.parametrize("call", [
-    lambda: ops.query_op_call(lambda col: col.note_count()),
-    lambda: ops.collection_op_call(lambda col: col.set_config("tsunagi_probe", 1)),
-], ids=["read", "write"])
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: ops.query_op_call(lambda col: col.note_count()),
+        lambda: ops.collection_op_call(lambda col: col.set_config("tsunagi_probe", 1)),
+    ],
+    ids=["read", "write"],
+)
 def test_a_wait_on_the_main_thread_fails_at_once(col, deferred, call):
     start = time.perf_counter()
     with pytest.raises(RuntimeError, match="main thread"):

@@ -1,5 +1,6 @@
 """Workarounds for Anki behaviour that slows requests down. Each returns its undo,
 which the add-on's teardown runs, so a reload leaves nothing behind."""
+
 from __future__ import annotations
 
 import sys
@@ -14,13 +15,15 @@ def unseen(mw: Any) -> bool:
     Windows is asked only on Qt's native Windows platform: elsewhere (offscreen,
     as in the checks) the window id is no window handle."""
     from aqt.qt import QGuiApplication
+
     if sys.platform == "win32" and QGuiApplication.platformName() == "windows":
         try:
             import ctypes
+
             user32 = ctypes.windll.user32
             window = int(mw.winId())
             return bool(user32.IsIconic(window)) or user32.GetForegroundWindow() != window
-        except Exception:
+        except Exception:  # noqa: S110 (fall back to Qt if the Windows focus check fails)
             pass
     return bool(mw.isMinimized())
 
@@ -52,8 +55,9 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
     def current_window() -> Any:
         window = original()
         from .settings import settings
+
         if window is mw and settings.get("defer_unseen_redraws", True) and unseen(mw):
-            owed.start()   # a redraw is owed once the window is seen again
+            owed.start()  # a redraw is owed once the window is seen again
             return None
         return window
 
@@ -62,7 +66,7 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
             owed.stop()
             on_focus = getattr(mw, "on_focus_did_change", None)
             if on_focus is not None:
-                on_focus(mw, None)   # redraws only a screen marked out of date
+                on_focus(mw, None)  # redraws only a screen marked out of date
 
     class Restored(QObject):
         def eventFilter(self, obj: Any, event: Any) -> bool:
@@ -117,6 +121,6 @@ def free_progress_timers(mw: Any) -> Callable[[], None]:
 
     def undo() -> None:
         if progress.__dict__.get("start") is start:
-            del progress.start   # back to the class's own
+            del progress.start  # back to the class's own
 
     return undo

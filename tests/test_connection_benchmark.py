@@ -51,14 +51,17 @@ def response(payload):
     return f"HTTP/1.1 200 OK\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body
 
 
-@pytest.mark.parametrize(("raw", "expected"), [
-    (response({"result": [1, 2], "error": None}), "ok"),
-    (response({"result": [1], "error": None}), "invalid_response"),
-    (response({"result": None, "error": "busy"}), "api_error"),
-    (b"HTTP/1.1 503 Service Unavailable\r\n\r\n", "http_error"),
-    (b"", "closed_without_response"),
-    (b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{}", "truncated_response"),
-])
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        (response({"result": [1, 2], "error": None}), "ok"),
+        (response({"result": [1], "error": None}), "invalid_response"),
+        (response({"result": None, "error": "busy"}), "api_error"),
+        (b"HTTP/1.1 503 Service Unavailable\r\n\r\n", "http_error"),
+        (b"", "closed_without_response"),
+        (b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\n{}", "truncated_response"),
+    ],
+)
 def test_outcomes_include_complete_response_validation(raw, expected):
     async def scenario():
         async def handler(reader, writer):
@@ -66,8 +69,12 @@ def test_outcomes_include_complete_response_validation(raw, expected):
             await writer.drain()
 
         async with server(handler) as endpoint:
-            result = await exchange(endpoint, wire_request(endpoint, "/"), 1,
-                                    lambda data: validate_ids(data, False, ids_digest([2, 1])))
+            result = await exchange(
+                endpoint,
+                wire_request(endpoint, "/"),
+                1,
+                lambda data: validate_ids(data, False, ids_digest([2, 1])),
+            )
             assert result["outcome"] == expected
             if expected == "http_error":
                 assert result["http_status"] == 503
@@ -83,7 +90,7 @@ def test_deadline_and_simultaneous_burst():
             await reader.read()
 
         async with server(stalled) as endpoint:
-            result = await burst(endpoint, wire_request(endpoint, "/"), 8, .05, None)
+            result = await burst(endpoint, wire_request(endpoint, "/"), 8, 0.05, None)
             assert result["attempted"] == 8
             assert result["outcomes"] == {"timeout": 8}
             assert result["success_median_ms"] is None
@@ -145,6 +152,10 @@ def test_stalled_upload_probe_and_recovery():
 
 
 def test_endpoint_rejects_credentials_and_header_injection():
-    for url in ("http://user:secret@localhost:7777", "http://localhost/extra", "http://localhost\r\nInjected:yes"):
+    for url in (
+        "http://user:secret@localhost:7777",
+        "http://localhost/extra",
+        "http://localhost\r\nInjected:yes",
+    ):
         with pytest.raises(ValueError):
             Endpoint.parse(url)

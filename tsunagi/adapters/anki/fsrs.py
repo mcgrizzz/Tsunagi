@@ -6,22 +6,27 @@ and newer) has the same methods and arguments. `capabilities` still checks that
 each method exists, so an Anki release that removes one reports that operation
 as unsupported instead of failing inside a request.
 
-compute_params/evaluate_params are plain (col, ...) functions on purpose: they
-can outlive op_timeout_seconds, so the router runs them through query_op_run_async and
-tracks completion in the job store instead of blocking.
+Parameter jobs can outlive op_timeout_seconds. Run them through Anki's query
+worker and report completion through the job store.
 """
+
 from typing import Any, Dict, Optional
 
 from anki.collection import Collection
 from anki.scheduler_pb2 import SimulateFsrsReviewRequest
 
-from ...shared.errors import UnsupportedAnkiVersionError
+from ...shared.errors import (
+    CollectionUnavailableError,
+    UnsupportedAnkiVersionError,
+    anki_error_detail,
+)
 from ...shared.schemas.fsrs import (
     ComputeParamsRequest,
     EvaluateParamsRequest,
     SimulateRequest,
 )
-from ..ops import as_query_op, call_on_main
+from ..jobs import Job, jobs
+from ..ops import as_query_op, call_on_main, query_op_run_async
 
 # Backend method behind each operation. evaluate_params_legacy is the one that
 # evaluates the parameters the caller sends; evaluate_params takes none.
@@ -53,19 +58,60 @@ def _require(be: Any, name: str) -> None:
         raise UnsupportedAnkiVersionError(name.replace("_", "-"))
 
 
-def check_supported(req: Any) -> None:
-    """
-    Pre-submit guard, safe from the request thread: only method checks on the
-    backend, no collection reads. Lets the route answer 501 immediately
-    instead of parking the refusal inside a background job.
-    """
-    from aqt import mw
+class _AbortedBeforeStart(Exception):
+    """The abort beat the computation to the backend - honored, not raced."""
 
-    from ...shared.errors import CollectionUnavailableError
+
+def submit_job(req: ComputeParamsRequest | EvaluateParamsRequest) -> Job:
+    """Refuse unsupported jobs before submission. Keep collection reads on the worker."""
+    from aqt import mw
 
     if mw.col is None:
         raise CollectionUnavailableError()
-    _require(mw.col._backend, "compute_params" if isinstance(req, ComputeParamsRequest) else "evaluate_params")
+    if isinstance(req, ComputeParamsRequest):
+        kind, run = "compute_params", compute_params
+    else:
+        kind, run = "evaluate_params", evaluate_params
+    _require(mw.col._backend, kind)
+
+    def submit(job):
+        query_op_run_async(
+            lambda col: op(job, col),
+            on_success=lambda result: on_success(job, result),
+            on_failure=lambda exc: jobs.fail(
+                job.id,
+                anki_error_detail(exc),
+                aborted=(
+                    isinstance(exc, _AbortedBeforeStart) or type(exc).__name__ == "Interrupted"
+                ),
+            ),
+        )
+
+    def op(job, col):
+        jobs.mark_running(job.id)
+        # Anki's backend clears its global abort flag when a computation
+        # starts, so an abort raised between submit and here would be lost.
+        # Honor it ourselves before entering the backend.
+        if jobs.abort_requested(job.id):
+            raise _AbortedBeforeStart("aborted before the computation started")
+        return run(col, req)
+
+    def on_success(job, result):
+        # Anki's abort flag is unreliable around these computations (cleared
+        # twice per run, and the revlog-load phase never checks it), so an
+        # acknowledged abort could otherwise still end in `done` - a coin-flip
+        # contract. These jobs are pure reads, so honoring the abort by
+        # discarding the result misreports nothing about the collection.
+        if jobs.abort_requested(job.id):
+            jobs.fail(
+                job.id,
+                "aborted; the computation had already finished and its result was discarded",
+                aborted=True,
+            )
+        else:
+            jobs.finish(job.id, result)
+
+    return jobs.start(kind, submit)
 
 
 def compute_params(col: Collection, req: ComputeParamsRequest) -> Dict[str, Any]:
@@ -93,8 +139,11 @@ def evaluate_params(col: Collection, req: EvaluateParamsRequest) -> Dict[str, fl
     """Log loss / RMSE of the given parameters against the matching history."""
     be = col._backend
     _require(be, "evaluate_params")
-    resp = be.evaluate_params_legacy(search=req.search, params=req.params,
-                                     ignore_revlogs_before_ms=req.ignore_revlogs_before_ms or 0)
+    resp = be.evaluate_params_legacy(
+        search=req.search,
+        params=req.params,
+        ignore_revlogs_before_ms=req.ignore_revlogs_before_ms or 0,
+    )
     return {"log_loss": float(resp.log_loss), "rmse_bins": float(resp.rmse_bins)}
 
 
@@ -116,8 +165,9 @@ def simulate(col: Collection, req: SimulateRequest) -> Dict[str, Any]:
     _require(col._backend, "simulate")
     resp = col._backend.simulate_fsrs_review(_simulate_proto(req))
     return {
-        "accumulated_knowledge_acquisition":
-            [float(v) for v in resp.accumulated_knowledge_acquisition],
+        "accumulated_knowledge_acquisition": [
+            float(v) for v in resp.accumulated_knowledge_acquisition
+        ],
         "daily_review_count": [int(v) for v in resp.daily_review_count],
         "daily_new_count": [int(v) for v in resp.daily_new_count],
         "daily_time_cost": [float(v) for v in resp.daily_time_cost],
@@ -156,7 +206,7 @@ def read_progress() -> Optional[Dict[str, int]]:
         if active in ("compute_params", "compute_retention"):
             sub = getattr(progress, active)
             return {"current": int(sub.current), "total": int(sub.total)}
-    except Exception:
+    except Exception:  # noqa: S110 (progress is optional even when the UI times out)
         pass
     return None
 

@@ -1,6 +1,7 @@
 """
 Unit tests for the job store - pure stdlib, no collection needed.
 """
+
 import pytest
 
 from tsunagi.adapters.jobs import MAX_JOBS, JobStore
@@ -40,8 +41,13 @@ class TestLifecycle:
     def test_snapshot_is_a_plain_dict(self, store):
         job = store.create("evaluate_params")
         snap = store.snapshot(job.id)
-        assert snap == {"id": job.id, "kind": "evaluate_params",
-                        "status": "queued", "result": None, "error": None}
+        assert snap == {
+            "id": job.id,
+            "kind": "evaluate_params",
+            "status": "queued",
+            "result": None,
+            "error": None,
+        }
 
     def test_unknown_id(self, store):
         assert store.get("nope") is None
@@ -75,9 +81,11 @@ class TestSingleSlot:
             store.create("compute_params")
 
     def test_free_after_terminal(self, store):
-        for end in (lambda j: store.finish(j, {}),
-                    lambda j: store.fail(j, "x"),
-                    lambda j: store.fail(j, "x", aborted=True)):
+        for end in (
+            lambda j: store.finish(j, {}),
+            lambda j: store.fail(j, "x"),
+            lambda j: store.fail(j, "x", aborted=True),
+        ):
             job = store.create("compute_params")
             end(job.id)
             # No raise: the slot is free again.

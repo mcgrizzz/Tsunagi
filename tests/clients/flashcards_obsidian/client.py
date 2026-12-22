@@ -14,7 +14,7 @@ CLIENT = {
     "name": "Flashcards (Obsidian)",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Obsidian plugin; syncs cards from notes",
-    "kind": "sync",   # its heading on the site: mining, sync or other
+    "kind": "sync",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/reuseman/flashcards-obsidian",
     "commit": "2ca53d0",
     "read": "2026-10-16",
@@ -32,15 +32,17 @@ CLIENT = {
         "src/core/render/render-card.ts",
     ],
     "uses": "version 6; params always; key only when configured; multi sub-actions carry no version",
-    "notes": ("version is the liveness probe (and can start Anki first). Makes its own note types "
-              "(Obsidian-basic, -basic-reversed, -cloze, -reminder) with createModel, then adds the "
-              "Context and Source fields with modelFieldAdd and rewrites templates. A note missing "
-              "from notesInfo (no noteId) is added again. addNote sends no options, so AnkiConnect's "
-              "duplicate check applies; the error is shown as the card's failure. A model change goes "
-              "through updateNoteModel, then changeDeck with the refreshed card ids. Media "
-              "storeMediaFile answers inside multi aren't read: a failed file goes unnoticed. "
-              "Not tested: scripts/native (a developer harness: findNotes, findCards, deleteDecks, "
-              "getActiveProfile, sync), not part of the plugin."),
+    "notes": (
+        "version is the liveness probe (and can start Anki first). Makes its own note types "
+        "(Obsidian-basic, -basic-reversed, -cloze, -reminder) with createModel, then adds the "
+        "Context and Source fields with modelFieldAdd and rewrites templates. A note missing "
+        "from notesInfo (no noteId) is added again. addNote sends no options, so AnkiConnect's "
+        "duplicate check applies; the error is shown as the card's failure. A model change goes "
+        "through updateNoteModel, then changeDeck with the refreshed card ids. Media "
+        "storeMediaFile answers inside multi aren't read: a failed file goes unnoticed. "
+        "Not tested: scripts/native (a developer harness: findNotes, findCards, deleteDecks, "
+        "getActiveProfile, sync), not part of the plugin."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -81,20 +83,30 @@ SENDS = {
     "multi": ([{"actions": [{"action": "storeMediaFile"}]}], ("error",)),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].cards", "result[*].fields", "result[*].modelName",
-         "result[*].tags", "error"),
+        (
+            "result[*].noteId",
+            "result[*].cards",
+            "result[*].fields",
+            "result[*].modelName",
+            "result[*].tags",
+            "error",
+        ),
     ),
     "removeTags": ([{"notes": [int], "tags": str}], ("error",)),
     "storeMediaFile": ([{"data": str, "filename": str}], ()),
     "updateModelStyling": ([{"model": {"css": str, "name": str}}], ("error",)),
-    "updateModelTemplates": ([{"model": {"name": str, "templates": {str: {"Back": str, "Front": str}}}}],
-                             ("error",)),
+    "updateModelTemplates": (
+        [{"model": {"name": str, "templates": {str: {"Back": str, "Front": str}}}}],
+        ("error",),
+    ),
     "updateNoteFields": (
         [{"note": {"fields": FIELDS, "id": int}}, {"note": {"fields": {str: str}, "id": int}}],
         ("error",),
     ),
-    "updateNoteModel": ([{"note": {"fields": FIELDS, "id": int, "modelName": str, "tags": [str]}}],
-                        ("error",)),
+    "updateNoteModel": (
+        [{"note": {"fields": FIELDS, "id": int, "modelName": str, "tags": [str]}}],
+        ("error",),
+    ),
     "version": ([{}], ("result", "error")),
 }
 

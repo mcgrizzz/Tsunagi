@@ -15,8 +15,8 @@ CLIENT = {
     "name": "GoldenDict-ng",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Desktop dictionary; sends articles to Anki as notes",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/xiaoyifang/goldendict-ng",
     "commit": "e33fecd",
     "read": "2026-12-19",
@@ -29,13 +29,13 @@ CLIENT = {
     ],
     "uses": "Qt QNetworkAccessManager, version 6, params always, no key; bodies are string templates",
     "notes": "A reply counts as success only when it is an object with exactly two keys, result and "
-             "error, and error is null; anything else, or a transport error, shows 'Anki: post to Anki "
-             "failed' (finishedSlot L123-147). The result (the note id) is never read. Fields are "
-             "word, text and sentence, named in Preferences (defaults word, selected_text, "
-             "marked_sentence, which Basic doesn't have); deck and model have no default. "
-             "The sentence is the search line with the word in <b>. The audio filename keeps any "
-             "'/' in the word. guiBrowse is sent from the ankisearch: link, its query "
-             "pasted into the template unescaped.",
+    "error, and error is null; anything else, or a transport error, shows 'Anki: post to Anki "
+    "failed' (finishedSlot L123-147). The result (the note id) is never read. Fields are "
+    "word, text and sentence, named in Preferences (defaults word, selected_text, "
+    "marked_sentence, which Basic doesn't have); deck and model have no default. "
+    "The sentence is the search line with the word in <b>. The audio filename keeps any "
+    "'/' in the word. guiBrowse is sent from the ankisearch: link, its query "
+    "pasted into the template unescaped.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -51,14 +51,29 @@ SENDS = {
             # Nothing selected and no article id, or an empty search line: an empty field.
             {"note": {**_NOTE, "fields": {str: (str, "")}, "audio": []}},
             # Audio the dictionary served (buildAnkiAudioDataObject L103-130).
-            {"note": {**_NOTE, "fields": {str: str},
-                      "audio": [{"data": str, "fields": [str], "filename": str}]}},
+            {
+                "note": {
+                    **_NOTE,
+                    "fields": {str: str},
+                    "audio": [{"data": str, "fields": [str], "filename": str}],
+                }
+            },
             # A word with a slash in it ("AC/DC").
-            {"note": {**_NOTE, "fields": {str: str},
-                      "audio": [{"data": str, "fields": [str], "filename": PATH}]}},
+            {
+                "note": {
+                    **_NOTE,
+                    "fields": {str: str},
+                    "audio": [{"data": str, "fields": [str], "filename": PATH}],
+                }
+            },
             # A web audio link (sendToAnki L525-533).
-            {"note": {**_NOTE, "fields": {str: str},
-                      "audio": [{"fields": [str], "filename": str, "url": str}]}},
+            {
+                "note": {
+                    **_NOTE,
+                    "fields": {str: str},
+                    "audio": [{"fields": [str], "filename": str, "url": str}],
+                }
+            },
         ],
         ("~keys", "error"),
     ),

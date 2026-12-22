@@ -147,13 +147,17 @@ const anki = new Tsunagi({ baseUrl: "http://127.0.0.1:7777" });
 
 // Anki's states by name, checked as you type: is("suspended"), is("due")...
 const suspended = await anki.cards.search("deck:Mining").is("suspended").count();
+console.log(suspended);
 
 // Keep a list of the deck's notes current as Anki changes, whoever changes it.
-await anki.notes.search("deck:Mining").select("id", "firstField").watch({
-  added: notes => show(notes),
-  updated: notes => show(notes),
-  removed: ids => hide(ids),
-});
+await anki.notes
+  .search("deck:Mining")
+  .select("id", "firstField")
+  .watch({
+    added: (notes) => show(notes),
+    updated: (notes) => show(notes),
+    removed: (ids) => hide(ids),
+  });
 ```
 
 **[Client guide →](packages/typescript/README.md)**
@@ -192,7 +196,7 @@ private note content first.
 | [Security model](docs/security.md) | [Creating notes](docs/creating_notes.md) · [Events](docs/events.md) |
 | [Benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html) | [Yomitan case study](docs/api_recipes.md) · [TypeScript client](packages/typescript/README.md) |
 
-[All documentation](docs/README.md) · [Working on Tsunagi](docs/development.md)
+[All documentation](docs/README.md) · [Working on Tsunagi](docs/development.md) · [Local verification](docs/development.md#tests)
 
 ## Licence
 

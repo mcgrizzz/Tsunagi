@@ -44,14 +44,19 @@ def check(app, screenshot):
     assert gui.ac_select_card(cid) is True
     until(app, lambda: browser.editor.note is not None and browser.editor.note.id == notes[0].id)
     assert gui.selected_notes() == [notes[0].id]
-    print("PASS: cold API search filters two cards to the requested card and selects its note.", flush=True)
+    print(
+        "PASS: cold API search filters two cards to the requested card and selects its note.",
+        flush=True,
+    )
     closed = []
     browser.closeWithCallback(lambda: closed.append(True))
     until(app, lambda: bool(closed))
     # Browser close can return before its editor-save operation's UI callback.
     # Queue a read behind it so the collection stays open until that work settles.
     settled = []
-    QueryOp(parent=aqt.mw, op=lambda col: None, success=lambda _: settled.append(True)).run_in_background()
+    QueryOp(
+        parent=aqt.mw, op=lambda col: None, success=lambda _: settled.append(True)
+    ).run_in_background()
     until(app, lambda: bool(settled))
 
 

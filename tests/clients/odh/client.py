@@ -14,7 +14,7 @@ CLIENT = {
     "name": "Online Dictionary Helper",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary extension; adds words as notes",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/ninja33/ODH",
     "commit": "8ed596c",
     "read": "2026-11-28",
@@ -28,13 +28,13 @@ CLIENT = {
     ],
     "uses": "fetch, Content-Type application/json; charset=utf-8, version 6, params always, no key",
     "notes": "An answer must have exactly two own properties, result and error, or the call fails; "
-             "a truthy error fails it, and every failure (timeout included) settles as null, shown "
-             "as 'not connected' or a failed add. version is the connection check, asked live by the "
-             "settings page, the popup and before drawing the add button. Notes go out with "
-             "allowDuplicate from the duplicate setting (default allowed), the tags setting split on "
-             "single spaces (default ODH), and the mapped fields, any of them empty when the "
-             "dictionary gave nothing. With an audio field, that field is emptied and one audio "
-             "object (not a list) with the dictionary's url is added to it.",
+    "a truthy error fails it, and every failure (timeout included) settles as null, shown "
+    "as 'not connected' or a failed add. version is the connection check, asked live by the "
+    "settings page, the popup and before drawing the add button. Notes go out with "
+    "allowDuplicate from the duplicate setting (default allowed), the tags setting split on "
+    "single spaces (default ODH), and the mapped fields, any of them empty when the "
+    "dictionary gave nothing. With an audio field, that field is emptied and one audio "
+    "object (not a list) with the dictionary's url is added to it.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -50,7 +50,14 @@ SENDS = {
             {"note": {**NOTE, "options": {"allowDuplicate": True}}},
             {"note": {**NOTE, "options": {"allowDuplicate": False}}},
             # An empty tags setting, and fields the dictionary left empty.
-            {"note": {**NOTE, "fields": {str: (str, "")}, "options": {"allowDuplicate": True}, "tags": []}},
+            {
+                "note": {
+                    **NOTE,
+                    "fields": {str: (str, "")},
+                    "options": {"allowDuplicate": True},
+                    "tags": [],
+                }
+            },
             # An audio field: emptied, and the audio named ODH_<dict>_<encoded word>_<n>.mp3.
             {
                 "note": {

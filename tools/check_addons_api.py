@@ -4,6 +4,7 @@ The headless suite (tests/test_v1_addons.py) uses a fake manager because it
 stubs aqt; this runs the same scenarios against the real one, next to the
 installed Tsunagi.
 """
+
 import json
 import sys
 import traceback
@@ -36,7 +37,11 @@ def check(app, screenshot):
 
     items = {a["id"]: a for a in addons.list_addons()}
     helper = items[HELPER]
-    assert (helper["name"], helper["ankiweb_id"], helper["enabled"]) == ("FSRS Helper", 759844606, True)
+    assert (helper["name"], helper["ankiweb_id"], helper["enabled"]) == (
+        "FSRS Helper",
+        759844606,
+        True,
+    )
     assert helper["has_config"] and helper["has_config_ui"] and helper["compatible"]
     assert items["plain"]["ankiweb_id"] is None and not items["plain"]["has_config"]
     assert items["off"]["enabled"] is False

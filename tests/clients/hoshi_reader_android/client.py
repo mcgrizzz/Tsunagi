@@ -14,8 +14,8 @@ CLIENT = {
     "name": "Hoshi Reader Android",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "EPUB reader for Android; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/HuangAntimony/Hoshi-Reader-Android",
     "commit": "65ed5cf",
     "read": "2026-12-17",
@@ -27,19 +27,21 @@ CLIENT = {
         "app/src/main/java/moe/antimony/hoshi/network/PrivateHttpHost.kt",
     ],
     "uses": "HttpURLConnection, version 6, params left out when none, key only when set; "
-            "one POST per action, no multi",
-    "notes": ("Runs on the phone or tablet: the requests come from another device on the LAN (http is "
-              "allowed only to localhost, .local and private addresses) or from anywhere to a remote "
-              "HTTPS host. Cards mined are queued on the device and sent when AnkiConnect answers "
-              "version (checked again with backoff while it doesn't): each card's media, then addNote, "
-              "whose result must be a note ID; a note refused as a duplicate leaves the queue. A "
-              "duplicate check starts with version, or uses the queue's last answer. Duplicates are checked "
-              "with canAddNotesWithErrorDetail, one note per card format (first field only, "
-              "allowDuplicate false), reading result[0].canAdd. Media are stored first with "
-              "storeMediaFile, whose result must be the filename sent, and referenced in the fields; "
-              "the cover only when getMediaFilesNames "
-              "(the filename as the pattern) doesn't list it. Empty fields are left out of addNote. "
-              "'Force Sync' sends sync after each add."),
+    "one POST per action, no multi",
+    "notes": (
+        "Runs on the phone or tablet: the requests come from another device on the LAN (http is "
+        "allowed only to localhost, .local and private addresses) or from anywhere to a remote "
+        "HTTPS host. Cards mined are queued on the device and sent when AnkiConnect answers "
+        "version (checked again with backoff while it doesn't): each card's media, then addNote, "
+        "whose result must be a note ID; a note refused as a duplicate leaves the queue. A "
+        "duplicate check starts with version, or uses the queue's last answer. Duplicates are checked "
+        "with canAddNotesWithErrorDetail, one note per card format (first field only, "
+        "allowDuplicate false), reading result[0].canAdd. Media are stored first with "
+        "storeMediaFile, whose result must be the filename sent, and referenced in the fields; "
+        "the cover only when getMediaFilesNames "
+        "(the filename as the pattern) doesn't list it. Empty fields are left out of addNote. "
+        "'Force Sync' sends sync after each add."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
@@ -48,14 +50,20 @@ ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method"
 # root deck and checkChildren; 'Check all note types' adds checkAllModels.
 COLLECTION = {"duplicateScope": "collection"}
 DECK = {"duplicateScope": "deck"}
-DECK_ROOT = {"duplicateScope": "deck", "duplicateScopeOptions": {"checkChildren": True, "deckName": str}}
+DECK_ROOT = {
+    "duplicateScope": "deck",
+    "duplicateScopeOptions": {"checkChildren": True, "deckName": str},
+}
 SCOPES = [
     COLLECTION,
     DECK,
     DECK_ROOT,
     {**COLLECTION, "duplicateScopeOptions": {"checkAllModels": True}},
     {**DECK, "duplicateScopeOptions": {"checkAllModels": True}},
-    {"duplicateScope": "deck", "duplicateScopeOptions": {"checkAllModels": True, "checkChildren": True, "deckName": str}},
+    {
+        "duplicateScope": "deck",
+        "duplicateScopeOptions": {"checkAllModels": True, "checkChildren": True, "deckName": str},
+    },
 ]
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
@@ -64,15 +72,36 @@ SENDS = {
     "addNote": (
         [
             # Each scope setting, duplicates allowed or not; tags left out when there are none.
-            *({"note": {**NOTE, "options": {**s, "allowDuplicate": allow}}} for s in SCOPES for allow in (False, True)),
-            {"note": {"deckName": str, "fields": {str: str}, "modelName": str,
-                      "options": {**COLLECTION, "allowDuplicate": False}}},
+            *(
+                {"note": {**NOTE, "options": {**s, "allowDuplicate": allow}}}
+                for s in SCOPES
+                for allow in (False, True)
+            ),
+            {
+                "note": {
+                    "deckName": str,
+                    "fields": {str: str},
+                    "modelName": str,
+                    "options": {**COLLECTION, "allowDuplicate": False},
+                }
+            },
         ],
         ("result", "error"),
     ),
     "canAddNotesWithErrorDetail": (
-        [{"notes": [{"deckName": str, "fields": {str: str}, "modelName": str,
-                     "options": {**s, "allowDuplicate": False}}]} for s in SCOPES],
+        [
+            {
+                "notes": [
+                    {
+                        "deckName": str,
+                        "fields": {str: str},
+                        "modelName": str,
+                        "options": {**s, "allowDuplicate": False},
+                    }
+                ]
+            }
+            for s in SCOPES
+        ],
         ("result[0].canAdd", "error"),
     ),
     "deckNames": ([{}], ("result", "error")),

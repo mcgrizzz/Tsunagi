@@ -21,6 +21,7 @@ approval at its current impact (config `addon_enabled`) and a grant of
 A provider can also declare events and send them on the event stream with
 the handle `provide` returns (`addons.<provider>.<event>`, read:addons).
 """
+
 from __future__ import annotations
 
 import datetime
@@ -108,16 +109,23 @@ PROVIDERS: Dict[str, Provider] = {}
 
 class Registry:
     """What `tsunagi.register` callbacks receive."""
+
     version = API_VERSION
 
     def __init__(self, bundled: bool = False) -> None:
         self._bundled = bundled
 
-    def provide(self, id: str, title: str, actions: List[Dict[str, Any]], *,
-                events: Optional[List[Dict[str, Any]]] = None,
-                available: Optional[Callable[[], Optional[str]]] = None,
-                watch: Optional[Callable[[], Any]] = None,
-                addon: Optional[str] = None) -> "Emitter":
+    def provide(
+        self,
+        id: str,
+        title: str,
+        actions: List[Dict[str, Any]],
+        *,
+        events: Optional[List[Dict[str, Any]]] = None,
+        available: Optional[Callable[[], Optional[str]]] = None,
+        watch: Optional[Callable[[], Any]] = None,
+        addon: Optional[str] = None,
+    ) -> "Emitter":
         """Offer `actions` and `events` under `id` (a-z, 0-9, _; the same on
         every install). `addon` is the add-on folder they belong to, by
         default the one defining the first action's `run`, or else the one
@@ -126,8 +134,9 @@ class Registry:
         if not isinstance(id, str) or not id or not set(id) <= _ID_CHARS:
             raise ValueError(f"provider id {id!r} may only use a-z, 0-9 and _")
         if id in PROVIDERS:
-            raise ValueError(f"provider id {id!r} is already used by add-on "
-                             f"{PROVIDERS[id].addon_id}")
+            raise ValueError(
+                f"provider id {id!r} is already used by add-on {PROVIDERS[id].addon_id}"
+            )
         items = [_item(a) for a in actions]
         names = [i.name for i in items]
         if len(set(names)) != len(names):
@@ -136,11 +145,15 @@ class Registry:
         if len({e.name for e in declared}) != len(declared):
             raise ValueError(f"{id}: two events have the same name")
         if addon is None:
-            module = (getattr(items[0].run, "__module__", "") if items
-                      else sys._getframe(1).f_globals.get("__name__", ""))
+            module = (
+                getattr(items[0].run, "__module__", "")
+                if items
+                else sys._getframe(1).f_globals.get("__name__", "")
+            )
             addon = module.split(".")[0] or None
-        PROVIDERS[id] = Provider(id, str(title), items, addon, available, watch, self._bundled,
-                                 declared)
+        PROVIDERS[id] = Provider(
+            id, str(title), items, addon, available, watch, self._bundled, declared
+        )
         return Emitter(id)
 
 
@@ -156,15 +169,22 @@ class Emitter:
         try:
             provider = PROVIDERS.get(self._provider)
             if provider is None or not any(e.name == name for e in provider.events):
-                log.warning("Add-on provider %s sent event %r, which it didn't declare",
-                            self._provider, name)
+                log.warning(
+                    "Add-on provider %s sent event %r, which it didn't declare",
+                    self._provider,
+                    name,
+                )
                 return
             try:
                 # A copy, so the add-on changing its object later can't change the event.
                 payload = json.loads(json.dumps(payload, allow_nan=False))
             except (TypeError, ValueError) as exc:
-                log.warning("Add-on provider %s sent event %r with a payload JSON can't hold: %s",
-                            self._provider, name, exc)
+                log.warning(
+                    "Add-on provider %s sent event %r with a payload JSON can't hold: %s",
+                    self._provider,
+                    name,
+                    exc,
+                )
                 return
             broker.publish(f"{ADDON_EVENT_PREFIX}{self._provider}.{name}", payload=payload)
         except Exception:
@@ -173,8 +193,9 @@ class Emitter:
 
 def event_types() -> frozenset:
     """Every declared event's name on the stream."""
-    return frozenset(f"{ADDON_EVENT_PREFIX}{p.id}.{e.name}"
-                     for p in list(PROVIDERS.values()) for e in p.events)
+    return frozenset(
+        f"{ADDON_EVENT_PREFIX}{p.id}.{e.name}" for p in list(PROVIDERS.values()) for e in p.events
+    )
 
 
 def _event(spec: Dict[str, Any]) -> Event:
@@ -202,9 +223,16 @@ def _item(spec: Dict[str, Any]) -> Item:
             params[pname] = Param(**p)
         except TypeError as exc:
             raise ValueError(f"{name}.{pname}: {exc}") from None
-    return Item(name, str(spec.get("title") or name), str(spec.get("description") or ""),
-                spec["impact"], spec["run"], params, bool(spec.get("shows_ui")),
-                bool(spec.get("backup")))
+    return Item(
+        name,
+        str(spec.get("title") or name),
+        str(spec.get("description") or ""),
+        spec["impact"],
+        spec["run"],
+        params,
+        bool(spec.get("shows_ui")),
+        bool(spec.get("backup")),
+    )
 
 
 def collect() -> List[str]:
@@ -217,6 +245,7 @@ def collect() -> List[str]:
     completes; each failure removes one callback. Returns the failures.
     """
     from anki.hooks import runHook
+
     failures = []
     while True:
         for pid in [p.id for p in PROVIDERS.values() if not p.bundled]:
@@ -240,6 +269,7 @@ def unavailable(provider: Provider) -> Optional[str]:
             return provider.available()
         except Exception as exc:
             return f"{provider.title} could not be checked ({exc})"
+
     return call_on_main(check)
 
 
@@ -294,13 +324,21 @@ def _check(name: str, param: Param, value: Any) -> Any:
     if param.type == "integer":
         if isinstance(value, bool) or not isinstance(value, int):
             raise ValidationError(f"{name} must be an integer")
-        if (param.min is not None and value < param.min) or (param.max is not None and value > param.max):
+        if (param.min is not None and value < param.min) or (
+            param.max is not None and value > param.max
+        ):
             raise ValidationError(f"{name} must be between {param.min} and {param.max}")
         return value
     if param.type == "number":
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+        ):
             raise ValidationError(f"{name} must be a number")
-        if (param.min is not None and value < param.min) or (param.max is not None and value > param.max):
+        if (param.min is not None and value < param.min) or (
+            param.max is not None and value > param.max
+        ):
             raise ValidationError(f"{name} must be between {param.min} and {param.max}")
         return value
     if param.type == "string":
@@ -327,9 +365,14 @@ def submit(provider: Provider, item: Item, params: Dict[str, Any]) -> str:
     """Start an action as a job; returns the job id. The single job slot is
     shared with FSRS computations and imports (409 when busy). A keyed retry
     gets the same job (jobs.start)."""
+
     def run(job):
-        threading.Thread(target=_work, args=(job.id, provider, item, params),
-                         name=f"tsunagi-{job.kind}", daemon=True).start()
+        threading.Thread(
+            target=_work,
+            args=(job.id, provider, item, params),
+            name=f"tsunagi-{job.kind}",
+            daemon=True,
+        ).start()
 
     return jobs.start(f"{ADDON}:{provider.id}/{item.name}", run).id
 
@@ -353,8 +396,16 @@ def _work(job_id: str, provider: Provider, item: Item, params: Dict[str, Any]) -
         settled = waiter(SETTLE_TIMEOUT) if waiter else True
         waiter = None
         _redraw()
-        jobs.finish(job_id, {"provider": provider.id, "action": item.name, "result": value,
-                             "settled": settled, "backup": backup})
+        jobs.finish(
+            job_id,
+            {
+                "provider": provider.id,
+                "action": item.name,
+                "result": value,
+                "settled": settled,
+                "backup": backup,
+            },
+        )
     except ActionRefused as exc:
         if ran:
             _redraw()
@@ -372,6 +423,7 @@ def _redraw() -> None:
     """Show the add-on's changes now, not a dimmed page until Anki is focused
     (redraw_main_screen); a failure here never fails the job."""
     from aqt import mw
+
     try:
         call_on_main(redraw_main_screen, mw)
     except Exception:
@@ -383,9 +435,12 @@ def _backup() -> Dict[str, str]:
     The backend names no file, so report the newest one (also right when the
     backend skipped the backup because nothing changed since the last)."""
     from aqt import mw
+
     folder = mw.pm.backupFolder()
-    query_op_call(lambda col: col.create_backup(backup_folder=folder, force=True,
-                                                wait_for_completion=True), timeout=FOREVER)
+    query_op_call(
+        lambda col: col.create_backup(backup_folder=folder, force=True, wait_for_completion=True),
+        timeout=FOREVER,
+    )
     backups = sorted(Path(folder).glob("*.colpkg"), key=lambda p: p.stat().st_mtime)
     if not backups:
         raise RuntimeError("Anki made no backup, so the action did not run")

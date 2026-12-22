@@ -6,6 +6,7 @@ GET /v1/reviews reads through. Two shapes to be careful with, because clients
 depend on both: cardReviews returns ARRAYS in a fixed column order, while
 getReviewsOfCards returns a map of card id to objects.
 """
+
 import re
 from typing import Any, Dict, List, Optional
 
@@ -42,16 +43,18 @@ class CollectionStatsParams(BaseModel):
 
 
 @registry.register("getNumCardsReviewedToday", permission="read:reviews")
-def ac_getNumCardsReviewedToday(params: Optional[Dict[str, Any]] = None) -> int:
+def ac_getNumCardsReviewedToday(_params: Optional[Dict[str, Any]] = None) -> int:
     return reviews_today()
 
 
 @registry.register("getNumCardsReviewedByDay", permission="read:reviews")
-def ac_getNumCardsReviewedByDay(params: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
+def ac_getNumCardsReviewedByDay(_params: Optional[Dict[str, Any]] = None) -> List[List[Any]]:
     return reviews_by_day()
 
 
-@registry.register("getCollectionStatsHTML", params=CollectionStatsParams, permission="read:collection")
+@registry.register(
+    "getCollectionStatsHTML", params=CollectionStatsParams, permission="read:collection"
+)
 def ac_getCollectionStatsHTML(p: CollectionStatsParams) -> str:
     return collection_stats_html(p.wholeCollection)
 
@@ -78,8 +81,10 @@ def ac_getReviewsOfCards(p: GetReviewsOfCardsParams) -> Dict[int, List[Dict[str,
     from ....adapters.anki.compat import reviews_for_raw_ids
 
     # A decimal string is that card's id, as AnkiConnect reads it since its rewrite (MeguLit sends them).
-    ids = [int(cid) if isinstance(cid, str) and re.fullmatch(r"[0-9]{1,19}", cid) else cid
-           for cid in raw_id_list(p.cards)]
+    ids = [
+        int(cid) if isinstance(cid, str) and re.fullmatch(r"[0-9]{1,19}", cid) else cid
+        for cid in raw_id_list(p.cards)
+    ]
     if any(type(cid) is not int for cid in ids):
         return reviews_for_raw_ids(ids)
     return card_review_map(ids)

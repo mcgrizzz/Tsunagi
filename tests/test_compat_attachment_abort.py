@@ -9,21 +9,33 @@ from test_compat_downloads import download_url as download_url
 
 @pytest.mark.parametrize("action", ["updateNoteFields", "canAddNoteWithErrorDetail"])
 @pytest.mark.parametrize("fault", ["decode", "download"])
-@pytest.mark.parametrize("selection,error,repeats", [
-    ({}, "'fields'", 0),
-    ({"fields": None}, "'NoneType' object is not iterable", 0),
-    ({"fields": False}, "'bool' object is not iterable", 0),
-    ({"fields": 7}, "'int' object is not iterable", 0),
-    ({"fields": []}, None, 0),
-    ({"fields": "Back"}, None, 0),
-    ({"fields": {"Back": 1}}, None, 1),
-    ({"fields": ["Back", "Back"]}, None, 2),
-])
+@pytest.mark.parametrize(
+    "selection,error,repeats",
+    [
+        ({}, "'fields'", 0),
+        ({"fields": None}, "'NoneType' object is not iterable", 0),
+        ({"fields": False}, "'bool' object is not iterable", 0),
+        ({"fields": 7}, "'int' object is not iterable", 0),
+        ({"fields": []}, None, 0),
+        ({"fields": "Back"}, None, 0),
+        ({"fields": {"Back": 1}}, None, 1),
+        ({"fields": ["Back", "Back"]}, None, 2),
+    ],
+)
 def test_attachment_error_download_order(
-    client, col, download_url, download_requests, action, fault, selection, error, repeats,
+    client,
+    col,
+    download_url,
+    download_requests,
+    action,
+    fault,
+    selection,
+    error,
+    repeats,
 ):
     spec = {
-        "deckName": "Default", "modelName": "Basic",
+        "deckName": "Default",
+        "modelName": "Basic",
         "fields": {"Front": "attachment abort probe", "Back": "updated"},
     }
     if action == "updateNoteFields":
@@ -46,14 +58,20 @@ def test_attachment_error_download_order(
         failed,
     ]
     # The suffix is in another media kind, so an abort must stop the outer loop.
-    spec["video"] = [{
-        "filename": "suffix.mp3", "url": download_url + "/200/declared", "fields": ["Back"],
-    }]
+    spec["video"] = [
+        {
+            "filename": "suffix.mp3",
+            "url": download_url + "/200/declared",
+            "fields": ["Back"],
+        }
+    ]
     reply = client.post("/", json={"action": action, "version": 6, "params": {"note": spec}}).json()
     if action == "updateNoteFields":
         assert reply == {"result": None, "error": error}
-        expected_back = "original" if error else (
-            "updated[sound:prefix.mp3]" + message * repeats + "[sound:suffix.mp3]"
+        expected_back = (
+            "original"
+            if error
+            else ("updated[sound:prefix.mp3]" + message * repeats + "[sound:suffix.mp3]")
         )
         assert col.get_note(note.id)["Back"] == expected_back
     else:

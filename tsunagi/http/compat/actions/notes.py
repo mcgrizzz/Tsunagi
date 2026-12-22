@@ -12,6 +12,7 @@ anki-connect). The subtle ones, all load-bearing for real clients:
   must always return exactly len(notes) entries without raising - Yomitan's
   "already added" badge substring-matches the duplicate error string.
 """
+
 import base64
 import hashlib
 from typing import Any, Callable, Dict, List, Optional
@@ -43,7 +44,7 @@ from ....adapters.anki.tags import (
     delete_tags,
     remove_tags,
 )
-from ..errors import (
+from ....shared.compat_errors import (
     NOTE_UPDATE_NO_INPUT,
     NOTES_INFO_NO_INPUT,
     TAGS_MUST_BE_LIST,
@@ -93,7 +94,9 @@ def _as_list(value) -> List[Any]:
 
 
 def _resolve_media(
-    spec, *, on_resolved: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
+    spec,
+    *,
+    on_resolved: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """Resolve attachments on the request thread, outside collection operations.
 
@@ -101,14 +104,17 @@ def _resolve_media(
     media before a malformed later entry aborts the enclosing action. When
     supplied, on_resolved stores/checks each entry before the next is fetched.
     """
+    from ....adapters.downloads import download_media
     from ....shared.permissions import current_denial, permitted
-    from ..downloads import download_media
 
     out: List[Dict[str, Any]] = []
     for kind in ("audio", "video", "picture"):
         for media in _as_list(spec.get(kind) if isinstance(spec, dict) else None):
             entry: Dict[str, Any] = {
-                "kind": kind, "markup": _MARKUP[kind], "data": None, "error": None,
+                "kind": kind,
+                "markup": _MARKUP[kind],
+                "data": None,
+                "error": None,
             }
             if not isinstance(media, dict):
                 try:
@@ -134,8 +140,9 @@ def _resolve_media(
                     data = base64.b64decode(encoded)
                 elif path:
                     if not permitted("local_files"):
-                        raise ValueError("local 'path' uploads are disabled; "
-                                         + current_denial("local_files"))
+                        raise ValueError(
+                            "local 'path' uploads are disabled; " + current_denial("local_files")
+                        )
                     with open(path, "rb") as fh:
                         data = fh.read()
                 elif url:
@@ -163,6 +170,7 @@ def _resolve_media(
 
 
 # ---- actions -----------------------------------------------------------
+
 
 def _resolve_note_media(spec, *, updating: bool = False) -> List[Dict[str, Any]]:
     # Keep validation in the adapter and downloads on this request thread.
@@ -245,15 +253,15 @@ _CHECK_BATCH_SIZE = 64
 def _can_add_many(notes):
     # Only choose a faster route here; leave validation and unusual containers
     # to the existing path. Even an empty attachment key retains media semantics.
-    if not (type(notes) is list and all(
-        type(spec) is dict and not any(kind in spec for kind in _MARKUP)
-        for spec in notes
-    )):
+    if not (
+        type(notes) is list
+        and all(type(spec) is dict and not any(kind in spec for kind in _MARKUP) for spec in notes)
+    ):
         for spec in _iter_notes(notes):
             yield _can_add(spec)
         return
     for offset in range(0, len(notes), _CHECK_BATCH_SIZE):
-        chunk = notes[offset:offset + _CHECK_BATCH_SIZE]
+        chunk = notes[offset : offset + _CHECK_BATCH_SIZE]
         try:
             results = ac_check_notes(chunk)
         except Exception as exc:
@@ -270,8 +278,12 @@ def ac_updateNoteFields(p: UpdateNoteFieldsParams) -> None:
         note_id = spec["id"]
     except Exception as exc:
         raise ValueError(str(exc)) from exc
-    ac_update_note_fields(note_id, spec.get("fields"), _resolve_note_media(spec, updating=True),
-                          fields_missing="fields" not in spec)
+    ac_update_note_fields(
+        note_id,
+        spec.get("fields"),
+        _resolve_note_media(spec, updating=True),
+        fields_missing="fields" not in spec,
+    )
     return None
 
 
@@ -291,8 +303,7 @@ def ac_notesInfo(p: NotesInfoParams) -> List[Dict[str, Any]]:
     # Upstream appends a note's cards once for each 999-ID SQL batch containing
     # that note. Duplicate IDs inside one batch do not multiply its cards.
     card_repetitions = Counter(
-        nid for offset in range(0, len(ids), 999)
-        for nid in set(ids[offset:offset + 999])
+        nid for offset in range(0, len(ids), 999) for nid in set(ids[offset : offset + 999])
     )
 
     # Chunked: a broad query can match the whole collection, and hydrating it
@@ -300,7 +311,7 @@ def ac_notesInfo(p: NotesInfoParams) -> List[Dict[str, Any]]:
     # slowly. Same unbounded result as canonical, bounded per op.
     found = {}
     for i in range(0, len(ids), 250):
-        for n in get_notes_by_ids(ids[i:i + 250]):
+        for n in get_notes_by_ids(ids[i : i + 250]):
             found[n["id"]] = n
     profile = profile_name()
     out: List[Dict[str, Any]] = []
@@ -309,16 +320,20 @@ def ac_notesInfo(p: NotesInfoParams) -> List[Dict[str, Any]]:
         if info is None:
             out.append({})  # missing note is {} - Yomitan relies on this
             continue
-        out.append({
-            "noteId": info["id"],
-            "profile": profile,
-            "tags": info["tags"],
-            # Array -> AnkiConnect's map shape
-            "fields": {f["name"]: {"value": f["value"], "order": f["index"]} for f in info["fields"]},
-            "modelName": info["note_type_name"],
-            "mod": info["modified"],
-            "cards": (info["cards"] or []) * card_repetitions[nid],
-        })
+        out.append(
+            {
+                "noteId": info["id"],
+                "profile": profile,
+                "tags": info["tags"],
+                # Array -> AnkiConnect's map shape
+                "fields": {
+                    f["name"]: {"value": f["value"], "order": f["index"]} for f in info["fields"]
+                },
+                "modelName": info["note_type_name"],
+                "mod": info["modified"],
+                "cards": (info["cards"] or []) * card_repetitions[nid],
+            }
+        )
     return out
 
 
@@ -348,7 +363,7 @@ def ac_deleteNotes(p: DeleteNotesParams) -> None:
 
 class TagsParams(BaseModel):
     notes: Any = ...
-    tags: Any = ...    # normally a space-separated string
+    tags: Any = ...  # normally a space-separated string
 
 
 class AddTagsParams(TagsParams):
@@ -373,7 +388,7 @@ def ac_removeTags(p: TagsParams) -> None:
 
 
 @registry.register("getTags", permission="read:tags")
-def ac_getTags(params: Dict[str, Any]) -> List[str]:
+def ac_getTags(_params: Dict[str, Any]) -> List[str]:
     return all_tags()
 
 
@@ -434,7 +449,9 @@ def ac_updateNote(p: UpdateNoteParams) -> None:
     try:
         updated = False
         if "fields" in spec.keys():
-            ac_update_note_fields(spec["id"], spec["fields"], _resolve_note_media(spec, updating=True))
+            ac_update_note_fields(
+                spec["id"], spec["fields"], _resolve_note_media(spec, updating=True)
+            )
             updated = True
         if "tags" in spec.keys():
             _set_note_tags(spec["id"], spec["tags"])
@@ -479,7 +496,7 @@ def ac_getNoteTags(p: NoteIdParams) -> List[str]:
 
 
 @registry.register("clearUnusedTags", permission="write:tags")
-def ac_clearUnusedTags(params: Dict[str, Any]) -> None:
+def ac_clearUnusedTags(_params: Dict[str, Any]) -> None:
     # Returns None; the native POST /v1/tags:clear-unused reports a count.
     clear_unused_tags()
 
@@ -499,5 +516,5 @@ def ac_replaceTagsInAllNotes(p: ReplaceTagsAllParams) -> None:
 
 
 @registry.register("removeEmptyNotes", permission="write:notes")
-def ac_removeEmptyNotes(params: Dict[str, Any]) -> None:
+def ac_removeEmptyNotes(_params: Dict[str, Any]) -> None:
     remove_unused_note_types()

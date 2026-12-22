@@ -1,4 +1,5 @@
 """Run the id queries the shared SQL layer builds (shared/sql_query.py)."""
+
 from typing import Any, List, Sequence
 
 from anki.collection import Collection

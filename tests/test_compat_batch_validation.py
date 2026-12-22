@@ -1,4 +1,5 @@
 """Batch routing must preserve individual validation and collection boundaries."""
+
 from copy import deepcopy
 from unittest.mock import Mock
 
@@ -11,15 +12,25 @@ from tsunagi.http.compat.actions import notes as actions
 def test_batch_matches_individual_checks(client, col):
     rpc(client, "addNote", {"note": note_spec()})
     specs = [
-        note_spec(), note_spec("new"), note_spec(""),
-        note_spec(model="missing"), note_spec(deck="missing"),
-        note_spec(model=[]), note_spec(deck={}), {},
-        note_spec(fields=None), note_spec(tags=None),
+        note_spec(),
+        note_spec("new"),
+        note_spec(""),
+        note_spec(model="missing"),
+        note_spec(deck="missing"),
+        note_spec(model=[]),
+        note_spec(deck={}),
+        {},
+        note_spec(fields=None),
+        note_spec(tags=None),
         note_spec(options={"allowDuplicate": True}),
         note_spec(options={"allowDuplicate": "yes"}),
         note_spec(options={"duplicateScope": "deck"}),
-        note_spec(options={"duplicateScope": "collection",
-                           "duplicateScopeOptions": {"checkAllModels": True}}),
+        note_spec(
+            options={
+                "duplicateScope": "collection",
+                "duplicateScopeOptions": {"checkAllModels": True},
+            }
+        ),
         note_spec(model="Cloze", fields={"Text": "{{c1::test}}", "Back Extra": ""}),
         note_spec(fields={"front": "case", "Unknown": "ignored"}),
     ]
@@ -29,7 +40,8 @@ def test_batch_matches_individual_checks(client, col):
         expected.append({"canAdd": True} if ok else {"canAdd": False, "error": error})
     before = col.note_count()
     assert rpc(client, "canAddNotesWithErrorDetail", {"notes": specs}) == {
-        "result": expected, "error": None,
+        "result": expected,
+        "error": None,
     }
     assert rpc(client, "canAddNotes", {"notes": specs})["result"] == [
         entry["canAdd"] for entry in expected
@@ -64,17 +76,27 @@ def test_fresh_state_between_batches(client, col, monkeypatch):
         return result
 
     monkeypatch.setattr(actions, "ac_check_notes", check)
-    results = rpc(client, "canAddNotesWithErrorDetail", {
-        "notes": [note_spec(str(i)) for i in range(65)],
-    })["result"]
+    results = rpc(
+        client,
+        "canAddNotesWithErrorDetail",
+        {
+            "notes": [note_spec(str(i)) for i in range(65)],
+        },
+    )["result"]
     assert results[:64] == [{"canAdd": True}] * 64
     assert results[64] == {"canAdd": False, "error": "deck was not found: Default"}
 
 
-@pytest.mark.parametrize("notes", [
-    [note_spec(), note_spec(audio=[])], [note_spec(), None],
-    [note_spec(picture=None)], "abc", {"first": note_spec()},
-])
+@pytest.mark.parametrize(
+    "notes",
+    [
+        [note_spec(), note_spec(audio=[])],
+        [note_spec(), None],
+        [note_spec(picture=None)],
+        "abc",
+        {"first": note_spec()},
+    ],
+)
 def test_media_and_unusual_shapes_keep_individual_path(monkeypatch, notes):
     single = Mock(return_value=(True, None))
     batch = Mock(side_effect=AssertionError("batch path selected"))
@@ -93,6 +115,7 @@ def test_failed_dispatch_preserves_per_input_results_without_retry(monkeypatch):
     batch = Mock(side_effect=TimeoutError("busy"))
     monkeypatch.setattr(actions, "ac_check_notes", batch)
     assert list(actions._can_add_many([note_spec(), note_spec()])) == [
-        (False, "busy"), (False, "busy"),
+        (False, "busy"),
+        (False, "busy"),
     ]
     batch.assert_called_once()

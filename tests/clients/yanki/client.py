@@ -6,7 +6,7 @@ CLIENT = {
     "name": "Yanki",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Markdown to Anki (command line and Obsidian)",
-    "kind": "sync",   # its heading on the site: mining, sync or other
+    "kind": "sync",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/kitschpatrol/yanki",
     "commit": "0b20b4c",
     "read": "2026-12-10",
@@ -51,7 +51,10 @@ SENDS = {
     "notesInfo": ([{"notes": [int]}], ("result", "error")),
     "reloadCollection": ([{}], ("error",)),
     "requestPermission": ([{}], ("result.permission", "error")),
-    "storeMediaFile": ([{"data": str, "deleteExisting": True, "filename": str}], ("result", "error")),
+    "storeMediaFile": (
+        [{"data": str, "deleteExisting": True, "filename": str}],
+        ("result", "error"),
+    ),
     "updateModelStyling": ([{"model": {"css": str, "name": str}}], ("result", "error")),
     # anki-connect.ts updateNote: a note whose type stays the same, only what changed;
     # a field the local note leaves out is sent empty.
@@ -59,7 +62,7 @@ SENDS = {
         [
             {"note": {"fields": {str: str}, "id": int}},
             {"note": {"fields": {str: str}, "id": int, "tags": [str]}},
-            {"note": {"fields": {str: str}, "id": int, "tags": []}},   # its last tags removed
+            {"note": {"fields": {str: str}, "id": int, "tags": []}},  # its last tags removed
             {"note": {"id": int, "tags": [str]}},
             {"note": {"id": int, "tags": []}},
         ],

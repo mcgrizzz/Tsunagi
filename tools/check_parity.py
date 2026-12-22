@@ -13,6 +13,7 @@ pulling the reference clone:
 
 Exits non-zero if upstream has gained or dropped an action.
 """
+
 import argparse
 import re
 import sys
@@ -28,8 +29,11 @@ API = re.compile(r"@util\.api\(\)\s*\n\s*def\s+([A-Za-z_]+)\s*\(")
 
 
 def documented():
-    return {m.group(1) for m in (ROW.match(line) for line
-                                 in DOC.read_text(encoding="utf-8").splitlines()) if m}
+    return {
+        m.group(1)
+        for m in (ROW.match(line) for line in DOC.read_text(encoding="utf-8").splitlines())
+        if m
+    }
 
 
 def upstream(clone: Path):
@@ -40,10 +44,15 @@ def upstream(clone: Path):
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__,
-                                 formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--clone", type=Path, default=DEFAULT_CLONE,
-                    help=f"AnkiConnect checkout (default: {DEFAULT_CLONE})")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--clone",
+        type=Path,
+        default=DEFAULT_CLONE,
+        help=f"AnkiConnect checkout (default: {DEFAULT_CLONE})",
+    )
     args = ap.parse_args()
 
     ours, theirs = documented(), upstream(args.clone)

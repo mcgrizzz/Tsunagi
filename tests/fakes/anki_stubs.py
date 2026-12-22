@@ -19,6 +19,7 @@ The `mw` object itself must stay the same instance forever because ops.py
 does `from aqt import mw` once at import time; the `col` fixture swaps
 `mw.col` underneath it.
 """
+
 import sys
 import types
 

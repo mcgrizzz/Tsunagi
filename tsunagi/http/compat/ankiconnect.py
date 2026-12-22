@@ -21,6 +21,7 @@ NOTE: action handlers are registered by importing the action modules
 (compat/actions/). That side-effect import lives in app.py, not here, so this
 dispatcher stays importable without Anki for tests.
 """
+
 from __future__ import annotations
 
 import logging
@@ -28,13 +29,13 @@ from typing import Any, Callable, Dict, Optional
 
 from ...adapters.dialogs import PermissionDecision
 from ...adapters.settings import from_program
-from ...shared.errors import ValidationError as TsunagiValidationError
-from ...shared.permissions import allows, current_caller, denied_message
-from .errors import (  # noqa: F401  (API_KEY_ERROR re-exported)
+from ...shared.compat_errors import (
     ACTION_FAILED,
     API_KEY_ERROR,
     UNSUPPORTED_ACTION,
 )
+from ...shared.errors import ValidationError as TsunagiValidationError
+from ...shared.permissions import allows, current_caller, denied_message
 from .registry import registry
 from .request_validation import legacy_envelope
 
@@ -57,12 +58,14 @@ def _error(message: str) -> Dict[str, Any]:
 
 def _default_settings():
     from ...adapters.settings import settings
+
     return settings
 
 
 def _default_ask(origin: Any) -> PermissionDecision:
     from ...adapters.dialogs import ask_permission_dialog
     from ...adapters.settings import settings
+
     # An allowed site calls without a key: the prompt names the role that gets it.
     return ask_permission_dialog(origin, settings.role(settings.get("no_key_local_role"))[0])
 
@@ -110,9 +113,12 @@ def request_permission(
         settings.update(cors_allowlist=[*settings.get("cors_allowlist", []), origin])
         return granted
     if origin and isinstance(decision, PermissionDecision) and decision.ignore:
-        settings.update(ankiconnect_ignore_origins=[
-            *settings.get("ankiconnect_ignore_origins", []), origin,
-        ])
+        settings.update(
+            ankiconnect_ignore_origins=[
+                *settings.get("ankiconnect_ignore_origins", []),
+                origin,
+            ]
+        )
     return {"permission": "denied"}
 
 
@@ -165,11 +171,19 @@ def handle_ankiconnect_rpc(
             else:
                 validate_arguments(action, params)
             if _nested:
-                return _success(version, request_permission(
-                    params["origin"], settings, ask_permission, allowed=params["allowed"],
-                    local=local))
-            return _success(version, request_permission(origin, settings, ask_permission,
-                                                         local=local))
+                return _success(
+                    version,
+                    request_permission(
+                        params["origin"],
+                        settings,
+                        ask_permission,
+                        allowed=params["allowed"],
+                        local=local,
+                    ),
+                )
+            return _success(
+                version, request_permission(origin, settings, ask_permission, local=local)
+            )
         except ValueError as e:
             return _error(str(e))
 
@@ -204,8 +218,12 @@ def handle_ankiconnect_rpc(
             # retaining earlier writes and preventing later entries from running.
             subs = [
                 handle_ankiconnect_rpc(
-                    sub, origin=origin, settings=settings,
-                    ask_permission=ask_permission, _nested=True, local=local,
+                    sub,
+                    origin=origin,
+                    settings=settings,
+                    ask_permission=ask_permission,
+                    _nested=True,
+                    local=local,
                 )
                 for sub in params["actions"]
             ]
@@ -229,7 +247,9 @@ def handle_ankiconnect_rpc(
         current_caller.reset(token)
 
 
-def origin_allowed_for(action: str, origin: Optional[str], settings: Any = None, key: Any = None) -> bool:
+def origin_allowed_for(
+    action: str, origin: Optional[str], settings: Any = None, key: Any = None
+) -> bool:
     """
     AnkiConnect's rule: a request with no Origin (non-browser client) is fine,
     an allowlisted origin is fine, and requestPermission is always let through

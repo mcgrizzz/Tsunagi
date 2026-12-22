@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+
+# Git can supply a temporary index, for example during a path-only commit.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+snapshot="$scratch/tree"
+git checkout-index --all --prefix="$snapshot/"
+
+if [ ! -f "$snapshot/tools/check.py" ]; then
+    echo "Missing tools/check.py in the proposed commit. Stage the guardrails first." >&2
+    exit 1
+fi
+if [ -d .venv/bin ]; then
+    export PATH="$PWD/.venv/bin:$PATH"
+elif [ -d .venv/Scripts ]; then
+    export PATH="$PWD/.venv/Scripts:$PATH"
+fi
+if ! command -v python >/dev/null; then
+    echo "Activate the Tsunagi development environment. See docs/development.md." >&2
+    exit 1
+fi
+ln -s "$PWD/lib" "$snapshot/lib"
+
+if git diff --cached --quiet -- packages tests/snapshots pyproject.toml tools/check.py; then
+    set --
+else
+    [ "$?" -eq 1 ] || exit 1
+    set -- --client
+    client=packages/typescript
+    ln -s "$PWD/$client/node_modules" "$snapshot/$client/node_modules"
+
+    # The README test uses git ls-files to select tracked documentation.
+    GIT_DIR=$(git rev-parse --absolute-git-dir)
+    GIT_INDEX_FILE=$(git rev-parse --path-format=absolute --git-path index)
+    export GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE="$snapshot"
+fi
+
+cd "$snapshot"
+if ! python tools/check.py "$@" > "$scratch/check.log" 2>&1; then
+    echo "Tsunagi checks failed on the proposed commit. Fix and stage the changes." >&2
+    cat "$scratch/check.log" >&2
+    exit 1
+fi
+echo "Tsunagi staged checks passed (${1:-quick}). Run python tools/check.py --full for full verification."

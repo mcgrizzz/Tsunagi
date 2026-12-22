@@ -5,10 +5,11 @@ Every expectation here is quoted from canonical (git.sr.ht/~foosoft/
 anki-connect). Several return values look wrong and are relied on anyway -
 unsuspend returning null, suspend returning False when there's nothing to do.
 """
+
 import pytest
 
 from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
-from tsunagi.http.compat.errors import CARD_NOT_FOUND
+from tsunagi.shared.compat_errors import CARD_NOT_FOUND
 
 MISSING = 999999
 
@@ -21,9 +22,17 @@ def rpc(client, action, params=None, version=6):
 
 
 def add_note(client, front="犬", back="dog", deck="Default"):
-    return rpc(client, "addNote", {"note": {
-        "deckName": deck, "modelName": "Basic",
-        "fields": {"Front": front, "Back": back}}})["result"]
+    return rpc(
+        client,
+        "addNote",
+        {
+            "note": {
+                "deckName": deck,
+                "modelName": "Basic",
+                "fields": {"Front": front, "Back": back},
+            }
+        },
+    )["result"]
 
 
 @pytest.fixture()
@@ -42,8 +51,9 @@ class TestEaseFactors:
 
     def test_set_returns_parallel_bools(self, cards):
         client, cids = cards
-        result = rpc(client, "setEaseFactors",
-                     {"cards": [cids[0], MISSING], "easeFactors": [4200, 4200]})["result"]
+        result = rpc(
+            client, "setEaseFactors", {"cards": [cids[0], MISSING], "easeFactors": [4200, 4200]}
+        )["result"]
         assert result == [True, False]
         assert rpc(client, "getEaseFactors", {"cards": [cids[0]]})["result"] == [4200]
 
@@ -100,17 +110,21 @@ class TestDueAndIntervals:
     def test_intervals_from_revlog(self, cards, col):
         client, cids = cards
         card = col.get_card(cids[0])
-        card.type, card.queue = 2, 2       # no longer new
+        card.type, card.queue = 2, 2  # no longer new
         col.update_card(card)
         # getIntervals reads the revlog directly, so write real rows.
         for ms, ivl in ((1700000000000, 1), (1700000100000, 4)):
             col.db.execute(
                 "insert into revlog (id, cid, usn, ease, ivl, lastIvl, factor,"
                 " time, type) values (?, ?, -1, 3, ?, 0, 2500, 1000, 1)",
-                ms, card.id, ivl)
+                ms,
+                card.id,
+                ivl,
+            )
         assert rpc(client, "getIntervals", {"cards": [card.id]})["result"] == [4]
-        assert rpc(client, "getIntervals",
-                   {"cards": [card.id], "complete": True})["result"] == [[1, 4]]
+        assert rpc(client, "getIntervals", {"cards": [card.id], "complete": True})["result"] == [
+            [1, 4]
+        ]
 
 
 class TestCardsInfo:
@@ -118,9 +132,27 @@ class TestCardsInfo:
         client, cids = cards
         (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"]
         assert set(info) == {
-            "cardId", "fields", "fieldOrder", "question", "answer", "modelName",
-            "ord", "deckName", "css", "factor", "interval", "note", "type",
-            "queue", "due", "reps", "lapses", "left", "mod", "nextReviews", "flags",
+            "cardId",
+            "fields",
+            "fieldOrder",
+            "question",
+            "answer",
+            "modelName",
+            "ord",
+            "deckName",
+            "css",
+            "factor",
+            "interval",
+            "note",
+            "type",
+            "queue",
+            "due",
+            "reps",
+            "lapses",
+            "left",
+            "mod",
+            "nextReviews",
+            "flags",
         }
 
     def test_left_and_flags_are_anki_columns(self, cards, col):
@@ -133,8 +165,10 @@ class TestCardsInfo:
     def test_fields_are_a_name_keyed_map(self, cards):
         client, cids = cards
         (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"]
-        assert info["fields"] == {"Front": {"value": "犬", "order": 0},
-                                 "Back": {"value": "dog", "order": 1}}
+        assert info["fields"] == {
+            "Front": {"value": "犬", "order": 0},
+            "Back": {"value": "dog", "order": 1},
+        }
         assert info["modelName"] == "Basic"
         assert info["deckName"] == "Default"
         # Anki's rendered question carries the notetype's <style> block.
@@ -154,11 +188,16 @@ class TestCardsInfo:
     # `fields` (AnkiConnect 0a5be02, API_LEGACY.md cardsInfo; backlog 6.140).
     def test_fields_keeps_only_the_names_asked_for(self, cards):
         client, cids = cards
-        result = rpc(client, "cardsInfo", {"cards": [cids[1], MISSING, cids[1]],
-                                           "fields": ["queue", "cardId", "unknown"]})
+        result = rpc(
+            client,
+            "cardsInfo",
+            {"cards": [cids[1], MISSING, cids[1]], "fields": ["queue", "cardId", "unknown"]},
+        )
         # Unknown names are ignored; missing cards stay {}; order and duplicates kept.
-        assert result == {"result": [{"cardId": cids[1], "queue": 0}, {},
-                                     {"cardId": cids[1], "queue": 0}], "error": None}
+        assert result == {
+            "result": [{"cardId": cids[1], "queue": 0}, {}, {"cardId": cids[1], "queue": 0}],
+            "error": None,
+        }
 
     def test_fields_empty_or_null(self, cards):
         client, cids = cards
@@ -175,18 +214,24 @@ class TestCardsInfo:
 
         def unread(*args, **kwargs):
             raise AssertionError("read without being asked for")
+
         for name in ("note", "question", "answer"):
             monkeypatch.setattr(Card, name, unread)
         monkeypatch.setattr(card_adapter, "_next_reviews", unread)
-        (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]],
-                                            "fields": ["cardId", "due", "deckName", "flags"]})["result"]
+        (info,) = rpc(
+            client,
+            "cardsInfo",
+            {"cards": [cids[0]], "fields": ["cardId", "due", "deckName", "flags"]},
+        )["result"]
         assert info == {"cardId": cids[0], "due": info["due"], "deckName": "Default", "flags": 0}
 
     @pytest.mark.parametrize("fields", ["cardId", ["cardId", 1], {"cardId": True}])
     def test_fields_must_be_a_list_of_names(self, cards, fields):
         client, cids = cards
         assert rpc(client, "cardsInfo", {"cards": cids, "fields": fields}) == {
-            "result": None, "error": "fields must be a list of card record field names."}
+            "result": None,
+            "error": "fields must be a list of card record field names.",
+        }
 
     def test_cards_mod_time(self, cards):
         client, cids = cards
@@ -210,7 +255,9 @@ class TestCardsToNotes:
     def test_refuses_sql_in_card_ids(self, cards):
         # Upstream pastes the IDs into its SQL; this one would return every note's text.
         client, _ = cards
-        answer = rpc(client, "cardsToNotes", {"cards": ["0) union select flds from notes where (1=1"]})
+        answer = rpc(
+            client, "cardsToNotes", {"cards": ["0) union select flds from notes where (1=1"]}
+        )
         assert answer == {"result": None, "error": "cards must be card IDs"}
         assert rpc(client, "cardsToNotes", {"cards": [str(cid) for cid in cards[1]]})["result"]
 
@@ -248,9 +295,11 @@ class TestRescheduling:
 class TestAnswerCards:
     def test_parallel_bools(self, cards):
         client, cids = cards
-        result = rpc(client, "answerCards", {"answers": [
-            {"cardId": cids[0], "ease": 3},
-            {"cardId": MISSING, "ease": 3}]})["result"]
+        result = rpc(
+            client,
+            "answerCards",
+            {"answers": [{"cardId": cids[0], "ease": 3}, {"cardId": MISSING, "ease": 3}]},
+        )["result"]
         assert result == [True, False]
 
     def test_the_card_is_really_answered(self, cards):
@@ -264,13 +313,12 @@ class TestAnswerCards:
 
     def test_invalid_ease_is_canonicals_error(self, cards):
         client, cids = cards
-        resp = rpc(client, "answerCards",
-                   {"answers": [{"cardId": cids[0], "ease": 9}]})
+        resp = rpc(client, "answerCards", {"answers": [{"cardId": cids[0], "ease": 9}]})
         assert resp["result"] is None
-        assert resp["error"] == "invalid ease"   # anki's own message, verbatim
+        assert resp["error"] == "invalid ease"  # anki's own message, verbatim
 
     def test_missing_key_is_a_keyerror_string(self, cards):
-        client, cids = cards
+        client, _cids = cards
         resp = rpc(client, "answerCards", {"answers": [{"ease": 3}]})
         assert resp["result"] is None
         assert resp["error"] == "'cardId'"
@@ -279,64 +327,94 @@ class TestAnswerCards:
 class TestSetSpecificValueOfCard:
     def test_card_as_list_is_bare_false(self, cards):
         client, cids = cards
-        resp = rpc(client, "setSpecificValueOfCard",
-                   {"card": [cids[0]], "keys": ["factor"], "newValues": [2600]})
+        resp = rpc(
+            client,
+            "setSpecificValueOfCard",
+            {"card": [cids[0]], "keys": ["factor"], "newValues": [2600]},
+        )
         assert resp == {"result": False, "error": None}
 
     def test_non_list_keys_is_bare_false(self, cards):
         client, cids = cards
-        assert rpc(client, "setSpecificValueOfCard",
-                   {"card": cids[0], "keys": "factor", "newValues": [2600]}
-                   )["result"] is False
-        assert rpc(client, "setSpecificValueOfCard",
-                   {"card": cids[0], "keys": ["factor"], "newValues": 2600}
-                   )["result"] is False
+        assert (
+            rpc(
+                client,
+                "setSpecificValueOfCard",
+                {"card": cids[0], "keys": "factor", "newValues": [2600]},
+            )["result"]
+            is False
+        )
+        assert (
+            rpc(
+                client,
+                "setSpecificValueOfCard",
+                {"card": cids[0], "keys": ["factor"], "newValues": 2600},
+            )["result"]
+            is False
+        )
 
     def test_length_mismatch_is_bare_false(self, cards):
         client, cids = cards
-        assert rpc(client, "setSpecificValueOfCard",
-                   {"card": cids[0], "keys": ["factor", "flags"],
-                    "newValues": [2600]})["result"] is False
+        assert (
+            rpc(
+                client,
+                "setSpecificValueOfCard",
+                {"card": cids[0], "keys": ["factor", "flags"], "newValues": [2600]},
+            )["result"]
+            is False
+        )
 
     def test_risky_key_without_warning_check_is_bare_false(self, cards):
         client, cids = cards
-        assert rpc(client, "setSpecificValueOfCard",
-                   {"card": cids[0], "keys": ["reps"], "newValues": [5]}
-                   )["result"] is False
-        assert rpc(client, "cardsInfo", {"cards": [cids[0]]}
-                   )["result"][0]["reps"] == 0    # nothing was written
+        assert (
+            rpc(
+                client,
+                "setSpecificValueOfCard",
+                {"card": cids[0], "keys": ["reps"], "newValues": [5]},
+            )["result"]
+            is False
+        )
+        assert (
+            rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 0
+        )  # nothing was written
 
     def test_risky_key_with_warning_check_writes(self, cards):
         client, cids = cards
-        result = rpc(client, "setSpecificValueOfCard",
-                     {"card": cids[0], "keys": ["reps"], "newValues": [5],
-                      "warning_check": True})["result"]
+        result = rpc(
+            client,
+            "setSpecificValueOfCard",
+            {"card": cids[0], "keys": ["reps"], "newValues": [5], "warning_check": True},
+        )["result"]
         assert result == [True]
-        assert rpc(client, "cardsInfo", {"cards": [cids[0]]}
-                   )["result"][0]["reps"] == 5
+        assert rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 5
 
     def test_null_warning_check_slips_the_guard(self, cards):
         # Canonical tests `warning_check is False` - a JSON null passes it.
         client, cids = cards
-        result = rpc(client, "setSpecificValueOfCard",
-                     {"card": cids[0], "keys": ["reps"], "newValues": [7],
-                      "warning_check": None})["result"]
+        result = rpc(
+            client,
+            "setSpecificValueOfCard",
+            {"card": cids[0], "keys": ["reps"], "newValues": [7], "warning_check": None},
+        )["result"]
         assert result == [True]
 
     def test_plain_key_writes_without_the_flag(self, cards):
         client, cids = cards
-        result = rpc(client, "setSpecificValueOfCard",
-                     {"card": cids[0], "keys": ["factor"], "newValues": [2600]}
-                     )["result"]
+        result = rpc(
+            client,
+            "setSpecificValueOfCard",
+            {"card": cids[0], "keys": ["factor"], "newValues": [2600]},
+        )["result"]
         assert result == [True]
-        assert rpc(client, "getEaseFactors", {"cards": [cids[0]]}
-                   )["result"] == [2600]
+        assert rpc(client, "getEaseFactors", {"cards": [cids[0]]})["result"] == [2600]
 
     def test_missing_card_is_nested_false_with_message(self, cards):
         client, _ = cards
-        result = rpc(client, "setSpecificValueOfCard",
-                     {"card": MISSING, "keys": ["factor"], "newValues": [2600]}
-                     )["result"]
+        result = rpc(
+            client,
+            "setSpecificValueOfCard",
+            {"card": MISSING, "keys": ["factor"], "newValues": [2600]},
+        )["result"]
         assert len(result) == 1
         assert result[0][0] is False
         assert isinstance(result[0][1], str) and result[0][1]
@@ -349,8 +427,8 @@ class TestAreDueBatching:
         orig = col.find_cards
         col.find_cards = lambda q, **kw: searches.append(q) or orig(q, **kw)
         result = rpc(client, "areDue", {"cards": cids})["result"]
-        assert result == [True, True]           # both new
-        assert len(searches) <= 2               # is:new (+ maybe is:due), never per-card
+        assert result == [True, True]  # both new
+        assert len(searches) <= 2  # is:new (+ maybe is:due), never per-card
         assert all(q.startswith("cid:") for q in searches)
 
     def test_reviewless_review_card_is_answered_from_its_state(self, cards, col):
@@ -358,27 +436,43 @@ class TestAreDueBatching:
         # revlog rows) fails upstream with "list index out of range" (rows[-1]);
         # the Shim answers whether it is due (backlog 6.158).
         client, cids = cards
-        rpc(client, "setSpecificValueOfCard", {
-            "card": cids[0], "keys": ["type", "queue"], "newValues": [2, 2],
-            "warning_check": True})
+        rpc(
+            client,
+            "setSpecificValueOfCard",
+            {
+                "card": cids[0],
+                "keys": ["type", "queue"],
+                "newValues": [2, 2],
+                "warning_check": True,
+            },
+        )
         due = bool(col.find_cards(f"cid:{cids[0]} is:due"))
         assert rpc(client, "areDue", {"cards": [cids[0]]}) == {"result": [due], "error": None}
 
     def test_get_intervals_batches_and_answers_empty_history_from_the_card(self, cards, col):
         client, cids = cards
-        rpc(client, "setSpecificValueOfCard", {
-            "card": cids[0], "keys": ["type", "queue", "ivl"], "newValues": [2, 2, 7],
-            "warning_check": True})
+        rpc(
+            client,
+            "setSpecificValueOfCard",
+            {
+                "card": cids[0],
+                "keys": ["type", "queue", "ivl"],
+                "newValues": [2, 2, 7],
+                "warning_check": True,
+            },
+        )
         searches = []
         orig = col.find_cards
         col.find_cards = lambda q, **kw: searches.append(q) or orig(q, **kw)
         resp = rpc(client, "getIntervals", {"cards": cids})
-        assert resp == {"result": [7, 0], "error": None}   # its own interval; the new card's 0
-        assert len(searches) == 1               # one is:new probe for the batch
+        assert resp == {"result": [7, 0], "error": None}  # its own interval; the new card's 0
+        assert len(searches) == 1  # one is:new probe for the batch
 
     def test_a_card_that_does_not_exist_is_named(self, cards):
         # Upstream: "list index out of range" (backlog 6.158).
         client, cids = cards
         for action in ["areDue", "getIntervals"]:
             assert rpc(client, action, {"cards": [cids[0], 9999999999999]}) == {
-                "result": None, "error": "Card was not found: 9999999999999"}
+                "result": None,
+                "error": "Card was not found: 9999999999999",
+            }

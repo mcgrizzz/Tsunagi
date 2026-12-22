@@ -3,6 +3,7 @@ The settings form model and saving, used by the settings page
 (settings_page.py): pure dict-in/dict-out logic for the plain fields, tested
 headless, plus the save/AnkiConnect-handover path that runs on the main thread.
 """
+
 from __future__ import annotations
 
 import re
@@ -39,38 +40,103 @@ class Field(NamedTuple):
 # as their own section) never appear in the dialog and pass through saves
 # untouched: import history, config_version, dev_watch_seconds.
 FIELDS: Tuple[Field, ...] = (
-    Field("enabled", "Connection", "bool", "Enable Tsunagi server", restart=True,
-          tooltip="When off, the API server does not start with Anki."),
+    Field(
+        "enabled",
+        "Connection",
+        "bool",
+        "Enable Tsunagi server",
+        restart=True,
+        tooltip="When off, the API server does not start with Anki.",
+    ),
     # One Port field on the page sets both; a nonzero `port` wins (config.md).
-    Field("port", "Connection", "int", "Port", restart=True, minimum=0, maximum=65535,
-          tooltip="The port to listen on. Startup fails loudly if it is busy."),
-    Field("prefer_port", "Connection", "int", "Port", restart=True,
-          minimum=1, maximum=65535,
-          tooltip="The port to listen on. Startup fails loudly if it is busy."),
-    Field("host", "Access", "text", "Host", restart=True,
-          tooltip="Bind address. 127.0.0.1 keeps the API local-only."),
-    Field("allowed_hosts", "Access", "cors_list", "Other host names",
-          tooltip="Names this computer is reached by through a proxy on it, such as "
-                  "Tailscale Serve. One per line. Applies immediately."),
-    Field("cors_allowlist", "Access", "cors_list", "Allowed website origins",
-          tooltip="Browser origins allowed to call the API. \"*\" allows all; "
-                  "\"http://localhost\" also covers 127.0.0.1 and browser "
-                  "extensions. Applies immediately."),
-    Field("log_level", "Advanced", "choice", "Log level", restart=True,
-          choices=("critical", "error", "warning", "info", "debug")),
-    Field("op_timeout_seconds", "Advanced", "int", "Operation timeout (seconds)",
-          minimum=1, maximum=600,
-          tooltip="How long a request may wait on Anki's collection. "
-                  "Applies immediately."),
-    Field("media_max_bytes", "Advanced", "mib", "Max upload size",
-          minimum=1, maximum=4096,
-          tooltip="Largest media file the API accepts. Applies immediately."),
-    Field("media_fetch_timeout_seconds", "Advanced", "int", "Download timeout (seconds)",
-          minimum=1, maximum=600,
-          tooltip="Timeout when fetching media from a URL. Applies immediately."),
-    Field("defer_unseen_redraws", "Anki", "bool", "Skip redrawing Anki while it's out of sight",
-          tooltip="While Anki is minimized or behind other windows, an app's change marks the deck "
-                  "list out of date instead of redrawing it. Applies immediately."),
+    Field(
+        "port",
+        "Connection",
+        "int",
+        "Port",
+        restart=True,
+        minimum=0,
+        maximum=65535,
+        tooltip="The port to listen on. Startup fails loudly if it is busy.",
+    ),
+    Field(
+        "prefer_port",
+        "Connection",
+        "int",
+        "Port",
+        restart=True,
+        minimum=1,
+        maximum=65535,
+        tooltip="The port to listen on. Startup fails loudly if it is busy.",
+    ),
+    Field(
+        "host",
+        "Access",
+        "text",
+        "Host",
+        restart=True,
+        tooltip="Bind address. 127.0.0.1 keeps the API local-only.",
+    ),
+    Field(
+        "allowed_hosts",
+        "Access",
+        "cors_list",
+        "Other host names",
+        tooltip="Names this computer is reached by through a proxy on it, such as "
+        "Tailscale Serve. One per line. Applies immediately.",
+    ),
+    Field(
+        "cors_allowlist",
+        "Access",
+        "cors_list",
+        "Allowed website origins",
+        tooltip='Browser origins allowed to call the API. "*" allows all; '
+        '"http://localhost" also covers 127.0.0.1 and browser '
+        "extensions. Applies immediately.",
+    ),
+    Field(
+        "log_level",
+        "Advanced",
+        "choice",
+        "Log level",
+        restart=True,
+        choices=("critical", "error", "warning", "info", "debug"),
+    ),
+    Field(
+        "op_timeout_seconds",
+        "Advanced",
+        "int",
+        "Operation timeout (seconds)",
+        minimum=1,
+        maximum=600,
+        tooltip="How long a request may wait on Anki's collection. Applies immediately.",
+    ),
+    Field(
+        "media_max_bytes",
+        "Advanced",
+        "mib",
+        "Max upload size",
+        minimum=1,
+        maximum=4096,
+        tooltip="Largest media file the API accepts. Applies immediately.",
+    ),
+    Field(
+        "media_fetch_timeout_seconds",
+        "Advanced",
+        "int",
+        "Download timeout (seconds)",
+        minimum=1,
+        maximum=600,
+        tooltip="Timeout when fetching media from a URL. Applies immediately.",
+    ),
+    Field(
+        "defer_unseen_redraws",
+        "Anki",
+        "bool",
+        "Skip redrawing Anki while it's out of sight",
+        tooltip="While Anki is minimized or behind other windows, an app's change marks the deck "
+        "list out of date instead of redrawing it. Applies immediately.",
+    ),
 )
 
 RESTART_KEYS = frozenset(f.key for f in FIELDS if f.restart)
@@ -81,10 +147,12 @@ RESTART_KEYS = frozenset(f.key for f in FIELDS if f.restart)
 GATE_INFO: Dict[str, Tuple[str, str]] = {
     "anki_page_scripts": (
         "Allow card templates and add-on pages",
-        "Lets JavaScript in your cards and in other add-ons' pages inside Anki "
-        "use the API. Leave off unless you use card templates or add-ons "
-        "built for it: a shared deck could otherwise read and change your "
-        "collection while you review.",
+        (
+            "Lets JavaScript in your cards and in other add-ons' pages inside Anki "
+            "use the API. Leave off unless you use card templates or add-ons "
+            "built for it: a shared deck could otherwise read and change your "
+            "collection while you review."
+        ),
     ),
 }
 _UNKNOWN_GATE_TOOLTIP = "Opt-in switch - see the add-on documentation."
@@ -114,8 +182,9 @@ def form_values_from_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
             values[f.key] = "\n".join(raw or [])
         else:  # "text" | "choice"
             values[f.key] = str(raw)
-    values["gates"] = {k: bool(v) for k, v in
-                       {**DEFAULTS["gates"], **(cfg.get("gates") or {})}.items()}
+    values["gates"] = {
+        k: bool(v) for k, v in {**DEFAULTS["gates"], **(cfg.get("gates") or {})}.items()
+    }
     return values
 
 
@@ -197,9 +266,11 @@ def _restart_server(mw: Any, *, enabled: bool) -> None:
 
     def stopped(ok: bool) -> None:
         if not ok:
-            showWarning("The previous Tsunagi server thread is still shutting "
-                        "down, so its port may still be held. Restart Anki to "
-                        "apply the server settings.")
+            showWarning(
+                "The previous Tsunagi server thread is still shutting "
+                "down, so its port may still be held. Restart Anki to "
+                "apply the server settings."
+            )
             return
         start_server(mw)  # no-op (with a log line) when enabled is off
         url = server_url()
@@ -210,8 +281,7 @@ def _restart_server(mw: Any, *, enabled: bool) -> None:
         else:
             # start_server caught the failure and will show its own delayed
             # tooltip with the reason; give immediate feedback too.
-            showWarning("The Tsunagi server did not restart - see the console "
-                        "for details.")
+            showWarning("The Tsunagi server did not restart - see the console for details.")
 
     stop_server_then(mw, stopped)
 

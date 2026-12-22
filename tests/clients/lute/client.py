@@ -16,7 +16,7 @@ CLIENT = {
     "name": "LUTE",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Learning-through-reading app; exports terms as notes",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/LuteOrg/lute-v3",
     "commit": "933d084",
     "read": "2026-10-16",
@@ -25,15 +25,19 @@ CLIENT = {
         "lute/ankiexport/service.py",
         "lute/ankiexport/field_mapping.py",
     ],
-    "uses": ("jQuery $.ajax from the Lute page, Content-Type application/json; get_anki_specs: multi version 6, "
-             "inner actions unversioned; export posts: multi with no version at all"),
-    "notes": ("A web page calling AnkiConnect: its origin (the Lute URL) must be in the allowed website origins. "
-              "Any failure of get_anki_specs is shown as 'Unable to connect to AnkiConnect'. "
-              "Images go by URL (storeMediaFile url = the Lute server's /userimages/...), so Anki must reach "
-              "the Lute server. The export reads each inner answer of the bare multi list: an object with "
-              "an error key is that export's error (a duplicate), anything else 'success'; the outer answer's "
-              "own error isn't checked. Notes carry no options (AnkiConnect's duplicate check); fields "
-              "that come out empty are left out."),
+    "uses": (
+        "jQuery $.ajax from the Lute page, Content-Type application/json; get_anki_specs: multi version 6, "
+        "inner actions unversioned; export posts: multi with no version at all"
+    ),
+    "notes": (
+        "A web page calling AnkiConnect: its origin (the Lute URL) must be in the allowed website origins. "
+        "Any failure of get_anki_specs is shown as 'Unable to connect to AnkiConnect'. "
+        "Images go by URL (storeMediaFile url = the Lute server's /userimages/...), so Anki must reach "
+        "the Lute server. The export reads each inner answer of the bare multi list: an object with "
+        "an error key is that export's error (a duplicate), anything else 'success'; the outer answer's "
+        "own error isn't checked. Notes carry no options (AnkiConnect's duplicate check); fields "
+        "that come out empty are left out."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}

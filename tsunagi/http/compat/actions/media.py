@@ -5,6 +5,7 @@ Thin translations over the same adapters the native /v1/media routes use;
 the only compat-specific work is base64 and AnkiConnect's return quirks
 (null for a skipHash match, false for a missing file).
 """
+
 import base64
 import hashlib
 import os
@@ -21,8 +22,8 @@ from ....adapters.anki.media import (
     resolve_media_path,
     store_media_as_named,
 )
+from ....shared.compat_errors import MEDIA_NO_SOURCE
 from ....shared.permissions import current_denial, permitted
-from ..errors import MEDIA_NO_SOURCE
 from ..registry import registry
 
 # Anki's legacy media.stripIllegal character class, which AnkiConnect applies
@@ -58,12 +59,14 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
             data = base64.b64decode(p.data)
         elif p.path:
             if not permitted("local_files"):
-                raise ValueError("local 'path' uploads are disabled; "
-                                 + current_denial("local_files"))
+                raise ValueError(
+                    "local 'path' uploads are disabled; " + current_denial("local_files")
+                )
             with open(p.path, "rb") as fh:
                 data = fh.read()
         else:
-            from ..downloads import download_media
+            from ....adapters.downloads import download_media
+
             data = download_media(p.url)
 
         # skipHash: the caller already has this content, so store nothing.
@@ -97,12 +100,12 @@ def ac_retrieveMediaFile(p: FilenameParams) -> Any:
 @registry.register("getMediaFilesNames", params=PatternParams, permission="read:media")
 def ac_getMediaFilesNames(p: PatternParams) -> List[str]:
     import fnmatch
-    if not any(c in p.pattern for c in "*?["):   # a name, often a check before storing
+
+    if not any(c in p.pattern for c in "*?["):  # a name, often a check before storing
         found = match_media_name(p.pattern)
         if found is not None:
             return found
-    return sorted(name for name, _size, _mtime in list_media()
-                  if fnmatch.fnmatch(name, p.pattern))
+    return sorted(name for name, _size, _mtime in list_media() if fnmatch.fnmatch(name, p.pattern))
 
 
 @registry.register("deleteMediaFile", params=FilenameParams, permission="write:media")
@@ -112,5 +115,5 @@ def ac_deleteMediaFile(p: FilenameParams) -> None:
 
 
 @registry.register("getMediaDirPath", permission="read:media")
-def ac_getMediaDirPath(params: Any) -> str:
+def ac_getMediaDirPath(_params: Any) -> str:
     return media_dir_path()

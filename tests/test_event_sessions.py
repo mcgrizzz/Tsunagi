@@ -1,4 +1,5 @@
 """Subscription boundaries and lifetime isolation, including suspended readers."""
+
 import asyncio
 import json
 from types import SimpleNamespace
@@ -42,7 +43,7 @@ def test_overflow_preserves_boundary_and_uses_session_on_gap():
     for i in range(MAX_QUEUED + 1):
         broker.publish("cards.answered", card_id=i, ease=3)
     assert broker.ready(token)["after_seq"] == 0
-    event, = broker.drain(token)
+    (event,) = broker.drain(token)
     assert event["type"] == "gap"
     assert event["session_id"] == session
     assert event["after_seq"] == MAX_QUEUED + 1
@@ -89,7 +90,7 @@ def test_payload_cannot_override_session_or_sequence():
     session = broker.start_session(object())
     token = broker.subscribe()
     broker.publish("sync", session_id="fake", seq=-1, ts=-1)
-    event, = broker.drain(token)
+    (event,) = broker.drain(token)
     assert event["session_id"] == session
     assert event["seq"] == 1
     assert event["ts"] > 0
@@ -129,6 +130,7 @@ def test_suspended_generator_discards_remaining_batch(transition, reset_settings
         with pytest.raises(StopAsyncIteration):
             await gen.__anext__()
         assert not broker.has_subscribers()
+
     asyncio.run(run())
 
 
@@ -141,6 +143,7 @@ def test_shutdown_between_response_and_subscription_closes_without_ready():
         assert len(frames) == 1
         assert "event: close" in frames[0]
         assert "shutdown" in frames[0]
+
     asyncio.run(run())
 
 
@@ -155,6 +158,7 @@ def test_profile_close_reason_survives_the_server_thread_exiting():
         broker.begin_drain(session)  # the uvicorn thread's own late drain
         final = await gen.__anext__()
         assert json.loads(final.split("data: ")[1])["reason"] == "profile_closed"
+
     asyncio.run(run())
 
 

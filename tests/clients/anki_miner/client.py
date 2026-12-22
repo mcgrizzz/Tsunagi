@@ -37,8 +37,8 @@ CLIENT = {
     "name": "Anki Miner",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Mines words from anime subtitles into cards",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/0xzerolight/anki_miner",
     "commit": "300fde1",
     "read": "2026-12-19",
@@ -57,14 +57,16 @@ CLIENT = {
         "anki_miner/config/config.py",
     ],
     "uses": "requests.post, version 6, params always sent ({} when none); key from the URL's ?key=, sent in the body",
-    "notes": ("Field names follow the user's settings (defaults Expression, Sentence, MainDefinition, "
-              "Picture, SentenceAudio, ExpressionFurigana, SentenceFurigana); the cases use the seeded "
-              "Basic note. Duplicates are found with canAddNotesWithErrorDetail by the substring "
-              "'cannot create note because it is a duplicate' (canAddNotes twice after 'unsupported "
-              "action'). An addNotes answered with an error is retried one note at a time with addNote. "
-              "Media by path needs Anki on the same machine; otherwise it is uploaded inline. The error "
-              "'Collection lifecycle operation is active.' (the rewritten AnkiConnect's, while it syncs) "
-              "is waited out; Tsunagi never sends it. gifs/ and scripts/ are developer tools, not covered."),
+    "notes": (
+        "Field names follow the user's settings (defaults Expression, Sentence, MainDefinition, "
+        "Picture, SentenceAudio, ExpressionFurigana, SentenceFurigana); the cases use the seeded "
+        "Basic note. Duplicates are found with canAddNotesWithErrorDetail by the substring "
+        "'cannot create note because it is a duplicate' (canAddNotes twice after 'unsupported "
+        "action'). An addNotes answered with an error is retried one note at a time with addNote. "
+        "Media by path needs Anki on the same machine; otherwise it is uploaded inline. The error "
+        "'Collection lifecycle operation is active.' (the rewritten AnkiConnect's, while it syncs) "
+        "is waited out; Tsunagi never sends it. gifs/ and scripts/ are developer tools, not covered."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -83,7 +85,11 @@ SENDS = {
             # Words admitted against the scanned vocabulary (excluded decks, ignored suspended cards).
             {"notes": [{**WITH_MEDIA, "options": {"allowDuplicate": True}}]},
             # Deck Builder (allow_duplicate_cards).
-            {"notes": [{**WITH_MEDIA, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}]},
+            {
+                "notes": [
+                    {**WITH_MEDIA, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}
+                ]
+            },
             # Deck Filter: another deck's notes copied as they are, tagged anki-miner::deckfilter.
             {"notes": [{**MINED, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}]},
         ],
@@ -93,8 +99,10 @@ SENDS = {
     "addTags": ([{"notes": [int], "tags": str}], ("error",)),
     # Only after canAddNotesWithErrorDetail answers "unsupported action": the two diffed.
     "canAddNotes": (
-        [{"notes": [{**NOTE, "options": {"allowDuplicate": True}}]},
-         {"notes": [{**NOTE, "options": {"allowDuplicate": False}}]}],
+        [
+            {"notes": [{**NOTE, "options": {"allowDuplicate": True}}]},
+            {"notes": [{**NOTE, "options": {"allowDuplicate": False}}]},
+        ],
         ("result", "error"),
     ),
     "canAddNotesWithErrorDetail": (
@@ -128,23 +136,34 @@ SENDS = {
     "modelNamesAndIds": ([{}], ("result", "error")),
     # Card media (storeMediaFile), backfill (updateNoteFields), note cache (modelFieldNames).
     "multi": (
-        [{"actions": [{"action": "storeMediaFile", "version": int}]},
-         {"actions": [{"action": "updateNoteFields", "version": int}]},
-         {"actions": [{"action": "modelFieldNames", "version": int}]}],
+        [
+            {"actions": [{"action": "storeMediaFile", "version": int}]},
+            {"actions": [{"action": "updateNoteFields", "version": int}]},
+            {"actions": [{"action": "modelFieldNames", "version": int}]},
+        ],
         ("result[*].result", "result[*].error", "error"),
     ),
     # Batches of 1000; a deleted note's {} is skipped.
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "result[*].tags", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].fields.*.value",
+            "result[*].tags",
+            "error",
+        ),
     ),
     # The note cache: a note is read again only when its mod changed.
     "notesModTime": ([{"notes": [int]}], ("result[*].noteId", "result[*].mod", "error")),
     # Card media by path, then inline for what Anki couldn't read; dictionary images inline,
     # keeping an existing file. Content-addressed names, no folder.
     "storeMediaFile": (
-        [{"filename": str, "path": str}, {"data": str, "filename": str},
-         {"data": str, "deleteExisting": False, "filename": str}],
+        [
+            {"filename": str, "path": str},
+            {"data": str, "filename": str},
+            {"data": str, "deleteExisting": False, "filename": str},
+        ],
         ("result", "error"),
     ),
     # Card Backfill, in a multi or one note at a time after a failed multi.

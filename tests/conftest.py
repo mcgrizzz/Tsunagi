@@ -21,7 +21,7 @@ for p in (str(_SHARED), str(ROOT), str(ROOT / "tests")):
 # Rust backend, not a hand-written imitation of it. A fake collection hid four
 # return-path bugs across M5 - see the M5c section of the plan.
 try:
-    import anki.collection  # noqa: F401
+    import anki.collection
 except ImportError as exc:  # pragma: no cover - environment guard
     raise RuntimeError(
         "the anki library is missing - tests run against a real collection.\n"
@@ -37,6 +37,7 @@ except ImportError as exc:  # pragma: no cover - environment guard
 import anki.lang  # noqa: E402
 
 anki.lang.set_lang("en_US")
+
 
 # Anki prints many deprecation notices instead of raising warnings. Kiso's
 # pytest plugin records each with the test that triggered it, and
@@ -81,6 +82,7 @@ def answer_cards(col):
     intervals, and - with FSRS on - real memory state computed by Anki rather
     than values we made up. Returns how many it actually got through.
     """
+
     def answer(count=1, rating="good"):
         from anki.cards import Card
         from anki.scheduler.v3 import CardAnswer
@@ -88,8 +90,12 @@ def answer_cards(col):
         # build_answer takes the protobuf enum, which is 0-based - revlog.ease
         # ends up as rating + 1. Passing the button number straight in silently
         # answers one grade too high, so go through the names.
-        ratings = {"again": CardAnswer.AGAIN, "hard": CardAnswer.HARD,
-                   "good": CardAnswer.GOOD, "easy": CardAnswer.EASY}
+        ratings = {
+            "again": CardAnswer.AGAIN,
+            "hard": CardAnswer.HARD,
+            "good": CardAnswer.GOOD,
+            "easy": CardAnswer.EASY,
+        }
         done = 0
         for _ in range(count):
             queued = col.sched.get_queued_cards(fetch_limit=1)
@@ -98,8 +104,9 @@ def answer_cards(col):
             top = queued.cards[0]
             card = Card(col, backend_card=top.card)
             card.start_timer()
-            col.sched.answer_card(col.sched.build_answer(
-                card=card, states=top.states, rating=ratings[rating]))
+            col.sched.answer_card(
+                col.sched.build_answer(card=card, states=top.states, rating=ratings[rating])
+            )
             done += 1
         return done
 
@@ -150,3 +157,28 @@ def client(col, reset_settings):
     # From this computer (peer and Host loopback), like a local tool.
     with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)) as c:
         yield c
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_sessionfinish(session, exitstatus):
+    """A focused test run must still catch broken registrations and layer violations."""
+    if hasattr(session.config, "workerinput"):  # The main process checks the sources once.
+        kiso = sys.modules.get("kiso_dev.notices")
+        session.config.workeroutput["anki_notices"] = kiso.notices if kiso else []
+        return
+    if exitstatus == pytest.ExitCode.OK and not session.config.option.collectonly:
+        from tools.check import source_errors
+
+        if errors := list(source_errors()):
+            pytest.exit(
+                "Source checks failed\n" + "\n".join(errors),
+                returncode=pytest.ExitCode.TESTS_FAILED,
+            )
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node):
+    """Let Kiso report, or fail on, Anki deprecation notices recorded in xdist workers."""
+    if found := getattr(node, "workeroutput", {}).get("anki_notices"):
+        notices = sys.modules["kiso_dev.notices"].notices
+        notices.extend(notice for notice in found if notice not in notices)

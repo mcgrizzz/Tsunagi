@@ -36,6 +36,7 @@ Adding a client, cheapest first:
 A checked client is rechecked only when the owner asks; tools/scan_client.py
 CHECKOUT --compare NAME reports which call sites changed since.
 """
+
 import base64
 import hashlib
 import importlib.util
@@ -85,15 +86,32 @@ class Case:
     headers: Tuple[Tuple[str, Optional[str]], ...] = ()
 
 
-def case(name, action, params=None, *, version=6, reads=("result", "error"),
-         effects=False, method="POST", setup=None, then=(), differs=None, headers=(), **extra):
+def case(
+    name,
+    action,
+    params=None,
+    *,
+    version=6,
+    reads=("result", "error"),
+    effects=False,
+    method="POST",
+    setup=None,
+    then=(),
+    differs=None,
+    headers=(),
+    **extra,
+):
     """A request built from the seeded collection's ids (ctx), when params is a function."""
+
     def body(ctx):
         out = {"action": action, "version": version, **extra}
         if params is not None:
             out["params"] = params(ctx) if callable(params) else params
         return out
-    return Case(name, body, tuple(reads), effects, method, setup, tuple(then), differs, tuple(headers))
+
+    return Case(
+        name, body, tuple(reads), effects, method, setup, tuple(then), differs, tuple(headers)
+    )
 
 
 def named(origin, cases):
@@ -101,15 +119,32 @@ def named(origin, cases):
     return [replace(c, name=f"{c.name} ({origin})") for c in cases]
 
 
-def raw(name, body, *, reads=("",), effects=False, method="POST", setup=None, then=(), differs=None, headers=()):
+def raw(
+    name,
+    body,
+    *,
+    reads=("",),
+    effects=False,
+    method="POST",
+    setup=None,
+    then=(),
+    differs=None,
+    headers=(),
+):
     """A request body sent as it is (a function of ctx), for envelopes case() can't build.
     A body of bytes is sent unencoded (a body that isn't JSON)."""
-    return Case(name, body, tuple(reads), effects, method, setup, tuple(then), differs, tuple(headers))
+    return Case(
+        name, body, tuple(reads), effects, method, setup, tuple(then), differs, tuple(headers)
+    )
 
 
 def note(**over):
-    out = {"deckName": "Default", "modelName": "Basic",
-           "fields": {"Front": "犬", "Back": "dog"}, "tags": ["t"]}
+    out = {
+        "deckName": "Default",
+        "modelName": "Basic",
+        "fields": {"Front": "犬", "Back": "dog"},
+        "tags": ["t"],
+    }
     out.update(over)
     return out
 
@@ -123,8 +158,7 @@ def seed(col, scratch: Path) -> Dict[str, Any]:
     col.media.write_data("seed-1.txt", b"s")
     path = scratch / "local.png"
     path.write_bytes(PNG)
-    return {"nid": n.id, "cid": col.card_ids_of_note(n.id)[0], "png_path": str(path),
-            "cleanup": []}
+    return {"nid": n.id, "cid": col.card_ids_of_note(n.id)[0], "png_path": str(path), "cleanup": []}
 
 
 def serve(ctx, respond: Callable[[str], Tuple[int, bytes]]) -> str:
@@ -132,6 +166,7 @@ def serve(ctx, respond: Callable[[str], Tuple[int, bytes]]) -> str:
     A local HTTP server for media URLs, for this case only: respond(path)
     gives (status, body) for each GET. Returns its base URL.
     """
+
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             status, body = respond(self.path)
@@ -156,6 +191,7 @@ def serve(ctx, respond: Callable[[str], Tuple[int, bytes]]) -> str:
 
 class _Token(str):
     """A placeholder for an id or answer in the recorded request; indexing names a part of it."""
+
     def __getitem__(self, key):
         return _Token(f"{self}[{key}]")
 
@@ -172,9 +208,14 @@ def _readable(body):
 def request_key(c: Case) -> str:
     """The request with placeholder ids: a reference recorded for another request is stale."""
     ctx = _Placeholders(cleanup=[])
-    requests = [{"method": step.method, "body": _readable(step.body(ctx)),
-                 **({"headers": [list(h) for h in step.headers]} if step.headers else {})}
-                for step in (c, *c.then)]
+    requests = [
+        {
+            "method": step.method,
+            "body": _readable(step.body(ctx)),
+            **({"headers": [list(h) for h in step.headers]} if step.headers else {}),
+        }
+        for step in (c, *c.then)
+    ]
     return json.dumps(requests if c.then else requests[0], ensure_ascii=False, sort_keys=True)
 
 
@@ -190,13 +231,26 @@ def unrecorded(entries, recorded) -> list:
 
 
 def _state(col) -> Dict[str, Any]:
-    notes = sorted([list(col.get_note(n).fields), sorted(col.get_note(n).tags)]
-                   for n in col.find_notes(""))
-    cards = sorted([card.note().fields[0], card.ord, card.queue, card.type, card.ivl,
-                    card.factor, card.reps, card.lapses]
-                   for card in map(col.get_card, col.find_cards("")))
-    models = sorted([m["name"], [f["name"] for f in m["flds"]], [t["name"] for t in m["tmpls"]]]
-                    for m in col.models.all())
+    notes = sorted(
+        [list(col.get_note(n).fields), sorted(col.get_note(n).tags)] for n in col.find_notes("")
+    )
+    cards = sorted(
+        [
+            card.note().fields[0],
+            card.ord,
+            card.queue,
+            card.type,
+            card.ivl,
+            card.factor,
+            card.reps,
+            card.lapses,
+        ]
+        for card in map(col.get_card, col.find_cards(""))
+    )
+    models = sorted(
+        [m["name"], [f["name"] for f in m["flds"]], [t["name"] for t in m["tmpls"]]]
+        for m in col.models.all()
+    )
     return {
         "notes": notes,
         "cards": cards,
@@ -213,7 +267,10 @@ def _changes(before: Dict[str, Any], after: Dict[str, Any]) -> Dict[str, Any]:
     for part in after:
         old = Counter(json.dumps(item, ensure_ascii=False) for item in before[part])
         new = Counter(json.dumps(item, ensure_ascii=False) for item in after[part])
-        change = {"added": sorted((new - old).elements()), "removed": sorted((old - new).elements())}
+        change = {
+            "added": sorted((new - old).elements()),
+            "removed": sorted((old - new).elements()),
+        }
         change = {k: [json.loads(item) for item in v] for k, v in change.items() if v}
         if change:
             out[part] = change
@@ -300,7 +357,11 @@ def _canon(value, key=None):
         return _distinct(_canon(v, key) for v in value) or "[]"
     if value is str:
         return "<text>"
-    if value is int or value is float or (not isinstance(value, bool) and isinstance(value, (int, float))):
+    if (
+        value is int
+        or value is float
+        or (not isinstance(value, bool) and isinstance(value, (int, float)))
+    ):
         return "<number>"
     if isinstance(value, str):
         if key == "action" or key in CHOICES or value == PATH:
@@ -322,13 +383,19 @@ def _canon(value, key=None):
 def shape_key(action, params) -> str:
     """What two requests to an action must share to count as the same request."""
     if action == "multi" and isinstance(params, dict) and isinstance(params.get("actions"), list):
-        params = {**params, "actions": [{k: v for k, v in a.items() if k != "params"} if isinstance(a, dict) else a
-                                        for a in params["actions"]]}
+        params = {
+            **params,
+            "actions": [
+                {k: v for k, v in a.items() if k != "params"} if isinstance(a, dict) else a
+                for a in params["actions"]
+            ],
+        }
     return json.dumps(_canon(params), sort_keys=True)
 
 
 def requests(c: Case):
     """(action, params) of each request a case sends: its steps, and the actions a multi batches."""
+
     def walk(body):
         if not isinstance(body, dict):  # a body that isn't JSON (raw bytes)
             yield None, {}
@@ -397,16 +464,19 @@ def pick(value, path: str) -> Dict[str, Any]:
 
 
 _MASKS = [
-    (re.compile(r"\b1[0-9]{12}\b"), "<id>"),                     # note, card, deck and model ids
-    (re.compile(r'"(mod|usn)": -?[0-9]+'), r'"\1": <t>'),       # modification times
-    (re.compile(r'"id": -?[0-9]{15,20}'), '"id": <fid>'),       # field and template ids
+    (re.compile(r"\b1[0-9]{12}\b"), "<id>"),  # note, card, deck and model ids
+    (re.compile(r'"(mod|usn)": -?[0-9]+'), r'"\1": <t>'),  # modification times
+    (re.compile(r'"id": -?[0-9]{6,20}'), '"id": <fid>'),  # random field and template ids
     (re.compile(r"\b(127\.0\.0\.1|localhost):[0-9]+"), r"\1:<port>"),  # serve()'s port
     # Anki fuzzes the intervals cardsInfo previews, seeded by the card's id.
     (re.compile(r'"nextReviews": \[[^\]]*\]'), '"nextReviews": <fuzzed>'),
     # getMediaDirPath: each run's collection is in its own scratch folder.
     (re.compile(r'"[^"]*collection\.media"'), '"<media folder>"'),
     # getCollectionStatsHTML's footer: "Generated on Fri Oct 16 13:04:03 2026".
-    (re.compile(r"Generated on [A-Z][a-z]{2} [A-Z][a-z]{2} +[0-9]+ [0-9:]{8} [0-9]{4}"), "Generated on <time>"),
+    (
+        re.compile(r"Generated on [A-Z][a-z]{2} [A-Z][a-z]{2} +[0-9]+ [0-9:]{8} [0-9]{4}"),
+        "Generated on <time>",
+    ),
 ]
 
 
@@ -432,7 +502,7 @@ def view(c: Case, answer: Dict[str, Any]) -> Dict[str, str]:
     """What the client sees of the answers: each status and read, and the effects if asked."""
     out: Dict[str, str] = {}
     _view_of(c, answer, "", out)
-    for i, (step, got) in enumerate(zip(c.then, answer.get("then", [])), 1):
+    for i, (step, got) in enumerate(zip(c.then, answer.get("then", []), strict=True), 1):
         _view_of(step, got, f"then {i}: ", out)
     if c.effects:
         out["effects"] = mask(answer["effects"])
@@ -448,4 +518,3 @@ def clients() -> Dict[str, Any]:
         spec.loader.exec_module(module)
         out[path.parent.name] = module
     return out
-

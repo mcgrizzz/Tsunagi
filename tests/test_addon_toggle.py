@@ -1,4 +1,5 @@
 """Turning Tsunagi off in Tools -> Add-ons offers to stop its server now."""
+
 from types import SimpleNamespace
 
 from tsunagi._kiso.toggle import watch_own_toggle
@@ -36,7 +37,9 @@ def switch(running=True, answer=True):
         log.append("ask")
         return answer
 
-    return ServerSwitch(running=lambda: state["running"], ask_to_stop=ask, stop=stop, start=start), log
+    return ServerSwitch(
+        running=lambda: state["running"], ask_to_stop=ask, stop=stop, start=start
+    ), log
 
 
 def test_turning_tsunagi_off_asks_and_stops_the_server_and_turning_it_on_restarts_it():
@@ -53,7 +56,7 @@ def test_keeping_it_running_or_turning_on_a_running_server_changes_nothing():
     watch_own_toggle(manager, "tsunagi", server)
     manager.toggleEnabled("tsunagi")
     manager.toggleEnabled("tsunagi")
-    assert log == ["ask"]   # declined; turning it back on doesn't start a second server
+    assert log == ["ask"]  # declined; turning it back on doesn't start a second server
 
 
 def test_other_add_ons_and_a_stopped_server_are_left_alone():
@@ -61,7 +64,7 @@ def test_other_add_ons_and_a_stopped_server_are_left_alone():
     watch_own_toggle(manager, "tsunagi", server)
     manager.toggleEnabled("other")
     manager.toggleEnabled("tsunagi")
-    assert log == [] and manager.calls == ["other", "tsunagi"]   # Anki's own toggle still ran
+    assert log == [] and manager.calls == ["other", "tsunagi"]  # Anki's own toggle still ran
 
 
 def test_a_manager_without_toggle_enabled_is_not_wrapped():

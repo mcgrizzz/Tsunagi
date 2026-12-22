@@ -4,6 +4,7 @@ Route-factory tests over an in-memory fake resource - no Anki involved.
 Exercises the whole HTTP pipeline: planner, where-DSL, select projection,
 keyset pagination, mutations, and subresource CRUD.
 """
+
 import copy
 
 import pytest
@@ -32,7 +33,12 @@ from tsunagi.shared.route_factory import (
 from tsunagi.shared.schemas.wrappers import ProjectedObject
 
 SEED = [
-    {"id": 1, "name": "Basic", "type": 0, "fields": [{"name": "Front", "ord": 0}, {"name": "Back", "ord": 1}]},
+    {
+        "id": 1,
+        "name": "Basic",
+        "type": 0,
+        "fields": [{"name": "Front", "ord": 0}, {"name": "Back", "ord": 1}],
+    },
     {"id": 2, "name": "Cloze", "type": 1, "fields": [{"name": "Text", "ord": 0}]},
     {"id": 3, "name": "Basic (typed)", "type": 0, "fields": [{"name": "Front", "ord": 0}]},
 ]
@@ -60,8 +66,12 @@ class FakeStore:
 
     # --- mutations ---
     def create(self, data):
-        new = {"id": max((r["id"] for r in self.rows), default=0) + 1,
-               "name": data["name"], "type": data.get("type", 0), "fields": []}
+        new = {
+            "id": max((r["id"] for r in self.rows), default=0) + 1,
+            "name": data["name"],
+            "type": data.get("type", 0),
+            "fields": [],
+        }
         self.rows.append(new)
         return copy.deepcopy(new)
 
@@ -148,16 +158,18 @@ def client(store):
         ),
     )
     app = FastAPI()
-    app.include_router(create_resource_routes(
-        path="/v1/things",
-        caps=caps,
-        row_model=ProjectedObject,
-        id_getter=make_id_getter("id"),
-        resource_name="thing",
-        resource_plural="things",
-        permission_resource="notes",
-        tag="Things",
-    ))
+    app.include_router(
+        create_resource_routes(
+            path="/v1/things",
+            caps=caps,
+            row_model=ProjectedObject,
+            id_getter=make_id_getter("id"),
+            resource_name="thing",
+            resource_plural="things",
+            permission_resource="notes",
+            tag="Things",
+        )
+    )
     return TestClient(app)
 
 
@@ -173,7 +185,9 @@ class TestQueries:
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_where_on_index_still_post_filters(self, client):
-        body = client.get("/v1/things", params=[("where", "id in [1,2]"), ("where", "type==1")]).json()
+        body = client.get(
+            "/v1/things", params=[("where", "id in [1,2]"), ("where", "type==1")]
+        ).json()
         assert [r["id"] for r in body["items"]] == [2]
 
     def test_index_prefilter_is_a_superset(self, client):
@@ -199,10 +213,14 @@ class TestQueries:
         assert body["items"] == [{"name": "Basic"}, {"name": "Cloze"}, {"name": "Basic (typed)"}]
         body = client.get("/v1/things", params={"select": "name", "shape": "scalar"}).json()
         assert body["items"] == ["Basic", "Cloze", "Basic (typed)"]
-        assert client.get("/v1/things", params={"select": "name", "shape": "auto"}).status_code == 422
+        assert (
+            client.get("/v1/things", params={"select": "name", "shape": "auto"}).status_code == 422
+        )
 
     def test_nested_select(self, client):
-        body = client.get("/v1/things", params={"select": "fields[].name", "where": "id==1", "shape": "object"}).json()
+        body = client.get(
+            "/v1/things", params={"select": "fields[].name", "where": "id==1", "shape": "object"}
+        ).json()
         assert body["items"] == [{"fields": ["Front", "Back"]}]
 
     def test_pagination_flow(self, client):
@@ -213,8 +231,12 @@ class TestQueries:
         assert p2["next_cursor"] is None
 
     def test_post_query_parity(self, client):
-        get_body = client.get("/v1/things", params={"select": "id,name", "where": "type==0", "shape": "object"}).json()
-        post_body = client.post("/v1/things/query", json={"select": "id,name", "where": ["type==0"], "shape": "object"}).json()
+        get_body = client.get(
+            "/v1/things", params={"select": "id,name", "where": "type==0", "shape": "object"}
+        ).json()
+        post_body = client.post(
+            "/v1/things/query", json={"select": "id,name", "where": ["type==0"], "shape": "object"}
+        ).json()
         assert get_body["items"] == post_body["items"]
 
     def test_malformed_where_is_400(self, client):
@@ -228,9 +250,14 @@ class TestQueries:
     def test_nested_where_with_columns_covered_select(self, client):
         # Regression: this combination hit the {id,name} columns fetcher whose
         # rows lack "fields", so the filter returned [] despite matches.
-        body = client.get("/v1/things", params={
-            "select": "id,name", "where": "fields[].name==Front", "shape": "object",
-        }).json()
+        body = client.get(
+            "/v1/things",
+            params={
+                "select": "id,name",
+                "where": "fields[].name==Front",
+                "shape": "object",
+            },
+        ).json()
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_row_without_id_is_400_not_500(self, store, client):
@@ -240,13 +267,37 @@ class TestQueries:
         resp = client.get("/v1/things")
         assert resp.status_code == 400
 
+    @pytest.mark.parametrize("value", ["not an id", [], float("inf")])
+    def test_invalid_id_is_400(self, store, client, value):
+        store.rows.append({"id": value})
+        assert client.get("/v1/things").status_code == 400
+
+    def test_unexpected_id_conversion_failure_is_internal(self, store, client):
+        class BrokenId:
+            def __int__(self):
+                raise RuntimeError("private failure")
+
+        store.rows.append({"id": BrokenId()})
+        response = client.get("/v1/things")
+        assert response.status_code == 500
+        assert "private failure" not in response.text
+
     def test_internal_error_hides_detail(self):
-        caps = SourceCaps(fetch_all=lambda wants=None: (_ for _ in ()).throw(RuntimeError("secret internals")))
+        caps = SourceCaps(
+            fetch_all=lambda wants=None: (_ for _ in ()).throw(RuntimeError("secret internals"))
+        )
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/boom", caps=caps, row_model=ProjectedObject,
-            resource_name="boom", resource_plural="booms", tag="Boom", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/boom",
+                caps=caps,
+                row_model=ProjectedObject,
+                resource_name="boom",
+                resource_plural="booms",
+                tag="Boom",
+                permission_resource="notes",
+            )
+        )
         resp = TestClient(app, raise_server_exceptions=False).get("/v1/boom")
         assert resp.status_code == 500
         assert "secret internals" not in resp.text
@@ -267,11 +318,18 @@ class TestSearchParam:
             search=SearchSpec(find_ids=find_ids, hydrate=store.fetch_by_ids),
         )
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            id_getter=make_id_getter("id"),
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                id_getter=make_id_getter("id"),
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         return TestClient(app)
 
     def test_search_filters(self, search_client):
@@ -282,7 +340,8 @@ class TestSearchParam:
         # search enumerates candidate ids (a superset); the full where
         # predicate then runs on every hydrated row.
         body = search_client.get(
-            "/v1/things", params=[("search", "type0"), ("where", "id==3")]).json()
+            "/v1/things", params=[("search", "type0"), ("where", "id==3")]
+        ).json()
         assert [r["id"] for r in body["items"]] == [3]
 
     def test_bare_list_uses_scan(self, search_client):
@@ -317,17 +376,28 @@ class TestSearchParam:
             wanted = set(ids)
             return [r for r in rows if r["id"] in wanted]
 
-        caps = SourceCaps(search=SearchSpec(find_ids=lambda q: [r["id"] for r in rows],
-                                            hydrate=hydrate))
+        caps = SourceCaps(
+            search=SearchSpec(find_ids=lambda q: [r["id"] for r in rows], hydrate=hydrate)
+        )
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            id_getter=make_id_getter("id"),
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                id_getter=make_id_getter("id"),
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         client = TestClient(app)
-        response = (client.get("/v1/things", params={"limit": 6001}) if method == "GET" else
-                    client.post("/v1/things/query", json={"limit": 6001}))
+        response = (
+            client.get("/v1/things", params={"limit": 6001})
+            if method == "GET"
+            else client.post("/v1/things/query", json={"limit": 6001})
+        )
         assert response.status_code == 200
         body = response.json()
 
@@ -345,9 +415,7 @@ class TestSearchParam:
         assert [r["id"] for r in body["items"]] == [3]
 
     def test_filtered_page_fills_to_limit(self, search_client):
-        body = search_client.get(
-            "/v1/things", params={"limit": 2, "where": "type==0"}
-        ).json()
+        body = search_client.get("/v1/things", params={"limit": 2, "where": "type==0"}).json()
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_a_match_anywhere_is_always_returned(self, search_client, store):
@@ -361,9 +429,7 @@ class TestSearchParam:
         assert [r["id"] for r in body["items"]] == [9999]
 
     def test_no_matches_returns_empty_without_cursor(self, search_client):
-        body = search_client.get(
-            "/v1/things", params={"where": "name==Nonexistent"}
-        ).json()
+        body = search_client.get("/v1/things", params={"where": "name==Nonexistent"}).json()
         assert body["items"] == []
         assert body["next_cursor"] is None
 
@@ -400,15 +466,23 @@ class TestAvailabilityErrors:
     def _client(self, caps):
         app = FastAPI()
         register_exception_handlers(app)
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         return TestClient(app, raise_server_exceptions=False)
 
     def _raise(self, exc):
         def _f(*args, **kwargs):
             raise exc
+
         return _f
 
     def test_busy_read_is_503(self):
@@ -513,14 +587,22 @@ class TestKeysetScan:
                 ids = [i for i in ids if i > after_key]
             return ids[:limit]
 
-        caps = SourceCaps(search=SearchSpec(
-            find_ids=find_ids, hydrate=store.fetch_by_ids, page_ids=page_ids))
+        caps = SourceCaps(
+            search=SearchSpec(find_ids=find_ids, hydrate=store.fetch_by_ids, page_ids=page_ids)
+        )
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            id_getter=make_id_getter("id"),
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                id_getter=make_id_getter("id"),
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         return TestClient(app), calls
 
     def test_bare_listing_is_keyset_not_materialized(self, keyset):
@@ -568,7 +650,7 @@ class TestKeysetScan:
             if cursor is None:
                 break
         assert seen == [1, 3]
-        assert calls["find_ids"] == 0    # where-filtering rides keyset too
+        assert calls["find_ids"] == 0  # where-filtering rides keyset too
 
     def test_match_far_past_batch_boundaries(self, keyset, store):
         for i in range(4, 400):
@@ -597,24 +679,34 @@ class TestIdIndexPaging:
             wanted = set(int(i) for i in ids)
             return [r for r in rows if r["id"] in wanted]
 
-        caps = SourceCaps(indices=[
-            IndexSpec(path=("id",), fetch_values=fetch, coerce=_int_or_none)])
+        caps = SourceCaps(
+            indices=[IndexSpec(path=("id",), fetch_values=fetch, coerce=_int_or_none)]
+        )
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            id_getter=make_id_getter("id"),
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                id_getter=make_id_getter("id"),
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         client = TestClient(app)
         id_list = ",".join(str(i) for i in range(1, 601))
 
         p1 = client.get("/v1/things", params={"where": f"id in [{id_list}]", "limit": 5}).json()
         assert [r["id"] for r in p1["items"]] == [1, 2, 3, 4, 5]
-        assert sum(hydrated) < 600          # nowhere near full materialization
+        assert sum(hydrated) < 600  # nowhere near full materialization
 
         hydrated.clear()
-        p2 = client.get("/v1/things", params={
-            "where": f"id in [{id_list}]", "limit": 5, "cursor": p1["next_cursor"]}).json()
+        p2 = client.get(
+            "/v1/things",
+            params={"where": f"id in [{id_list}]", "limit": 5, "cursor": p1["next_cursor"]},
+        ).json()
         assert [r["id"] for r in p2["items"]] == [6, 7, 8, 9, 10]
         assert sum(hydrated) < 600
 
@@ -635,29 +727,36 @@ class TestTwoPhaseHydrate:
                     continue
                 row = {"id": r["id"], "type": r["type"], "name": r["name"]}
                 if wants is None or "question" in wants:
-                    expensive_builds.append(r["id"])   # the costly derived field
+                    expensive_builds.append(r["id"])  # the costly derived field
                     row["question"] = f"Q{r['id']}"
                 out.append(row)
             return out
 
         caps = SourceCaps(search=SearchSpec(find_ids=find_ids, hydrate=hydrate))
         app = FastAPI()
-        app.include_router(create_resource_routes(
-            path="/v1/things", caps=caps, row_model=ProjectedObject,
-            id_getter=make_id_getter("id"),
-            resource_name="thing", resource_plural="things", tag="Things", permission_resource="notes",
-        ))
+        app.include_router(
+            create_resource_routes(
+                path="/v1/things",
+                caps=caps,
+                row_model=ProjectedObject,
+                id_getter=make_id_getter("id"),
+                resource_name="thing",
+                resource_plural="things",
+                tag="Things",
+                permission_resource="notes",
+            )
+        )
         return TestClient(app)
 
     def test_expensive_fields_built_only_for_survivors(self):
-        rows = [{"id": i, "type": 7 if i in (150, 290) else 0, "name": f"r{i}"}
-                for i in range(1, 301)]
+        rows = [
+            {"id": i, "type": 7 if i in (150, 290) else 0, "name": f"r{i}"} for i in range(1, 301)
+        ]
         builds = []
         client = self._app(rows, builds)
         body = client.get("/v1/things", params={"where": "type==7"}).json()
         # Full rows on the wire (the caller sent no select)...
-        assert [(r["id"], r["question"]) for r in body["items"]] == [
-            (150, "Q150"), (290, "Q290")]
+        assert [(r["id"], r["question"]) for r in body["items"]] == [(150, "Q150"), (290, "Q290")]
         # ...but the expensive field was built only for the survivors.
         assert sorted(builds) == [150, 290]
 
@@ -665,10 +764,11 @@ class TestTwoPhaseHydrate:
         rows = [{"id": i, "type": 0, "name": f"r{i}"} for i in range(1, 51)]
         builds = []
         client = self._app(rows, builds)
-        body = client.get("/v1/things", params={
-            "where": "type==0", "select": "id,name", "shape": "object"}).json()
+        body = client.get(
+            "/v1/things", params={"where": "type==0", "select": "id,name", "shape": "object"}
+        ).json()
         assert len(body["items"]) == 50
-        assert builds == []          # narrow wants from select, no rehydrate
+        assert builds == []  # narrow wants from select, no rehydrate
 
     def test_completeness_survives_two_phase(self):
         rows = [{"id": i, "type": 0, "name": f"r{i}"} for i in range(1, 400)]

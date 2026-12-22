@@ -16,7 +16,8 @@ def rpc(client, action, **params):
 
 def test_missing_note_modification_times(client):
     assert rpc(client, "notesModTime", notes=[0, 9999999999999]) == {
-        "result": [{}, {}], "error": None,
+        "result": [{}, {}],
+        "error": None,
     }
 
 
@@ -47,7 +48,8 @@ def test_argument_error_strings(client):
         "error": "AnkiConnect.version() got an unexpected keyword argument 'unexpected'",
     }
     assert rpc(client, "cardsInfo", cards=None) == {
-        "result": None, "error": "'NoneType' object is not iterable",
+        "result": None,
+        "error": "'NoneType' object is not iterable",
     }
 
 
@@ -81,7 +83,9 @@ def test_note_card_repetition_matches_upstream_batches(client, col, count, repet
 
 def test_null_delete_existing_keeps_original_media(client, col):
     col.media.write_data("collision.txt", b"original")
-    response = rpc(client, "storeMediaFile", filename="collision.txt", data="bmV3", deleteExisting=None)
+    response = rpc(
+        client, "storeMediaFile", filename="collision.txt", data="bmV3", deleteExisting=None
+    )
     assert response["error"] is None
     assert response["result"] != "collision.txt"
     assert (Path(col.media.dir()) / "collision.txt").read_bytes() == b"original"
@@ -93,10 +97,16 @@ def test_note_probe_writes_media_without_inserting_note(client, col, front, expe
     note = col.new_note(col.models.by_name("Basic"))
     note["Front"] = "existing"
     col.add_note(note, 1)
-    response = rpc(client, "canAddNote", note={
-        "deckName": "Default", "modelName": "Basic", "fields": {"Front": front},
-        "audio": {"filename": "probe.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
-    })
+    response = rpc(
+        client,
+        "canAddNote",
+        note={
+            "deckName": "Default",
+            "modelName": "Basic",
+            "fields": {"Front": front},
+            "audio": {"filename": "probe.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
+        },
+    )
     assert response == {"result": expected, "error": None}
     assert list(col.find_notes("")) == [note.id]
     assert col.get_note(note.id)["Back"] == ""

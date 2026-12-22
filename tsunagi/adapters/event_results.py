@@ -3,6 +3,7 @@
 Adapters describe created, updated, or deleted records by ID. No note fields,
 card contents, or per-subscriber collection reads belong in event payloads.
 """
+
 from __future__ import annotations
 
 from typing import Any, Callable, Dict, Iterable
@@ -26,9 +27,14 @@ def card_changes(col: Any, where: str, *args: Any) -> Callable[[], dict]:
     template; the notes deleted with their last card; and as updated, the
     notes that kept some of their cards or gained one (a note row lists them).
     """
+
     def rows(sql: str, *values: Any) -> Dict[int, tuple]:
-        return {cid: (nid, did, ord) for cid, nid, did, ord in
-                col.db.all(f"select id, nid, did, ord from cards where {sql}", *values)}
+        return {
+            cid: (nid, did, ord)
+            for cid, nid, did, ord in col.db.all(
+                f"select id, nid, did, ord from cards where {sql}", *values
+            )
+        }
 
     before = rows(where, *args)
 
@@ -38,10 +44,17 @@ def card_changes(col: Any, where: str, *args: Any) -> Callable[[], dict]:
         touched = {before[c][0] for c in deleted} | {after[c][0] for c in created}
         nids = {nid for nid, *_ in before.values()} | touched
         kept = set(col.db.list("select id from notes where id in " + _ids(nids)))
-        return {"cards": {"created": sorted(created), "deleted": sorted(deleted),
-                          "updated": sorted(c for c in before.keys() & after.keys()
-                                            if before[c][1:] != after[c][1:])},
-                "notes": {"deleted": sorted(nids - kept), "updated": sorted(touched & kept)}}
+        return {
+            "cards": {
+                "created": sorted(created),
+                "deleted": sorted(deleted),
+                "updated": sorted(
+                    c for c in before.keys() & after.keys() if before[c][1:] != after[c][1:]
+                ),
+            },
+            "notes": {"deleted": sorted(nids - kept), "updated": sorted(touched & kept)},
+        }
+
     return changes
 
 
@@ -57,6 +70,7 @@ def combined(factories: Iterable[Callable[[], dict]]) -> Callable[[], dict]:
                 for kind, ids in kinds.items():
                     result.setdefault(resource, {}).setdefault(kind, []).extend(ids)
         return result
+
     return changes
 
 
@@ -70,8 +84,9 @@ def freeze_changes(changes: Dict[str, Any]) -> dict:
     for resource, change in changes.items():
         if set(change) - {"created", "updated", "deleted"}:
             raise ValueError("Event changes accept only created/updated/deleted IDs")
-        operations = {kind: list(dict.fromkeys(int(i) for i in ids))
-                      for kind, ids in change.items()}
+        operations = {
+            kind: list(dict.fromkeys(int(i) for i in ids)) for kind, ids in change.items()
+        }
         if sum(len(ids) for ids in operations.values()) <= MAX_RESULT_IDS:
             result[resource] = {kind: ids for kind, ids in operations.items() if ids}
     return result

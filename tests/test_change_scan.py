@@ -1,4 +1,5 @@
 """Anki-side changes are collected into bursts and itemized by one scan."""
+
 import time
 
 import pytest
@@ -43,10 +44,10 @@ def test_one_burst_itemizes_edits_adds_reviews_and_deletions(scan, answer_cards)
     col, kept, doomed, delays, flush = scan
     doomed_cards = doomed.card_ids()
     kept["Back"] = "typed"
-    dispatch_op(col.update_note(kept), object())                  # editor save while typing
+    dispatch_op(col.update_note(kept), object())  # editor save while typing
     new, changes = add(col, "new")
-    dispatch_op(changes, object())                                 # Add dialog
-    assert answer_cards(1) == 1                                    # reviewer: kept's card
+    dispatch_op(changes, object())  # Add dialog
+    assert answer_cards(1) == 1  # reviewer: kept's card
     dispatch_op(OpChanges(card=True, study_queues=True), object())
     dispatch_op(col.remove_notes([doomed.id]).changes, object())  # Browser delete
     assert delays == [TYPING_DELAY, OP_DELAY, OP_DELAY, OP_DELAY]
@@ -72,7 +73,7 @@ def test_rows_the_api_reported_are_not_repeated(scan):
     col.remove_notes([doomed.id])
     dispatch_op(OpChanges(note=True, card=True), op)
     assert flush()["notes.updated"] == [kept.id]  # the API op's own events
-    dispatch_op(OpChanges(tag=True), object())    # a later Anki-side change scans
+    dispatch_op(OpChanges(tag=True), object())  # a later Anki-side change scans
     events = flush()
     assert "notes.updated" not in events and "cards.deleted" not in events
     assert events["notes.deleted"] == [doomed.id]  # the API op did not announce it
@@ -87,8 +88,8 @@ def test_review_rows_an_api_answer_reported_are_not_repeated(scan):
     op = ApiOp(collection=col)
     op.changes = {"cards": {"updated": [card.id]}, "reviews": {"created": [rid]}}
     dispatch_op(OpChanges(card=True), op)
-    assert flush()["reviews.created"] == [rid]    # the answer's own event
-    dispatch_op(OpChanges(tag=True), object())    # a later Anki-side change scans
+    assert flush()["reviews.created"] == [rid]  # the answer's own event
+    dispatch_op(OpChanges(tag=True), object())  # a later Anki-side change scans
     assert "reviews.created" not in flush()
 
 
@@ -147,7 +148,7 @@ def test_api_ops_and_rollover_queue_counts(scan):
 
 
 def test_counts_are_not_computed_without_a_listener(scan, monkeypatch):
-    col, kept, _, _, _ = scan
+    col, _kept, _, _, _ = scan
     scanner = broker.scanner
     broker.start_session(col)  # drop the fixture's catch-all stream
     broker.scanner = scanner

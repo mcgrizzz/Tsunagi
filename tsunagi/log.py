@@ -8,6 +8,7 @@ Kiso attaches the file to the add-on's logger, named after its folder
 (feature.py); Tsunagi's logger is its child, so its records reach the file
 through it, once.
 """
+
 from __future__ import annotations
 
 import logging

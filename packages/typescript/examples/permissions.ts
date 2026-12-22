@@ -20,11 +20,15 @@ export async function createNoteWithAccessGuidance(
   } catch (error) {
     // Permission changes after discovery still arrive as a normal API error.
     if (error instanceof AuthenticationError) {
-      showMessage(error.detail ?? "Check the API key or the applicable No key role in Tsunagi settings.");
+      showMessage(
+        error.detail ?? "Check the API key or the applicable No key role in Tsunagi settings.",
+      );
       return;
     }
     if (error instanceof PermissionError) {
-      showMessage(error.detail ?? "This app cannot perform that request. Check its role in Tsunagi settings.");
+      showMessage(
+        error.detail ?? "This app cannot perform that request. Check its role in Tsunagi settings.",
+      );
       return;
     }
     throw error;

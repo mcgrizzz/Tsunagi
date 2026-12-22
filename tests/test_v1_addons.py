@@ -1,4 +1,5 @@
 """GET /v1/addons, against a fake AddonManager on a temp folder."""
+
 import json
 from types import SimpleNamespace
 
@@ -36,12 +37,15 @@ class FakeAddonManager:
     def addon_meta(self, name):
         meta = self._meta(name)
         return SimpleNamespace(
-            dir_name=name, enabled=not meta.get("disabled", False),
-            installed_at=meta.get("mod", 0), human_version=meta.get("human_version"),
+            dir_name=name,
+            enabled=not meta.get("disabled", False),
+            installed_at=meta.get("mod", 0),
+            human_version=meta.get("human_version"),
             homepage=meta.get("homepage"),
             human_name=lambda: meta.get("name") or name,
             ankiweb_id=lambda: int(name) if name.isdigit() else None,
-            compatible=lambda: True)
+            compatible=lambda: True,
+        )
 
     def all_addon_meta(self):
         return map(self.addon_meta, self.allAddons())
@@ -57,9 +61,10 @@ class FakeAddonManager:
         return self._config_actions.get(name)
 
 
-
 def populate(root):
-    _addon(root, HELPER, meta={"name": "FSRS Helper", "mod": 1759000000}, defaults={"easy_dates": []})
+    _addon(
+        root, HELPER, meta={"name": "FSRS Helper", "mod": 1759000000}, defaults={"easy_dates": []}
+    )
     _addon(root, "plain", meta={"name": "No Config"})
     _addon(root, "off", meta={"name": "Disabled One", "disabled": True})
     _addon(root, ADDON_PACKAGE, meta={"name": "Tsunagi"}, defaults={"api_key": ""})
@@ -80,7 +85,11 @@ def test_list_reports_each_addon(client, manager):
     items = {a["id"]: a for a in client.get("/v1/addons").json()["items"]}
     assert list(items) == sorted(items)
     helper = items[HELPER]
-    assert (helper["name"], helper["ankiweb_id"], helper["enabled"]) == ("FSRS Helper", 759844606, True)
+    assert (helper["name"], helper["ankiweb_id"], helper["enabled"]) == (
+        "FSRS Helper",
+        759844606,
+        True,
+    )
     assert helper["has_config"] and helper["has_config_ui"]
     assert helper["version_time"] == 1759000000 and "installed_at" not in helper
     assert items["plain"]["ankiweb_id"] is None and not items["plain"]["has_config"]

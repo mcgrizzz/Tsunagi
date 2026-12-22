@@ -1,6 +1,7 @@
 """access.changed: an app learns its access may have changed and fetches
 /v1/capabilities again (backlog 6.100), and the report says what the event
 stream would send it (6.83)."""
+
 import threading
 
 import pytest
@@ -11,8 +12,10 @@ from tsunagi.adapters.events import broker, dispatch_op
 
 pytestmark = pytest.mark.usefixtures("review_events")
 
-GUI_ONLY = {"roles": {"gui_only": {"name": "GUI only", "grants": ["gui"]}},
-            "no_key_local_role": "gui_only"}
+GUI_ONLY = {
+    "roles": {"gui_only": {"name": "GUI only", "grants": ["gui"]}},
+    "no_key_local_role": "gui_only",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -76,16 +79,50 @@ def test_the_report_says_what_the_stream_would_send(client, reset_settings):
     events = client.get("/v1/capabilities").json()["operations"]["GET /v1/events"]
     assert events["status"] == "available"
     options = events["options"]
-    assert set(options) == {"access.changed", "sync", "cards.answered", "day.changed", "notes", "cards",
-                            "note_types", "decks", "tags", "reviews", "scheduler", "config", "addons"}
+    assert set(options) == {
+        "access.changed",
+        "sync",
+        "cards.answered",
+        "day.changed",
+        "notes",
+        "cards",
+        "note_types",
+        "decks",
+        "tags",
+        "reviews",
+        "scheduler",
+        "config",
+        "addons",
+    }
     assert {name for name, option in options.items() if option["status"] == "available"} == {
-        "access.changed", "sync", "day.changed", "notes", "cards", "note_types", "decks", "tags",
-        "scheduler", "config", "addons"}
-    assert options["cards.answered"]["setting"] == options["reviews"]["setting"] == "permissions.events:reviews"
-    assert options["notes"]["setting"] == options["day.changed"]["setting"] == "permissions.events:changes"
+        "access.changed",
+        "sync",
+        "day.changed",
+        "notes",
+        "cards",
+        "note_types",
+        "decks",
+        "tags",
+        "scheduler",
+        "config",
+        "addons",
+    }
+    assert (
+        options["cards.answered"]["setting"]
+        == options["reviews"]["setting"]
+        == "permissions.events:reviews"
+    )
+    assert (
+        options["notes"]["setting"]
+        == options["day.changed"]["setting"]
+        == "permissions.events:changes"
+    )
 
     reset_settings.update(**GUI_ONLY)
     options = client.get("/v1/capabilities").json()["operations"]["GET /v1/events"]["options"]
     assert options["access.changed"]["status"] == "available"
-    assert all(option["status"] == "disabled" and option["setting"] == "permissions.read:collection"
-               for name, option in options.items() if name != "access.changed")
+    assert all(
+        option["status"] == "disabled" and option["setting"] == "permissions.read:collection"
+        for name, option in options.items()
+        if name != "access.changed"
+    )

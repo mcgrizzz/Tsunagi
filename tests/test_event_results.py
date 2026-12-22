@@ -1,4 +1,5 @@
 """Completed mutation IDs, without event records or extra collection reads."""
+
 import pytest
 from anki.collection import OpChanges
 from test_events_broker import recorded_ops as recorded_ops
@@ -31,19 +32,28 @@ def emit_last(recorded_ops, subscription, resources=("notes", "cards")):
 
 
 def new_note(front="word"):
-    return notes.create_note({"note_type_name": "Basic", "deckName": "Default",
-                              "fields": {"Front": front, "Back": "meaning"}})
+    return notes.create_note(
+        {
+            "note_type_name": "Basic",
+            "deckName": "Default",
+            "fields": {"Front": front, "Back": "meaning"},
+        }
+    )
 
 
-def test_create_reuses_persisted_result_without_subscriber_reads(col, subscription, recorded_ops, monkeypatch):
+def test_create_reuses_persisted_result_without_subscriber_reads(
+    col, subscription, recorded_ops, monkeypatch
+):
     def unexpected(*args, **kwargs):
         pytest.fail("event construction must not load a note or render a card")
 
     get_note = col.get_note
     reads = []
+
     def counted(nid):
         reads.append(nid)
         return get_note(nid)
+
     monkeypatch.setattr(col, "get_note", counted)
     monkeypatch.setattr(col, "get_card", unexpected)
     monkeypatch.setattr(notes.NoteInfo, "dict", unexpected)
@@ -65,8 +75,9 @@ def test_create_reuses_persisted_result_without_subscriber_reads(col, subscripti
 def test_patch_returns_saved_fields_and_tags(col, subscription, recorded_ops):
     saved = new_note()
     col.db.execute("update notes set mod = 1 where id = ?", saved.id)
-    updated = notes.patch_note(saved.id, {"fields": {"Front": "changed"},
-                                          "tags": ["zebra", "Alpha", "Alpha"]})
+    updated = notes.patch_note(
+        saved.id, {"fields": {"Front": "changed"}, "tags": ["zebra", "Alpha", "Alpha"]}
+    )
     event = emit_last(recorded_ops, subscription, ("notes",))
     assert event["notes.updated"]["ids"] == [saved.id]
     snapshot = updated.dict()  # the ordinary write response still has the saved data
@@ -93,11 +104,17 @@ def test_delete_ids_mean_absent_including_already_missing(col, subscription, rec
 
 
 def test_ankiconnect_delete_names_every_card_of_the_note(client, col, subscription, recorded_ops):
-    saved = notes.create_note({"note_type_name": "Basic (and reversed card)", "deckName": "Default",
-                               "fields": {"Front": "word", "Back": "meaning"}})
+    saved = notes.create_note(
+        {
+            "note_type_name": "Basic (and reversed card)",
+            "deckName": "Default",
+            "fields": {"Front": "word", "Back": "meaning"},
+        }
+    )
     assert len(saved.cards) == 2
-    response = client.post("/", json={"action": "deleteNotes", "version": 6,
-                                      "params": {"notes": [saved.id]}})
+    response = client.post(
+        "/", json={"action": "deleteNotes", "version": 6, "params": {"notes": [saved.id]}}
+    )
     assert response.json() == {"result": None, "error": None}
     event = emit_last(recorded_ops, subscription)
     assert event["notes.deleted"]["ids"] == [saved.id]
@@ -105,10 +122,12 @@ def test_ankiconnect_delete_names_every_card_of_the_note(client, col, subscripti
     assert "cards.stale" not in event
 
 
-@pytest.mark.parametrize("verb", [cards.suspend_cards, cards.unsuspend_cards,
-                                  cards.bury_cards, cards.unbury_cards])
-def test_scheduler_reports_updated_ids_without_rendering(col, subscription, recorded_ops,
-                                                       monkeypatch, verb):
+@pytest.mark.parametrize(
+    "verb", [cards.suspend_cards, cards.unsuspend_cards, cards.bury_cards, cards.unbury_cards]
+)
+def test_scheduler_reports_updated_ids_without_rendering(
+    col, subscription, recorded_ops, monkeypatch, verb
+):
     saved = new_note()
     if verb is cards.unsuspend_cards:
         cards.suspend_cards(saved.cards)
@@ -122,8 +141,11 @@ def test_scheduler_reports_updated_ids_without_rendering(col, subscription, reco
 
 
 def test_compat_save_and_update_emit_ids(col, subscription, recorded_ops):
-    spec = {"modelName": "Basic", "deckName": "Default",
-            "fields": {"Front": "compat", "Back": "meaning"}}
+    spec = {
+        "modelName": "Basic",
+        "deckName": "Default",
+        "fields": {"Front": "compat", "Back": "meaning"},
+    }
     nid = notes.ac_add_note(spec)
     event = emit_last(recorded_ops, subscription)
     assert event["notes.created"]["ids"] == [nid]
@@ -134,14 +156,18 @@ def test_compat_save_and_update_emit_ids(col, subscription, recorded_ops):
     assert event["notes.updated"]["ids"] == [nid]
 
 
-@pytest.mark.parametrize("verb", [
-    lambda ids: cards.forget_cards(ids),
-    lambda ids: cards.set_due_date(ids, "1"),
-    lambda ids: cards.change_deck(ids, deck_name="Other"),
-    lambda ids: cards.reposition_cards(ids, starting_from=5),
-    lambda ids: cards.set_flag(ids, 3),
-    lambda ids: cards.set_card_values(ids[0], {"flags": 2}),
-], ids=["forget", "set_due_date", "change_deck", "reposition", "set_flag", "set_values"])
+@pytest.mark.parametrize(
+    "verb",
+    [
+        lambda ids: cards.forget_cards(ids),
+        lambda ids: cards.set_due_date(ids, "1"),
+        lambda ids: cards.change_deck(ids, deck_name="Other"),
+        lambda ids: cards.reposition_cards(ids, starting_from=5),
+        lambda ids: cards.set_flag(ids, 3),
+        lambda ids: cards.set_card_values(ids[0], {"flags": 2}),
+    ],
+    ids=["forget", "set_due_date", "change_deck", "reposition", "set_flag", "set_values"],
+)
 def test_card_verbs_report_requested_ids(col, subscription, recorded_ops, verb):
     ids = new_note().cards
     col.decks.id("Other")
@@ -181,19 +207,22 @@ def test_api_answers_report_their_review_rows_right_away(col, subscription, reco
     assert event["reviews.created"]["ids"] == rows(second)
 
 
-@pytest.mark.parametrize("change", [
-    lambda cid: cards.forget_cards([cid]),
-    lambda cid: cards.set_due_date([cid], "3"),
-    lambda cid: compat.reschedule_cards_raw([cid], "forget"),
-    lambda cid: compat.reschedule_cards_raw([cid], "due", "3"),
-])
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda cid: cards.forget_cards([cid]),
+        lambda cid: cards.set_due_date([cid], "3"),
+        lambda cid: compat.reschedule_cards_raw([cid], "forget"),
+        lambda cid: compat.reschedule_cards_raw([cid], "due", "3"),
+    ],
+)
 def test_api_forget_and_due_dates_report_their_review_rows(col, subscription, recorded_ops, change):
     card_id = new_note().cards[0]
-    cards.answer_cards([{"card_id": card_id, "ease": 3}])   # a review card to change
+    cards.answer_cards([{"card_id": card_id, "ease": 3}])  # a review card to change
     before = set(col.db.list("select id from revlog"))
     change(card_id)
     added = sorted(set(col.db.list("select id from revlog")) - before)
-    assert added   # Anki logs these changes in the review history
+    assert added  # Anki logs these changes in the review history
     event = emit_last(recorded_ops, subscription, ("cards", "reviews"))
     assert event["cards.updated"]["ids"] == [card_id]
     assert (event["reviews.created"]["ids"], event["reviews.created"]["by"]) == (added, "api")
@@ -207,16 +236,23 @@ def test_api_answers_emit_review_with_the_new_card_state(col, subscription, reco
     compat.answer_cards_raw([{"cardId": second, "ease": 1}])
     events = broker.drain(token)
     assert [(e["card_id"], e["rating"], e["by"]) for e in events] == [
-        (first, 3, "api"), (second, 1, "api")]
+        (first, 3, "api"),
+        (second, 1, "api"),
+    ]
     for event in events:
         card = col.get_card(event["card_id"])
         assert (event["interval"], event["due"], event["queue"]) == (card.ivl, card.due, card.queue)
-        assert event["memory_state"] == {"stability": card.memory_state.stability,
-                                         "difficulty": card.memory_state.difficulty}
+        assert event["memory_state"] == {
+            "stability": card.memory_state.stability,
+            "difficulty": card.memory_state.difficulty,
+        }
 
 
-def test_api_review_events_name_the_app_that_answered(col, subscription, recorded_ops, review_events):
+def test_api_review_events_name_the_app_that_answered(
+    col, subscription, recorded_ops, review_events
+):
     from tsunagi.shared.permissions import current_caller
+
     review_events.update(apps=[{"name": "Phone", "key": "k" * 32, "role": "everything"}])
     first = new_note("one").cards[0]
     token = broker.subscribe(types={"cards.answered"})
@@ -228,12 +264,16 @@ def test_api_review_events_name_the_app_that_answered(col, subscription, recorde
     assert [e.get("app") for e in broker.drain(token)] == ["Phone"]
 
 
-@pytest.mark.parametrize("write, tagged", [
-    (lambda nids: tags.add_tags(nids, "verb"), False),
-    (lambda nids: tags.remove_tags(nids, "verb"), True),
-    (lambda nids: compat.bulk_note_tags(nids, "verb", add=True), False),
-    (lambda nids: compat.bulk_note_tags(nids, "verb", add=False), True),
-], ids=["add", "remove", "compat_add", "compat_remove"])
+@pytest.mark.parametrize(
+    "write, tagged",
+    [
+        (lambda nids: tags.add_tags(nids, "verb"), False),
+        (lambda nids: tags.remove_tags(nids, "verb"), True),
+        (lambda nids: compat.bulk_note_tags(nids, "verb", add=True), False),
+        (lambda nids: compat.bulk_note_tags(nids, "verb", add=False), True),
+    ],
+    ids=["add", "remove", "compat_add", "compat_remove"],
+)
 def test_tag_writes_report_note_ids(col, subscription, recorded_ops, write, tagged):
     nids = [new_note("one").id, new_note("two").id]
     if tagged:
@@ -258,7 +298,9 @@ def filtered_deck(col, name, search):
     return col.sched.add_or_update_filtered_deck(deck).id
 
 
-def test_deleting_a_deck_names_its_cards_and_the_notes_left_without_cards(col, subscription, recorded_ops):
+def test_deleting_a_deck_names_its_cards_and_the_notes_left_without_cards(
+    col, subscription, recorded_ops
+):
     from tsunagi.adapters.anki import decks
 
     gone = col.decks.id("Gone")
@@ -295,8 +337,9 @@ def test_deleting_a_filtered_deck_names_the_cards_sent_home(col, subscription, r
 
 
 @pytest.mark.parametrize("remove", ["native", "compat"])
-def test_removing_a_template_names_its_cards_and_the_renumbered_ones(client, col, subscription,
-                                                                      recorded_ops, remove):
+def test_removing_a_template_names_its_cards_and_the_renumbered_ones(
+    client, col, subscription, recorded_ops, remove
+):
     from tsunagi.adapters.anki import models
 
     model = col.models.copy(col.models.by_name("Basic (and reversed card)"))
@@ -308,8 +351,17 @@ def test_removing_a_template_names_its_cards_and_the_renumbered_ones(client, col
     if remove == "native":
         models.delete_template(model["id"], model["tmpls"][0]["name"])
     else:
-        assert client.post("/", json={"action": "modelTemplateRemove", "version": 6, "params": {
-            "modelName": "Two", "templateName": model["tmpls"][0]["name"]}}).json()["error"] is None
+        assert (
+            client.post(
+                "/",
+                json={
+                    "action": "modelTemplateRemove",
+                    "version": 6,
+                    "params": {"modelName": "Two", "templateName": model["tmpls"][0]["name"]},
+                },
+            ).json()["error"]
+            is None
+        )
     event = emit_last(recorded_ops, subscription)
     assert event["cards.deleted"]["ids"] == [first]
     assert event["cards.updated"]["ids"] == [second]  # now template 0
@@ -320,11 +372,18 @@ def test_removing_a_template_names_its_cards_and_the_renumbered_ones(client, col
 
 def test_a_patch_that_changes_the_note_type_names_the_new_cards(col, subscription, recorded_ops):
     saved = new_note()
-    notes.patch_note(saved.id, {"note_type_name": "Basic (and reversed card)",
-                                "fields": {"Front": "word", "Back": "meaning"}})
+    notes.patch_note(
+        saved.id,
+        {
+            "note_type_name": "Basic (and reversed card)",
+            "fields": {"Front": "word", "Back": "meaning"},
+        },
+    )
     event = emit_last(recorded_ops, subscription)
     assert event["notes.updated"]["ids"] == [saved.id]
-    assert event["cards.created"]["ids"] == sorted(set(col.card_ids_of_note(saved.id)) - set(saved.cards))
+    assert event["cards.created"]["ids"] == sorted(
+        set(col.card_ids_of_note(saved.id)) - set(saved.cards)
+    )
     assert "cards.stale" not in event
 
 
@@ -364,10 +423,16 @@ def test_adding_a_template_names_the_cards_it_makes(client, col, subscription, r
     saved = note_in(col, 1, "One")
     before = col.card_ids_of_note(saved.id)
     if add == "native":
-        models.create_template(model["id"], {"name": "Reverse", "qfmt": "{{Back}}", "afmt": "{{Front}}"})
+        models.create_template(
+            model["id"], {"name": "Reverse", "qfmt": "{{Back}}", "afmt": "{{Front}}"}
+        )
     else:
-        rpc_ok(client, "modelTemplateAdd", modelName="One",
-               template={"Name": "Reverse", "Front": "{{Back}}", "Back": "{{Front}}"})
+        rpc_ok(
+            client,
+            "modelTemplateAdd",
+            modelName="One",
+            template={"Name": "Reverse", "Front": "{{Back}}", "Back": "{{Front}}"},
+        )
     event = emit_last(recorded_ops, subscription)
     assert event["cards.created"]["ids"] == made_since(col, saved, before)
     assert event["notes.updated"]["ids"] == [saved.id]
@@ -375,7 +440,9 @@ def test_adding_a_template_names_the_cards_it_makes(client, col, subscription, r
 
 
 @pytest.mark.parametrize("reorder", ["native", "compat"])
-def test_reordering_templates_names_the_renumbered_cards(client, col, subscription, recorded_ops, reorder):
+def test_reordering_templates_names_the_renumbered_cards(
+    client, col, subscription, recorded_ops, reorder
+):
     from tsunagi.adapters.anki import models
 
     model = copied_type(col, "Basic (and reversed card)", "Two")
@@ -394,7 +461,9 @@ def test_reordering_templates_names_the_renumbered_cards(client, col, subscripti
 
 
 @pytest.mark.parametrize("edit", ["native", "compat", "native replace", "compat replace"])
-def test_a_template_front_edit_names_the_cards_it_makes(client, col, subscription, recorded_ops, edit):
+def test_a_template_front_edit_names_the_cards_it_makes(
+    client, col, subscription, recorded_ops, edit
+):
     from tsunagi.adapters.anki import models
 
     model = copied_type(col, "Basic (and reversed card)", "Two")
@@ -404,14 +473,26 @@ def test_a_template_front_edit_names_the_cards_it_makes(client, col, subscriptio
     if edit == "native":
         models.patch_template(model["id"], second, {"qfmt": "{{Front}} again"})
     elif edit == "compat":
-        rpc_ok(client, "updateModelTemplates",
-               model={"name": "Two", "templates": {second: {"Front": "{{Front}} again"}}})
+        rpc_ok(
+            client,
+            "updateModelTemplates",
+            model={"name": "Two", "templates": {second: {"Front": "{{Front}} again"}}},
+        )
     elif edit == "native replace":
-        models.find_and_replace_in_models("{{Back}}", "{{Front}} again", model_name="Two",
-                                          back=False, css=False)
+        models.find_and_replace_in_models(
+            "{{Back}}", "{{Front}} again", model_name="Two", back=False, css=False
+        )
     else:
-        rpc_ok(client, "findAndReplaceInModels", modelName="Two", findText="{{Back}}",
-               replaceText="{{Front}} again", front=True, back=False, css=False)
+        rpc_ok(
+            client,
+            "findAndReplaceInModels",
+            modelName="Two",
+            findText="{{Back}}",
+            replaceText="{{Front}} again",
+            front=True,
+            back=False,
+            css=False,
+        )
     event = emit_last(recorded_ops, subscription)
     assert event["cards.created"]["ids"] == made_since(col, saved, before)
     assert event["notes.updated"]["ids"] == [saved.id]
@@ -443,8 +524,12 @@ def test_event_failure_does_not_fail_successful_operation(col, subscription, rec
     def broken():
         raise RuntimeError("event serialization failed")
 
-    assert ops.collection_op_call(lambda col: ops.ValueWithChanges(
-        42, OpChanges(note=True), event_changes=broken)) == 42
+    assert (
+        ops.collection_op_call(
+            lambda col: ops.ValueWithChanges(42, OpChanges(note=True), event_changes=broken)
+        )
+        == 42
+    )
     event = emit_last(recorded_ops, subscription, ("notes",))
     assert set(event) == {"notes.stale"}
     assert "ids" not in event["notes.stale"]
@@ -453,9 +538,16 @@ def test_event_failure_does_not_fail_successful_operation(col, subscription, rec
 def test_no_listeners_skips_event_factory(col, recorded_ops):
     broker.start_session(col)
     try:
-        assert ops.collection_op_call(lambda col: ops.ValueWithChanges(
-            42, OpChanges(note=True),
-            event_changes=lambda: pytest.fail("no subscriber needs this"))) == 42
+        assert (
+            ops.collection_op_call(
+                lambda col: ops.ValueWithChanges(
+                    42,
+                    OpChanges(note=True),
+                    event_changes=lambda: pytest.fail("no subscriber needs this"),
+                )
+            )
+            == 42
+        )
     finally:
         broker.begin_drain()
 
@@ -464,9 +556,16 @@ def test_review_only_listener_skips_event_factory(col, recorded_ops):
     broker.start_session(col)
     broker.subscribe(types={"cards.answered"})
     try:
-        assert ops.collection_op_call(lambda col: ops.ValueWithChanges(
-            42, OpChanges(note=True),
-            event_changes=lambda: pytest.fail("review listeners do not need records"))) == 42
+        assert (
+            ops.collection_op_call(
+                lambda col: ops.ValueWithChanges(
+                    42,
+                    OpChanges(note=True),
+                    event_changes=lambda: pytest.fail("review listeners do not need records"),
+                )
+            )
+            == 42
+        )
     finally:
         broker.begin_drain()
 
@@ -497,9 +596,12 @@ def test_large_id_sets_do_not_leak_through_target_hints(subscription):
 
 
 def test_known_results_and_unknown_related_resources_are_distinct(subscription):
-    broker.publish("change", affected=["notes", "cards", "note_types"],
-                   changes={"notes": {"updated": [1]}, "cards": {"created": [2]}},
-                   targets={"notes": [999], "note_types": [3]})
+    broker.publish(
+        "change",
+        affected=["notes", "cards", "note_types"],
+        changes={"notes": {"updated": [1]}, "cards": {"created": [2]}},
+        targets={"notes": [999], "note_types": [3]},
+    )
     events = {e["type"]: e for e in broker.drain(subscription)}
     assert set(events) == {"notes.updated", "cards.created", "note_types.stale"}
     assert events["notes.updated"]["ids"] == [1]
@@ -509,8 +611,9 @@ def test_known_results_and_unknown_related_resources_are_distinct(subscription):
 
 
 @pytest.mark.parametrize("types", [None, "change", "notes.created", "notes.created,notes.stale"])
-def test_http_delivers_named_events_with_only_ids(client, col, subscription,
-                                                          recorded_ops, monkeypatch, types):
+def test_http_delivers_named_events_with_only_ids(
+    client, col, subscription, recorded_ops, monkeypatch, types
+):
     original = broker.subscribe
     saved = []
 

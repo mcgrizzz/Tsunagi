@@ -3,6 +3,7 @@ guiBrowse: opens the Browser on the Qt main thread, searches, returns card ids.
 The aqt dialog surface is stubbed per-test - the module itself must stay
 importable with no Qt present.
 """
+
 import sys
 import types
 
@@ -16,10 +17,12 @@ class FakeBrowser:
         self.sorted_by = None
         line_edit = types.SimpleNamespace(setText=lambda t: self.searched.append(t))
         self.form = types.SimpleNamespace(
-            searchEdit=types.SimpleNamespace(lineEdit=lambda: line_edit))
+            searchEdit=types.SimpleNamespace(lineEdit=lambda: line_edit)
+        )
         self.table = types.SimpleNamespace(
             _model=types.SimpleNamespace(
-                active_column_index=lambda col: 3 if col == "cardDue" else None),
+                active_column_index=lambda col: 3 if col == "cardDue" else None
+            ),
             _on_sort_column_changed=lambda idx, order: setattr(self, "sorted_by", (idx, order)),
         )
         if with_on_search:
@@ -40,7 +43,8 @@ def browser(monkeypatch):
 
     qt_mod = types.ModuleType("aqt.qt")
     qt_mod.Qt = types.SimpleNamespace(
-        SortOrder=types.SimpleNamespace(AscendingOrder="asc", DescendingOrder="desc"))
+        SortOrder=types.SimpleNamespace(AscendingOrder="asc", DescendingOrder="desc")
+    )
     monkeypatch.setitem(sys.modules, "aqt.qt", qt_mod)
 
     b.opened = opened
@@ -57,8 +61,16 @@ def rpc(client, params=None):
 
 class TestGuiBrowse:
     def test_opens_searches_and_returns_card_ids(self, client, browser):
-        client.post("/", json={"action": "addNote", "version": 6, "params": {"note": {
-            "deckName": "Default", "modelName": "Basic", "fields": {"Front": "犬"}}}})
+        client.post(
+            "/",
+            json={
+                "action": "addNote",
+                "version": 6,
+                "params": {
+                    "note": {"deckName": "Default", "modelName": "Basic", "fields": {"Front": "犬"}}
+                },
+            },
+        )
         resp = rpc(client, {"query": "犬"})
         assert resp["error"] is None
         assert browser.opened[0][0] == "Browser"
@@ -80,13 +92,15 @@ class TestGuiBrowse:
         assert resp["error"] == 'Must provide a "columnId" and a "order" property"'
 
     def test_reorder_invalid_order(self, client, browser):
-        resp = rpc(client, {"query": "x", "reorderCards": {
-            "columnId": "cardDue", "order": "sideways"}})
+        resp = rpc(
+            client, {"query": "x", "reorderCards": {"columnId": "cardDue", "order": "sideways"}}
+        )
         assert resp["error"] == "invalid card order: sideways"
 
     def test_reorder_invalid_column(self, client, browser):
-        resp = rpc(client, {"query": "x", "reorderCards": {
-            "columnId": "nope", "order": "ascending"}})
+        resp = rpc(
+            client, {"query": "x", "reorderCards": {"columnId": "nope", "order": "ascending"}}
+        )
         assert resp["error"] == "invalid columnId: nope"
 
     def test_reorder_applies(self, client, browser):
@@ -115,11 +129,26 @@ def test_every_gui_action_is_registered():
     from tsunagi.http.compat.registry import registry
 
     expected = {
-        "guiBrowse", "guiSelectCard", "guiSelectNote", "guiSelectedNotes",
-        "guiEditNote", "guiAddCards", "guiAddNoteSetData", "guiCurrentCard",
-        "guiStartCardTimer", "guiShowQuestion", "guiShowAnswer", "guiAnswerCard",
-        "guiUndo", "guiDeckOverview", "guiDeckBrowser", "guiDeckReview",
-        "guiImportFile", "guiExitAnki", "guiCheckDatabase", "guiReviewActive",
+        "guiBrowse",
+        "guiSelectCard",
+        "guiSelectNote",
+        "guiSelectedNotes",
+        "guiEditNote",
+        "guiAddCards",
+        "guiAddNoteSetData",
+        "guiCurrentCard",
+        "guiStartCardTimer",
+        "guiShowQuestion",
+        "guiShowAnswer",
+        "guiAnswerCard",
+        "guiUndo",
+        "guiDeckOverview",
+        "guiDeckBrowser",
+        "guiDeckReview",
+        "guiImportFile",
+        "guiExitAnki",
+        "guiCheckDatabase",
+        "guiReviewActive",
         "guiPlayAudio",
     }
     assert expected <= set(registry._handlers)
@@ -133,9 +162,14 @@ def test_native_gui_routes_are_mounted():
     from tsunagi.app import app
 
     paths = {r.path for r in app.routes}
-    assert {"/v1/gui:browse", "/v1/gui:add-cards", "/v1/gui:answer-card",
-            "/v1/gui:deck-review", "/v1/gui/current-card",
-            "/v1/gui/selected-notes"} <= paths
+    assert {
+        "/v1/gui:browse",
+        "/v1/gui:add-cards",
+        "/v1/gui:answer-card",
+        "/v1/gui:deck-review",
+        "/v1/gui/current-card",
+        "/v1/gui/selected-notes",
+    } <= paths
 
 
 def test_gui_edit_note_uses_standalone_but_native_uses_browser(client, col, monkeypatch):
@@ -150,15 +184,27 @@ def test_gui_edit_note_uses_standalone_but_native_uses_browser(client, col, monk
     note["Front"] = "standalone routing test"
     col.add_note(note, col.decks.id("Default"))
     opened, browsed = [], []
-    monkeypatch.setitem(sys.modules, "tsunagi.http.compat.edit_dialog", SimpleNamespace(
-        open_editor=lambda nid: opened.append(col.get_note(nid).id),
-    ))
+    monkeypatch.setitem(
+        sys.modules,
+        "tsunagi.adapters.edit_dialog",
+        SimpleNamespace(
+            open_editor=lambda nid: opened.append(col.get_note(nid).id),
+        ),
+    )
     monkeypatch.setattr(gui, "call_on_main", lambda callback: callback())
-    monkeypatch.setattr(gui, "_browse", lambda query, reorder, done=None: (browsed.append(query), done and done()))
+    monkeypatch.setattr(
+        gui, "_browse", lambda query, reorder, done=None: (browsed.append(query), done and done())
+    )
     monkeypatch.setattr(gui, "_existing_dialog", lambda name: None)
-    monkeypatch.setattr(aqt, "mw", SimpleNamespace(col=col, taskman=SimpleNamespace(run_on_main=lambda fn: fn())),
-                        raising=False)
-    reply = client.post("/", json={"action": "guiEditNote", "version": 6, "params": {"note": note.id}}).json()
+    monkeypatch.setattr(
+        aqt,
+        "mw",
+        SimpleNamespace(col=col, taskman=SimpleNamespace(run_on_main=lambda fn: fn())),
+        raising=False,
+    )
+    reply = client.post(
+        "/", json={"action": "guiEditNote", "version": 6, "params": {"note": note.id}}
+    ).json()
     assert reply == {"result": None, "error": None}
     assert opened == [note.id]
     assert browsed == []
@@ -174,18 +220,24 @@ def test_gui_edit_note_missing_id_reports_backend_error(client, col, monkeypatch
 
     from tsunagi.adapters.anki import gui
 
-    monkeypatch.setitem(sys.modules, "tsunagi.http.compat.edit_dialog", SimpleNamespace(open_editor=col.get_note))
+    monkeypatch.setitem(
+        sys.modules, "tsunagi.adapters.edit_dialog", SimpleNamespace(open_editor=col.get_note)
+    )
     monkeypatch.setattr(gui, "call_on_main", lambda callback: callback())
     try:
         col.get_note(0)
     except NotFoundError as exc:
         expected = str(exc)
-    reply = client.post("/", json={"action": "guiEditNote", "version": 6, "params": {"note": 0}}).json()
+    reply = client.post(
+        "/", json={"action": "guiEditNote", "version": 6, "params": {"note": 0}}
+    ).json()
     assert reply == {"result": None, "error": expected}
 
 
 @pytest.mark.parametrize("value", [0, {}])
-def test_gui_browse_passes_raw_text_to_qt_before_sort_validation(client, browser, monkeypatch, value):
+def test_gui_browse_passes_raw_text_to_qt_before_sort_validation(
+    client, browser, monkeypatch, value
+):
     seen = []
 
     def reject_text(text):
@@ -220,7 +272,9 @@ def test_gui_browse_searches_and_sorts_before_reading_ids(client, col, browser, 
         return [123]
 
     monkeypatch.setattr(col, "find_cards", find)
-    reply = rpc(client, {"query": "test", "reorderCards": {"columnId": "cardDue", "order": "ascending"}})
+    reply = rpc(
+        client, {"query": "test", "reorderCards": {"columnId": "cardDue", "order": "ascending"}}
+    )
     assert reply == {"result": [123], "error": None}
     assert events == ["search", "sort", "find"]
 
@@ -228,7 +282,9 @@ def test_gui_browse_searches_and_sorts_before_reading_ids(client, col, browser, 
 def test_gui_browse_supports_search_activated(client, browser, monkeypatch):
     events = []
     monkeypatch.delattr(browser, "onSearch")
-    monkeypatch.setattr(browser, "onSearchActivated", lambda: events.append("search"), raising=False)
+    monkeypatch.setattr(
+        browser, "onSearchActivated", lambda: events.append("search"), raising=False
+    )
     assert rpc(client, {"query": "cid:0"}) == {"result": [], "error": None}
     assert events == ["search"]
 
@@ -236,14 +292,24 @@ def test_gui_browse_supports_search_activated(client, browser, monkeypatch):
 @pytest.mark.parametrize("action,parameter", [("guiSelectCard", "card"), ("guiSelectNote", "note")])
 @pytest.mark.parametrize("value", [None, "123", 1.5])
 @pytest.mark.parametrize("opened", [False, True])
-def test_gui_selection_keeps_raw_id_and_closed_browser_result(client, browser, monkeypatch, action, parameter, value, opened):
+def test_gui_selection_keeps_raw_id_and_closed_browser_result(
+    client, browser, monkeypatch, action, parameter, value, opened
+):
     import aqt
 
     events = []
-    monkeypatch.setattr(aqt.dialogs, "_dialogs", {"Browser": (None, browser if opened else None)}, raising=False)
-    monkeypatch.setattr(browser.table, "clear_selection", lambda: events.append("clear"), raising=False)
-    monkeypatch.setattr(browser.table, "select_single_card", lambda card: events.append(card), raising=False)
-    reply = client.post("/", json={"action": action, "version": 6, "params": {parameter: value}}).json()
+    monkeypatch.setattr(
+        aqt.dialogs, "_dialogs", {"Browser": (None, browser if opened else None)}, raising=False
+    )
+    monkeypatch.setattr(
+        browser.table, "clear_selection", lambda: events.append("clear"), raising=False
+    )
+    monkeypatch.setattr(
+        browser.table, "select_single_card", lambda card: events.append(card), raising=False
+    )
+    reply = client.post(
+        "/", json={"action": action, "version": 6, "params": {parameter: value}}
+    ).json()
     assert reply == {"result": opened, "error": None}
     assert events == (["clear", value] if opened else [])
     if opened:
@@ -256,13 +322,17 @@ def test_gui_selection_keeps_clear_before_table_error(client, browser, monkeypat
 
     events = []
     monkeypatch.setattr(aqt.dialogs, "_dialogs", {"Browser": (None, browser)}, raising=False)
-    monkeypatch.setattr(browser.table, "clear_selection", lambda: events.append("clear"), raising=False)
+    monkeypatch.setattr(
+        browser.table, "clear_selection", lambda: events.append("clear"), raising=False
+    )
 
     def reject(card):
         events.append(card)
         raise TypeError("Browser rejected card ID")
 
     monkeypatch.setattr(browser.table, "select_single_card", reject, raising=False)
-    reply = client.post("/", json={"action": "guiSelectCard", "version": 6, "params": {"card": []}}).json()
+    reply = client.post(
+        "/", json={"action": "guiSelectCard", "version": 6, "params": {"card": []}}
+    ).json()
     assert reply == {"result": None, "error": "Browser rejected card ID"}
     assert events == ["clear", []]

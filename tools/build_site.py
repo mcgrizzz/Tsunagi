@@ -12,6 +12,7 @@ checked against the API description.
     python tools/build_site.py --out /tmp/tsunagi-site
     python -m http.server -d /tmp/tsunagi-site
 """
+
 import argparse
 import json
 import os
@@ -58,7 +59,9 @@ def broken(actions):
     """The parity page's "Where AnkiConnect is broken" bullets: whether Tsunagi
     fixed or kept each, its title, its text or sub-points, and the actions it
     names."""
-    text = PARITY.read_text(encoding="utf-8").split("## Where AnkiConnect is broken or mislabeled", 1)[1]
+    text = PARITY.read_text(encoding="utf-8").split(
+        "## Where AnkiConnect is broken or mislabeled", 1
+    )[1]
     text = text.split("\n## ", 1)[0]
     out, kept = [], None
     for block in re.split(r"\n(?=- |\*\*)", text):
@@ -71,21 +74,36 @@ def broken(actions):
             lead, *points = re.split(r"\n\s+- ", body)
             # "They are marked below" points at the parity page's own table.
             lead = " ".join(lead.split()).replace(" They are marked below.", "")
-            out.append({"kept": kept, "title": title.rstrip(".:"), "text": lead,
-                        "points": [" ".join(point.split()) for point in points],
-                        "actions": sorted({a for a in re.findall(r"`([a-z][A-Za-z]+)`", title + body)
-                                           if a in actions})})
+            out.append(
+                {
+                    "kept": kept,
+                    "title": title.rstrip(".:"),
+                    "text": lead,
+                    "points": [" ".join(point.split()) for point in points],
+                    "actions": sorted(
+                        {a for a in re.findall(r"`([a-z][A-Za-z]+)`", title + body) if a in actions}
+                    ),
+                }
+            )
     return out
 
 
 def native(actions):
     """website/data/native.json, each route checked against the API description."""
-    routes = {f"{m.upper()} {p}" for p, ops in json.loads(OPENAPI.read_text(encoding="utf-8"))["paths"].items()
-              for m in ops}
-    mapping = {k: v for k, v in json.loads((SITE / "data/native.json").read_text(encoding="utf-8")).items()
-               if not k.startswith("_")}
+    routes = {
+        f"{m.upper()} {p}"
+        for p, ops in json.loads(OPENAPI.read_text(encoding="utf-8"))["paths"].items()
+        for m in ops
+    }
+    mapping = {
+        k: v
+        for k, v in json.loads((SITE / "data/native.json").read_text(encoding="utf-8")).items()
+        if not k.startswith("_")
+    }
     if set(mapping) != set(actions):
-        raise SystemExit(f"native.json and the parity page differ: {sorted(set(mapping) ^ set(actions))}")
+        raise SystemExit(
+            f"native.json and the parity page differ: {sorted(set(mapping) ^ set(actions))}"
+        )
     unknown = [r for r, _ in mapping.values() if r and r not in routes]
     if unknown:
         raise SystemExit(f"native.json names routes the API doesn't have: {unknown}")
@@ -108,7 +126,9 @@ def releases():
         body = r["body"].replace("\r\n", "\n").split("**Full Changelog**")[0]
         summary, *sections = re.split(r"\n## ", "\n" + body)
         # The summary's own words: no title heading, no quote markers.
-        summary = "\n".join(re.sub(r"^>\s?", "", line) for line in summary.splitlines() if not line.startswith("#"))
+        summary = "\n".join(
+            re.sub(r"^>\s?", "", line) for line in summary.splitlines() if not line.startswith("#")
+        )
         parts = []
         for section in sections:
             name, _, rest = section.partition("\n")
@@ -118,8 +138,15 @@ def releases():
                     title, _, text = bullet[4:].partition("**")
                     items.append({"title": title.rstrip("."), "text": " ".join(text.split())})
             parts.append({"name": name.strip(), "items": items})
-        out.append({"tag": r["tag_name"], "date": r["published_at"][:10], "url": r["html_url"],
-                    "summary": " ".join(summary.split()), "sections": parts})
+        out.append(
+            {
+                "tag": r["tag_name"],
+                "date": r["published_at"][:10],
+                "url": r["html_url"],
+                "summary": " ".join(summary.split()),
+                "sections": parts,
+            }
+        )
     return out
 
 
@@ -137,58 +164,102 @@ def tools(groups):
     from clients.support import clients
 
     check_file = SITE / "data/tools-check.json"
-    check = json.loads(check_file.read_text(encoding="utf-8")) if check_file.exists() else {"tools": {}}
+    check = (
+        json.loads(check_file.read_text(encoding="utf-8")) if check_file.exists() else {"tools": {}}
+    )
     out = []
     for folder, module in sorted(clients().items(), key=lambda m: m[1].CLIENT["name"].lower()):
         c = module.CLIENT
-        sites = json.loads((ROOT / "tests/clients" / folder / "sites.json").read_text(encoding="utf-8"))["sites"]
-        out.append({
-            "id": folder, "name": c["name"], "about": c["about"], "repo": c["repo"],
-            "commit": c["commit"], "read": c["read"], "note": c.get("note", ""),
-            "by": c.get("by"),
-            # Its own Tsunagi integration's files, when it has one.
-            "tsunagi": c.get("tsunagi"),
-            "kind": c["kind"], "untested": c.get("untested", []),
-            "needs": c.get("needs"), "details": c.get("notes", ""), "envelope": module.ENVELOPE,
-            # Its latest code against the commit read, when checked since that read.
-            "compared": compared(c, check["checked"], check["tools"][folder]) if folder in check["tools"] else None,
-            "stars": check["tools"].get(folder, {}).get("stars"),
-            # Its logo, when one was picked: website/icons/<folder>.svg or .png (sources.json says where from).
-            "icon": next((f"icons/{folder}.{ext}" for ext in ("svg", "png") if (SITE / "icons" / f"{folder}.{ext}").exists()), None),
-            "actions": [{"name": name, "requests": len(shapes), "group": groups.get(name, {}).get("group", "Other"),
-                         "code": code_link(c, sites, name)}
-                        for name, (shapes, _reads) in sorted(module.SENDS.items())],
-        })
+        sites = json.loads(
+            (ROOT / "tests/clients" / folder / "sites.json").read_text(encoding="utf-8")
+        )["sites"]
+        out.append(
+            {
+                "id": folder,
+                "name": c["name"],
+                "about": c["about"],
+                "repo": c["repo"],
+                "commit": c["commit"],
+                "read": c["read"],
+                "note": c.get("note", ""),
+                "by": c.get("by"),
+                # Its own Tsunagi integration's files, when it has one.
+                "tsunagi": c.get("tsunagi"),
+                "kind": c["kind"],
+                "untested": c.get("untested", []),
+                "needs": c.get("needs"),
+                "details": c.get("notes", ""),
+                "envelope": module.ENVELOPE,
+                # Its latest code against the commit read, when checked since that read.
+                "compared": compared(c, check["checked"], check["tools"][folder])
+                if folder in check["tools"]
+                else None,
+                "stars": check["tools"].get(folder, {}).get("stars"),
+                # Its logo, when one was picked: website/icons/<folder>.svg or .png (sources.json says where from).
+                "icon": next(
+                    (
+                        f"icons/{folder}.{ext}"
+                        for ext in ("svg", "png")
+                        if (SITE / "icons" / f"{folder}.{ext}").exists()
+                    ),
+                    None,
+                ),
+                "actions": [
+                    {
+                        "name": name,
+                        "requests": len(shapes),
+                        "group": groups.get(name, {}).get("group", "Other"),
+                        "code": code_link(c, sites, name),
+                    }
+                    for name, (shapes, _reads) in sorted(module.SENDS.items())
+                ],
+            }
+        )
     return out
 
 
 def compared(c, date, r):
     """One tool's latest comparison: when, the commit compared, the actions whose code changed, and the
     files with other changed code near what it sends."""
-    if r["read"] != c["commit"]:   # the tool was read again since; that comparison is about the old commit
+    if (
+        r["read"] != c["commit"]
+    ):  # the tool was read again since; that comparison is about the old commit
         return None
     if "error" in r:
         return {"date": date, "error": r["error"]}
-    return {"date": date, "latest": r["latest"], "changed": [action for action, _state in r["changed"]],
-            "marked": r.get("marked", [])}
+    return {
+        "date": date,
+        "latest": r["latest"],
+        "changed": [action for action, _state in r["changed"]],
+        "marked": r.get("marked", []),
+    }
 
 
 def summary(groups, tool_rows, release_rows):
     version = re.search(r'ADDON_VERSION = "(.+)"', VERSION.read_text(encoding="utf-8")).group(1)
-    oldest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))["min_point_version"]   # 260800: Anki 26.08
+    oldest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))[
+        "min_point_version"
+    ]  # 260800: Anki 26.08
     statuses = [a["status"] for a in groups.values()]
     bench = json.loads((SITE / "data/benchmarks.json").read_text(encoding="utf-8"))
-    session = next(w for w in bench["runs"][0]["workloads"] if w["name"] == "mine_session")   # the newest run
+    session = next(
+        w for w in bench["runs"][0]["workloads"] if w["name"] == "mine_session"
+    )  # the newest run
     return {
         "version": version,
         "anki": f"{oldest // 10000}.{oldest // 100 % 100:02d}",
         "released": release_rows[0]["date"] if release_rows else None,
         "releases": len(release_rows),
         "parity": {"actions": len(statuses), "implemented": statuses.count("implemented")},
-        "tools": {"count": len(tool_rows), "requests": sum(a["requests"] for t in tool_rows for a in t["actions"]),
-                  "newest": max(t["read"] for t in tool_rows)},
-        "mine_session": {impl: {"median_ms": r["median_ms"], "requests": r["requests"]}
-                         for impl, r in session["results"].items()},
+        "tools": {
+            "count": len(tool_rows),
+            "requests": sum(a["requests"] for t in tool_rows for a in t["actions"]),
+            "newest": max(t["read"] for t in tool_rows),
+        },
+        "mine_session": {
+            impl: {"median_ms": r["median_ms"], "requests": r["requests"]}
+            for impl, r in session["results"].items()
+        },
     }
 
 
@@ -199,21 +270,40 @@ def build(out: Path):
     shutil.rmtree(out, ignore_errors=True)
     shutil.copytree(SITE, out)
     data = out / "data"
-    (data / "native.json").unlink()   # folded into parity.json
-    (data / "tools-check.json").unlink(missing_ok=True)   # folded into tools.json
+    (data / "native.json").unlink()  # folded into parity.json
+    (data / "tools-check.json").unlink(missing_ok=True)  # folded into tools.json
 
     def write(name, value):
-        (data / f"{name}.json").write_text(json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8")
+        (data / f"{name}.json").write_text(
+            json.dumps(value, ensure_ascii=False, indent=1), encoding="utf-8"
+        )
 
-    write("tools", {"tools": tool_rows, "groups": list(dict.fromkeys(g["group"] for g in groups.values()))})
+    write(
+        "tools",
+        {"tools": tool_rows, "groups": list(dict.fromkeys(g["group"] for g in groups.values()))},
+    )
     used = {}
     for t in tool_rows:
         for a in t["actions"]:
             used.setdefault(a["name"], []).append(t["id"])
-    write("parity", {"actions": [{"name": name, **g, "tested": "hand" if "Checked by hand only" in g["notes"] else "suite", "permission": perms[name], "route": routes[name][0],
-                                  "how": routes[name][1], "tools": used.get(name, [])}
-                                 for name, g in groups.items()],
-                     "broken": broken(groups)})
+    write(
+        "parity",
+        {
+            "actions": [
+                {
+                    "name": name,
+                    **g,
+                    "tested": "hand" if "Checked by hand only" in g["notes"] else "suite",
+                    "permission": perms[name],
+                    "route": routes[name][0],
+                    "how": routes[name][1],
+                    "tools": used.get(name, []),
+                }
+                for name, g in groups.items()
+            ],
+            "broken": broken(groups),
+        },
+    )
     write("releases", release_rows)
     write("summary", summary(groups, tool_rows, release_rows))
 

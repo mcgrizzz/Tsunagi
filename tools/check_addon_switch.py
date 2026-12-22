@@ -21,11 +21,14 @@ def check(app, shots, base):
 
     def url():
         return sys.modules[name + ".tsunagi.app"].server_url()
+
     assert url(), "the server didn't start"
     toggle = importlib.import_module(name + ".tsunagi.adapters.addon_toggle")
     shown = []
-    with patch.object(toggle, "ask_to_stop", lambda parent: True), \
-            patch.object(aqt.utils, "tooltip", lambda msg, **kw: shown.append(msg)):
+    with (
+        patch.object(toggle, "ask_to_stop", lambda parent: True),
+        patch.object(aqt.utils, "tooltip", lambda msg, **kw: shown.append(msg)),
+    ):
         manager.toggleEnabled(name, False)
         assert url() is None and not manager.addon_meta(name).enabled
         # Said once the server has stopped: the stop lets requests in progress finish (6.80).

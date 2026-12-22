@@ -1,5 +1,6 @@
 """Add-on actions (backlog 2b-P): registry, permissions and the job contract,
 against a fake provider."""
+
 import time
 from concurrent.futures import Future
 
@@ -32,6 +33,7 @@ class FakeAddon:
         def wait(timeout):
             self.waits.append(timeout)
             return self.settles and timeout > 0
+
         return wait
 
     def apply(self, days=3, deep=False):
@@ -51,17 +53,40 @@ class FakeAddon:
             return fut
 
         actions.PROVIDERS.pop("fake", None)  # re-provide after a relabel
-        registry.provide("fake", "Fake Helper", addon="1234",
-                         available=lambda: self.reason, watch=self.watch, actions=[
-            {"name": "dates", "title": "Easy dates", "impact": "read",
-             "run": lambda: ["2026-10-01"]},
-            {"name": "apply", "title": "Apply", "impact": self.relabel or "undoable",
-             "run": self.apply, "shows_ui": True,
-             "params": {"days": {"type": "integer", "min": 1, "max": 60, "default": 3},
-                        "deep": {"type": "boolean"}}},
-            {"name": "later", "title": "Later", "impact": "undoable", "run": later},
-            {"name": "wipe", "title": "Wipe", "impact": "destructive", "run": self.wipe, "backup": True},
-        ])
+        registry.provide(
+            "fake",
+            "Fake Helper",
+            addon="1234",
+            available=lambda: self.reason,
+            watch=self.watch,
+            actions=[
+                {
+                    "name": "dates",
+                    "title": "Easy dates",
+                    "impact": "read",
+                    "run": lambda: ["2026-10-01"],
+                },
+                {
+                    "name": "apply",
+                    "title": "Apply",
+                    "impact": self.relabel or "undoable",
+                    "run": self.apply,
+                    "shows_ui": True,
+                    "params": {
+                        "days": {"type": "integer", "min": 1, "max": 60, "default": 3},
+                        "deep": {"type": "boolean"},
+                    },
+                },
+                {"name": "later", "title": "Later", "impact": "undoable", "run": later},
+                {
+                    "name": "wipe",
+                    "title": "Wipe",
+                    "impact": "destructive",
+                    "run": self.wipe,
+                    "backup": True,
+                },
+            ],
+        )
 
 
 @pytest.fixture(autouse=True)
@@ -105,18 +130,30 @@ def test_reads_are_allowed_and_actions_wait_for_approval(client, fake):
     body = client.get(BASE).json()
     assert body["title"] == "Fake Helper" and body["unsupported"] is None
     apply = next(i for i in body["items"] if i["name"] == "apply")
-    assert apply["params"]["days"] == {"type": "integer", "description": "", "required": False,
-                                       "default": 3, "min": 1, "max": 60}
+    assert apply["params"]["days"] == {
+        "type": "integer",
+        "description": "",
+        "required": False,
+        "default": 3,
+        "min": 1,
+        "max": 60,
+    }
     assert apply["shows_ui"] is True
-    assert statuses(client) == {"dates": "allowed", "apply": "disabled",
-                                "later": "disabled", "wipe": "disabled"}
+    assert statuses(client) == {
+        "dates": "allowed",
+        "apply": "disabled",
+        "later": "disabled",
+        "wipe": "disabled",
+    }
     assert run(client, "dates").json()["result"] == ["2026-10-01"]
     resp = run(client, "apply")
     assert resp.status_code == 403 and "is disabled; enable it" in resp.json()["detail"]
     assert fake.calls == []
 
 
-def test_approved_undoable_items_join_default_but_destructive_only_everything(client, fake, reset_settings):
+def test_approved_undoable_items_join_default_but_destructive_only_everything(
+    client, fake, reset_settings
+):
     approve(reset_settings, apply="undoable", wipe="destructive")
     assert statuses(client)["apply"] == "allowed"
     assert statuses(client)["wipe"] == "not_permitted"
@@ -164,8 +201,13 @@ def test_action_runs_as_a_job_with_its_result(client, fake, reset_settings):
     assert resp.headers["location"] == f"/v1/jobs/{job_id}"
     snap = finished(job_id)
     assert snap["kind"] == "addon:fake/apply" and snap["status"] == "done"
-    assert snap["result"] == {"provider": "fake", "action": "apply", "result": {"cards": 5},
-                              "settled": True, "backup": None}
+    assert snap["result"] == {
+        "provider": "fake",
+        "action": "apply",
+        "result": {"cards": 5},
+        "settled": True,
+        "backup": None,
+    }
     assert fake.calls == ["watch", ("apply", 5, True)]
     assert fake.waits == [actions.SETTLE_TIMEOUT]
     polled = client.get(f"/v1/jobs/{job_id}").json()
@@ -193,12 +235,15 @@ def test_refusal_fails_the_job_and_releases_the_watch(client, fake, reset_settin
     assert fake.waits == [0]
 
 
-@pytest.mark.parametrize("body, message", [
-    ({"nope": 1}, "Unknown parameter(s) for apply: nope"),
-    ({"days": 0}, "days must be between 1 and 60"),
-    ({"days": True}, "days must be an integer"),
-    ({"deep": "yes"}, "deep must be true or false"),
-])
+@pytest.mark.parametrize(
+    "body, message",
+    [
+        ({"nope": 1}, "Unknown parameter(s) for apply: nope"),
+        ({"days": 0}, "days must be between 1 and 60"),
+        ({"days": True}, "days must be an integer"),
+        ({"deep": "yes"}, "deep must be true or false"),
+    ],
+)
 def test_bad_params_are_refused_before_anything_runs(client, fake, reset_settings, body, message):
     approve(reset_settings, apply="undoable")
     resp = run(client, "apply", body)
@@ -207,10 +252,17 @@ def test_bad_params_are_refused_before_anything_runs(client, fake, reset_setting
 
 
 def test_dates_param_is_checked_and_normalised():
-    item = Item("x", "X", "", "undoable", lambda dates: None,
-                params={"dates": Param("dates", required=True)})
+    item = Item(
+        "x",
+        "X",
+        "",
+        "undoable",
+        lambda dates: None,
+        params={"dates": Param("dates", required=True)},
+    )
     assert actions.validate(item, {"dates": ["2026-10-02", "2026-10-01", "2026-10-02"]}) == {
-        "dates": ["2026-10-01", "2026-10-02"]}
+        "dates": ["2026-10-01", "2026-10-02"]
+    }
     with pytest.raises(actions.ValidationError, match="is not a date"):
         actions.validate(item, {"dates": ["2026-13-01"]})
     with pytest.raises(actions.ValidationError, match="dates is required"):
@@ -243,8 +295,11 @@ def test_busy_job_slot_is_409_and_actions_cannot_be_aborted(client, fake, reset_
     assert resp.status_code == 409 and "cannot be aborted" in resp.json()["detail"]
 
 
-def test_destructive_action_makes_a_backup_first(client, col, fake, reset_settings, tmp_path, monkeypatch):
+def test_destructive_action_makes_a_backup_first(
+    client, col, fake, reset_settings, tmp_path, monkeypatch
+):
     import aqt
+
     folder = tmp_path / "backups"
     folder.mkdir()
     monkeypatch.setattr(aqt.mw.pm, "backupFolder", lambda: str(folder), raising=False)
@@ -257,25 +312,39 @@ def test_destructive_action_makes_a_backup_first(client, col, fake, reset_settin
     assert fake.calls == ["watch", "wipe"]
 
 
-def test_a_destructive_action_without_backup_runs_without_one(client, col, reset_settings, monkeypatch):
+def test_a_destructive_action_without_backup_runs_without_one(
+    client, col, reset_settings, monkeypatch
+):
     monkeypatch.setattr(actions, "PROVIDERS", {})
     monkeypatch.setattr(actions, "_backup", lambda: pytest.fail("no backup was asked for"))
     ran = []
-    Registry().provide("solo", "Solo", addon="1234", actions=[
-        {"name": "reset", "impact": "destructive", "run": lambda: ran.append(1) or {"ok": True}}])
-    reset_settings.update(addon_enabled={"solo/reset": "destructive"}, no_key_local_role="everything")
+    Registry().provide(
+        "solo",
+        "Solo",
+        addon="1234",
+        actions=[
+            {"name": "reset", "impact": "destructive", "run": lambda: ran.append(1) or {"ok": True}}
+        ],
+    )
+    reset_settings.update(
+        addon_enabled={"solo/reset": "destructive"}, no_key_local_role="everything"
+    )
     snap = finished(client.post("/v1/addons/solo/actions/reset:run").json()["job_id"])
     assert snap["status"] == "done" and snap["result"]["backup"] is None and ran == [1]
 
 
 def test_backup_is_only_for_destructive_actions():
     with pytest.raises(ValueError, match="backup is only for destructive"):
-        Registry().provide("x", "X", [{"name": "a", "impact": "undoable", "run": run_it, "backup": True}])
+        Registry().provide(
+            "x", "X", [{"name": "a", "impact": "undoable", "run": run_it, "backup": True}]
+        )
 
 
-def test_no_backup_means_the_destructive_action_does_not_run(client, col, fake, reset_settings,
-                                                             tmp_path, monkeypatch):
+def test_no_backup_means_the_destructive_action_does_not_run(
+    client, col, fake, reset_settings, tmp_path, monkeypatch
+):
     import aqt
+
     monkeypatch.setattr(aqt.mw.pm, "backupFolder", lambda: str(tmp_path / "missing"), raising=False)
     monkeypatch.setattr(actions, "query_op_call", lambda *a, **k: False)
     approve(reset_settings, wipe="destructive")
@@ -296,8 +365,12 @@ def test_duplicate_provider_ids_are_refused(fake):
 
 
 def test_only_the_run_route_defers_its_permission_to_the_handler():
-    deferred = [route.path for route in app.routes if isinstance(route, APIRoute)
-                and (route.openapi_extra or {}).get("x-permission") == actions.ADDON]
+    deferred = [
+        route.path
+        for route in app.routes
+        if isinstance(route, APIRoute)
+        and (route.openapi_extra or {}).get("x-permission") == actions.ADDON
+    ]
     assert deferred == ["/v1/addons/{provider_id}/actions/{name}:run"]
 
 
@@ -313,6 +386,7 @@ def test_capabilities_report_each_provider_and_leave_items_to_the_list(client, f
 
 def test_a_provider_check_that_raises_reads_as_unsupported(client, fake, monkeypatch):
     import dataclasses
+
     broken = dataclasses.replace(actions.PROVIDERS["fake"], available=lambda: 1 / 0)
     monkeypatch.setitem(actions.PROVIDERS, "fake", broken)
     assert actions.unavailable(broken) == "Fake Helper could not be checked (division by zero)"
@@ -323,17 +397,55 @@ def run_it():
     return None
 
 
-@pytest.mark.parametrize("args, message", [
-    (("Bad-Id", "X", []), "may only use a-z"),
-    (("x", "X", [{"name": "a", "impact": "huge", "run": run_it}]), "impact must be one of"),
-    (("x", "X", [{"name": "a", "impact": "undoable", "run": 5}]), "run must be callable"),
-    (("x", "X", [{"name": "a", "impact": "undoable", "run": run_it,
-                  "params": {"p": {"type": "float"}}}]), "type must be one of"),
-    (("x", "X", [{"name": "a", "impact": "undoable", "run": run_it,
-                  "params": {"p": {"type": "string", "colour": "red"}}}]), "a.p:"),
-    (("x", "X", [{"name": "a", "impact": "read", "run": run_it},
-                 {"name": "a", "impact": "read", "run": run_it}]), "same name"),
-])
+@pytest.mark.parametrize(
+    "args, message",
+    [
+        (("Bad-Id", "X", []), "may only use a-z"),
+        (("x", "X", [{"name": "a", "impact": "huge", "run": run_it}]), "impact must be one of"),
+        (("x", "X", [{"name": "a", "impact": "undoable", "run": 5}]), "run must be callable"),
+        (
+            (
+                "x",
+                "X",
+                [
+                    {
+                        "name": "a",
+                        "impact": "undoable",
+                        "run": run_it,
+                        "params": {"p": {"type": "float"}},
+                    }
+                ],
+            ),
+            "type must be one of",
+        ),
+        (
+            (
+                "x",
+                "X",
+                [
+                    {
+                        "name": "a",
+                        "impact": "undoable",
+                        "run": run_it,
+                        "params": {"p": {"type": "string", "colour": "red"}},
+                    }
+                ],
+            ),
+            "a.p:",
+        ),
+        (
+            (
+                "x",
+                "X",
+                [
+                    {"name": "a", "impact": "read", "run": run_it},
+                    {"name": "a", "impact": "read", "run": run_it},
+                ],
+            ),
+            "same name",
+        ),
+    ],
+)
 def test_provide_refuses_a_bad_shape(monkeypatch, args, message):
     monkeypatch.setattr(actions, "PROVIDERS", {})
     with pytest.raises(ValueError, match=message):
@@ -350,8 +462,12 @@ def test_the_owning_add_on_is_where_run_is_defined(monkeypatch):
 def test_number_params_accept_fractions_within_bounds():
     item = Item("x", "X", "", "undoable", run_it, params={"r": Param("number", min=0.7, max=0.99)})
     assert actions.validate(item, {"r": 0.9}) == {"r": 0.9}
-    for bad, message in ((True, "must be a number"), ("0.9", "must be a number"),
-                         (float("nan"), "must be a number"), (1.5, "between 0.7 and 0.99")):
+    for bad, message in (
+        (True, "must be a number"),
+        ("0.9", "must be a number"),
+        (float("nan"), "must be a number"),
+        (1.5, "between 0.7 and 0.99"),
+    ):
         with pytest.raises(actions.ValidationError, match=message):
             actions.validate(item, {"r": bad})
 
@@ -365,6 +481,7 @@ def test_string_params_are_checked():
 
 def test_collect_calls_every_add_on_and_isolates_a_broken_one(monkeypatch):
     from anki import hooks
+
     monkeypatch.setitem(hooks._hooks, actions.HOOK, [])
     monkeypatch.setattr(actions, "PROVIDERS", {})
     Registry(bundled=True).provide("ours", "Ours", [{"name": "a", "impact": "read", "run": run_it}])
@@ -404,8 +521,11 @@ def test_anki_redraws_after_an_action_even_when_it_fails(client, fake, reset_set
     assert redraws == ["redraw", "redraw"]
 
 
-def test_no_redraw_when_the_action_never_ran(client, col, fake, reset_settings, redraws, tmp_path, monkeypatch):
+def test_no_redraw_when_the_action_never_ran(
+    client, col, fake, reset_settings, redraws, tmp_path, monkeypatch
+):
     import aqt
+
     monkeypatch.setattr(aqt.mw.pm, "backupFolder", lambda: str(tmp_path / "missing"), raising=False)
     monkeypatch.setattr(actions, "query_op_call", lambda *a, **k: False)
     approve(reset_settings, wipe="destructive")

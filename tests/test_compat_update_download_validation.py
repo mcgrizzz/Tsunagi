@@ -22,15 +22,24 @@ def submit(client, action, spec):
 
 def update_spec(note_id, url):
     return {
-        "id": note_id, "fields": {"Back": "updated"},
+        "id": note_id,
+        "fields": {"Back": "updated"},
         "audio": {"filename": "update.mp3", "url": url + "/200/declared", "fields": ["Back"]},
     }
 
 
 @pytest.mark.parametrize("action", ["updateNoteFields", "updateNote"])
-@pytest.mark.parametrize("invalid", ["missing_id", "null_id", "null_fields", "list_fields", "missing_fields"])
+@pytest.mark.parametrize(
+    "invalid", ["missing_id", "null_id", "null_fields", "list_fields", "missing_fields"]
+)
 def test_invalid_update_skips_download(
-    client, col, update_target, download_url, download_requests, action, invalid,
+    client,
+    col,
+    update_target,
+    download_url,
+    download_requests,
+    action,
+    invalid,
 ):
     spec = update_spec(update_target, download_url)
     if invalid == "missing_id":
@@ -55,7 +64,12 @@ def test_invalid_update_skips_download(
 
 @pytest.mark.parametrize("action", ["updateNoteFields", "updateNote"])
 def test_valid_update_keeps_exact_case_fields_and_download(
-    client, col, update_target, download_url, download_requests, action,
+    client,
+    col,
+    update_target,
+    download_url,
+    download_requests,
+    action,
 ):
     spec = update_spec(update_target, download_url)
     spec["fields"] = {"back": "ignored", "Unknown": "ignored"}
@@ -66,7 +80,11 @@ def test_valid_update_keeps_exact_case_fields_and_download(
 
 
 def test_update_tag_error_keeps_field_and_media_changes(
-    client, col, update_target, download_url, download_requests,
+    client,
+    col,
+    update_target,
+    download_url,
+    download_requests,
 ):
     spec = update_spec(update_target, download_url)
     spec["tags"] = None
@@ -81,7 +99,11 @@ def test_update_tag_error_keeps_field_and_media_changes(
 
 
 def test_tags_only_update_does_not_process_media(
-    client, col, update_target, download_url, download_requests,
+    client,
+    col,
+    update_target,
+    download_url,
+    download_requests,
 ):
     spec = update_spec(update_target, download_url)
     del spec["fields"]
@@ -96,9 +118,15 @@ def test_tags_only_update_does_not_process_media(
 
 @pytest.mark.parametrize("removed", [False, True])
 def test_update_reloads_note_after_download(
-    client, col, update_target, download_url, download_requests, monkeypatch, removed,
+    client,
+    col,
+    update_target,
+    download_url,
+    download_requests,
+    monkeypatch,
+    removed,
 ):
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     fetch = downloads.download_media
 

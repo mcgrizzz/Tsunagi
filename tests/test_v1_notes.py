@@ -1,6 +1,7 @@
 """
 Full-app tests for /v1/notes over the fake collection.
 """
+
 import pytest
 
 
@@ -62,22 +63,25 @@ class TestReads:
         col.find_notes = lambda q, **kw: calls.append(q) or original(q, **kw)
         body = seeded.get("/v1/notes", params={"where": f"id=={nid}"}).json()
         assert [n["id"] for n in body["items"]] == [nid]
-        assert calls == []                     # index tier, no search
+        assert calls == []  # index tier, no search
 
     def test_where_on_nested_fields(self, seeded):
         body = seeded.get("/v1/notes", params={"where": "fields[].value==犬"}).json()
         assert len(body["items"]) == 1
 
     def test_select_projection(self, seeded):
-        body = seeded.get("/v1/notes", params={
-            "select": "id,fields[].(name,value)", "shape": "object"}).json()
+        body = seeded.get(
+            "/v1/notes", params={"select": "id,fields[].(name,value)", "shape": "object"}
+        ).json()
         assert set(body["items"][0]) == {"id", "fields"}
 
     def test_cards_only_computed_when_requested(self, seeded):
         # Demand-driven hydration: `cards` costs a backend call per note
         full = seeded.get("/v1/notes").json()["items"][0]
         assert full["cards"]  # no select -> whole record
-        lean = seeded.get("/v1/notes", params={"select": "id,note_type_name", "shape": "object"}).json()
+        lean = seeded.get(
+            "/v1/notes", params={"select": "id,note_type_name", "shape": "object"}
+        ).json()
         assert "cards" not in lean["items"][0]
 
     def test_limit_counts_returned_items_not_rows_scanned(self, client):
@@ -86,16 +90,16 @@ class TestReads:
         # `limit` rows must still be found (see the completeness guarantee).
         for i in range(20):
             add(client, front=("犬" if i % 7 == 0 else "other") + str(i))
-        body = client.get("/v1/notes", params={
-            "where": "fields[].value~=犬", "limit": 2}).json()
-        assert len(body["items"]) == 2               # exactly the page asked for
+        body = client.get("/v1/notes", params={"where": "fields[].value~=犬", "limit": 2}).json()
+        assert len(body["items"]) == 2  # exactly the page asked for
         assert all("犬" in n["fields"][0]["value"] for n in body["items"])
-        assert body["next_cursor"] is not None       # a third match remains
+        assert body["next_cursor"] is not None  # a third match remains
 
     def test_get_post_parity(self, seeded):
         get_body = seeded.get("/v1/notes", params={"search": "tag:vocab", "select": "id"}).json()
-        post_body = seeded.post("/v1/notes/query",
-                                json={"search": "tag:vocab", "select": "id"}).json()
+        post_body = seeded.post(
+            "/v1/notes/query", json={"search": "tag:vocab", "select": "id"}
+        ).json()
         assert get_body["items"] == post_body["items"]
 
 
@@ -111,24 +115,32 @@ class TestCreate:
         assert col.card_ids_of_note(saved["id"])
 
     def test_create_with_field_array(self, client, col):
-        resp = client.post("/v1/notes", json={
-            "noteTypeName": "Basic", "deckName": "Default",
-            "fields": [{"name": "Front", "value": "鳥"}, {"name": "Back", "value": "bird"}],
-        })
+        resp = client.post(
+            "/v1/notes",
+            json={
+                "noteTypeName": "Basic",
+                "deckName": "Default",
+                "fields": [{"name": "Front", "value": "鳥"}, {"name": "Back", "value": "bird"}],
+            },
+        )
         assert resp.status_code == 200
         assert list(col.get_note(resp.json()["created"][0]["id"]).fields) == ["鳥", "bird"]
 
     def test_create_by_ids(self, client):
-        mid = client.get("/v1/note-types", params={
-            "where": "name==Basic", "select": "id", "shape": "scalar"}).json()["items"][0]
-        resp = client.post("/v1/notes", json={
-            "noteTypeId": mid, "deckId": 1, "fields": {"Front": "鳥"}})
+        mid = client.get(
+            "/v1/note-types", params={"where": "name==Basic", "select": "id", "shape": "scalar"}
+        ).json()["items"][0]
+        resp = client.post(
+            "/v1/notes", json={"noteTypeId": mid, "deckId": 1, "fields": {"Front": "鳥"}}
+        )
         assert resp.status_code == 200, resp.text
         assert len(resp.json()["created"]) == 1
 
     def test_unknown_field_is_rejected(self, client):
-        resp = client.post("/v1/notes", json={
-            "noteTypeName": "Basic", "deckName": "Default", "fields": {"Nope": "x"}})
+        resp = client.post(
+            "/v1/notes",
+            json={"noteTypeName": "Basic", "deckName": "Default", "fields": {"Nope": "x"}},
+        )
         assert_rejected(resp)
 
     def test_unknown_model_is_rejected(self, client):
@@ -150,12 +162,22 @@ class TestCreate:
         assert len(result["created"]) == 1
         assert result["failed"] == []
 
-    @pytest.mark.parametrize("fields, state", [
-        ({"noteTypeName": "Basic", "fields": {"Front": "{{c1::犬}}", "Back": "dog"}},
-         "cloze_outside_cloze_note_type"),
-        ({"noteTypeName": "Cloze", "fields": {"Text": "{{c1::犬}}", "Back Extra": "{{c2::dog}}"}},
-         "cloze_outside_cloze_field"),
-    ])
+    @pytest.mark.parametrize(
+        "fields, state",
+        [
+            (
+                {"noteTypeName": "Basic", "fields": {"Front": "{{c1::犬}}", "Back": "dog"}},
+                "cloze_outside_cloze_note_type",
+            ),
+            (
+                {
+                    "noteTypeName": "Cloze",
+                    "fields": {"Text": "{{c1::犬}}", "Back Extra": "{{c2::dog}}"},
+                },
+                "cloze_outside_cloze_field",
+            ),
+        ],
+    )
     def test_a_cloze_where_anki_refuses_one_is_refused_as_checked(self, client, fields, state):
         # Anki's Add window refuses both (6.85); the check and create agree.
         body = {"deckName": "Default", **fields}
@@ -171,9 +193,15 @@ class TestCreate:
 
     def test_duplicate_allowed_when_requested(self, client):
         add(client)
-        resp = client.post("/v1/notes", json={
-            "noteTypeName": "Basic", "deckName": "Default",
-            "fields": {"Front": "犬"}, "allowDuplicate": True})
+        resp = client.post(
+            "/v1/notes",
+            json={
+                "noteTypeName": "Basic",
+                "deckName": "Default",
+                "fields": {"Front": "犬"},
+                "allowDuplicate": True,
+            },
+        )
         assert resp.status_code == 200
         assert len(resp.json()["created"]) == 1
         assert resp.json()["failed"] == []
@@ -221,21 +249,24 @@ class TestChangeModel:
 
     def test_change_model_by_name(self, client):
         nid = add(client, tags=["keep"]).json()["created"][0]["id"]
-        resp = client.patch(f"/v1/notes/{nid}", json={
-            "noteTypeName": "Cloze", "fields": {"Text": "{{c1::犬}}"}})
+        resp = client.patch(
+            f"/v1/notes/{nid}", json={"noteTypeName": "Cloze", "fields": {"Text": "{{c1::犬}}"}}
+        )
         assert resp.status_code == 200
         note = resp.json()["result"]
         assert note["note_type_name"] == "Cloze"
         assert [f["name"] for f in note["fields"]] == ["Text", "Back Extra"]
         assert note["fields"][0]["value"] == "{{c1::犬}}"
-        assert note["tags"] == ["keep"]        # tags survive the retype
+        assert note["tags"] == ["keep"]  # tags survive the retype
 
     def test_change_model_by_id(self, client):
-        cloze_id = client.get("/v1/note-types", params={
-            "where": "name==Cloze", "select": "id", "shape": "scalar"}).json()["items"][0]
+        cloze_id = client.get(
+            "/v1/note-types", params={"where": "name==Cloze", "select": "id", "shape": "scalar"}
+        ).json()["items"][0]
         nid = add(client).json()["created"][0]["id"]
-        note = client.patch(f"/v1/notes/{nid}", json={
-            "noteTypeId": cloze_id, "fields": {"Text": "{{c1::猫}}"}}).json()["result"]
+        note = client.patch(
+            f"/v1/notes/{nid}", json={"noteTypeId": cloze_id, "fields": {"Text": "{{c1::猫}}"}}
+        ).json()["result"]
         assert note["note_type_id"] == cloze_id
 
     def test_change_model_without_fields_is_400(self, client):
@@ -246,18 +277,20 @@ class TestChangeModel:
         assert resp.status_code == 400
         assert "erase" in resp.json()["detail"]
         note = client.get("/v1/notes", params={"where": f"id=={nid}"}).json()["items"][0]
-        assert note["fields"][0]["value"] == "犬"   # untouched
+        assert note["fields"][0]["value"] == "犬"  # untouched
 
     def test_unknown_note_type_is_404(self, client):
         nid = add(client).json()["created"][0]["id"]
-        resp = client.patch(f"/v1/notes/{nid}",
-                            json={"noteTypeName": "Nope", "fields": {"Front": "x"}})
+        resp = client.patch(
+            f"/v1/notes/{nid}", json={"noteTypeName": "Nope", "fields": {"Front": "x"}}
+        )
         assert resp.status_code == 404
 
     def test_fields_not_on_the_new_model_are_400(self, client):
         nid = add(client).json()["created"][0]["id"]
-        resp = client.patch(f"/v1/notes/{nid}",
-                            json={"noteTypeName": "Cloze", "fields": {"Front": "x"}})
+        resp = client.patch(
+            f"/v1/notes/{nid}", json={"noteTypeName": "Cloze", "fields": {"Front": "x"}}
+        )
         assert resp.status_code == 400
 
 
@@ -277,50 +310,74 @@ class TestCheck:
         return client.post("/v1/notes:check?include=duplicate_ids", json=notes).json()["results"]
 
     def test_normal_can_add(self, client):
-        (res,) = self.check(client, [{"noteTypeName": "Basic", "deckName": "Default",
-                                      "fields": {"Front": "新しい"}}])
-        assert res == {"index": 0, "can_add": True, "state": "normal",
-                       "reason": None, "duplicate_note_ids": []}
+        (res,) = self.check(
+            client,
+            [{"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "新しい"}}],
+        )
+        assert res == {
+            "index": 0,
+            "can_add": True,
+            "state": "normal",
+            "reason": None,
+            "duplicate_note_ids": [],
+        }
 
     def test_duplicate_reports_existing_id(self, client):
         nid = add(client).json()["created"][0]["id"]
-        (res,) = self.check(client, [{"noteTypeName": "Basic", "deckName": "Default",
-                                      "fields": {"Front": "犬"}}])
+        (res,) = self.check(
+            client, [{"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "犬"}}]
+        )
         assert res["can_add"] is False
         assert res["state"] == "duplicate"
         assert res["duplicate_note_ids"] == [nid]
 
     def test_duplicate_allowed_can_add(self, client):
         add(client)
-        (res,) = self.check(client, [{"noteTypeName": "Basic", "deckName": "Default",
-                                      "fields": {"Front": "犬"}, "allowDuplicate": True}])
+        (res,) = self.check(
+            client,
+            [
+                {
+                    "noteTypeName": "Basic",
+                    "deckName": "Default",
+                    "fields": {"Front": "犬"},
+                    "allowDuplicate": True,
+                }
+            ],
+        )
         assert res["can_add"] is True
         assert res["state"] == "duplicate"
 
     def test_empty_first_field(self, client):
-        (res,) = self.check(client, [{"noteTypeName": "Basic", "deckName": "Default",
-                                      "fields": {"Front": ""}}])
+        (res,) = self.check(
+            client, [{"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": ""}}]
+        )
         assert (res["can_add"], res["state"]) == (False, "empty")
 
     def test_unknown_model_is_reported_not_raised(self, client):
-        (res,) = self.check(client, [{"noteTypeName": "Nope", "deckName": "Default",
-                                      "fields": {"Front": "x"}}])
+        (res,) = self.check(
+            client, [{"noteTypeName": "Nope", "deckName": "Default", "fields": {"Front": "x"}}]
+        )
         assert res["can_add"] is False
         assert "Nope" in res["reason"]
 
     def test_order_and_indexes_preserved(self, client):
         add(client)
-        results = self.check(client, [
-            {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "新"}},
-            {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "犬"}},
-        ])
+        results = self.check(
+            client,
+            [
+                {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "新"}},
+                {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "犬"}},
+            ],
+        )
         assert [r["index"] for r in results] == [0, 1]
         assert [r["can_add"] for r in results] == [True, False]
 
     def test_check_adds_nothing(self, client, col):
         before = col.note_count()
-        self.check(client, [{"noteTypeName": "Basic", "deckName": "Default",
-                             "fields": {"Front": "新しい"}}])
+        self.check(
+            client,
+            [{"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "新しい"}}],
+        )
         assert col.note_count() == before
 
 
@@ -363,4 +420,4 @@ class TestBatchedCardIds:
         body = client.get("/v1/notes").json()
         assert len(body["items"]) == 3
         assert all(len(n["cards"]) == 1 for n in body["items"])
-        assert per_note_calls == []     # the page used one grouped query
+        assert per_note_calls == []  # the page used one grouped query

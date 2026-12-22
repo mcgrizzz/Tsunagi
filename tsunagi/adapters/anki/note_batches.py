@@ -1,4 +1,5 @@
 """Native note batches: shared setup, independent validation, one undo step."""
+
 from typing import Any, Dict, List, Optional, Tuple
 
 from anki.collection import Collection, OpChanges
@@ -36,12 +37,29 @@ from .notes import (
 )
 
 
+def submit_create_notes(candidates, *, on_success, on_failure, **options):
+    """Queue a keyed batch so its result can be recorded even after a request timeout."""
+    from ..ops import collection_op_run_async
+
+    collection_op_run_async(
+        create_notes.__wrapped__,
+        candidates,
+        on_success=on_success,
+        on_failure=on_failure,
+        **options,
+    )
+
+
 @as_collection_op
-def create_notes(col: Collection, candidates: List[NoteCreate], *,
-                 include_cards: bool = False,
-                 include_duplicate_ids: bool = False,
-                 attachments: Optional[Dict[int, List[Attachment]]] = None,
-                 attachment_errors: Optional[Dict[int, Tuple[str, AttachmentRef]]] = None) -> NoteCreateResponse:
+def create_notes(
+    col: Collection,
+    candidates: List[NoteCreate],
+    *,
+    include_cards: bool = False,
+    include_duplicate_ids: bool = False,
+    attachments: Optional[Dict[int, List[Attachment]]] = None,
+    attachment_errors: Optional[Dict[int, Tuple[str, AttachmentRef]]] = None,
+) -> NoteCreateResponse:
     """attachments/attachment_errors: by input index, fetched before this
     operation (downloads stay outside it). A note's files are stored only once
     the note has passed its checks, so a rejected note leaves no files.
@@ -57,8 +75,11 @@ def create_notes(col: Collection, candidates: List[NoteCreate], *,
     for index, req in enumerate(candidates):
         if index in attachment_errors:
             message, attachment = attachment_errors[index]
-            failed.append(NoteCreateFailure(index=index, code="invalid_attachment",
-                                            message=message, attachment=attachment))
+            failed.append(
+                NoteCreateFailure(
+                    index=index, code="invalid_attachment", message=message, attachment=attachment
+                )
+            )
             continue
         files = attachments.get(index, [])
         try:
@@ -70,16 +91,25 @@ def create_notes(col: Collection, candidates: List[NoteCreate], *,
                 decks[deck_key] = _resolve_deck_id(col, req)
             # Validate immediately before adding: earlier successes in this
             # batch must participate in duplicate checks too.
-            note = _prepare_note(col, req, models[model_key], decks[deck_key],
-                                 include_duplicate_ids=include_duplicate_ids,
-                                 field_values=_with_references(_fields_to_map(req.fields), files)
-                                 if files else None)
+            note = _prepare_note(
+                col,
+                req,
+                models[model_key],
+                decks[deck_key],
+                include_duplicate_ids=include_duplicate_ids,
+                field_values=_with_references(_fields_to_map(req.fields), files) if files else None,
+            )
             stored = _store_attachments(col, note, files)
             step = col.add_note(note, decks[deck_key])
         except DuplicateNoteError as exc:
-            failed.append(NoteCreateFailure(index=index, code="duplicate",
-                                            message="Note duplicates an existing note",
-                                            duplicate_note_ids=exc.note_ids if include_duplicate_ids else None))
+            failed.append(
+                NoteCreateFailure(
+                    index=index,
+                    code="duplicate",
+                    message="Note duplicates an existing note",
+                    duplicate_note_ids=exc.note_ids if include_duplicate_ids else None,
+                )
+            )
             continue
         except ValidationError as exc:
             failed.append(NoteCreateFailure(index=index, code="invalid_note", message=str(exc)))
@@ -87,8 +117,9 @@ def create_notes(col: Collection, candidates: List[NoteCreate], *,
         except Exception as exc:
             if type(exc).__name__ not in ANKI_CLIENT_ERRORS:
                 raise
-            failed.append(NoteCreateFailure(index=index, code="anki_error",
-                                            message=anki_error_detail(exc)))
+            failed.append(
+                NoteCreateFailure(index=index, code="anki_error", message=anki_error_detail(exc))
+            )
             continue
 
         if target is None:
@@ -100,24 +131,44 @@ def create_notes(col: Collection, candidates: List[NoteCreate], *,
             # Merge after each write, before Anki's bounded undo history can
             # discard the first step. The returned flags cover the whole batch.
             changes = col.merge_undo_entries(target)
-        created.append(NoteCreated(index=index, id=int(note.id),
-                                   cards=list(col.card_ids_of_note(note.id)) if include_cards else None,
-                                   files=stored or None))
+        created.append(
+            NoteCreated(
+                index=index,
+                id=int(note.id),
+                cards=list(col.card_ids_of_note(note.id)) if include_cards else None,
+                files=stored or None,
+            )
+        )
 
     result = NoteCreateResponse(created=created, failed=failed)
-    return ValueWithChanges(result, changes, event_changes=lambda: {
-        "notes": {"created": [note.id for note in created]},
-        # The operation runner evaluates this only for active change listeners.
-        # Card IDs are event details, not work every batch response must pay for.
-        "cards": {"created": [cid for note in created for cid in (note.cards if note.cards is not None else col.card_ids_of_note(note.id))]},
-    })
+    return ValueWithChanges(
+        result,
+        changes,
+        event_changes=lambda: {
+            "notes": {"created": [note.id for note in created]},
+            # The operation runner evaluates this only for active change listeners.
+            # Card IDs are event details, not work every batch response must pay for.
+            "cards": {
+                "created": [
+                    cid
+                    for note in created
+                    for cid in (
+                        note.cards if note.cards is not None else col.card_ids_of_note(note.id)
+                    )
+                ]
+            },
+        },
+    )
 
 
 # ====================
 # Upsert (backlog 7.1)
 # ====================
 
-def _matches(col: Collection, req: NoteUpsert, note: Any, nt: Dict[str, Any], deck_id: int) -> List[int]:
+
+def _matches(
+    col: Collection, req: NoteUpsert, note: Any, nt: Dict[str, Any], deck_id: int
+) -> List[int]:
     """Existing notes this item identifies. Default: Anki's duplicate check
     (first field, HTML ignored) with the request's duplicate scope; with
     match.field, that field's exact content (case-insensitive) in the note type."""
@@ -135,7 +186,8 @@ def _matches(col: Collection, req: NoteUpsert, note: Any, nt: Dict[str, Any], de
         raise ValidationError(f"match field '{name}' is empty")
     query = col.build_search_string(
         SearchNode(note=nt["name"]),
-        SearchNode(field=SearchNode.Field(field_name=name, text=note[name])))
+        SearchNode(field=SearchNode.Field(field_name=name, text=note[name])),
+    )
     return [int(i) for i in col.find_notes(query)]
 
 
@@ -174,8 +226,9 @@ def _merge_into(target: Any, req: NoteUpsert) -> Tuple[List[str], bool]:
 
 
 @as_collection_op
-def upsert_notes(col: Collection, candidates: List[NoteUpsert], *,
-                 include_cards: bool = False) -> NoteUpsertResponse:
+def upsert_notes(
+    col: Collection, candidates: List[NoteUpsert], *, include_cards: bool = False
+) -> NoteUpsertResponse:
     """Create each note, or merge it into the one existing note it matches.
     Successful writes form one undo step, as in create_notes."""
     out = NoteUpsertResponse()
@@ -191,7 +244,10 @@ def upsert_notes(col: Collection, candidates: List[NoteUpsert], *,
 
     for index, req in enumerate(candidates):
         try:
-            model_key, deck_key = (req.note_type_id, req.note_type_name), (req.deck_id, req.deck_name)
+            model_key, deck_key = (
+                (req.note_type_id, req.note_type_name),
+                (req.deck_id, req.deck_name),
+            )
             if model_key not in models:
                 models[model_key] = _resolve_notetype(col, req)
             if deck_key not in decks:
@@ -201,35 +257,60 @@ def upsert_notes(col: Collection, candidates: List[NoteUpsert], *,
             _apply_fields(probe, _fields_to_map(req.fields), nt["name"])
             found = _matches(col, req, probe, nt, deck_id)
             if len(found) > 1:
-                out.failed.append(NoteUpsertFailure(
-                    index=index, code="ambiguous",
-                    message=f"Matches {len(found)} notes: {', '.join(map(str, sorted(found)))}"))
+                out.failed.append(
+                    NoteUpsertFailure(
+                        index=index,
+                        code="ambiguous",
+                        message=f"Matches {len(found)} notes: {', '.join(map(str, sorted(found)))}",
+                    )
+                )
                 continue
             if not found:
                 note = _prepare_note(col, req, nt, deck_id, include_duplicate_ids=False)
                 record(col.add_note(note, deck_id))
-                out.created.append(NoteCreated(
-                    index=index, id=int(note.id),
-                    cards=list(col.card_ids_of_note(note.id)) if include_cards else None))
+                out.created.append(
+                    NoteCreated(
+                        index=index,
+                        id=int(note.id),
+                        cards=list(col.card_ids_of_note(note.id)) if include_cards else None,
+                    )
+                )
                 continue
             note = col.get_note(found[0])
             fields_changed, tags_changed = _merge_into(note, req)
             if fields_changed or tags_changed:
                 record(col.update_note(note))
-            out.updated.append(NoteUpdated(
-                index=index, id=int(note.id), fields_changed=fields_changed, tags_changed=tags_changed,
-                cards=list(col.card_ids_of_note(note.id)) if include_cards else None))
+            out.updated.append(
+                NoteUpdated(
+                    index=index,
+                    id=int(note.id),
+                    fields_changed=fields_changed,
+                    tags_changed=tags_changed,
+                    cards=list(col.card_ids_of_note(note.id)) if include_cards else None,
+                )
+            )
         except DuplicateNoteError:
-            out.failed.append(NoteUpsertFailure(index=index, code="duplicate",
-                                              message="Note duplicates an existing note"))
+            out.failed.append(
+                NoteUpsertFailure(
+                    index=index, code="duplicate", message="Note duplicates an existing note"
+                )
+            )
         except ValidationError as exc:
             out.failed.append(NoteUpsertFailure(index=index, code="invalid_note", message=str(exc)))
         except Exception as exc:
             if type(exc).__name__ not in ANKI_CLIENT_ERRORS:
                 raise
-            out.failed.append(NoteUpsertFailure(index=index, code="anki_error",
-                                              message=anki_error_detail(exc)))
+            out.failed.append(
+                NoteUpsertFailure(index=index, code="anki_error", message=anki_error_detail(exc))
+            )
 
-    return ValueWithChanges(out, changes, event_changes=lambda: {"notes": {
-        "created": [n.id for n in out.created],
-        "updated": [n.id for n in out.updated if n.fields_changed or n.tags_changed]}})
+    return ValueWithChanges(
+        out,
+        changes,
+        event_changes=lambda: {
+            "notes": {
+                "created": [n.id for n in out.created],
+                "updated": [n.id for n in out.updated if n.fields_changed or n.tags_changed],
+            }
+        },
+    )

@@ -17,9 +17,16 @@ CLIENT = {
     "name": "MeguLit",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Visual-novel reader with lookups; mines words and reviews them in Anki",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiAnswerCard", "guiCurrentCard", "guiDeckBrowser", "guiDeckOverview", "guiDeckReview",
-                 "guiPlayAudio", "guiShowAnswer"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": [
+        "guiAnswerCard",
+        "guiCurrentCard",
+        "guiDeckBrowser",
+        "guiDeckOverview",
+        "guiDeckReview",
+        "guiPlayAudio",
+        "guiShowAnswer",
+    ],  # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
     "commit": "fa92643",
     "read": "2026-12-20",
@@ -37,27 +44,29 @@ CLIENT = {
         "services/reader.cjs",
     ],
     "uses": "fetch, version 6, params always ({} when empty), no key, Content-Type application/json",
-    "notes": ("Defaults: http://127.0.0.1:8765, deck and note type MeguLit, which it creates (createModel) and "
-              "keeps current (modelFieldAdd, updateModelTemplates, updateModelStyling; once, modelFieldRemove "
-              "Reading after backing up modelTemplates and modelStyling). Mining finds its note by tag "
-              "(megulit::<hash>) and updates it (updateNoteFields) or adds one, allowDuplicate true when the "
-              "same word with another reading is elsewhere; media first with storeMediaFile. Statistics send "
-              "getReviewsOfCards with the card ids as strings, which AnkiConnect answers with empty lists. "
-              "The Learning page reviews in Anki's own reviewer: guiDeckReview, then guiCurrentCard (it reads "
-              "cardId, question, answer, css, buttons, nextReviews, deckName, modelName, template and fields), "
-              "guiShowAnswer, guiAnswerCard, guiPlayAudio and guiDeckBrowser to stop, and guiDeckOverview to "
-              "show Anki on a deck (core/anki-process.cjs); those aren't covered. "
-              "Practice reads cards with cardsInfo and their audio with modelTemplates and retrieveMediaFile; "
-              "deck limits through getDeckConfig and saveDeckConfig (the whole preset sent back). Grammar "
-              "decks (蓝宝书) are read with findNotes and notesInfo, and a downloaded .apkg imported with "
-              "importPackage (on failure, opened with Anki). preserved/app/anki.cjs is an old copy, not loaded; "
-              "the `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action. "
-              "Words of a study language other than Japanese (core/study-anki.cjs, reached from Anki.sync) "
-              "go to their own deck and note type per language, \"MeguLit · <language>\" and \"MeguLit (<code>)\", "
-              "with modelNames and deckNames checked first, then createModel (once, fields and one template in "
-              "the call), modelFieldNames, modelTemplates, createDeck, and findNotes by tag; an existing note "
-              "is accepted only when its tags hold megulit::<key> (notesInfo) and all its cards' deckName "
-              "is that deck (cardsInfo), then updateNoteFields, else addNote with allowDuplicate true."),
+    "notes": (
+        "Defaults: http://127.0.0.1:8765, deck and note type MeguLit, which it creates (createModel) and "
+        "keeps current (modelFieldAdd, updateModelTemplates, updateModelStyling; once, modelFieldRemove "
+        "Reading after backing up modelTemplates and modelStyling). Mining finds its note by tag "
+        "(megulit::<hash>) and updates it (updateNoteFields) or adds one, allowDuplicate true when the "
+        "same word with another reading is elsewhere; media first with storeMediaFile. Statistics send "
+        "getReviewsOfCards with the card ids as strings, which AnkiConnect answers with empty lists. "
+        "The Learning page reviews in Anki's own reviewer: guiDeckReview, then guiCurrentCard (it reads "
+        "cardId, question, answer, css, buttons, nextReviews, deckName, modelName, template and fields), "
+        "guiShowAnswer, guiAnswerCard, guiPlayAudio and guiDeckBrowser to stop, and guiDeckOverview to "
+        "show Anki on a deck (core/anki-process.cjs); those aren't covered. "
+        "Practice reads cards with cardsInfo and their audio with modelTemplates and retrieveMediaFile; "
+        "deck limits through getDeckConfig and saveDeckConfig (the whole preset sent back). Grammar "
+        "decks (蓝宝书) are read with findNotes and notesInfo, and a downloaded .apkg imported with "
+        "importPackage (on failure, opened with Anki). preserved/app/anki.cjs is an old copy, not loaded; "
+        "the `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action. "
+        "Words of a study language other than Japanese (core/study-anki.cjs, reached from Anki.sync) "
+        'go to their own deck and note type per language, "MeguLit · <language>" and "MeguLit (<code>)", '
+        "with modelNames and deckNames checked first, then createModel (once, fields and one template in "
+        "the call), modelFieldNames, modelTemplates, createDeck, and findNotes by tag; an existing note "
+        "is accepted only when its tags hold megulit::<key> (notesInfo) and all its cards' deckName "
+        "is that deck (cardsInfo), then updateNoteFields, else addNote with allowDuplicate true."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -69,17 +78,59 @@ DONE = ("result~present", "error")
 # saveDeckConfig sends getDeckConfig's answer back with new.perDay and rev.perDay changed:
 # here as AnkiConnect answers it for the Default preset of a new collection.
 DECK_CONFIG = {
-    "answerAction": int, "autoplay": True, "buryInterdayLearning": False, "desiredRetention": float,
-    "dyn": False, "easyDaysPercentages": [float], "fsrsParams5": [], "fsrsParams6": [], "fsrsWeights": [],
-    "id": int, "ignoreRevlogsBeforeDate": "", "interdayLearningMix": int,
-    "lapse": {"delays": [float], "leechAction": int, "leechFails": int, "minInt": int, "mult": float},
-    "maxTaken": int, "mod": int, "name": str,
-    "new": {"bury": False, "delays": [float], "initialFactor": int, "ints": [int], "order": int, "perDay": int},
-    "newGatherPriority": int, "newMix": int, "newPerDayMinimum": int, "newSortOrder": int,
-    "questionAction": int, "replayq": True,
-    "rev": {"bury": False, "ease4": float, "hardFactor": float, "ivlFct": float, "maxIvl": int, "perDay": int},
-    "reviewOrder": int, "secondsToShowAnswer": float, "secondsToShowQuestion": float, "sm2Retention": float,
-    "stopTimerOnAnswer": False, "timer": int, "usn": int, "waitForAudio": True, "weightSearch": "",
+    "answerAction": int,
+    "autoplay": True,
+    "buryInterdayLearning": False,
+    "desiredRetention": float,
+    "dyn": False,
+    "easyDaysPercentages": [float],
+    "fsrsParams5": [],
+    "fsrsParams6": [],
+    "fsrsWeights": [],
+    "id": int,
+    "ignoreRevlogsBeforeDate": "",
+    "interdayLearningMix": int,
+    "lapse": {
+        "delays": [float],
+        "leechAction": int,
+        "leechFails": int,
+        "minInt": int,
+        "mult": float,
+    },
+    "maxTaken": int,
+    "mod": int,
+    "name": str,
+    "new": {
+        "bury": False,
+        "delays": [float],
+        "initialFactor": int,
+        "ints": [int],
+        "order": int,
+        "perDay": int,
+    },
+    "newGatherPriority": int,
+    "newMix": int,
+    "newPerDayMinimum": int,
+    "newSortOrder": int,
+    "questionAction": int,
+    "replayq": True,
+    "rev": {
+        "bury": False,
+        "ease4": float,
+        "hardFactor": float,
+        "ivlFct": float,
+        "maxIvl": int,
+        "perDay": int,
+    },
+    "reviewOrder": int,
+    "secondsToShowAnswer": float,
+    "secondsToShowQuestion": float,
+    "sm2Retention": float,
+    "stopTimerOnAnswer": False,
+    "timer": int,
+    "usn": int,
+    "waitForAudio": True,
+    "weightSearch": "",
 }
 
 # A mined note: Audio, SentenceAudio, Screenshot and others are "" when there's none.
@@ -99,14 +150,33 @@ SENDS = {
     # words (services/anki-review.cjs sourceHidden).
     "cardsInfo": (
         [{"cards": [int]}],
-        ("result[*].cardId", "result[*].type", "result[*].queue", "result[*].interval", "result[*].question",
-         "result[*].answer", "result[*].css", "result[*].modelName", "result[*].ord", "result[*].fields.*.value",
-         "result[*].fields.*.order", "result[*].note", "result[*].deckName", "error"),
+        (
+            "result[*].cardId",
+            "result[*].type",
+            "result[*].queue",
+            "result[*].interval",
+            "result[*].question",
+            "result[*].answer",
+            "result[*].css",
+            "result[*].modelName",
+            "result[*].ord",
+            "result[*].fields.*.value",
+            "result[*].fields.*.order",
+            "result[*].note",
+            "result[*].deckName",
+            "error",
+        ),
     ),
     "createDeck": ([{"deck": str}], DONE),
     "createModel": (
-        [{"cardTemplates": [{"Back": str, "Front": str, "Name": str}], "css": str, "inOrderFields": [str],
-          "modelName": str}],
+        [
+            {
+                "cardTemplates": [{"Back": str, "Front": str, "Name": str}],
+                "css": str,
+                "inOrderFields": [str],
+                "modelName": str,
+            }
+        ],
         DONE,
     ),
     "deckNames": ([{}], READS),
@@ -118,8 +188,15 @@ SENDS = {
     # The deck picker's due and new counts (deckCounts), the finished screen's total.
     "getDeckStats": (
         [{"decks": [str]}],
-        ("result.*.total_in_deck", "result.*.deck_id", "result.*.name", "result.*.new_count",
-         "result.*.learn_count", "result.*.review_count", "error"),
+        (
+            "result.*.total_in_deck",
+            "result.*.deck_id",
+            "result.*.name",
+            "result.*.new_count",
+            "result.*.learn_count",
+            "result.*.review_count",
+            "error",
+        ),
     ),
     "getNumCardsReviewedToday": ([{}], READS),
     # core/anki.cjs statsBatch: cardIds.map(String).
@@ -134,14 +211,23 @@ SENDS = {
     "modelTemplates": ([{"modelName": str}], READS),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].cards", "result[*].tags",
-         "result[*].fields.*.value", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].cards",
+            "result[*].tags",
+            "result[*].fields.*.value",
+            "error",
+        ),
     ),
     "retrieveMediaFile": ([{"filename": str}], READS),
     "saveDeckConfig": ([{"config": DECK_CONFIG}], READS),
     "storeMediaFile": ([{"data": str, "filename": str}], DONE),
     "updateModelStyling": ([{"model": {"css": str, "name": str}}], DONE),
-    "updateModelTemplates": ([{"model": {"name": str, "templates": {str: {"Back": str, "Front": str}}}}], DONE),
+    "updateModelTemplates": (
+        [{"model": {"name": str, "templates": {str: {"Back": str, "Front": str}}}}],
+        DONE,
+    ),
     "updateNoteFields": (
         [
             # The reading rule applied to old notes: hiragana, or "" for a word without kanji.

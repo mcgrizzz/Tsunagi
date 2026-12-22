@@ -2,8 +2,14 @@
 
 
 def _add_card(client, col):
-    client.post("/v1/notes", json={"noteTypeName": "Basic", "deckName": "Default",
-                                   "fields": {"Front": "a", "Back": "b"}})
+    client.post(
+        "/v1/notes",
+        json={
+            "noteTypeName": "Basic",
+            "deckName": "Default",
+            "fields": {"Front": "a", "Back": "b"},
+        },
+    )
     return col.find_cards("")[0]
 
 
@@ -15,16 +21,23 @@ def test_card_left_drops_old_schedulers_packed_count(client, col):
     cid = _add_card(client, col)
     col.db.execute("update cards set left = 1002 where id = ?", cid)
     # The SQL path (select, where) and the full row agree on 2.
-    assert client.get("/v1/cards", params={"where": "steps_left==2", "select": "id,steps_left"}).json()["items"] == [
-        {"id": cid, "steps_left": 2}]
+    assert client.get(
+        "/v1/cards", params={"where": "steps_left==2", "select": "id,steps_left"}
+    ).json()["items"] == [{"id": cid, "steps_left": 2}]
     assert client.get("/v1/cards", params={"where": "steps_left>=1000"}).json()["items"] == []
     assert client.get("/v1/cards").json()["items"][0]["steps_left"] == 2
 
 
 def test_removed_fields_are_unknown(client, col):
     _add_card(client, col)
-    for path, field in (("/v1/cards", "flags"), ("/v1/note-types", "did"), ("/v1/note-types", "tags"),
-                        ("/v1/note-types", "vers"), ("/v1/decks", "new_today"), ("/v1/decks", "learn_today")):
+    for path, field in (
+        ("/v1/cards", "flags"),
+        ("/v1/note-types", "did"),
+        ("/v1/note-types", "tags"),
+        ("/v1/note-types", "vers"),
+        ("/v1/decks", "new_today"),
+        ("/v1/decks", "learn_today"),
+    ):
         assert client.get(path, params={"select": field}).status_code == 400, (path, field)
     model = client.get("/v1/note-types", params={"where": "name==Basic"}).json()["items"][0]
     assert {"did", "tags", "vers"}.isdisjoint(model)
@@ -60,5 +73,6 @@ def test_deck_day_limits_only_on_their_day(client, col):
     col._backend.update_deck(deck)
     row = _deck(client)
     assert (row["review_limit_today"], row["new_limit_today"]) == (7, None)
-    assert client.get("/v1/decks", params={"where": "review_limit_today==7", "select": "id"}).json()[
-        "items"] == [{"id": 1}]
+    assert client.get(
+        "/v1/decks", params={"where": "review_limit_today==7", "select": "id"}
+    ).json()["items"] == [{"id": 1}]

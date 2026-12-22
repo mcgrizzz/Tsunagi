@@ -17,6 +17,7 @@ others' answers as they are: ids, times and Anki's fuzzed intervals differ
 on every recording, so a full one rewrites hundreds of lines for nothing.
 An entry gone from the catalog loses its reference either way.
 """
+
 import argparse
 import json
 import sys
@@ -24,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.compat_bench.runtime import bootstrap, collection, endpoint  # noqa: E402
+from tools.compat_bench.runtime import bootstrap, collection, endpoint
 
 bootstrap()
 from clients.catalog import ENTRIES, REFERENCE  # noqa: E402
@@ -36,14 +37,18 @@ from tools.upstream_reference import UPSTREAM_REVISION  # noqa: E402
 def record(checkout, only_new=False):
     kept = json.loads(REFERENCE.read_text(encoding="utf-8")) if REFERENCE.is_file() else {}
     if only_new and kept.get("anki_connect") != UPSTREAM_REVISION:
-        raise SystemExit("The references were recorded from another AnkiConnect commit: record them all.")
+        raise SystemExit(
+            "The references were recorded from another AnkiConnect commit: record them all."
+        )
     names = {c.name for c in ENTRIES}
     cases = {k: v for k, v in kept.get("cases", {}).items() if k in names} if only_new else {}
     todo = unrecorded(ENTRIES, cases) if only_new else ENTRIES
     for c in todo:
-        with tempfile.TemporaryDirectory() as scratch, \
-                collection(Path(scratch) / "collection.anki2") as col, \
-                endpoint("upstream", checkout) as send:
+        with (
+            tempfile.TemporaryDirectory() as scratch,
+            collection(Path(scratch) / "collection.anki2") as col,
+            endpoint("upstream", checkout) as send,
+        ):
             ctx = seed(col, Path(scratch))
 
             def post(method, body, headers):
@@ -52,19 +57,27 @@ def record(checkout, only_new=False):
 
             cases[c.name] = {"request": request_hash(c), "answer": send_case(post, col, c, ctx)}
     # One case per line: a re-recorded case is a one-line diff.
-    lines = [f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, sort_keys=True)}"
-             for k, v in sorted(cases.items())]
+    lines = [
+        f"  {json.dumps(k, ensure_ascii=False)}: {json.dumps(v, ensure_ascii=False, sort_keys=True)}"
+        for k, v in sorted(cases.items())
+    ]
     REFERENCE.write_text(
-        f'{{\n "anki_connect": "{UPSTREAM_REVISION}",\n "cases": {{\n' + ",\n".join(lines) + "\n }\n}\n",
-        encoding="utf-8")
+        f'{{\n "anki_connect": "{UPSTREAM_REVISION}",\n "cases": {{\n'
+        + ",\n".join(lines)
+        + "\n }\n}\n",
+        encoding="utf-8",
+    )
     print(f"{len(todo)} entries recorded, {len(cases) - len(todo)} kept")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--checkout", default=str(Path.home() / "refs/anki-connect"))
-    parser.add_argument("--new", action="store_true",
-                        help="record only entries without a current reference, keeping the others")
+    parser.add_argument(
+        "--new",
+        action="store_true",
+        help="record only entries without a current reference, keeping the others",
+    )
     args = parser.parse_args()
     record(args.checkout, args.new)
 

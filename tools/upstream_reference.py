@@ -38,13 +38,15 @@ def load_reference(checkout, collection):
     """collection() gives the open collection AnkiConnect works on, None when there's none."""
     checkout = Path(checkout).resolve()
     revision = subprocess.check_output(
-        ["git", "-C", str(checkout), "rev-parse", "HEAD"], text=True,
+        ["git", "-C", str(checkout), "rev-parse", "HEAD"],
+        text=True,
     ).strip()
     if revision != UPSTREAM_REVISION:
         raise RuntimeError(f"Expected upstream {UPSTREAM_REVISION}, got {revision}")
     subprocess.run(
         ["git", "-C", str(checkout), "diff", "--exit-code", "HEAD", "--", "plugin"],
-        check=True, stdout=subprocess.DEVNULL,
+        check=True,
+        stdout=subprocess.DEVNULL,
     )
 
     if "aqt" in sys.modules and not hasattr(sys.modules["aqt"], "__file__"):  # the stubs'
@@ -65,23 +67,29 @@ def load_reference(checkout, collection):
     def background(task, on_done, **kwargs):
         def run():
             import concurrent.futures
+
             future = concurrent.futures.Future()
             try:
                 future.set_result(task())
             except Exception as error:
                 future.set_exception(error)
             on_done(future)
+
         work.append(run)
 
     class Host(SimpleNamespace):
         col = property(lambda self: collection())
 
     # "User 1": Anki's first profile, as notesInfo and getActiveProfile answer it.
-    host = Host(pm=SimpleNamespace(name="User 1"), reviewer=None, state="deckBrowser",
-                _background_op_count=0,
-                addonManager=SimpleNamespace(getConfig=lambda module: util.DEFAULT_CONFIG),
-                taskman=SimpleNamespace(run_in_background=background, run_on_main=work.append),
-                reset=lambda: None)
+    host = Host(
+        pm=SimpleNamespace(name="User 1"),
+        reviewer=None,
+        state="deckBrowser",
+        _background_op_count=0,
+        addonManager=SimpleNamespace(getConfig=lambda module: util.DEFAULT_CONFIG),
+        taskman=SimpleNamespace(run_in_background=background, run_on_main=work.append),
+        reset=lambda: None,
+    )
 
     def increase():
         host._background_op_count += 1
@@ -104,8 +112,10 @@ def load_reference(checkout, collection):
     def http_raw_request(content, *, headers=None, method="POST"):
         request = WebRequest(
             method.encode("ascii"),
-            {key.lower().encode("ascii"): value.encode("utf-8")
-             for key, value in (headers or {}).items()},
+            {
+                key.lower().encode("ascii"): value.encode("utf-8")
+                for key, value in (headers or {}).items()
+            },
             content,
         )
         reply = reference.server.handlerWrapper(request)

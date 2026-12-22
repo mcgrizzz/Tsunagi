@@ -1,5 +1,6 @@
 """One version: pyproject.toml's (what `kiso build` names the archive and a
 release tag must match) is the one Tsunagi reports at run time."""
+
 import sys
 from pathlib import Path
 
@@ -12,7 +13,9 @@ else:
 
 
 def test_the_reported_version_is_the_projects():
-    pyproject = tomllib.loads((Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8"))
+    pyproject = tomllib.loads(
+        (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    )
     assert ADDON_VERSION == pyproject["project"]["version"]
 
 

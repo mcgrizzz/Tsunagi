@@ -8,6 +8,7 @@ spurious UI refresh on every upload. Anki's own editor calls these the same
 way. QueryOp still gives us the worker thread, the mw.col guard and the
 operation timeout.
 """
+
 import fnmatch
 import os
 from typing import List, Optional, Tuple
@@ -65,12 +66,12 @@ def match_media_name(col: Collection, name: str) -> Optional[List[str]]:
     or a name found elsewhere, where the stored case must match too (macOS'
     file system finds any case; fnmatch there doesn't)."""
     if not name or os.sep in name or (os.altsep and os.altsep in name):
-        return []   # the listing's names never hold a separator
+        return []  # the listing's names never hold a separator
     path = os.path.join(col.media.dir(), name)
     if not os.path.lexists(path):
         return []
     if _NAMES_IGNORE_CASE and os.path.isfile(path) and not os.path.islink(path):
-        stored = os.path.basename(os.path.realpath(path))   # Windows gives the stored case
+        stored = os.path.basename(os.path.realpath(path))  # Windows gives the stored case
         if fnmatch.fnmatch(stored, name):
             return [stored]
     return None

@@ -1,4 +1,5 @@
 """Standalone AnkiConnect editor. Imported only from the Qt main thread."""
+
 import aqt
 import aqt.editor
 import aqt.forms.editcurrent
@@ -114,7 +115,9 @@ class EditDialog(QMainWindow):
         self.setWindowTitle("Edit")
         self.setMinimumSize(250, 400)
         self.editor = aqt.editor.Editor(
-            aqt.mw, self.form.fieldsArea, self,
+            aqt.mw,
+            self.form.fieldsArea,
+            self,
             editor_mode=aqt.editor.EditorMode.EDIT_CURRENT,
         )
         toolbar = self.addToolBar("Note")
@@ -181,8 +184,10 @@ class EditDialog(QMainWindow):
                 self._switch(ids[target], remember=False)
 
     def _operation(self, changes, handler):
-        if not self._closing and handler is not self.editor and (
-            getattr(changes, "note_text", False) or getattr(changes, "note", False)
+        if (
+            not self._closing
+            and handler is not self.editor
+            and (getattr(changes, "note_text", False) or getattr(changes, "note", False))
         ):
             self._refresh()
 

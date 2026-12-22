@@ -15,7 +15,7 @@ requires-python = ">=3.10"
 # CI pins the oldest; this installs the newest.
 [project.optional-dependencies]
 dev = [
-    "pytest", "ruff", "httpx",
+    "pytest", "pytest-xdist", "ruff==0.15.22", "ty==1.5.0", "httpx",
     "anki>=26.8",
 ]
 
@@ -49,26 +49,69 @@ audit_ignore = [
 testpaths = ["tests"]
 # The repo root is itself the addon package (__init__.py imports aqt);
 # importlib mode stops pytest from importing it as a parent package.
+# tools/check.py --full replaces addopts, so a filter here can't narrow that run.
 addopts = "--import-mode=importlib"
 # Deprecations raised in Tsunagi, Anki or aqt code fail the test; the test
-# client's own libraries have unrelated deprecations.
+# client's own libraries have unrelated deprecations. The pytest warnings mean a
+# test class was never collected, or a comparison was returned, not asserted.
 filterwarnings = [
+    'error::pytest.PytestCollectionWarning',
+    'error::pytest.PytestReturnNotNoneWarning',
     'error::DeprecationWarning:(tsunagi|anki|aqt)(\.|$)',
     'error::PendingDeprecationWarning:(tsunagi|anki|aqt)(\.|$)',
 ]
 
+[tool.ty.src]
+include = ["tsunagi/shared"]
+
+[tool.ty.environment]
+extra-paths = ["lib/shared"]
+
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+
 [tool.ruff]
 target-version = "py310"
+line-length = 100
 extend-exclude = ["lib", ".wheelhouse", "dist", "tsunagi/_kiso"]
 
+[tool.ruff.format]
+indent-style = "space"
+quote-style = "double"
+line-ending = "auto"
+
 [tool.ruff.lint]
-# Lean ruleset: real defects (F, B, E4/E9 syntax+imports) + import order (I).
-# Style rules (E1/E5/E7) are deliberately excluded to avoid mass reformatting.
-select = ["E4", "E9", "F", "B", "I"]
-ignore = [
-    "E401",  # existing compact style uses `import a, b`
-    "B905",  # zip(strict=) only exists from Python 3.10; existing zips pair equal-length sequences
+# ISC004 is in preview. Keep preview rules out of broad selectors like B and F.
+preview = true
+explicit-preview-rules = true
+# Only the author knows whether to insert a comma or join the text.
+unfixable = ["ISC001", "ISC004"]
+select = [
+    "E4", "E9", "F", "B", "I",  # Imports, syntax and common Python errors
+    "E722",   # Bare except
+    "PGH003", "PGH004", "RUF100",  # Specific, necessary suppressions
+    "PLE", "PLW0133",  # Pylint errors and exceptions constructed without raising
+    "ARG001", "ARG005",  # Unused function and lambda arguments, scoped below
+    "PLW1510",  # Explicit subprocess exit handling
+    "RUF059",  # Unused unpacked variables
+    "RUF008", "RUF009", "RUF012", "RUF024",  # Shared mutable defaults
+    "RUF006", "SIM115",  # Unreferenced tasks and unclosed files
+    "S110", "S112", "TRY203",  # Silent pass/continue and redundant re-raises
+    "BLE001",  # Broad catches in shared code, scoped below
+    "T10",    # Debugger calls
+    "ASYNC",  # Blocking calls and other async mistakes
+    "ISC001", "ISC004",  # Adjacent strings on one line or in a collection
+    "G010", "LOG",  # Logging mistakes
 ]
+ignore = [
+    "E401",  # I001 already splits multiple imports on one line.
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A leading ! exempts everything outside the named paths.
+"!tsunagi/{shared,http/compat/actions}/**" = ["ARG001"]
+"!tsunagi/shared/**" = ["ARG005", "BLE001"]
+"!tsunagi/**" = ["RUF012"]
 
 [tool.ruff.lint.isort]
 # tsunagi/_kiso exists only once Kiso is bundled (pytest, kiso build); CI lints before that.

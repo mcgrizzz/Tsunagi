@@ -1,5 +1,6 @@
 """POST /v1/notes:change-note-type (6.118): Anki's Change Note Type, with a dry run
 that answers what the change would do."""
+
 import pytest
 from test_events_broker import recorded_ops as recorded_ops
 
@@ -18,8 +19,9 @@ def add(client, note_type="Basic", **fields):
     first = next(iter(fields))
     n = next(_made)
     fields[first] += f" {n}" if n else ""
-    return client.post("/v1/notes", json={"noteTypeName": note_type, "deckName": "Default",
-                                          "fields": fields}).json()["created"][0]["id"]
+    return client.post(
+        "/v1/notes", json={"noteTypeName": note_type, "deckName": "Default", "fields": fields}
+    ).json()["created"][0]["id"]
 
 
 def add_in_anki(col, note_type, **fields):
@@ -70,12 +72,15 @@ def test_the_change_keeps_reviews_adds_cards_and_is_one_undo_step(client, col):
     assert col.get_note(nid).note_type()["name"] == "Basic"
 
 
-@pytest.mark.parametrize("old, new, fields, removed", [
-    (REVERSED, "Basic", {"Front": "f", "Back": "b"}, 1),
-    ("Cloze", "Basic", {"Text": "{{c1::a}} {{c2::b}} {{c3::c}}"}, 2),
-    ("Basic", "Cloze", {"Front": "{{c1::a}}", "Back": "b"}, 0),
-    (REVERSED, "Cloze", {"Front": "{{c1::a}}", "Back": "b"}, 0),
-])
+@pytest.mark.parametrize(
+    "old, new, fields, removed",
+    [
+        (REVERSED, "Basic", {"Front": "f", "Back": "b"}, 1),
+        ("Cloze", "Basic", {"Text": "{{c1::a}} {{c2::b}} {{c3::c}}"}, 2),
+        ("Basic", "Cloze", {"Front": "{{c1::a}}", "Back": "b"}, 0),
+        (REVERSED, "Cloze", {"Front": "{{c1::a}}", "Back": "b"}, 0),
+    ],
+)
 def test_the_dry_run_counts_the_cards_the_change_removes(client, col, old, new, fields, removed):
     nids = [add_in_anki(col, old, **fields), add_in_anki(col, old, **fields)]
     plan = change(client, nids, new, dry_run=True).json()
@@ -83,26 +88,35 @@ def test_the_dry_run_counts_the_cards_the_change_removes(client, col, old, new, 
     done = change(client, nids, new).json()
     assert plan["cards_removed"] == done["cards_removed"] == removed * 2
     assert len(before - cards_of(col, nids)) == removed * 2
-    assert {k: v for k, v in plan.items() if k not in ("dry_run", "stats")} == \
-        {k: v for k, v in done.items() if k not in ("dry_run", "stats")}
+    assert {k: v for k, v in plan.items() if k not in ("dry_run", "stats")} == {
+        k: v for k, v in done.items() if k not in ("dry_run", "stats")
+    }
 
 
 def test_named_maps_move_content_and_cards(client, col):
     nid = add(client, REVERSED)
     first, second = sorted(col.card_ids_of_note(nid), key=lambda c: col.get_card(c).ord)
-    resp = change(client, [nid], REVERSED, fields={"Front": "Back", "Back": None},
-                  templates={"Card 1": "Card 2", "Card 2": None})
+    resp = change(
+        client,
+        [nid],
+        REVERSED,
+        fields={"Front": "Back", "Back": None},
+        templates={"Card 1": "Card 2", "Card 2": None},
+    )
     assert resp.json()["lost_fields"] == ["Front"] and resp.json()["cards_removed"] == 1
     note = col.get_note(nid)
     assert (note["Front"], note["Back"]) == ("b", "")
     assert col.get_card(second).ord == 0 and first not in col.card_ids_of_note(nid)
 
 
-@pytest.mark.parametrize("body, words", [
-    ({"fields": {"Nope": "Front"}}, "no field 'Nope'"),
-    ({"fields": {"Front": "Nope"}}, "no field 'Nope'"),
-    ({"templates": {"Card 9": "Card 1"}}, "no card template 'Card 9'"),
-])
+@pytest.mark.parametrize(
+    "body, words",
+    [
+        ({"fields": {"Nope": "Front"}}, "no field 'Nope'"),
+        ({"fields": {"Front": "Nope"}}, "no field 'Nope'"),
+        ({"templates": {"Card 9": "Card 1"}}, "no card template 'Card 9'"),
+    ],
+)
 def test_unknown_names_are_refused(client, col, body, words):
     nid = add(client)
     resp = change(client, [nid], REVERSED, **body)
@@ -119,8 +133,11 @@ def test_templates_with_a_cloze_note_type_are_refused(client, col):
 def test_notes_of_two_note_types_are_refused(client, col):
     nids = [add(client), add(client, REVERSED)]
     resp = change(client, nids, "Cloze")
-    assert resp.status_code == 409 and "Basic" in resp.json()["detail"] \
+    assert (
+        resp.status_code == 409
+        and "Basic" in resp.json()["detail"]
         and REVERSED in resp.json()["detail"]
+    )
     assert col.get_note(nids[0]).note_type()["name"] == "Basic"
 
 

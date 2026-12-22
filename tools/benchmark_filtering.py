@@ -3,6 +3,7 @@
 Uses disposable real Anki collections and the existing headless HTTP harness.
 Workers run sequentially; only the filtering module changes between variants.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -46,8 +47,11 @@ def run_worker(config):
 
     allowed = config["allowed"]
     control = allowed == 0
-    query = ("tags[] == tag0" if control else
-             "tags[] in " + json.dumps([f"tag{i}" for i in range(allowed)]))
+    query = (
+        "tags[] == tag0"
+        if control
+        else "tags[] in " + json.dumps([f"tag{i}" for i in range(allowed)])
+    )
     params = {"select": "id", "shape": "object", "where": [query]}
     expected = sorted(nid for nid, tag in config["notes"] if tag < max(1, allowed))
     samples = []
@@ -56,9 +60,12 @@ def run_worker(config):
         profile = Path(scratch) / "profile"
         shutil.copytree(config["seed"], profile)
         with collection(profile / "collection.anki2") as col, endpoint("native", None) as send:
+
             def request(method="GET"):
                 client = Requests(send)
-                body = client.native(method, "/v1/notes" if method == "GET" else "/v1/notes/query", params)
+                body = client.native(
+                    method, "/v1/notes" if method == "GET" else "/v1/notes/query", params
+                )
                 assert body["next_cursor"] is None
                 ids = [item["id"] for item in body["items"]]
                 assert sorted(ids) == expected
@@ -79,8 +86,9 @@ def run_worker(config):
                 request()
             finally:
                 del filtering.set
-            assert len(builds) == (0 if control else
-                                   len(config["notes"]) if config["variant"] == "baseline" else 1)
+            assert len(builds) == (
+                0 if control else len(config["notes"]) if config["variant"] == "baseline" else 1
+            )
 
             # The next identical request must see a saved edit immediately.
             note = col.get_note(expected[0])
@@ -105,10 +113,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-ref", default="4e238b2")
     parser.add_argument("--rows", type=int, nargs="+", default=[100, 10000])
-    parser.add_argument("--allowed", type=int, nargs="+", default=[0, 10, 1000],
-                        help="membership-list sizes; 0 adds an equality control")
+    parser.add_argument(
+        "--allowed",
+        type=int,
+        nargs="+",
+        default=[0, 10, 1000],
+        help="membership-list sizes; 0 adds an equality control",
+    )
     parser.add_argument("--repeats", type=int, default=5)
-    parser.add_argument("--output", type=Path, default=Path("dist/benchmarks/current-filtering.json"))
+    parser.add_argument(
+        "--output", type=Path, default=Path("dist/benchmarks/current-filtering.json")
+    )
     parser.add_argument("--worker", type=Path, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:
@@ -119,20 +134,31 @@ def main():
         parser.error("rows/repeats must be positive and allowed sizes nonnegative")
 
     baseline = subprocess.check_output(
-        ["git", "show", f"{args.baseline_ref}:tsunagi/shared/filtering.py"], cwd=ROOT)
+        ["git", "show", f"{args.baseline_ref}:tsunagi/shared/filtering.py"], cwd=ROOT
+    )
     current = (ROOT / "tsunagi/shared/filtering.py").read_bytes()
     report = {
-        "python": platform.python_version(), "anki": version("anki"),
-        "source_commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
-        "source_dirty": bool(subprocess.check_output(["git", "diff", "HEAD", "--name-only"], cwd=ROOT)),
+        "python": platform.python_version(),
+        "anki": version("anki"),
+        "source_commit": subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
+        ).strip(),
+        "source_dirty": bool(
+            subprocess.check_output(["git", "diff", "HEAD", "--name-only"], cwd=ROOT)
+        ),
         "baseline_ref": args.baseline_ref,
-        "filter_sha256": {"baseline": hashlib.sha256(baseline).hexdigest(),
-                          "current": hashlib.sha256(current).hexdigest()},
-        "limits": ["Only shared filtering is swapped; all other code is current.",
-                   "Real Anki and HTTP TestClient; fake Qt scheduling, no network socket.",
-                   "Read-only repeats on one open collection per worker; OS caches are not cleared.",
-                   "The query scans tags through Python filtering; search/index routes may bypass it."],
-        "cases": [], "completed": False,
+        "filter_sha256": {
+            "baseline": hashlib.sha256(baseline).hexdigest(),
+            "current": hashlib.sha256(current).hexdigest(),
+        },
+        "limits": [
+            "Only shared filtering is swapped; all other code is current.",
+            "Real Anki and HTTP TestClient; fake Qt scheduling, no network socket.",
+            "Read-only repeats on one open collection per worker; OS caches are not cleared.",
+            "The query scans tags through Python filtering; search/index routes may bypass it.",
+        ],
+        "cases": [],
+        "completed": False,
     }
     args.output = args.output.resolve()
     args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -155,21 +181,45 @@ def main():
                     notes.append((note.id, i % 2000))
             for allowed in args.allowed:
                 case = {"rows": rows, "allowed": allowed, "implementations": {}}
-                order = ["baseline", "current"] if len(report["cases"]) % 2 == 0 else ["current", "baseline"]
+                order = (
+                    ["baseline", "current"]
+                    if len(report["cases"]) % 2 == 0
+                    else ["current", "baseline"]
+                )
                 case["execution_order"] = order
                 for variant in order:
                     print(f"rows={rows} allowed={allowed} {variant}", flush=True)
                     output = scratch / "worker-result.json"
                     config = scratch / "worker-config.json"
-                    config.write_text(json.dumps({"variant": variant, "baseline_file": str(baseline_file),
-                                                  "seed": str(seed), "notes": notes, "allowed": allowed,
-                                                  "repeats": args.repeats, "output": str(output)}))
-                    subprocess.run([sys.executable, str(Path(__file__).resolve()), "--worker", str(config)],
-                                   cwd=ROOT, check=True, timeout=180)
+                    config.write_text(
+                        json.dumps(
+                            {
+                                "variant": variant,
+                                "baseline_file": str(baseline_file),
+                                "seed": str(seed),
+                                "notes": notes,
+                                "allowed": allowed,
+                                "repeats": args.repeats,
+                                "output": str(output),
+                            }
+                        )
+                    )
+                    subprocess.run(
+                        [sys.executable, str(Path(__file__).resolve()), "--worker", str(config)],
+                        cwd=ROOT,
+                        check=True,
+                        timeout=180,
+                    )
                     case["implementations"][variant] = json.loads(output.read_text())
                 report["cases"].append(case)
                 args.output.write_text(json.dumps(report, indent=2) + "\n")
-                print({name: round(result["median_ms"], 2) for name, result in case["implementations"].items()}, flush=True)
+                print(
+                    {
+                        name: round(result["median_ms"], 2)
+                        for name, result in case["implementations"].items()
+                    },
+                    flush=True,
+                )
     report["completed"] = True
     args.output.write_text(json.dumps(report, indent=2) + "\n")
     print(f"Verified native queries: {args.output}")

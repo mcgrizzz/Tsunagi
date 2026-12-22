@@ -25,10 +25,13 @@ def _log_vendor_conflicts() -> None:
     try:
         clashes = vendor.find_clashes(SHARED, CRITICAL)
         if clashes:
-            log.warning("Vendored modules already imported from elsewhere, their "
-                        "versions win: %s", "; ".join(f"{c.name} ({c.file})" for c in clashes))
+            log.warning(
+                "Vendored modules already imported from elsewhere, their versions win: %s",
+                "; ".join(f"{c.name} ({c.file})" for c in clashes),
+            )
     except Exception:
-        pass
+        log.debug("Could not check for conflicting imports", exc_info=True)
+
 
 # Catches copies loaded by addons that imported before us; runs again at
 # profile open, when every addon has been imported, to catch the rest.
@@ -55,19 +58,25 @@ if mw is not None:
         """A message if another add-on loaded a different version of the web
         stack; the server would fail with a traceback on it (backlog 8.3a)."""
         try:
-            _log_vendor_conflicts()   # all add-ons are imported by now
+            _log_vendor_conflicts()  # all add-ons are imported by now
             blocking = [c for c in vendor.find_clashes(SHARED, CRITICAL) if c.blocks]
-            return vendor.refusal("Tsunagi", blocking, vendor.addon_name(mw.addonManager)) if blocking else None
+            return (
+                vendor.refusal("Tsunagi", blocking, vendor.addon_name(mw.addonManager))
+                if blocking
+                else None
+            )
         except Exception:
             log.exception("Vendor check failed")
             return None
 
     def _start():
         from .tsunagi.feature import Feature
+
         return Feature(mw, __name__, _vendor_refusal)
 
     def _settings():
         from .tsunagi.adapters.settings_page import open_settings
+
         open_settings(mw)
 
     def _config(_addon):
@@ -78,6 +87,7 @@ if mw is not None:
         # host, port, log_level and enabled wait for a restart. write=False:
         # Anki already wrote it.
         from .tsunagi.adapters.settings import apply_config
+
         apply_config(mw, mw.addonManager.getConfig(__name__) or {}, write=False)
 
     # Turning Tsunagi off in Tools -> Add-ons takes effect only at restart;
@@ -87,14 +97,19 @@ if mw is not None:
     def _toggled(_addon, enabled):
         global _switch
         from .tsunagi.adapters.addon_toggle import ServerSwitch, ask_to_stop
+
         if _switch is None:
-            _switch = ServerSwitch(running=_server_running,
-                                   ask_to_stop=lambda: ask_to_stop(mw.app.activeWindow() or mw),
-                                   stop=_stop_now, start=_start_again)
+            _switch = ServerSwitch(
+                running=_server_running,
+                ask_to_stop=lambda: ask_to_stop(mw.app.activeWindow() or mw),
+                stop=_stop_now,
+                start=_start_again,
+            )
         _switch(enabled)
 
     def _server_running() -> bool:
         from .tsunagi.app import server_url
+
         return server_url() is not None
 
     def _stop_now() -> None:
@@ -102,23 +117,38 @@ if mw is not None:
         from aqt.utils import tooltip
 
         from .tsunagi.app import stop_server_then
-        stop_server_then(mw, lambda ok: tooltip("Tsunagi's server stopped." if ok else
-                                                "Tsunagi's server is still stopping; restart Anki "
-                                                "if its port stays taken."))
+
+        stop_server_then(
+            mw,
+            lambda ok: tooltip(
+                "Tsunagi's server stopped."
+                if ok
+                else "Tsunagi's server is still stopping; restart Anki if its port stays taken."
+            ),
+        )
 
     def _start_again() -> None:
         from aqt.utils import tooltip
 
         from .tsunagi.app import server_url, start_server
+
         start_server(mw)
-        if server_url():   # a failed start shows its own message
+        if server_url():  # a failed start shows its own message
             tooltip("Tsunagi's server is running again.")
 
     # Registered at import time, so the settings work even when the server is
     # disabled or failed to start; the server itself starts at profile open.
-    addon = Addon(__name__, inner="tsunagi", start=_start, stop=lambda feature: feature.teardown(),
-                  settings=_settings, menu="🔗 Tsunagi", on_config=_config,
-                  on_toggle=_toggled, log_also=("uvicorn",))
+    addon = Addon(
+        __name__,
+        inner="tsunagi",
+        start=_start,
+        stop=lambda feature: feature.teardown(),
+        settings=_settings,
+        menu="🔗 Tsunagi",
+        on_config=_config,
+        on_toggle=_toggled,
+        log_also=("uvicorn",),
+    )
     addon.install()
 
 
@@ -141,4 +171,5 @@ def reload_addon() -> str:
     if addon is None:
         return "not running inside Anki"
     from aqt.utils import tooltip
+
     return addon.reload(then=lambda message: tooltip(f"Tsunagi: {message}", period=3000))

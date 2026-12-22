@@ -13,8 +13,8 @@ CLIENT = {
     "name": "Yomitan",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary extension; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiEditNote", "guiBrowse", "sync"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiEditNote", "guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/yomidevs/yomitan",
     "commit": "93f66dd",
     "read": "2026-12-17",
@@ -29,8 +29,8 @@ CLIENT = {
     ],
     "uses": "fetch, mode cors, credentials omit, Content-Type application/json; `multi` sub-actions carry no version",
     "notes": "Non-2xx is 'Anki connection error'; duplicates found by the substring "
-             "'cannot create note because it is a duplicate'; falls back to canAddNotes on "
-             "'Anki error: unsupported action'.",
+    "'cannot create note because it is a duplicate'; falls back to canAddNotes on "
+    "'Anki error: unsupported action'.",
 }
 
 ENVELOPE = {"version": 2, "params": "always", "key": "absent", "method": "POST"}
@@ -46,7 +46,11 @@ SENDS = {
                     "options": {
                         "allowDuplicate": True,
                         "duplicateScope": "collection",
-                        "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                        "duplicateScopeOptions": {
+                            "checkAllModels": False,
+                            "checkChildren": False,
+                            "deckName": None,
+                        },
                     },
                 },
             },
@@ -56,7 +60,11 @@ SENDS = {
                     "options": {
                         "allowDuplicate": True,
                         "duplicateScope": "deck",
-                        "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": True, "deckName": str},
+                        "duplicateScopeOptions": {
+                            "checkAllModels": False,
+                            "checkChildren": True,
+                            "deckName": str,
+                        },
                     },
                 },
             },
@@ -72,7 +80,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": True,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                 ],
@@ -84,7 +96,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": True,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                     {
@@ -94,7 +110,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": True,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                         "tags": [str],
                     },
@@ -112,7 +132,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": True,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                     {
@@ -120,7 +144,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                 ],
@@ -137,7 +165,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                     {
@@ -147,7 +179,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                         "tags": [str],
                     },
@@ -160,7 +196,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "deck",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": True, "deckName": str},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": True,
+                                "deckName": str,
+                            },
                         },
                     },
                 ],
@@ -172,7 +212,11 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": True, "checkChildren": False, "deckName": None},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": True,
+                                "checkChildren": False,
+                                "deckName": None,
+                            },
                         },
                     },
                 ],
@@ -182,7 +226,14 @@ SENDS = {
     ),
     "cardsInfo": (
         [{"cards": [int]}, {"cards": []}],
-        ("result[*].cardId", "result[*].note", "result[*].flags", "result[*].queue", "error", "result"),
+        (
+            "result[*].cardId",
+            "result[*].note",
+            "result[*].flags",
+            "result[*].queue",
+            "error",
+            "result",
+        ),
     ),
     "deckNames": ([{}], ("result", "error")),
     "findCards": ([{"query": str}], ("result", "error")),
@@ -192,7 +243,16 @@ SENDS = {
     "multi": ([{"actions": [{"action": "findNotes"}]}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "result[*].fields.*.order", "result[*].tags", "result[*].cards", "error", "result"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].fields.*.value",
+            "result[*].fields.*.order",
+            "result[*].tags",
+            "result[*].cards",
+            "error",
+            "result",
+        ),
     ),
     "storeMediaFile": ([{"data": str, "filename": str}], ("result", "error")),
     "suspend": ([{"cards": [int]}], ("result", "error")),
@@ -205,7 +265,11 @@ SENDS = {
                     "options": {
                         "allowDuplicate": True,
                         "duplicateScope": "collection",
-                        "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False, "deckName": None},
+                        "duplicateScopeOptions": {
+                            "checkAllModels": False,
+                            "checkChildren": False,
+                            "deckName": None,
+                        },
                     },
                 },
             },

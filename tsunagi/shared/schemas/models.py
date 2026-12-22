@@ -4,9 +4,10 @@ from typing import List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
-from .wrappers import NULLABLE, RequestBody, coded
+from .wrappers import NULLABLE, AliasedRequestBody, coded
 
 # ----------------- Note types -----------------
+
 
 class NoteTypeField(BaseModel):
     class Config:
@@ -16,7 +17,9 @@ class NoteTypeField(BaseModel):
 
     name: str = Field(description="Field name.")
     index: int = Field(alias="ord", description="Field position, from 0.")
-    sticky: bool = Field(False, description="Keep the field's last value when adding the next note.")
+    sticky: bool = Field(
+        False, description="Keep the field's last value when adding the next note."
+    )
     rtl: bool = Field(False, description="Edit the field right to left.")
 
     # display info
@@ -24,17 +27,33 @@ class NoteTypeField(BaseModel):
     size: Optional[int] = Field(None, description="Font size used for the field in the editor.")
 
     # schema 11 extras
-    description: str = Field("", description="Text shown inside the field in the editor while it is empty.")
-    plain_text: bool = Field(False, alias="plainText", description="Open the field in the HTML editor by default.")
+    description: str = Field(
+        "", description="Text shown inside the field in the editor while it is empty."
+    )
+    plain_text: bool = Field(
+        False, alias="plainText", description="Open the field in the HTML editor by default."
+    )
     collapsed: bool = Field(False, description="Collapse the field in the editor by default.")
-    exclude_from_search: bool = Field(False, alias="excludeFromSearch", description=(
-        "Leave the field out of searches that don't name a field."))
-    prevent_deletion: bool = Field(False, alias="preventDeletion", description=(
-        "The field can't be deleted (required by the note type, e.g. Image Occlusion)."))
+    exclude_from_search: bool = Field(
+        False,
+        alias="excludeFromSearch",
+        description=("Leave the field out of searches that don't name a field."),
+    )
+    prevent_deletion: bool = Field(
+        False,
+        alias="preventDeletion",
+        description=(
+            "The field can't be deleted (required by the note type, e.g. Image Occlusion)."
+        ),
+    )
 
-    id: Optional[int] = Field(None, description=(
-        "Stable field id Anki uses to merge note types on import; null on fields from older versions."),
-        **NULLABLE)
+    id: Optional[int] = Field(
+        None,
+        description=(
+            "Stable field id Anki uses to merge note types on import; null on fields from older versions."
+        ),
+        **NULLABLE,
+    )
 
 
 class CardTemplate(BaseModel):
@@ -44,17 +63,28 @@ class CardTemplate(BaseModel):
         allow_population_by_field_name = True  # Accept both field names and aliases
 
     name: str = Field(description="Template name.")
-    index: int = Field(alias="ord", description="Template position, from 0; cards record it as their template_index.")
+    index: int = Field(
+        alias="ord",
+        description="Template position, from 0; cards record it as their template_index.",
+    )
 
     # Keep Anki's template format naming as they're domain-specific
     qfmt: Optional[str] = Field(None, description="Front template.")
     afmt: Optional[str] = Field(None, description="Back template.")
-    bqfmt: Optional[str] = Field(None, description=(
-        'Front template for the browser\'s Question column; "" uses qfmt.'))
-    bafmt: Optional[str] = Field(None, description='Back template for the browser\'s Answer column; "" uses afmt.')
-    deck_override_id: Optional[int] = Field(None, alias="did", description=(
-        "Deck that new cards from this template go to, overriding the chosen deck; null when none."),
-        **NULLABLE)
+    bqfmt: Optional[str] = Field(
+        None, description=('Front template for the browser\'s Question column; "" uses qfmt.')
+    )
+    bafmt: Optional[str] = Field(
+        None, description='Back template for the browser\'s Answer column; "" uses afmt.'
+    )
+    deck_override_id: Optional[int] = Field(
+        None,
+        alias="did",
+        description=(
+            "Deck that new cards from this template go to, overriding the chosen deck; null when none."
+        ),
+        **NULLABLE,
+    )
 
 
 # req entries are [template_ord, "none|all|any", [field_ords]]
@@ -65,10 +95,9 @@ ReqEntry = Tuple[int, str, List[int]]
 # These mirror the response models but are used for parsing request bodies
 # They support both clean names and Anki's abbreviated names via aliasing
 
-class FieldCreate(RequestBody):
+
+class FieldCreate(AliasedRequestBody):
     """Schema for creating a field in a note type"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     index: Optional[int] = Field(alias="ord", default=None)
@@ -83,10 +112,8 @@ class FieldCreate(RequestBody):
     prevent_deletion: bool = Field(alias="preventDeletion", default=False)
 
 
-class FieldPatch(RequestBody):
+class FieldPatch(AliasedRequestBody):
     """Schema for patching a field - all fields optional"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     sticky: Optional[bool] = None
@@ -100,10 +127,8 @@ class FieldPatch(RequestBody):
     prevent_deletion: Optional[bool] = Field(alias="preventDeletion", default=None)
 
 
-class TemplateCreate(RequestBody):
+class TemplateCreate(AliasedRequestBody):
     """Schema for creating a template in a note type"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     index: Optional[int] = Field(alias="ord", default=None)
@@ -113,10 +138,8 @@ class TemplateCreate(RequestBody):
     bafmt: Optional[str] = None
 
 
-class TemplatePatch(RequestBody):
+class TemplatePatch(AliasedRequestBody):
     """Schema for patching a template - all fields optional"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     qfmt: Optional[str] = None
@@ -125,10 +148,8 @@ class TemplatePatch(RequestBody):
     bafmt: Optional[str] = None
 
 
-class NoteTypeCreate(RequestBody):
+class NoteTypeCreate(AliasedRequestBody):
     """Schema for creating a note type"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: str
     fields: List[FieldCreate] = Field(alias="flds")
@@ -141,10 +162,8 @@ class NoteTypeCreate(RequestBody):
     type: Optional[int] = None
 
 
-class FindReplaceRequest(RequestBody):
+class FindReplaceRequest(AliasedRequestBody):
     """Literal (non-regex) replace across template sides and styling."""
-    class Config:
-        allow_population_by_field_name = True
 
     find: str
     replace: str
@@ -158,14 +177,13 @@ class FindReplaceRequest(RequestBody):
 
 class FindReplaceResult(BaseModel):
     """`affected` counts note types that actually contained the text."""
+
     affected: int
     stats: dict
 
 
-class NoteTypePatch(RequestBody):
+class NoteTypePatch(AliasedRequestBody):
     """Schema for patching a note type - all fields optional"""
-    class Config:
-        allow_population_by_field_name = True
 
     name: Optional[str] = None
     css: Optional[str] = None
@@ -174,6 +192,7 @@ class NoteTypePatch(RequestBody):
 
 
 # ----------------- Response Schemas -----------------
+
 
 class NoteTypeInfo(BaseModel):
     class Config:
@@ -187,28 +206,68 @@ class NoteTypeInfo(BaseModel):
     note_count: Optional[int] = Field(
         default=None,
         description="How many notes use this note type. "
-                    "Computed by native note type queries; may be null in mutation replies.",
+        "Computed by native note type queries; may be null in mutation replies.",
     )
 
     type: int = Field(0, description="Standard or cloze.", **coded({0: "standard", 1: "cloze"}))
     modified: int = Field(0, alias="mod", description="Last modified, Unix seconds.")
-    usn: int = Field(0, description="Update sequence number for syncing; -1 means changed since the last sync.")
-    sort_field: int = Field(0, alias="sortf", description="Position (from 0) of the field the browser shows and sorts by.")
+    usn: int = Field(
+        0, description="Update sequence number for syncing; -1 means changed since the last sync."
+    )
+    sort_field: int = Field(
+        0,
+        alias="sortf",
+        description="Position (from 0) of the field the browser shows and sorts by.",
+    )
 
-    templates: List[CardTemplate] = Field(alias="tmpls", description="The note type's card templates, in order.")
-    fields: List[NoteTypeField] = Field(alias="flds", description="The note type's fields, in order.")
+    templates: List[CardTemplate] = Field(
+        alias="tmpls", description="The note type's card templates, in order."
+    )
+    fields: List[NoteTypeField] = Field(
+        alias="flds", description="The note type's fields, in order."
+    )
 
     css: str = Field("", description="Styling shared by all the note type's cards.")
-    latex_pre: str = Field("", alias="latexPre", description="LaTeX header added before each LaTeX snippet.")
-    latex_post: str = Field("", alias="latexPost", description="LaTeX footer added after each LaTeX snippet.")
-    latex_svg: bool = Field(False, alias="latexsvg", description="Whether LaTeX is rendered as SVG instead of PNG.")
+    latex_pre: str = Field(
+        "", alias="latexPre", description="LaTeX header added before each LaTeX snippet."
+    )
+    latex_post: str = Field(
+        "", alias="latexPost", description="LaTeX footer added after each LaTeX snippet."
+    )
+    latex_svg: bool = Field(
+        False, alias="latexsvg", description="Whether LaTeX is rendered as SVG instead of PNG."
+    )
 
-    req: List[ReqEntry] = Field(default_factory=list, description=(
-        'Fields each template needs: [template ord, "any"|"all"|"none", [field ords]].'))
+    req: List[ReqEntry] = Field(
+        default_factory=list,
+        description=(
+            'Fields each template needs: [template ord, "any"|"all"|"none", [field ords]].'
+        ),
+    )
 
-    original_stock_kind: Optional[int] = Field(None, alias="originalStockKind", description=(
-        "The built-in type this note type was made from; null when unknown or before Anki 2.1.62."),
-        **coded({1: "basic", 2: "basic_and_reversed", 3: "basic_optional_reversed", 4: "basic_typing",
-                 5: "cloze", 6: "image_occlusion"}), **NULLABLE)
-    original_id: Optional[int] = Field(None, alias="originalId", description=(
-        "For an imported note type, its id in the collection it came from; null otherwise."), **NULLABLE)
+    original_stock_kind: Optional[int] = Field(
+        None,
+        alias="originalStockKind",
+        description=(
+            "The built-in type this note type was made from; null when unknown or before Anki 2.1.62."
+        ),
+        **coded(
+            {
+                1: "basic",
+                2: "basic_and_reversed",
+                3: "basic_optional_reversed",
+                4: "basic_typing",
+                5: "cloze",
+                6: "image_occlusion",
+            }
+        ),
+        **NULLABLE,
+    )
+    original_id: Optional[int] = Field(
+        None,
+        alias="originalId",
+        description=(
+            "For an imported note type, its id in the collection it came from; null otherwise."
+        ),
+        **NULLABLE,
+    )

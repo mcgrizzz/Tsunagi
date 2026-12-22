@@ -84,6 +84,7 @@
     "JobInfo": "Job",
     "CardAnswered": "Answer", "PermissionRequestResult": "AccessAnswer"
   },
+  "readOnlyPosts": ["notesCheck"],
   "operations": {
     "notesCreate": "POST /v1/notes",
     "notesUpdate": "PATCH /v1/notes/{id}",

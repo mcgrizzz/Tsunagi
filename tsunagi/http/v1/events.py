@@ -11,6 +11,7 @@ Events are published from Qt-main-thread hook callbacks registered in the
 addon root __init__.py; see adapters/events.py for the broker and the
 dispatch rules.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -50,14 +51,16 @@ router = APIRouter()
 log = logging.getLogger(__name__)
 
 # The resources whose events name rows that still exist: select=<resource>:<columns> sends them.
-ROW_RESOURCES = frozenset(name.split(".", 1)[0] for name in DATA_EVENT_TYPES
-                          if name.endswith((".created", ".updated")))
+ROW_RESOURCES = frozenset(
+    name.split(".", 1)[0] for name in DATA_EVENT_TYPES if name.endswith((".created", ".updated"))
+)
 
 
 def event_catalog() -> Dict[str, Dict[str, Any]]:
     """Each message the stream sends: its schema, and the resource or events
     option that carries it (6.105). Connection messages have neither."""
     from ...shared.schemas import events as messages
+
     catalog: Dict[str, Dict[str, Any]] = {}
     for name in sorted(EVENT_TYPES - {"change"}):
         resource, _, kind = name.partition(".")
@@ -77,8 +80,12 @@ def event_catalog() -> Dict[str, Dict[str, Any]]:
             catalog[name] = {"schema": messages.DayChanged, "option": name}
         else:
             raise ValueError(f"No schema for event {name}")
-    for name, model in (("ready", messages.Ready), ("gap", messages.Gap),
-                        (ACCESS_CHANGED, messages.AccessChanged), ("close", messages.Close)):
+    for name, model in (
+        ("ready", messages.Ready),
+        ("gap", messages.Gap),
+        (ACCESS_CHANGED, messages.AccessChanged),
+        ("close", messages.Close),
+    ):
         catalog[name] = {"schema": model}
     return catalog
 
@@ -94,9 +101,12 @@ def describe_events(spec: Dict[str, Any]) -> None:
         for nested, schema in own.pop("definitions", {}).items():
             components.setdefault(nested, schema)
         components.setdefault(model.__name__, own)
-        described[name] = {"schema": f"#/components/schemas/{model.__name__}",
-                           **{key: entry[key] for key in ("resource", "option") if key in entry}}
+        described[name] = {
+            "schema": f"#/components/schemas/{model.__name__}",
+            **{key: entry[key] for key in ("resource", "option") if key in entry},
+        }
     spec["paths"]["/v1/events"]["get"]["x-events"] = described
+
 
 CHECK_SECONDS = 1.0  # longest wait before rechecking close reasons
 HEARTBEAT_SECONDS = 15.0
@@ -224,10 +234,12 @@ API carry app, the name of the app that sent the request.
 
 
 def _sse_frame(event: Dict[str, Any]) -> str:
-    event_id = (f"id: {event['session_id']}:{event['seq']}\n"
-                if "seq" in event else "")
-    return (f"event: {event['type']}\n" + event_id
-            + f"data: {json.dumps(event, separators=(',', ':'))}\n\n")
+    event_id = f"id: {event['session_id']}:{event['seq']}\n" if "seq" in event else ""
+    return (
+        f"event: {event['type']}\n"
+        + event_id
+        + f"data: {json.dumps(event, separators=(',', ':'))}\n\n"
+    )
 
 
 def _close_frame(reason: str) -> str:
@@ -244,21 +256,29 @@ def _access_changed() -> Dict[str, Any]:
     return {"type": ACCESS_CHANGED, "ts": int(time.time() * 1000)}
 
 
-def _parse_select(values: Optional[List[str]],
-                  carried: FrozenSet[str]) -> Dict[str, Tuple[RowReader, str]]:
+def _parse_select(
+    values: Optional[List[str]], carried: FrozenSet[str]
+) -> Dict[str, Tuple[RowReader, str]]:
     """Each select=<resource>:<columns>: the resource's reader and its checked select."""
     selects: Dict[str, Tuple[RowReader, str]] = {}
     for value in values or []:
         resource, colon, columns = value.partition(":")
         resource = resource.strip()
         if not colon or resource not in ROW_RESOURCES or not columns.strip():
-            raise HTTPException(status_code=422, detail=(
-                "select must be <resource>:<columns>, for one of: " + ", ".join(sorted(ROW_RESOURCES))))
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    "select must be <resource>:<columns>, for one of: "
+                    + ", ".join(sorted(ROW_RESOURCES))
+                ),
+            )
         if resource in selects:
             raise HTTPException(status_code=422, detail=f"select names {resource} more than once")
         if resource not in carried:
-            raise HTTPException(status_code=422,
-                                detail=f"select names {resource}, but this stream sends no {resource} events")
+            raise HTTPException(
+                status_code=422,
+                detail=f"select names {resource}, but this stream sends no {resource} events",
+            )
         reader = ROW_READERS[resource]
         if not permitted(reader.permission):
             raise HTTPException(status_code=403, detail=current_denial(reader.permission))
@@ -266,7 +286,9 @@ def _parse_select(values: Optional[List[str]],
     return selects
 
 
-async def _with_rows(event: Dict[str, Any], selects: Dict[str, Tuple[RowReader, str]]) -> Dict[str, Any]:
+async def _with_rows(
+    event: Dict[str, Any], selects: Dict[str, Tuple[RowReader, str]]
+) -> Dict[str, Any]:
     """The event with the rows its select asks for, read now; as it was if they can't be read."""
     resource, _, kind = event["type"].partition(".")
     if resource not in selects or kind not in ("created", "updated"):
@@ -280,8 +302,9 @@ async def _with_rows(event: Dict[str, Any], selects: Dict[str, Tuple[RowReader, 
     return {**event, resource: rows}
 
 
-def _parse_filter(value: Optional[str], name: str,
-                  allowed: FrozenSet[str]) -> Optional[FrozenSet[str]]:
+def _parse_filter(
+    value: Optional[str], name: str, allowed: FrozenSet[str]
+) -> Optional[FrozenSet[str]]:
     if value is None:
         return None
     selected = frozenset(part.strip() for part in value.split(","))
@@ -289,7 +312,7 @@ def _parse_filter(value: Optional[str], name: str,
         raise HTTPException(
             status_code=422,
             detail=f"{name} must be a non-empty comma-separated list of: "
-                   + ", ".join(sorted(allowed)),
+            + ", ".join(sorted(allowed)),
         )
     return selected
 
@@ -300,8 +323,12 @@ def _parse_filter(value: Optional[str], name: str,
     # read the capabilities report; everything else needs read:collection.
     openapi_extra=requires(PUBLIC),
     response_model=None,
-    responses={200: {"content": {"text/event-stream": {}},
-                     "description": "An SSE stream of collection events."}},
+    responses={
+        200: {
+            "content": {"text/event-stream": {}},
+            "description": "An SSE stream of collection events.",
+        }
+    },
     summary="Stream collection events",
     description=_DESCRIPTION,
     tags=["Events"],
@@ -309,60 +336,88 @@ def _parse_filter(value: Optional[str], name: str,
 )
 def stream_events(
     timeout: Optional[float] = Query(
-        None, gt=0, description="Close the stream cleanly after this many "
-                                "seconds (for scripts and polling clients)."),
+        None,
+        gt=0,
+        description="Close the stream cleanly after this many "
+        "seconds (for scripts and polling clients).",
+    ),
     max_events: Optional[int] = Query(
-        None, gt=0, description="Close the stream cleanly after this many "
-                                "notifications (ready and gap do not count)."),
+        None,
+        gt=0,
+        description="Close the stream cleanly after this many "
+        "notifications (ready and gap do not count).",
+    ),
     api_key: Optional[str] = Query(
-        None, description="Alternative to the X-Api-Key header for clients "
-                          "that cannot send headers (browser EventSource). "
-                          "Checked by the auth middleware."),
-    types: Annotated[Optional[str], Query(
-        description="Comma-separated event names, such as notes.updated, notes.deleted, "
-                    "notes.stale, cards.answered, sync, or an add-on's addons.<provider>.<event>; "
-                    "change selects all data events. "
-                    "Defaults to change when resources is supplied, otherwise all.",
-    )] = None,
-    resources: Annotated[Optional[str], Query(
-        description="Views to keep current, comma-separated: "
-                    "notes, cards, note_types, decks, tags, reviews, scheduler, config; "
-                    "addons for every add-on event. "
-                    "Selects changes unless types is explicit. "
-                    "Combined types must match at least one selected data resource.",
-    )] = None,
-    select: Annotated[Optional[List[str]], Query(
-        description="Send the rows with the events naming them: <resource>:<columns>, once per "
-                    "resource, for notes, cards or reviews, such as notes:fields,tags. The columns "
-                    "are the resource's GET select; id is always included. Needs read:<resource>.",
-    )] = None,
+        None,
+        description="Alternative to the X-Api-Key header for clients "
+        "that cannot send headers (browser EventSource). "
+        "Checked by the auth middleware.",
+    ),
+    types: Annotated[
+        Optional[str],
+        Query(
+            description="Comma-separated event names, such as notes.updated, notes.deleted, "
+            "notes.stale, cards.answered, sync, or an add-on's addons.<provider>.<event>; "
+            "change selects all data events. "
+            "Defaults to change when resources is supplied, otherwise all.",
+        ),
+    ] = None,
+    resources: Annotated[
+        Optional[str],
+        Query(
+            description="Views to keep current, comma-separated: "
+            "notes, cards, note_types, decks, tags, reviews, scheduler, config; "
+            "addons for every add-on event. "
+            "Selects changes unless types is explicit. "
+            "Combined types must match at least one selected data resource.",
+        ),
+    ] = None,
+    select: Annotated[
+        Optional[List[str]],
+        Query(
+            description="Send the rows with the events naming them: <resource>:<columns>, once per "
+            "resource, for notes, cards or reviews, such as notes:fields,tags. The columns "
+            "are the resource's GET select; id is always included. Needs read:<resource>.",
+        ),
+    ] = None,
 ) -> StreamingResponse:
     selected_types = _parse_filter(types, "types", EVENT_TYPES | addon_actions.event_types())
     selected_resources = _parse_filter(resources, "resources", CHANGE_RESOURCES | {ADDONS})
-    if (selected_types != {ACCESS_CHANGED} or selected_resources is not None) \
-            and not permitted("read:collection"):
+    if (selected_types != {ACCESS_CHANGED} or selected_resources is not None) and not permitted(
+        "read:collection"
+    ):
         raise HTTPException(status_code=403, detail=current_denial("read:collection"))
     if selected_resources is not None and selected_types is None:
         selected_types = frozenset({"change"})
-    data_types = (DATA_EVENT_TYPES if selected_types is None or "change" in selected_types
-                  else selected_types & DATA_EVENT_TYPES)
+    data_types = (
+        DATA_EVENT_TYPES
+        if selected_types is None or "change" in selected_types
+        else selected_types & DATA_EVENT_TYPES
+    )
     data_resources = frozenset(name.split(".", 1)[0] for name in data_types)
     # The same choice as the broker's _Subscriber.accepts for add-on events.
-    addons = (selected_types is None
-              or any(t.startswith(ADDON_EVENT_PREFIX) for t in selected_types)
-              or (selected_resources is not None and ADDONS in selected_resources
-                  and "change" in selected_types))
+    addons = (
+        selected_types is None
+        or any(t.startswith(ADDON_EVENT_PREFIX) for t in selected_types)
+        or (
+            selected_resources is not None
+            and ADDONS in selected_resources
+            and "change" in selected_types
+        )
+    )
     if selected_resources is not None:
         data_resources &= selected_resources
         if not data_resources and not addons:
-            raise HTTPException(status_code=422,
-                                detail="types must match at least one selected data resource")
+            raise HTTPException(
+                status_code=422, detail="types must match at least one selected data resource"
+            )
     selects = _parse_select(select, data_resources)
     # Listed in `ready`: what this stream can actually receive with the
     # caller's permissions.
     caller = current_caller.get()
-    data_resources = frozenset(r for r in data_resources
-                               if event_permitted(caller.grants, f"{r}.stale"))
+    data_resources = frozenset(
+        r for r in data_resources if event_permitted(caller.grants, f"{r}.stale")
+    )
     if addons and event_permitted(caller.grants, ADDON_EVENT_PREFIX):
         data_resources |= {ADDONS}
     if broker.is_draining():
@@ -378,8 +433,9 @@ def stream_events(
             except RuntimeError:  # loop already closed
                 pass
 
-        token = broker.subscribe(types=selected_types, resources=selected_resources,
-                                 grants=caller.grants, wake=wake)
+        token = broker.subscribe(
+            types=selected_types, resources=selected_resources, grants=caller.grants, wake=wake
+        )
         if token is None:
             yield _close_frame(broker.close_reason)
             return
@@ -403,8 +459,13 @@ def stream_events(
                 for frame in _closing(reason or broker.close_reason):
                     yield frame
                 return
-            yield _sse_frame({**ready, "resources": sorted(data_resources),
-                              "heartbeat_ms": round(HEARTBEAT_SECONDS * 1000)})
+            yield _sse_frame(
+                {
+                    **ready,
+                    "resources": sorted(data_resources),
+                    "heartbeat_ms": round(HEARTBEAT_SECONDS * 1000),
+                }
+            )
             sent = 0
             start = last_beat = time.monotonic()
             while True:

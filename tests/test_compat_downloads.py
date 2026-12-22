@@ -21,7 +21,7 @@ def download_url(download_requests):
             download_requests.append(self.path)
             if self.path.startswith("/redirect/"):
                 self.send_response(302)
-                self.send_header("Location", self.path[len("/redirect/"):])
+                self.send_header("Location", self.path[len("/redirect/") :])
                 self.end_headers()
                 return
             status, length = self.path.strip("/").split("/")
@@ -49,10 +49,21 @@ def download_url(download_requests):
 def test_failed_download_keeps_existing_file(client, col, download_url, status):
     col.media.write_data("existing.mp3", b"original")
     url = f"{download_url}/{status}/declared"
-    response = client.post("/", json={"action": "storeMediaFile", "version": 6, "params": {
-        "filename": "existing.mp3", "url": url,
-    }})
-    assert response.json() == {"result": None, "error": f"{url} download failed with return code {status}"}
+    response = client.post(
+        "/",
+        json={
+            "action": "storeMediaFile",
+            "version": 6,
+            "params": {
+                "filename": "existing.mp3",
+                "url": url,
+            },
+        },
+    )
+    assert response.json() == {
+        "result": None,
+        "error": f"{url} download failed with return code {status}",
+    }
     assert (Path(col.media.dir()) / "existing.mp3").read_bytes() == b"original"
 
 
@@ -60,9 +71,17 @@ def test_failed_download_keeps_existing_file(client, col, download_url, status):
 def test_compat_download_retains_size_limit(client, col, reset_settings, download_url, length):
     reset_settings.update(media_max_bytes=4)
     col.media.write_data("limited.mp3", b"original")
-    response = client.post("/", json={"action": "storeMediaFile", "version": 6, "params": {
-        "filename": "limited.mp3", "url": f"{download_url}/200/{length}",
-    }})
+    response = client.post(
+        "/",
+        json={
+            "action": "storeMediaFile",
+            "version": 6,
+            "params": {
+                "filename": "limited.mp3",
+                "url": f"{download_url}/200/{length}",
+            },
+        },
+    )
     assert response.json() == {"result": None, "error": "file exceeds media_max_bytes (4)"}
     assert (Path(col.media.dir()) / "limited.mp3").read_bytes() == b"original"
 
@@ -73,13 +92,29 @@ def test_native_download_still_accepts_201(download_url):
 
 def test_compat_download_follows_http_redirects_only(client, col, download_url):
     # Anki's HttpClient (requests) has no ftp:// or file:// adapter; keep it so.
-    ok = client.post("/", json={"action": "storeMediaFile", "version": 6, "params": {
-        "filename": "moved.mp3", "url": f"{download_url}/redirect/{download_url}/200/declared",
-    }}).json()
+    ok = client.post(
+        "/",
+        json={
+            "action": "storeMediaFile",
+            "version": 6,
+            "params": {
+                "filename": "moved.mp3",
+                "url": f"{download_url}/redirect/{download_url}/200/declared",
+            },
+        },
+    ).json()
     assert ok == {"result": "moved.mp3", "error": None}
-    refused = client.post("/", json={"action": "storeMediaFile", "version": 6, "params": {
-        "filename": "secret.mp3", "url": f"{download_url}/redirect/ftp://127.0.0.1/secret.txt",
-    }}).json()
+    refused = client.post(
+        "/",
+        json={
+            "action": "storeMediaFile",
+            "version": 6,
+            "params": {
+                "filename": "secret.mp3",
+                "url": f"{download_url}/redirect/ftp://127.0.0.1/secret.txt",
+            },
+        },
+    ).json()
     assert refused["result"] is None and "ftp://" in refused["error"]
     assert not (Path(col.media.dir()) / "secret.mp3").exists()
 
@@ -94,10 +129,15 @@ def test_native_download_follows_http_redirects_only(download_url):
 
 @pytest.mark.parametrize("action", ["addNote", "canAddNotes", "canAddNotesWithErrorDetail"])
 def test_note_downloads_follow_attachment_order(
-    client, col, download_url, download_requests, action,
+    client,
+    col,
+    download_url,
+    download_requests,
+    action,
 ):
     note = {
-        "deckName": "Default", "modelName": "Basic",
+        "deckName": "Default",
+        "modelName": "Basic",
         "fields": {"Front": "ordered downloads", "Back": ""},
         "audio": [
             {"filename": "first.mp3", "url": download_url + "/200/declared", "fields": ["Back"]},
@@ -118,26 +158,41 @@ def test_note_downloads_follow_attachment_order(
         assert ids == []
 
 
-@pytest.mark.parametrize("replacement,skip_hash,expected_files", [
-    ("false", False, {b"audio"}),
-    ([], False, {b"original", b"audio"}),
-    ([1], False, {b"audio"}),
-    ({}, False, {b"original", b"audio"}),
-    ("false", True, {b"original"}),
-])
+@pytest.mark.parametrize(
+    "replacement,skip_hash,expected_files",
+    [
+        ("false", False, {b"audio"}),
+        ([], False, {b"original", b"audio"}),
+        ([1], False, {b"audio"}),
+        ({}, False, {b"original", b"audio"}),
+        ("false", True, {b"original"}),
+    ],
+)
 @pytest.mark.parametrize("action", ["storeMediaFile", "canAddNote"])
 def test_media_replacement_preserves_raw_option_values(
-    client, col, action, replacement, skip_hash, expected_files,
+    client,
+    col,
+    action,
+    replacement,
+    skip_hash,
+    expected_files,
 ):
     col.media.write_data("options.mp3", b"original")
     media = {"filename": "options.mp3", "data": "YXVkaW8=", "deleteExisting": replacement}
     if skip_hash:
         media["skipHash"] = "a5ca0b5894324f8bb54bb9fffad29d1e"
-    params = media if action == "storeMediaFile" else {"note": {
-        "deckName": "Default", "modelName": "Basic",
-        "fields": {"Front": "media options probe", "Back": ""},
-        "audio": {**media, "fields": ["Back"]},
-    }}
+    params = (
+        media
+        if action == "storeMediaFile"
+        else {
+            "note": {
+                "deckName": "Default",
+                "modelName": "Basic",
+                "fields": {"Front": "media options probe", "Back": ""},
+                "audio": {**media, "fields": ["Back"]},
+            }
+        }
+    )
     reply = client.post("/", json={"action": action, "version": 6, "params": params}).json()
     assert reply["error"] is None
     if action == "canAddNote":
@@ -152,26 +207,42 @@ def test_media_replacement_preserves_raw_option_values(
     assert {path.read_bytes() for path in files} == expected_files
 
 
-@pytest.mark.parametrize("selection,data,error,back", [
-    ({}, "YXVkaW8=", None, "updated"),
-    ({"fields": None}, "YXVkaW8=", None, "updated"),
-    ({"fields": "Back"}, "YXVkaW8=", None, "updated"),
-    ({"fields": {"Back": 1}}, "YXVkaW8=", None, "updated"),
-    ({"fields": []}, "AA", None, "updated"),
-    ({}, "AA", "'fields'", "original"),
-    ({"fields": None}, "AA", "'NoneType' object is not iterable", "original"),
-    ({"fields": {"Back": 1}}, "AA", None, "updatedIncorrect padding"),
-    ({"fields": ["Back", "Back"]}, "AA", None, "updatedIncorrect paddingIncorrect padding"),
-])
+@pytest.mark.parametrize(
+    "selection,data,error,back",
+    [
+        ({}, "YXVkaW8=", None, "updated"),
+        ({"fields": None}, "YXVkaW8=", None, "updated"),
+        ({"fields": "Back"}, "YXVkaW8=", None, "updated"),
+        ({"fields": {"Back": 1}}, "YXVkaW8=", None, "updated"),
+        ({"fields": []}, "AA", None, "updated"),
+        ({}, "AA", "'fields'", "original"),
+        ({"fields": None}, "AA", "'NoneType' object is not iterable", "original"),
+        ({"fields": {"Back": 1}}, "AA", None, "updatedIncorrect padding"),
+        ({"fields": ["Back", "Back"]}, "AA", None, "updatedIncorrect paddingIncorrect padding"),
+    ],
+)
 def test_media_field_selection_and_error_side_effects(client, col, selection, data, error, back):
     note = col.new_note(col.models.by_name("Basic"))
     note["Front"], note["Back"] = "media fields test", "original"
     col.add_note(note, col.decks.id("Default"))
-    reply = client.post("/", json={"action": "updateNoteFields", "version": 6, "params": {
-        "note": {"id": note.id, "fields": {"Back": "updated"}, "audio": {
-            "filename": "selection.mp3", "data": data, **selection,
-        }},
-    }}).json()
+    reply = client.post(
+        "/",
+        json={
+            "action": "updateNoteFields",
+            "version": 6,
+            "params": {
+                "note": {
+                    "id": note.id,
+                    "fields": {"Back": "updated"},
+                    "audio": {
+                        "filename": "selection.mp3",
+                        "data": data,
+                        **selection,
+                    },
+                },
+            },
+        },
+    ).json()
     assert reply == {"result": None, "error": error}
     assert col.get_note(note.id)["Back"] == back
     media_file = Path(col.media.dir(), "selection.mp3")
@@ -181,13 +252,24 @@ def test_media_field_selection_and_error_side_effects(client, col, selection, da
         assert not media_file.exists()
 
 
-@pytest.mark.parametrize("params,error", [
-    ({"filename": "raw.mp3", "data": False}, 'You must provide a "data", "path", or "url" field.'),
-    ({"filename": "raw.mp3", "data": [1]}, "argument should be a bytes-like object or ASCII string, not 'list'"),
-    ({"filename": 7, "data": "YXVkaW8="}, "bad argument type for built-in operation"),
-])
+@pytest.mark.parametrize(
+    "params,error",
+    [
+        (
+            {"filename": "raw.mp3", "data": False},
+            'You must provide a "data", "path", or "url" field.',
+        ),
+        (
+            {"filename": "raw.mp3", "data": [1]},
+            "argument should be a bytes-like object or ASCII string, not 'list'",
+        ),
+        ({"filename": 7, "data": "YXVkaW8="}, "bad argument type for built-in operation"),
+    ],
+)
 def test_raw_store_values_do_not_create_files(client, col, params, error):
-    reply = client.post("/", json={"action": "storeMediaFile", "version": 6, "params": params}).json()
+    reply = client.post(
+        "/", json={"action": "storeMediaFile", "version": 6, "params": params}
+    ).json()
     assert reply == {"result": None, "error": error}
     assert list(Path(col.media.dir()).iterdir()) == []
 
@@ -200,26 +282,45 @@ def test_raw_attachment_failure_preserves_earlier_media(client, col, malformed):
     note = col.new_note(col.models.by_name("Basic"))
     note["Front"], note["Back"] = "raw attachment test", "original"
     col.add_note(note, col.decks.id("Default"))
-    reply = client.post("/", json={"action": "updateNoteFields", "version": 6, "params": {
-        "note": {"id": note.id, "fields": {"Back": "updated"}, "audio": [
-            {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
-            malformed,
-            {"filename": "suffix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
-        ]},
-    }}).json()
+    reply = client.post(
+        "/",
+        json={
+            "action": "updateNoteFields",
+            "version": 6,
+            "params": {
+                "note": {
+                    "id": note.id,
+                    "fields": {"Back": "updated"},
+                    "audio": [
+                        {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
+                        malformed,
+                        {"filename": "suffix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
+                    ],
+                },
+            },
+        },
+    ).json()
     assert reply == {"result": None, "error": str(native_error.value)}
     assert col.get_note(note.id)["Back"] == "original"
     assert Path(col.media.dir(), "prefix.mp3").read_bytes() == b"audio"
     assert not Path(col.media.dir(), "suffix.mp3").exists()
 
 
-@pytest.mark.parametrize("action", ["addNote", "addNotes", "canAddNotesWithErrorDetail", "updateNoteFields"])
+@pytest.mark.parametrize(
+    "action", ["addNote", "addNotes", "canAddNotesWithErrorDetail", "updateNoteFields"]
+)
 @pytest.mark.parametrize("suffix_kind", ["audio", "picture"])
 def test_malformed_attachment_stops_later_downloads(
-    client, col, download_url, download_requests, action, suffix_kind,
+    client,
+    col,
+    download_url,
+    download_requests,
+    action,
+    suffix_kind,
 ):
     spec = {
-        "deckName": "Default", "modelName": "Basic",
+        "deckName": "Default",
+        "modelName": "Basic",
         "fields": {"Front": "download abort probe", "Back": "updated"},
         "audio": [
             {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
@@ -233,7 +334,11 @@ def test_malformed_attachment_stops_later_downloads(
         note["Front"], note["Back"] = "download abort probe", "original"
         col.add_note(note, col.decks.id("Default"))
         spec["id"] = note.id
-    params = {"notes": [spec]} if action in ("addNotes", "canAddNotesWithErrorDetail") else {"note": spec}
+    params = (
+        {"notes": [spec]}
+        if action in ("addNotes", "canAddNotesWithErrorDetail")
+        else {"note": spec}
+    )
     reply = client.post("/", json={"action": action, "version": 6, "params": params}).json()
     error = "'bool' object is not subscriptable"
     if action == "addNotes":

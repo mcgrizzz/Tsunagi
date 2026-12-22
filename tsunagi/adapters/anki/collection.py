@@ -5,6 +5,7 @@ Application actions go through `call_on_main`; collection reads and imports use
 QueryOp/CollectionOp. Every aqt import is function-local, so the module stays
 importable with no Qt present.
 """
+
 import threading
 from typing import Any, Callable, Dict, List, Optional
 
@@ -16,18 +17,28 @@ from ...shared.errors import (
     SyncFailedError,
     ValidationError,
 )
+from ...shared.schemas.capabilities import Versions
 from ..ops import (
     ValueWithChanges,
     as_collection_op,
     as_query_op,
     call_on_main,
+    on_main,
     query_op_call,
+    query_op_run_async,
+    recorded,
 )
 
 SYNC_AUTH_MISSING = "sync: auth not configured"
 
 # Set by the sync_will_start/sync_did_finish hooks in the add-on root.
 syncing = False
+
+
+def runtime_versions() -> Versions:
+    from anki.buildinfo import version
+
+    return Versions(anki=version)
 
 
 def collection_state(probe_timeout: float = 1.0) -> str:
@@ -38,6 +49,7 @@ def collection_state(probe_timeout: float = 1.0) -> str:
     26.09 with the Import file picker open).
     """
     from aqt import mw
+
     if syncing:
         return "syncing"
     col = mw.col
@@ -55,14 +67,18 @@ def collection_state(probe_timeout: float = 1.0) -> str:
 def list_profiles() -> List[str]:
     def _read() -> List[str]:
         from aqt import mw
+
         return list(mw.pm.profiles())
+
     return call_on_main(_read)
 
 
 def active_profile() -> Optional[str]:
     def _read() -> Optional[str]:
         from aqt import mw
+
         return mw.pm.name
+
     return call_on_main(_read)
 
 
@@ -75,6 +91,7 @@ def load_profile(name: str) -> bool:
     The caller can then finish while shutdown drains the old server. Clients
     should reconnect and check the active profile after the switch.
     """
+
     def _switch() -> bool:
         from aqt import mw
         from aqt.qt import QTimer
@@ -111,8 +128,10 @@ def load_profile(name: str) -> bool:
     return call_on_main(_switch)
 
 
-FULL_SYNC_REQUIRED = ("The collection needs a full sync (upload or download), which Anki "
-                      "asks you about. Click Sync in Anki to choose.")
+FULL_SYNC_REQUIRED = (
+    "The collection needs a full sync (upload or download), which Anki "
+    "asks you about. Click Sync in Anki to choose."
+)
 
 
 def redraw_main_screen(mw: Any) -> None:
@@ -122,13 +141,15 @@ def redraw_main_screen(mw: Any) -> None:
     program), mw.reset() only dims the page (fade_out_webview) and waits for
     focus to redraw it. Ordinary API writes keep Anki's behaviour.
     """
-    screen = {"review": mw.reviewer, "overview": mw.overview,
-              "deckBrowser": mw.deckBrowser}.get(mw.state)
+    screen = {"review": mw.reviewer, "overview": mw.overview, "deckBrowser": mw.deckBrowser}.get(
+        mw.state
+    )
     if screen is not None:
         screen.refresh_if_needed()
     mw.fade_in_webview()
 
 
+@on_main
 def start_sync(on_done: Callable[[Optional[Dict[str, Any]], Optional[Exception]], None]) -> None:
     """
     Anki's own sync path (mw._sync_collection_and_media) without its dialogs
@@ -191,7 +212,7 @@ def sync_collection() -> Dict[str, Any]:
         box.update(result=result, error=error)
         done.set()
 
-    call_on_main(start_sync, on_done)
+    start_sync(on_done)
     done.wait()
     if box["error"] is not None:
         raise box["error"]
@@ -226,34 +247,57 @@ def reload_collection(col: Any) -> bool:
 def check_database() -> bool:
     def _check() -> bool:
         from aqt import mw
+
         mw.onCheckDB()
         return True
+
     return call_on_main(_check)
 
 
-@as_query_op
-def export_package(col: Any, path: str, deck_id: Optional[int] = None, deck_name: Optional[str] = None,
-                   with_scheduling: bool = False, with_media: bool = True) -> bool:
+def export_package(
+    path: str,
+    deck_id: Optional[int] = None,
+    deck_name: Optional[str] = None,
+    with_scheduling: bool = False,
+    with_media: bool = True,
+) -> bool:
     """Export one deck, by id or name (the id when both are given), in Anki's current package format."""
-    deck = col.decks.get(int(deck_id), default=False) if deck_id is not None else col.decks.by_name(deck_name)
-    if not deck:
-        raise ResourceNotFoundError("Deck", deck_id if deck_id is not None else deck_name)
 
-    _export_package(col, int(deck["id"]), path,
-                    with_scheduling=with_scheduling, with_media=with_media)
-    return True
+    def run(col: Any) -> bool:
+        deck = (
+            col.decks.get(int(deck_id), default=False)
+            if deck_id is not None
+            else col.decks.by_name(deck_name)
+        )
+        if not deck:
+            raise ResourceNotFoundError("Deck", deck_id if deck_id is not None else deck_name)
+
+        _export_package(
+            col, int(deck["id"]), path, with_scheduling=with_scheduling, with_media=with_media
+        )
+        return True
+
+    # A keyed retry after a 503 must not overwrite an export still in progress.
+    return recorded(lambda ok, fail: query_op_run_async(run, on_success=ok, on_failure=fail))
 
 
-def _export_package(col: Any, deck_id: int, path: str, *,
-                    with_scheduling: bool, with_media: bool,
-                    legacy: bool = False,
-                    with_deck_configs: Optional[bool] = None) -> None:
+def _export_package(
+    col: Any,
+    deck_id: int,
+    path: str,
+    *,
+    with_scheduling: bool,
+    with_media: bool,
+    legacy: bool = False,
+    with_deck_configs: Optional[bool] = None,
+) -> None:
     """One package export for native and compatibility calls."""
     from anki.collection import DeckIdLimit
     from anki.import_export_pb2 import ExportAnkiPackageOptions
 
     options = ExportAnkiPackageOptions(
-        with_scheduling=with_scheduling, with_media=with_media, legacy=legacy)
+        with_scheduling=with_scheduling, with_media=with_media, legacy=legacy
+    )
     if with_deck_configs is not None:
         options.with_deck_configs = with_deck_configs
     col.export_anki_package(out_path=path, limit=DeckIdLimit(deck_id), options=options)
@@ -262,8 +306,10 @@ def _export_package(col: Any, deck_id: int, path: str, *,
 _IMPORT_UPDATE_CONDITIONS = {"if_newer": 0, "always": 1, "never": 2}
 # The API's name for each option -> Anki's (ImportAnkiPackageOptions).
 _IMPORT_OPTIONS = {
-    "with_scheduling": "with_scheduling", "with_deck_presets": "with_deck_configs",
-    "merge_note_types": "merge_notetypes", "update_notes": "update_notes",
+    "with_scheduling": "with_scheduling",
+    "with_deck_presets": "with_deck_configs",
+    "merge_note_types": "merge_notetypes",
+    "update_notes": "update_notes",
     "update_note_types": "update_notetypes",
 }
 
@@ -285,17 +331,23 @@ def _read_import_preferences(col: Any) -> Dict[str, Any]:
             values[name] = conditions[value] if name.startswith("update_") else value
     return {
         "options": values,
-        "unsupported_options": [name for name, field in _IMPORT_OPTIONS.items() if field not in supported],
+        "unsupported_options": [
+            name for name, field in _IMPORT_OPTIONS.items() if field not in supported
+        ],
     }
 
 
 @as_collection_op
-def import_package(col: Any, path: str, *,
-                   with_scheduling: Optional[bool] = None,
-                   with_deck_presets: Optional[bool] = None,
-                   merge_note_types: Optional[bool] = None,
-                   update_notes: Optional[str] = None,
-                   update_note_types: Optional[str] = None) -> ValueWithChanges:
+def import_package(
+    col: Any,
+    path: str,
+    *,
+    with_scheduling: Optional[bool] = None,
+    with_deck_presets: Optional[bool] = None,
+    merge_note_types: Optional[bool] = None,
+    update_notes: Optional[str] = None,
+    update_note_types: Optional[str] = None,
+) -> ValueWithChanges:
     """Apply explicit overrides to saved choices and publish import changes."""
     from anki.import_export_pb2 import ImportAnkiPackageRequest
 
@@ -318,10 +370,14 @@ def import_package(col: Any, path: str, *,
 
     result = col.import_anki_package(ImportAnkiPackageRequest(package_path=path, options=options))
     log = getattr(result, "log", None)
-    return ValueWithChanges({
-        "imported": len(getattr(log, "new", []) or []) if log else 0,
-        "updated": len(getattr(log, "updated", []) or []) if log else 0,
-    }, result.changes)
+    return ValueWithChanges(
+        {
+            "imported": len(getattr(log, "new", []) or []) if log else 0,
+            "updated": len(getattr(log, "updated", []) or []) if log else 0,
+        },
+        result.changes,
+    )
+
 
 def submit_import_package(path, *, on_started, on_success, on_failure, **options):
     """Submit exactly one import through the same write/notification path."""
@@ -334,17 +390,22 @@ def submit_import_package(path, *, on_started, on_success, on_failure, **options
     collection_op_run_async(run, on_success=on_success, on_failure=on_failure)
 
 
-
 @as_query_op
 def collection_capabilities(col: Any) -> Dict[str, Any]:
     """Read native support and collection settings without running mutations or jobs."""
     from .fsrs import capabilities
 
     import_available = hasattr(col._backend, "get_import_anki_package_presets")
-    import_options = (_read_import_preferences(col)["unsupported_options"]
-                      if import_available else list(_IMPORT_OPTIONS))
+    import_options = (
+        _read_import_preferences(col)["unsupported_options"]
+        if import_available
+        else list(_IMPORT_OPTIONS)
+    )
     return {
-        "fsrs": {**capabilities(col._backend), "enabled": bool(col.get_config("fsrs", default=False))},
+        "fsrs": {
+            **capabilities(col._backend),
+            "enabled": bool(col.get_config("fsrs", default=False)),
+        },
         # Present on every supported Anki; kept in the report for clients.
         "card_decay": True,
         "deck_desired_retention": True,

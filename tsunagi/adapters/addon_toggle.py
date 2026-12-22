@@ -8,17 +8,26 @@ toggleEnabled (on_toggle in the root __init__.py) and calls ServerSwitch, which
 lets the user stop it now instead, and start it again if they turn Tsunagi
 back on in the same session.
 """
+
 from typing import Any, Callable
 
-TEXT = ("Tsunagi is turned off. Anki unloads add-ons only when it restarts, so "
-        "Tsunagi's server keeps running until then.")
+TEXT = (
+    "Tsunagi is turned off. Anki unloads add-ons only when it restarts, so "
+    "Tsunagi's server keeps running until then."
+)
 
 
 class ServerSwitch:
     """What turning Tsunagi off or on means for its running server."""
 
-    def __init__(self, *, running: Callable[[], bool], ask_to_stop: Callable[[], bool],
-                 stop: Callable[[], Any], start: Callable[[], Any]):
+    def __init__(
+        self,
+        *,
+        running: Callable[[], bool],
+        ask_to_stop: Callable[[], bool],
+        stop: Callable[[], Any],
+        start: Callable[[], Any],
+    ):
         self.running, self.ask_to_stop, self.stop, self.start = running, ask_to_stop, stop, start
         self.stopped_here = False
 

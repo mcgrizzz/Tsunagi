@@ -13,10 +13,10 @@ CLIENT = {
     "name": "Raycast Anki",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Anki extension for the Raycast launcher (macOS); browses, studies and adds notes",
-    "kind": "other",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse", "guiDeckReview", "sync"],   # actions it sends that aren't checked
+    "kind": "other",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "guiDeckReview", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/raycast/extensions",
-    "shared_repo": True,   # every Raycast extension's: its stars aren't this tool's
+    "shared_repo": True,  # every Raycast extension's: its stars aren't this tool's
     "commit": "bfae1e21",
     "read": "2026-12-20",
     "files": [
@@ -40,12 +40,14 @@ CLIENT = {
         "extensions/anki/src/util.ts",
     ],
     "uses": "version 6; params always ({} when empty); no key; axios with a 2 s timeout",
-    "notes": ("Read-only actions are retried up to 5 times on a reset connection; a write that times out "
-              "(2 s) or is reset is shown as 'Could not confirm whether Anki completed it'. Studying a deck "
-              "grades cards through answerCards; cards with type-in answers or image occlusion are left to "
-              "Anki's reviewer. addNote's duplicate options come from the preferences (allowDuplicate, "
-              "scope deck or collection); attached files are sent by path. Note edits send only the changed "
-              "fields through updateNote. updateNoteFields is defined but never called."),
+    "notes": (
+        "Read-only actions are retried up to 5 times on a reset connection; a write that times out "
+        "(2 s) or is reset is shown as 'Could not confirm whether Anki completed it'. Studying a deck "
+        "grades cards through answerCards; cards with type-in answers or image occlusion are left to "
+        "Anki's reviewer. addNote's duplicate options come from the preferences (allowDuplicate, "
+        "scope deck or collection); attached files are sent by path. Note edits send only the changed "
+        "fields through updateNote. updateNoteFields is defined but never called."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -55,27 +57,87 @@ NO_MEDIA = {"audio": [], "picture": [], "video": []}
 
 BY_PATH = [{"fields": [str], "filename": str, "path": str}]
 
-CARD_READS = tuple(f"result[*].{key}" for key in (
-    "cardId", "note", "question", "answer", "queue", "due", "deckName", "modelName",
-    "reps", "lapses", "type", "mod", "fields.*.value", "fields.*.order"))
+CARD_READS = tuple(
+    f"result[*].{key}"
+    for key in (
+        "cardId",
+        "note",
+        "question",
+        "answer",
+        "queue",
+        "due",
+        "deckName",
+        "modelName",
+        "reps",
+        "lapses",
+        "type",
+        "mod",
+        "fields.*.value",
+        "fields.*.order",
+    )
+)
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).
 SENDS = {
     "addNote": (
         [
-            {"note": {**NOTE, **NO_MEDIA, "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, **NO_MEDIA, "options": {"allowDuplicate": True, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, **NO_MEDIA, "options": {"allowDuplicate": False, "duplicateScope": "collection"}}},
-            {"note": {**NOTE, **NO_MEDIA, "options": {"allowDuplicate": True, "duplicateScope": "collection"}}},
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "options": {"allowDuplicate": True, "duplicateScope": "deck"},
+                }
+            },
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "options": {"allowDuplicate": False, "duplicateScope": "collection"},
+                }
+            },
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "options": {"allowDuplicate": True, "duplicateScope": "collection"},
+                }
+            },
             # The create-note tool: fields left out are sent empty, tags default to none.
-            {"note": {**NOTE, **NO_MEDIA, "fields": {str: (str, "")}, "tags": [],
-                      "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "fields": {str: (str, "")},
+                    "tags": [],
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
             # Files attached in the form, by path.
-            {"note": {**NOTE, **NO_MEDIA, "picture": BY_PATH,
-                      "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
-            {"note": {**NOTE, "audio": BY_PATH, "picture": BY_PATH, "video": BY_PATH,
-                      "options": {"allowDuplicate": False, "duplicateScope": "deck"}}},
+            {
+                "note": {
+                    **NOTE,
+                    **NO_MEDIA,
+                    "picture": BY_PATH,
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
+            {
+                "note": {
+                    **NOTE,
+                    "audio": BY_PATH,
+                    "picture": BY_PATH,
+                    "video": BY_PATH,
+                    "options": {"allowDuplicate": False, "duplicateScope": "deck"},
+                }
+            },
         ],
         ("result", "error"),
     ),
@@ -92,16 +154,31 @@ SENDS = {
     "findCards": ([{"query": str}], ("result", "error")),
     "findModelsByName": (
         [{"modelNames": [str]}],
-        ("result[*].name", "result[*].type", "result[*].flds[*].name", "result[*].flds[*].ord",
-         "result[*].flds[*].description", "result[*].tmpls[*].name", "result[*].tmpls[*].ord", "error"),
+        (
+            "result[*].name",
+            "result[*].type",
+            "result[*].flds[*].name",
+            "result[*].flds[*].ord",
+            "result[*].flds[*].description",
+            "result[*].tmpls[*].name",
+            "result[*].tmpls[*].ord",
+            "error",
+        ),
     ),
     # The search-notes tool searches all notes with "".
     "findNotes": ([{"query": str}, {"query": ""}], ("result", "error")),
     "getCollectionStatsHTML": ([{"wholeCollection": True}], ("result", "error")),
     "getDeckStats": (
         [{"decks": [str]}],
-        ("result.*.deck_id", "result.*.name", "result.*.new_count", "result.*.learn_count",
-         "result.*.review_count", "result.*.total_in_deck", "error"),
+        (
+            "result.*.deck_id",
+            "result.*.name",
+            "result.*.new_count",
+            "result.*.learn_count",
+            "result.*.review_count",
+            "result.*.total_in_deck",
+            "error",
+        ),
     ),
     # The media folder, to show a card's files: a path on this machine.
     "getMediaDirPath": ([{}], ("result", "error")),
@@ -109,8 +186,15 @@ SENDS = {
     "modelNames": ([{}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].tags", "result[*].fields.*.value",
-         "result[*].fields.*.order", "result[*].cards", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].tags",
+            "result[*].fields.*.value",
+            "result[*].fields.*.order",
+            "result[*].cards",
+            "error",
+        ),
     ),
     # EditNoteAction and the update-note tool: the changed fields, the tags when they changed.
     "updateNote": (

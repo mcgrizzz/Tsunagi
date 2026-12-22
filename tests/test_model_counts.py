@@ -1,4 +1,5 @@
 """Live derived model counts must not make ordinary metadata queries expensive."""
+
 from unittest.mock import Mock, patch
 
 import pytest
@@ -21,8 +22,11 @@ def test_counts_filter_before_pagination_and_stay_live(client, col, method):
 
     def query():
         data = {"select": "id,name,note_count", "where": ["note_count>0"], "limit": 1}
-        response = (client.get("/v1/note-types", params=data) if method == "get" else
-                    client.post("/v1/note-types/query", json=data))
+        response = (
+            client.get("/v1/note-types", params=data)
+            if method == "get"
+            else client.post("/v1/note-types/query", json=data)
+        )
         assert response.status_code == 200, response.text
         return response.json()
 
@@ -87,8 +91,12 @@ def test_count_filter_is_loaded_even_when_not_returned(client, col):
 
 
 def test_missing_id_does_not_become_zero_count_model(client):
-    response = client.get("/v1/note-types", params={
-        "select": "id,note_count", "where": "id in [1,2]",
-    })
+    response = client.get(
+        "/v1/note-types",
+        params={
+            "select": "id,note_count",
+            "where": "id in [1,2]",
+        },
+    )
     assert response.status_code == 200
     assert response.json()["items"] == []

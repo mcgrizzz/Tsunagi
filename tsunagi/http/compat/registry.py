@@ -5,6 +5,7 @@ Maps AnkiConnect action names to handler functions. Handlers either take the
 raw params dict, or - when registered with a pydantic params model - the
 validated model instance.
 """
+
 from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional, Tuple, Type
@@ -23,7 +24,7 @@ class AnkiConnectRegistry:
 
     Example usage:
         @registry.register("deckNames", permission="read:decks")
-        def ac_deckNames(params: Dict[str, Any]) -> List[str]:
+        def ac_deckNames(_params: Dict[str, Any]) -> List[str]:
             ...
 
         class ModelFieldNamesParams(BaseModel):
@@ -58,12 +59,14 @@ class AnkiConnectRegistry:
         """
         if permission not in PERMISSIONS:
             raise ValueError(f"Unknown permission {permission!r} for '{action_name}'")
+
         def decorator(func: ActionHandler) -> ActionHandler:
             if action_name in self._handlers:
                 raise ValueError(f"Action '{action_name}' is already registered")
             self._handlers[action_name] = (func, params)
             self._permissions[action_name] = permission
             return func
+
         return decorator
 
     def handle(self, action_name: str, params: Optional[Dict[str, Any]] = None) -> Any:
@@ -74,7 +77,8 @@ class AnkiConnectRegistry:
             ValueError: unknown action, or params failed validation
         """
         if action_name not in self._handlers:
-            from .errors import UNSUPPORTED_ACTION
+            from ...shared.compat_errors import UNSUPPORTED_ACTION
+
             raise ValueError(UNSUPPORTED_ACTION)
 
         handler, model = self._handlers[action_name]

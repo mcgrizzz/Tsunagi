@@ -12,7 +12,7 @@ CLIENT = {
     "name": "simple-anki-sync",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Syncs Markdown tables in Obsidian to Anki",
-    "kind": "sync",   # its heading on the site: mining, sync or other
+    "kind": "sync",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/russluber/simple-anki-sync",
     "commit": "c352f9f",
     "read": "2026-11-28",
@@ -22,12 +22,20 @@ CLIENT = {
         "src/settings.ts",
         "src/deck-name.ts",
     ],
-    "notes": ("Before PR #4 (7e84eed) it sent the note id as a card id to cardsInfo and "
-              "changeDeck and read cardsInfo[0].deckName. No key."),
+    "notes": (
+        "Before PR #4 (7e84eed) it sent the note id as a card id to cardsInfo and "
+        "changeDeck and read cardsInfo[0].deckName. No key."
+    ),
 }
 
 # XMLHttpRequest.send of a string with no Content-Type: text/plain;charset=UTF-8.
-ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST", "content_type": "text"}
+ENVELOPE = {
+    "version": 6,
+    "params": "always",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "text",
+}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).
@@ -35,7 +43,14 @@ SENDS = {
     "addNote": (
         [
             {"note": NOTE},
-            {"note": {"deckName": str, "fields": {str: (str, "")}, "modelName": str, "tags": [str]}},
+            {
+                "note": {
+                    "deckName": str,
+                    "fields": {str: (str, "")},
+                    "modelName": str,
+                    "tags": [str],
+                }
+            },
         ],
         ("result", "error"),
     ),

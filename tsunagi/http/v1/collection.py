@@ -6,6 +6,7 @@ the running application, not a resource with rows to plan a query over. They
 follow the `resource:verb` convention already used by /v1/cards:suspend and
 /v1/note-types:find-replace.
 """
+
 import time
 from typing import Union
 
@@ -22,6 +23,7 @@ from ...adapters.anki.collection import (
     import_preferences,
     list_profiles,
     load_profile,
+    runtime_versions,
     start_sync,
     submit_import_package,
 )
@@ -32,7 +34,7 @@ from ...shared.errors import (
     handle_mutation_errors,
 )
 from ...shared.permissions import PUBLIC, current_caller, requires
-from ...shared.schemas.capabilities import CallerInfo, Capabilities, runtime_versions
+from ...shared.schemas.capabilities import CallerInfo, Capabilities
 from ...shared.schemas.collection import (
     CollectionActionResult,
     CollectionMeta,
@@ -87,9 +89,13 @@ def capabilities(request: Request) -> Capabilities:
     support = collection_capabilities()
     caller = current_caller.get()
     who = CallerInfo.of(caller, provided_key(request.scope), request.headers.get("host", ""))
-    return Capabilities(versions=runtime_versions(), caller=who,
-                        operations=native_operations(request.app.routes, support),
-                        features=native_features(support), stats=_stats(start))
+    return Capabilities(
+        versions=runtime_versions(),
+        caller=who,
+        operations=native_operations(request.app.routes, support),
+        features=native_features(support),
+        stats=_stats(start),
+    )
 
 
 @router.get(
@@ -111,8 +117,7 @@ def capabilities(request: Request) -> Capabilities:
 def meta() -> CollectionMeta:
     start = time.perf_counter()
     out = collection_meta()
-    return CollectionMeta(fsrs=out["fsrs"], anki_version=out["anki_version"],
-                          stats=_stats(start))
+    return CollectionMeta(fsrs=out["fsrs"], anki_version=out["anki_version"], stats=_stats(start))
 
 
 @router.get(
@@ -127,8 +132,7 @@ def meta() -> CollectionMeta:
 @handle_mutation_errors("list")
 def profiles() -> ProfileList:
     start = time.perf_counter()
-    return ProfileList(items=list_profiles(), active=active_profile(),
-                       stats=_stats(start))
+    return ProfileList(items=list_profiles(), active=active_profile(), stats=_stats(start))
 
 
 @router.post(
@@ -184,12 +188,17 @@ def sync() -> Union[SyncResult, JSONResponse]:
             if error is not None:
                 jobs.fail(job.id, str(error), exception=error)
             else:
-                jobs.finish(job.id, SyncResult(status=result["status"],
-                                               server_message=result["server_message"],
-                                               stats=_stats(start)).dict())
+                jobs.finish(
+                    job.id,
+                    SyncResult(
+                        status=result["status"],
+                        server_message=result["server_message"],
+                        stats=_stats(start),
+                    ).dict(),
+                )
 
         jobs.mark_running(job.id)
-        ops.call_on_main(start_sync, on_done)
+        start_sync(on_done)
 
     return _job_answer(jobs.start("sync", submit), SyncResult, start)
 
@@ -204,8 +213,9 @@ def _job_answer(job, result_model, start: float):
             return result_model(**job.result)
     current = jobs.snapshot(job.id) or {"status": job.status}
     submitted = JobSubmitted(job_id=job.id, status=current["status"], stats=_stats(start))
-    return JSONResponse(status_code=202, content=submitted.dict(),
-                        headers={"Location": f"/v1/jobs/{job.id}"})
+    return JSONResponse(
+        status_code=202, content=submitted.dict(), headers={"Location": f"/v1/jobs/{job.id}"}
+    )
 
 
 @router.post(
@@ -223,12 +233,7 @@ def _job_answer(job, result_model, start: float):
 @handle_mutation_errors("export", client_errors=PATH_ERRORS)
 def export(body: ExportRequest = Body(...)) -> CollectionActionResult:
     start = time.perf_counter()
-    # Writes a file outside the collection: one step, so a keyed retry after
-    # a 503 doesn't export again over the file still being written (6.74).
-    ops.recorded(lambda ok, fail: ops.query_op_run_async(
-        lambda col: export_package.__wrapped__(col, body.path, body.deck_id, body.deck_name,
-                                               body.with_scheduling, body.with_media),
-        on_success=ok, on_failure=fail))
+    export_package(body.path, body.deck_id, body.deck_name, body.with_scheduling, body.with_media)
     return CollectionActionResult(stats=_stats(start))
 
 
@@ -280,12 +285,18 @@ def import_(body: ImportRequest = Body(...)) -> Union[ImportResult, JSONResponse
 
     def submit(job):
         def success(out):
-            jobs.finish(job.id, ImportResult(imported=out["imported"], updated=out["updated"],
-                                             stats=_stats(start)).dict())
+            jobs.finish(
+                job.id,
+                ImportResult(
+                    imported=out["imported"], updated=out["updated"], stats=_stats(start)
+                ).dict(),
+            )
 
         submit_import_package(
-            body.path, **body.dict(exclude={"path"}, exclude_none=True),
-            on_started=lambda: jobs.mark_running(job.id), on_success=success,
+            body.path,
+            **body.dict(exclude={"path"}, exclude_none=True),
+            on_started=lambda: jobs.mark_running(job.id),
+            on_success=success,
             on_failure=lambda exc: jobs.fail(job.id, anki_error_detail(exc), exception=exc),
         )
 
