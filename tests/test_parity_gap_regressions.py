@@ -93,7 +93,7 @@ def test_null_delete_existing_keeps_original_media(client, col):
 
 
 @pytest.mark.parametrize("front,expected", [("new probe", True), ("existing", False)])
-def test_note_probe_writes_media_without_inserting_note(client, col, front, expected):
+def test_note_check_stores_nothing(client, col, front, expected):
     note = col.new_note(col.models.by_name("Basic"))
     note["Front"] = "existing"
     col.add_note(note, 1)
@@ -110,4 +110,4 @@ def test_note_probe_writes_media_without_inserting_note(client, col, front, expe
     assert response == {"result": expected, "error": None}
     assert list(col.find_notes("")) == [note.id]
     assert col.get_note(note.id)["Back"] == ""
-    assert (Path(col.media.dir()) / "probe.mp3").read_bytes() == b"audio"
+    assert list(Path(col.media.dir()).iterdir()) == []

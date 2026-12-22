@@ -118,7 +118,7 @@ def list_actions(provider_id: str) -> ActionList:
     "or another job is running.",
     tags=["Add-ons"],
     operation_id="runAddonAction",
-    openapi_extra=requires(ADDON),
+    openapi_extra=requires(ADDON, because="The handler checks the one action"),
 )
 @handle_mutation_errors("run")
 def run_action(

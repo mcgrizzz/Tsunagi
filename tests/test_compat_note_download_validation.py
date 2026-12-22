@@ -70,7 +70,7 @@ def test_invalid_note_does_not_download(
     assert col.decks.by_name("Missing download probe deck") is None
 
 
-@pytest.mark.parametrize("action", ["addNote", "canAddNotes", "canAddNotesWithErrorDetail"])
+@pytest.mark.parametrize("action", ["addNote", "addNotes"])
 @pytest.mark.parametrize("invalid", ["options", "duplicate", "empty"])
 def test_late_note_checks_keep_download_side_effects(
     client,

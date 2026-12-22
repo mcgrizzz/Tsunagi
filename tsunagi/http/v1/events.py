@@ -321,7 +321,7 @@ def _parse_filter(
     "/v1/events",
     # Any accepted app may watch for access.changed alone (6.100), as it may
     # read the capabilities report; everything else needs read:collection.
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="The handler checks what each caller may receive"),
     response_model=None,
     responses={
         200: {

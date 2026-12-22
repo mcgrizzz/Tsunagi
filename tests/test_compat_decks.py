@@ -206,24 +206,12 @@ class TestDeckStats:
         assert stats["name"] == "JP"
         assert stats["new_count"] == 1 and stats["total_in_deck"] == 1
 
-    def test_unknown_deck_is_created_only_by_shim(self, seeded):
-        from tsunagi.adapters.anki.decks import get_deck_stats
-
-        assert get_deck_stats(["Nope"]) == {}
+    def test_unknown_deck_is_left_out_and_not_created(self, seeded):
+        did = rpc(seeded, "deckNamesAndIds")["result"]["JP"]
+        reply = rpc(seeded, "getDeckStats", {"decks": ["Nope", "JP"]})
+        assert reply["error"] is None and set(reply["result"]) == {str(did)}
+        assert rpc(seeded, "getDeckStats", {"decks": ["Nope"]}) == {"result": {}, "error": None}
         assert "Nope" not in rpc(seeded, "deckNames")["result"]
-        reply = rpc(seeded, "getDeckStats", {"decks": ["Nope"]})
-        assert reply["error"] is None
-        did = rpc(seeded, "deckNamesAndIds")["result"]["Nope"]
-        assert reply["result"] == {
-            str(did): {
-                "deck_id": did,
-                "name": "Nope",
-                "new_count": 0,
-                "learn_count": 0,
-                "review_count": 0,
-                "total_in_deck": 0,
-            }
-        }
 
 
 class TestMediaDirPath:

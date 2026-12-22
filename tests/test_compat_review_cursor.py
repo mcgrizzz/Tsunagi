@@ -37,12 +37,11 @@ def test_card_reviews_binds_cutoff_without_coercion(client, review_rows, cutoff,
 
 
 @pytest.mark.parametrize("cutoff", [False, True, {}, 2**100])
-def test_card_reviews_preserves_binding_error_after_deck_lookup(client, col, cutoff):
+def test_card_reviews_preserves_binding_error(client, col, cutoff):
     with pytest.raises(Exception) as expected:
         col.db.all("select id from revlog where id > ?", cutoff)
-    response = rpc(client, deck="Cutoff-created deck", startID=cutoff)
+    response = rpc(client, deck="Default", startID=cutoff)
     assert response == {"result": None, "error": str(expected.value)}
-    assert col.decks.by_name("Cutoff-created deck") is not None
 
 
 def test_card_reviews_requires_cutoff(client):

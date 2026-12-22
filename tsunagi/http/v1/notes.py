@@ -154,7 +154,7 @@ router = create_resource_routes(
 
 @router.post(
     "/v1/notes:check",
-    openapi_extra=requires("read:notes"),
+    openapi_extra=requires("read:notes", because="Checks notes without adding them"),
     response_model=NoteCheckResponse,
     summary="Check whether notes can be added",
     description=(

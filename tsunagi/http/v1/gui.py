@@ -46,7 +46,12 @@ def _stats(start: float) -> dict:
 
 
 def _verb(
-    path: str, summary: str, description: str, response_model=GuiResult, permission: str = "gui"
+    path: str,
+    summary: str,
+    description: str,
+    response_model=GuiResult,
+    permission: str = "gui",
+    because: Optional[str] = None,
 ) -> Callable:
     def decorate(fn: Callable) -> Callable:
         operation_id = "gui" + "".join(p.capitalize() for p in path.split("-"))
@@ -57,7 +62,7 @@ def _verb(
             description=description,
             tags=["GUI"],
             operation_id=operation_id,
-            openapi_extra=requires(permission),
+            openapi_extra=requires(permission, because=because),
         )(handle_mutation_errors(path)(fn))
 
     return decorate
@@ -254,6 +259,7 @@ def show_answer() -> GuiResult:
     "Answer the current card",
     "Presses an answer button (1-4). False unless the answer is showing.",
     permission="write:cards",
+    because="Reschedules the card",
 )
 def answer_card(body: AnswerRequest = Body(...)) -> GuiResult:
     start = time.perf_counter()
@@ -283,7 +289,8 @@ def play_audio() -> GuiResult:
     "is nothing to undo.",
     response_model=UndoResult,
     permission="write",
-)  # can revert any kind of change
+    because="Can revert any kind of change",
+)
 def undo() -> UndoResult:
     start = time.perf_counter()
     return UndoResult(undone=g.undo_last(), stats=_stats(start))
@@ -346,6 +353,7 @@ def import_file(body: Optional[ImportFileRequest] = Body(None)) -> GuiResult:
     "Close Anki",
     "Shuts Anki down. Deferred by a second so this reply reaches you first.",
     permission="manage",
+    because="Closes Anki",
 )
 def exit_anki() -> GuiResult:
     start = time.perf_counter()

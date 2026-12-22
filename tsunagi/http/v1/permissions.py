@@ -27,7 +27,7 @@ def _ask(request: AccessAsk) -> AccessDecision:
 
 @router.post(
     "/v1/permissions:request",
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Asks the user for access"),
     response_model=PermissionRequestResult,
     summary="Ask for access",
     description=(

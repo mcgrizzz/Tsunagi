@@ -9,7 +9,8 @@ Run **`python tools/check.py --full`** from the repository root for
 tests the TypeScript client, confirms that deliberate mistakes fail, then runs pytest
 including the live client test. Pytest lists optional skips and expected failures.
 
-For fast feedback, **`python tools/check.py`** runs only the following checks.
+For fast feedback, **`python tools/check.py`** runs only the following checks, except the
+one for permissions, which needs the app.
 Use `--write` to format Python files after lint, source and type checks pass.
 The quick check compares shared client examples with the saved OpenAPI snapshot. It
 does not start the app. After changing a route or schema, run
@@ -21,6 +22,7 @@ running API. `--full` includes that test.
 | Python lint and formatting | [Ruff configuration](../pyproject.toml) | No |
 | Shared Python types | [ty configuration](../pyproject.toml) | No |
 | Handler registration, Qt discovery and shared client cases | [Registration](../tools/check_registration.py) and [case format](../packages/spec/cases/README.md) | Yes |
+| Permission of each HTTP route | [Path rule](../tsunagi/shared/permissions.py), with exceptions at the route | When a test loads the app |
 | Module placement, imports, Anki access and undo | [Layer rules](../tools/check_architecture.py) | Yes |
 
 Even `python -m pytest tests/test_route_factory.py` exits with a failure if a new shared
@@ -237,6 +239,32 @@ GET and POST can share a path. Use `python tools/check_registration.py --list-qt
 automated checks in execution order. Scripts importing `qt_smoke`, `kiso_dev`, `aqt` or
 `PyQt6` run in individual processes. Review `MANUAL_QT` before adding a check that needs
 manual setup. Stale entries fail verification.
+
+## Permissions
+
+A route's path implies its permission. `GET` and `POST .../query` need `read:<resource>`,
+other requests `write:<resource>` and `/v1/gui...` needs `gui`. A route that declares
+anything else gives a reason, which stays out of the API description. With a mismatch,
+or a reason it doesn't need, `tsunagi/app.py` refuses to load, and so does any test
+that imports it.
+
+```python
+@router.get("/v1/tags/count", openapi_extra=requires("read:tags"))
+@router.post("/v1/notes:check", openapi_extra=requires("read:notes", because="Checks notes without adding them"))
+```
+
+A route or AnkiConnect action that declares a read or `public` can't start a collection write.
+The [operation runner](../tsunagi/adapters/ops.py) fails it for every caller. For example,
+`canAddNote` once saved attachments with only `read:notes`.
+
+Review these by hand:
+
+- whether a reason is a good one
+- the resource of an AnkiConnect action, such as `read:notes` on an action returning
+  tags. Nothing else in the code names it. An action needing `write` to read passes too.
+- writes outside a collection operation: media files, GUI calls, a query op that
+  changes data, or work in a new thread
+- `permitted(...)` checks inside handlers
 
 ## Shared client behavior
 

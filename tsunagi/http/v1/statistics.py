@@ -27,6 +27,7 @@ router = create_resource_routes(
     resource_plural="review_days",
     tag="Statistics",
     permission_resource="reviews",
+    permission_because="Each row counts a day's reviews",
     description=(
         "One row per Anki day with reviews: what a heatmap needs. `search` counts only "
         "the reviews of the cards an Anki search finds (a deck, a tag...); without it, "
@@ -37,7 +38,7 @@ router = create_resource_routes(
 
 @router.get(
     "/v1/statistics/today",
-    openapi_extra=requires("read:reviews"),
+    openapi_extra=requires("read:reviews", because="Counts reviews"),
     response_model=TodayStatistics,
     summary="Today's statistics",
     description=(

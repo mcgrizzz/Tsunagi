@@ -15,6 +15,8 @@ anki-connect). The subtle ones, all load-bearing for real clients:
 
 import base64
 import hashlib
+from os import fspath
+from os.path import basename
 from typing import Any, Callable, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -93,9 +95,33 @@ def _as_list(value) -> List[Any]:
     return [m for m in items if m is not None]
 
 
+def _attachment_data(media: Dict[str, Any]) -> Optional[bytes]:
+    """The file's bytes, or None when skipHash matches them."""
+    from ....adapters.downloads import download_media
+    from ....shared.permissions import current_denial, permitted
+
+    encoded, path, url = media.get("data"), media.get("path"), media.get("url")
+    if encoded:
+        data = base64.b64decode(encoded)
+    elif path:
+        if not permitted("local_files"):
+            raise ValueError("local 'path' uploads are disabled; " + current_denial("local_files"))
+        with open(path, "rb") as fh:
+            data = fh.read()
+    elif url:
+        data = download_media(url)
+    else:
+        raise ValueError('You must provide a "data", "path", or "url" field.')
+    skip_hash = media.get("skipHash")
+    if skip_hash is not None and skip_hash == hashlib.md5(data).hexdigest():
+        return None
+    return data
+
+
 def _resolve_media(
     spec,
     *,
+    fetch: bool = True,
     on_resolved: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None,
 ) -> List[Dict[str, Any]]:
     """Resolve attachments on the request thread, outside collection operations.
@@ -103,10 +129,9 @@ def _resolve_media(
     Keep raw values and defer errors per attachment: upstream can write earlier
     media before a malformed later entry aborts the enclosing action. When
     supplied, on_resolved stores/checks each entry before the next is fetched.
+    With fetch=False, for a check, nothing is read or stored: each entry counts
+    as saved under its own name.
     """
-    from ....adapters.downloads import download_media
-    from ....shared.permissions import current_denial, permitted
-
     out: List[Dict[str, Any]] = []
     for kind in ("audio", "video", "picture"):
         for media in _as_list(spec.get(kind) if isinstance(spec, dict) else None):
@@ -135,24 +160,10 @@ def _resolve_media(
                 entry["filename"] = media["filename"]
                 # Unlike standalone storage, the nested default is falsy.
                 entry["delete_existing"] = bool(media.get("deleteExisting"))
-                encoded, path, url = media.get("data"), media.get("path"), media.get("url")
-                if encoded:
-                    data = base64.b64decode(encoded)
-                elif path:
-                    if not permitted("local_files"):
-                        raise ValueError(
-                            "local 'path' uploads are disabled; " + current_denial("local_files")
-                        )
-                    with open(path, "rb") as fh:
-                        data = fh.read()
-                elif url:
-                    data = download_media(url)
+                if fetch:
+                    entry["data"] = _attachment_data(media)
                 else:
-                    raise ValueError('You must provide a "data", "path", or "url" field.')
-                skip_hash = media.get("skipHash")
-                if skip_hash is not None and skip_hash == hashlib.md5(data).hexdigest():
-                    data = None
-                entry["data"] = data
+                    entry["_storage_result"] = {"filename": basename(fspath(entry["filename"]))}
             except Exception as exc:
                 # The adapter handles download and storage errors alike,
                 # including upstream's distinct field-selection error path.
@@ -239,9 +250,7 @@ def _iter_notes(notes):
 def _can_add(spec):
     """(can_add, error_string). Never raises - one entry per input note."""
     try:
-        # Canonical probes prepare media before duplicate/empty checks, even
-        # though they never insert the prepared note into the collection.
-        ac_check_note(spec, _resolve_note_media(spec))
+        ac_check_note(spec, _resolve_media(spec, fetch=False))
         return True, None
     except Exception as e:
         return False, str(e)
@@ -252,7 +261,7 @@ _CHECK_BATCH_SIZE = 64
 
 def _can_add_many(notes):
     # Only choose a faster route here; leave validation and unusual containers
-    # to the existing path. Even an empty attachment key retains media semantics.
+    # to the existing path, which also handles attachments.
     if not (
         type(notes) is list
         and all(type(spec) is dict and not any(kind in spec for kind in _MARKUP) for spec in notes)

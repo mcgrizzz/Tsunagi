@@ -55,7 +55,9 @@ def _verb(
             description=description,
             tags=["FSRS"],
             operation_id=operation_id,
-            openapi_extra=requires("read:reviews"),  # computations; nothing is saved
+            openapi_extra=requires(
+                "read:reviews", because="Computes from reviews; nothing is saved"
+            ),
         )(handle_mutation_errors(path)(fn))
 
     return decorate
@@ -112,7 +114,7 @@ def _abortable(kind: str) -> bool:
 
 @router.get(
     "/v1/jobs/{job_id}",
-    openapi_extra=requires("read:collection"),
+    openapi_extra=requires("read:collection", because="A job can be for any resource"),
     response_model=JobInfo,
     summary="Poll a job",
     description="Status, best-effort progress while running, and the result "
@@ -143,7 +145,7 @@ def get_job(job_id: str) -> JobInfo:
 
 @router.post(
     "/v1/jobs/{job_id}:abort",
-    openapi_extra=requires("read:collection"),
+    openapi_extra=requires("read:collection", because="Stops a job; changes no saved data"),
     response_model=JobInfo,
     summary="Abort a job",
     description="A 200 here guarantees the job ends `aborted` - poll to "

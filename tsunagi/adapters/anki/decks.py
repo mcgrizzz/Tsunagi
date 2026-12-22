@@ -156,8 +156,7 @@ def get_deck_stats(col: Collection, names: Sequence[str]) -> Dict[int, Dict[str,
     """
     Due counts for named decks - AnkiConnect's getDeckStats.
 
-    Unknown names are skipped. Canonical resolves them with decks.id(), which
-    CREATES the deck; a stats read must not mutate the collection.
+    Unknown names are skipped. AnkiConnect creates them.
     """
     stats = _deck_stats(col)
     out: Dict[int, Dict[str, Any]] = {}
