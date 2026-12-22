@@ -39,10 +39,10 @@ results are in the [archived manual log](archive/manual_test_plan.md).
   key, if you set one).
 - [ ] Its deck and note-type lists load; add a sample note.
 - [ ] The note's fields, tags and media are right in Anki.
-- [ ] *Only when testing the switch from AnkiConnect:* on the **Server** page,
+- [ ] *Only when testing the switch from AnkiConnect:* on the **Connection** page,
   click **Take over from AnkiConnect…**, check what the dialog lists and click
   **Take over**. Tsunagi moves to AnkiConnect's port, AnkiConnect's key and
-  allowed websites carry over, AnkiConnect is turned off, and the Server page
+  allowed websites carry over, AnkiConnect is turned off, and the Connection page
   says when Tsunagi took over. (When AnkiConnect is installed, Tsunagi's first
   start offers this by itself.)
 

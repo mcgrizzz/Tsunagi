@@ -87,6 +87,7 @@ FIELDS: Tuple[Field, ...] = (
         "choice",
         "Log level",
         restart=True,
+        tooltip="How much Tsunagi writes to its log files.",
         choices=("critical", "error", "warning", "info", "debug"),
     ),
     Field(
@@ -96,7 +97,7 @@ FIELDS: Tuple[Field, ...] = (
         "Operation timeout (seconds)",
         minimum=1,
         maximum=600,
-        tooltip="How long a request may wait on Anki's collection. Applies immediately.",
+        tooltip="How long a request waits while Anki is busy, before it fails.",
     ),
     Field(
         "media_max_bytes",
@@ -105,7 +106,7 @@ FIELDS: Tuple[Field, ...] = (
         "Max upload size",
         minimum=1,
         maximum=4096,
-        tooltip="Largest media file the API accepts. Applies immediately.",
+        tooltip="The largest media file a tool can add.",
     ),
     Field(
         "media_fetch_timeout_seconds",
@@ -114,7 +115,7 @@ FIELDS: Tuple[Field, ...] = (
         "Download timeout (seconds)",
         minimum=1,
         maximum=600,
-        tooltip="Timeout when fetching media from a URL. Applies immediately.",
+        tooltip="How long Tsunagi waits for a media file it downloads from a URL.",
     ),
     Field(
         "defer_unseen_redraws",

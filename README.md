@@ -69,7 +69,7 @@ Or download the `.ankiaddon` file from
    If you use AnkiConnect from other devices, such as a phone, choose whether they
    can connect. They need a key.
 
-Missed the offer? Open **Tools → 🔗 Tsunagi → Server → Take over from
+Missed the offer? Open **Tools → 🔗 Tsunagi → Connection → Take over from
 AnkiConnect…**
 
 **Tested tools:** Yomitan, asbplayer, Obsidian_to_Anki and
@@ -85,13 +85,14 @@ Taking over copies AnkiConnect's settings and doesn't change them.
 2. Restart Anki.
 
 Tools that kept AnkiConnect's address work again as they are. To run both
-instead, set another **Port**, such as 7777, on Tsunagi's Server page.
+instead, set another **Port**, such as 7777, on Tsunagi's Connection page.
 
 ### Connect a tool without AnkiConnect
 
-1. Check that the server is on in **Tools → 🔗 Tsunagi → Server**.
-2. Set the tool's AnkiConnect address to **`http://127.0.0.1:7777`**.
-3. Use the tool; **Recent requests** shows its requests.
+1. Open **Tools → 🔗 Tsunagi → Connection** and copy the **Address**, normally
+   **`http://127.0.0.1:7777`**.
+2. Set it as the tool's AnkiConnect address.
+3. Use the tool; **Last connection** shows whether it got through.
 
 Keep Anki open with a profile loaded. Programs on this computer need no key
 by default ([app keys](config.md#apps--keys)).

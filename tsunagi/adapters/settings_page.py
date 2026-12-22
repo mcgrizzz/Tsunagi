@@ -667,9 +667,10 @@ class SettingsBridge(Bridge):
 
     def op_server_status(self, _arg: Any) -> Dict[str, Any]:
         from ..app import server_url
+        from . import request_log
 
         url = server_url()
-        return {"running": url is not None, "url": url}
+        return {"running": url is not None, "url": url, "last": request_log.last()}
 
 
 def open_settings(mw: Any, *, offer_takeover: bool = False) -> None:

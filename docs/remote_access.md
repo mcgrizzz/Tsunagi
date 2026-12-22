@@ -24,7 +24,7 @@ own devices to it. Nothing is opened on your router or the public internet.
    ```
 
    It prints the address, for example `https://pc.tailnet.ts.net/`.
-4. In Tsunagi's settings, go to **Server → Other host names**, enter that
+4. In Tsunagi's settings, go to **Connection → Advanced → Other host names**, enter that
    name without `https://` (`pc.tailnet.ts.net`), and Save. Until then
    Tsunagi refuses requests through Serve with "Disallowed Host header".
 5. In **Apps & keys**, click **Add app**, name it after your phone and
@@ -78,7 +78,7 @@ the app on **Apps & keys**.
 - **WireGuard or an SSH tunnel** work like Serve: the tunnel ends on this
   computer and forwards to `127.0.0.1`. Add the name you connect with to
   **Other host names**, and give the phone a key.
-- **Binding to your network** (Server → Host `0.0.0.0`) lets devices on your
+- **Binding to your network** (Connection → Host `0.0.0.0`) lets devices on your
   Wi-Fi connect over plain HTTP. They need a key, but anyone on that network
   can see the traffic, key included. Prefer a tunnel.
 - **Do not forward a router port to Tsunagi, and do not use Tailscale

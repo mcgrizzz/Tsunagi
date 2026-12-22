@@ -55,6 +55,21 @@ def clients() -> List[Dict[str, Any]]:
         return [{k: v for k, v in c.items() if k != "entries"} for c in reversed(_clients.values())]
 
 
+def last() -> Optional[Dict[str, Any]]:
+    with _lock:
+        if not _clients:
+            return None
+        client = next(reversed(_clients.values()))
+        entry = client["entries"][-1]
+    return {
+        "label": client["label"],
+        "kind": client["kind"],
+        "local": bool(entry.get("local")),
+        "time": entry.get("time"),
+        "refused": entry.get("status") in (401, 403),
+    }
+
+
 def recent(
     client: Optional[str] = None, failed_only: bool = False, text: str = ""
 ) -> List[Dict[str, Any]]:

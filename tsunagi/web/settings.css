@@ -76,8 +76,12 @@ h2 { font-size: 13.5px; margin: 0 0 8px; }
 .check { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
 .check input { margin-top: 2px; }
 .inline-controls { display: inline-flex; gap: 6px; }
-.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px 14px; }
-.grid4 .cell label { display: block; font-size: 12px; color: var(--t-muted); margin-bottom: 3px; }
+.address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.address code { font-family: ui-monospace, Consolas, monospace; background: var(--t-inset); border: 1px solid var(--t-border);
+                border-radius: 6px; padding: 5px 10px; overflow-wrap: anywhere; user-select: all; }
+#connect .row button.link { padding: 0; margin: 0; }
+.disclosure .row { grid-template-columns: 150px 1fr; }
+.row:has(textarea) { align-items: start; }
 .unit { display: inline-flex; align-items: center; gap: 4px; color: var(--t-muted); }
 
 input[type=text], input[type=search], input[type=password], input[type=number], select, textarea {
@@ -291,6 +295,6 @@ footer button:disabled {
 .dialog.takeover .choice legend { font-weight: 600; padding: 0; }
 .dialog.takeover .choice p { margin: 2px 0 0; }
 .dialog.takeover .choice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
-.overlay .next button.link { padding: 0; }
-.dialog-actions .spacer { flex: 1; }
-.overlay button.primary { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }
+.overlay .next button.link { padding: 0; margin: 0; }
+.dialog-actions .spacer { flex: 1; align-self: center; }
+.overlay button.primary:not(:disabled) { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }
