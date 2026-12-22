@@ -5,7 +5,7 @@ from fastapi import Body, Header, Query
 from fastapi.responses import JSONResponse
 
 from ...adapters import idempotency
-from ...adapters.anki.note_batches import create_notes, upsert_notes
+from ...adapters.anki.note_batches import create_notes, submit_create_notes, upsert_notes
 from ...adapters.anki.notes import (
     NOTE_SQL,
     change_note_type,
@@ -19,7 +19,6 @@ from ...adapters.anki.notes import (
     plan_note_type_change,
 )
 from ...adapters.anki.sorting import NOTE_SORTS, find_sorted, sort_names
-from ...adapters.ops import collection_op_run_async
 from ...shared.errors import ValidationError, handle_mutation_errors
 from ...shared.helpers import parse_include
 from ...shared.permissions import requires
@@ -58,25 +57,23 @@ class _AttachmentFailed(Exception):
 
 
 def _fetch_files(req: NoteFiles) -> list:
-    """A note's files, fetched on the request thread: downloads stay outside
-    the collection operation. The first that can't be fetched is named."""
     files, seen = [], {}
     for kind, attachment in req.attachments():
         position = seen[kind] = seen.get(kind, -1) + 1
         try:
             name, data = resolve_upload(attachment)
-            sanitize_media_filename(name)   # a bad name fails before anything is stored
+            sanitize_media_filename(name)
         except ValidationError as exc:
-            raise _AttachmentFailed(str(exc), AttachmentRef(kind=kind, position=position,
-                                                            filename=attachment.filename),
-                                    upload_name(attachment)) from exc
+            raise _AttachmentFailed(
+                str(exc),
+                AttachmentRef(kind=kind, position=position, filename=attachment.filename),
+                upload_name(attachment),
+            ) from exc
         files.append((kind, name, data, list(attachment.fields)))
     return files
 
 
 def fetch_note_files(req: NoteFiles) -> list:
-    """One note's files, for a request about that note alone: a file path needs
-    local_files (403), and a file that can't be fetched is a 400 naming it."""
     require_local_files(a for _kind, a in req.attachments())
     try:
         return _fetch_files(req)
@@ -87,40 +84,38 @@ def fetch_note_files(req: NoteFiles) -> list:
 
 
 def _patch_note(note_id: int, updates: dict):
-    """PATCH: fields, tags and files in one update, as one undo step (backlog 6.58)."""
     return patch_note(note_id, updates, fetch_note_files(NotePatch.parse_obj(updates)))
 
 
 caps = SourceCaps(
-    # No fetch_all on purpose: materializing every note must be unreachable.
-    # A bare GET /v1/notes routes through the scan tier, which pages ids
-    # keyset-style (page_ids below) and hydrates one page at a time.
     indices=[
         IndexSpec(
             path=("id",),
             fetch_values=get_notes_by_ids,
-            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None
+            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None,
         ),
         # Anki's first-field checksum index: "notes for these words" without
         # reading every note.
         IndexSpec(
             path=("first_field",),
             fetch_values=get_notes_by_first_fields,
-            coerce=lambda v: v if isinstance(v, str) else None
+            coerce=lambda v: v if isinstance(v, str) else None,
         ),
     ],
-    # No columns_fetchers: no backend route returns a cheaper subset of a note.
-    # page_ids: bare and where-filtered listings walk the notes primary key
-    # keyset-style instead of materializing every note id per page request.
     # A `search=` query still enumerates in full - Anki search has no keyset.
-    search=SearchSpec(find_ids=find_note_ids, hydrate=get_notes_by_ids,
-                      page_ids=page_note_ids, id_field="id", reads=("cards", "decks", "note_types", "tags")),
-    # where clauses on note columns, and first_field by checksum, go into the
-    # id query, with or without a search (backlog 9.13).
+    search=SearchSpec(
+        find_ids=find_note_ids,
+        hydrate=get_notes_by_ids,
+        page_ids=page_note_ids,
+        id_field="id",
+        reads=("cards", "decks", "note_types", "tags"),
+    ),
     sql=NOTE_SQL,
-    # order= uses Anki's Browser sorts, in notes mode (backlog 8.1).
-    order=OrderSpec(names=lambda: sort_names(True), documented=NOTE_SORTS,
-                    ordered_ids=lambda query, name, desc: find_sorted(query, name, desc, True)),
+    order=OrderSpec(
+        names=lambda: sort_names(True),
+        documented=NOTE_SORTS,
+        ordered_ids=lambda query, name, desc: find_sorted(query, name, desc, True),
+    ),
     mutations=MutationCaps(
         patch=_patch_note,
         patch_body=NotePatch,
@@ -128,8 +123,6 @@ caps = SourceCaps(
     ),
 )
 
-# Query: GET /v1/notes (?search=...), POST /v1/notes/query
-# Mutations: POST /v1/notes, PATCH /v1/notes/{note_id}, DELETE /v1/notes/{note_id}
 router = create_resource_routes(
     path="/v1/notes",
     caps=caps,
@@ -139,33 +132,38 @@ router = create_resource_routes(
     resource_plural="notes",
     permission_resource="notes",
     tag="Notes",
-    description="Notes hold the content; cards are generated from them by a note type's templates. Use `search` for Anki query syntax."
+    description="Notes hold the content; cards are generated from them by a note type's templates. Use `search` for Anki query syntax.",
 )
 
 
 @router.post(
     "/v1/notes:check",
-    openapi_extra=requires("read:notes"),
+    openapi_extra=requires("read:notes", because="Checks notes without adding them"),
     response_model=NoteCheckResponse,
     summary="Check whether notes can be added",
-    description=("Takes one note or an array, as POST /v1/notes does, and reports for each whether "
-                 "it can be added, and why not (empty first field, "
-                 "duplicate, unknown note type/deck). Adds nothing. include=duplicate_ids also looks up "
-                 "the notes each duplicate matches (duplicate_note_ids; null without it)."),
+    description=(
+        "Takes one note or an array, as POST /v1/notes does, and reports for each whether "
+        "it can be added, and why not (empty first field, "
+        "duplicate, unknown note type/deck). Adds nothing. include=duplicate_ids also looks up "
+        "the notes each duplicate matches (duplicate_note_ids; null without it)."
+    ),
     tags=["Notes"],
     operation_id="checkNotes",
 )
 @handle_mutation_errors("check")
 def check(
-    body: Union[List[NoteCreate], NoteCreate] = Body(..., description="One note or an array of notes"),
-    include: Optional[str] = Query(default=None, description=(
-        "duplicate_ids: also look up the notes each duplicate matches.")),
+    body: Union[List[NoteCreate], NoteCreate] = Body(
+        ..., description="One note or an array of notes"
+    ),
+    include: Optional[str] = Query(
+        default=None, description=("duplicate_ids: also look up the notes each duplicate matches.")
+    ),
 ) -> dict:
     start = time.perf_counter()
     parts = parse_include(include, ["duplicate_ids"])
-    results = check_notes(body if isinstance(body, list) else [body],
-                          include_duplicate_ids="duplicate_ids" in parts)
-    # Keep response validation in FastAPI instead of building these models twice.
+    results = check_notes(
+        body if isinstance(body, list) else [body], include_duplicate_ids="duplicate_ids" in parts
+    )
     return {
         "results": results,
         "stats": {"duration_ms": round((time.perf_counter() - start) * 1000, 3)},
@@ -177,9 +175,11 @@ def check(
     openapi_extra=requires("write:notes"),
     response_model=VerbResult,
     summary="Delete notes",
-    description=("Deletes the notes and their cards, as one undo step. A missing note is "
-                 "skipped; `affected` counts the notes deleted. Same `resource:verb` form "
-                 "as the card verbs."),
+    description=(
+        "Deletes the notes and their cards, as one undo step. A missing note is "
+        "skipped; `affected` counts the notes deleted. Same `resource:verb` form "
+        "as the card verbs."
+    ),
     tags=["Notes"],
     operation_id="notesDelete",
 )
@@ -188,8 +188,9 @@ def delete(body: NoteIds = Body(...)) -> VerbResult:
     start = time.perf_counter()
     # No ids, no write: Anki would still record an empty undo step.
     affected = delete_notes(body.note_ids) if body.note_ids else 0
-    return VerbResult(affected=affected,
-                            stats={"duration_ms": round((time.perf_counter() - start) * 1000, 3)})
+    return VerbResult(
+        affected=affected, stats={"duration_ms": round((time.perf_counter() - start) * 1000, 3)}
+    )
 
 
 @router.post(
@@ -214,8 +215,11 @@ def delete(body: NoteIds = Body(...)) -> VerbResult:
 def change_type(body: NoteTypeChange = Body(...)) -> dict:
     start = time.perf_counter()
     plan = plan_note_type_change(body) if body.dry_run else change_note_type(body)
-    return {**plan, "dry_run": body.dry_run,
-            "stats": {"duration_ms": round((time.perf_counter() - start) * 1000, 3)}}
+    return {
+        **plan,
+        "dry_run": body.dry_run,
+        "stats": {"duration_ms": round((time.perf_counter() - start) * 1000, 3)},
+    }
 
 
 @router.post(
@@ -239,17 +243,18 @@ def change_type(body: NoteTypeChange = Body(...)) -> dict:
 )
 @handle_mutation_errors("upsert notes")
 def upsert(
-    body: Union[List[NoteUpsert], NoteUpsert] = Body(..., description="One note or an array of notes"),
+    body: Union[List[NoteUpsert], NoteUpsert] = Body(
+        ..., description="One note or an array of notes"
+    ),
     include: Optional[str] = Query(default=None, description="cards: also return card IDs."),
 ) -> NoteUpsertResponse:
-    return upsert_notes(body if isinstance(body, list) else [body],
-                        include_cards="cards" in parse_include(include, ["cards"]))
+    return upsert_notes(
+        body if isinstance(body, list) else [body],
+        include_cards="cards" in parse_include(include, ["cards"]),
+    )
 
 
 def _fetch_attachments(candidates: List[NoteCreate]) -> dict:
-    """Each note's files, fetched here on the request thread (downloads stay
-    outside the collection operation); a note whose file can't be fetched
-    fails alone."""
     attachments, errors = {}, {}
     for index, req in enumerate(candidates):
         try:
@@ -284,27 +289,47 @@ def _fetch_attachments(candidates: List[NoteCreate]) -> dict:
 )
 @handle_mutation_errors("create notes")
 def create(
-    body: Union[List[NoteCreate], NoteCreate] = Body(..., description="One note or an array of notes"),
-    include: Optional[str] = Query(default=None, description=(
-        "Extra parts, comma-separated: cards (each note's card IDs), duplicate_ids (the notes each "
-        "duplicate matches).")),
-    idempotency_key: Optional[str] = Header(None, alias="Idempotency-Key", description=IDEMPOTENCY_HELP),
+    body: Union[List[NoteCreate], NoteCreate] = Body(
+        ..., description="One note or an array of notes"
+    ),
+    include: Optional[str] = Query(
+        default=None,
+        description=(
+            "Extra parts, comma-separated: cards (each note's card IDs), duplicate_ids (the notes each "
+            "duplicate matches)."
+        ),
+    ),
+    idempotency_key: Optional[str] = Header(
+        None, alias="Idempotency-Key", description=IDEMPOTENCY_HELP
+    ),
 ) -> Union[NoteCreateResponse, JSONResponse]:
     candidates = body if isinstance(body, list) else [body]
     require_local_files(a for c in candidates for _kind, a in c.attachments())
     parts = parse_include(include, ["cards", "duplicate_ids"])
     include_cards, include_duplicate_ids = "cards" in parts, "duplicate_ids" in parts
     if not idempotency_key:
-        return create_notes(candidates, include_cards=include_cards, include_duplicate_ids=include_duplicate_ids,
-                            **_fetch_attachments(candidates))
+        return create_notes(
+            candidates,
+            include_cards=include_cards,
+            include_duplicate_ids=include_duplicate_ids,
+            **_fetch_attachments(candidates),
+        )
 
     def start(done, fail):
-        # Recorded when the write completes, even after this request's 503.
-        collection_op_run_async(create_notes.__wrapped__, candidates, include_cards=include_cards,
-                                include_duplicate_ids=include_duplicate_ids,
-                                **_fetch_attachments(candidates),
-                                on_success=lambda r: done(r.dict(exclude_none=True)), on_failure=fail)
+        submit_create_notes(
+            candidates,
+            include_cards=include_cards,
+            include_duplicate_ids=include_duplicate_ids,
+            **_fetch_attachments(candidates),
+            on_success=lambda r: done(r.dict(exclude_none=True)),
+            on_failure=fail,
+        )
+
     response, replayed = idempotency.run(
         idempotency.scope("POST /v1/notes", idempotency_key),
-        idempotency.fingerprint([c.dict() for c in candidates], include_cards, include_duplicate_ids), start)
+        idempotency.fingerprint(
+            [c.dict() for c in candidates], include_cards, include_duplicate_ids
+        ),
+        start,
+    )
     return JSONResponse(response, headers={"Idempotent-Replayed": "true"} if replayed else None)

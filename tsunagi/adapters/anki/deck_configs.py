@@ -1,13 +1,3 @@
-"""
-Deck configs ("options groups").
-
-Rows are Anki's config dicts passed through untyped, on purpose. The scheduler
-config gains keys every Anki release (the FSRS parameters are the obvious
-recent example), and a typed schema would silently drop whatever it didn't
-model - which would also break saveDeckConfig's read-modify-write round trip.
-The query DSL filters plain Mappings, so select/where still work over the
-nested new/rev/lapse objects.
-"""
 import copy
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -23,15 +13,9 @@ DEFAULT_CONFIG_ID = 1
 
 def _config(col: Collection, config_id: int) -> Optional[Dict[str, Any]]:
     """
-    A config by id, or None if there is no such config.
-
-    DeckManager.get_config() cannot be trusted to report absence: it catches
-    NotFoundError and returns None, but the backend's get_deck_config_legacy()
-    doesn't raise - it falls back to the DEFAULT config. So an unknown id came
-    back as config 1, and every existence check here silently passed. PATCH on
-    a bogus id merged into the default preset; DELETE got past the guard and
-    blew up inside remove_config. Same trap as DeckManager.get(default=True),
-    which decks.py already documents.
+    DeckManager.get_config() cannot be trusted to report absence: it catches NotFoundError and
+    returns None, but the backend's get_deck_config_legacy() doesn't raise - it falls back to the
+    DEFAULT config.
     """
     conf = col.decks.get_config(int(config_id))
     if conf is None or int(conf.get("id", 0)) != int(config_id):
@@ -40,7 +24,6 @@ def _config(col: Collection, config_id: int) -> Optional[Dict[str, Any]]:
 
 
 def _merge(base: Dict[str, Any], updates: Dict[str, Any]) -> Dict[str, Any]:
-    """Recursive merge, so PATCH {"new": {"perDay": 40}} keeps the other new/* keys."""
     out = copy.deepcopy(base)
     for key, value in updates.items():
         if isinstance(value, dict) and isinstance(out.get(key), dict):
@@ -56,8 +39,9 @@ def list_deck_configs(col: Collection, wants=None) -> List[Dict[str, Any]]:
 
 
 @as_query_op
-def get_deck_configs_by_ids(col: Collection, ids: Sequence[int],
-                            wants=None) -> List[Dict[str, Any]]:
+def get_deck_configs_by_ids(
+    col: Collection, ids: Sequence[int], wants=None
+) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for cid in ids:
         conf = _config(col, int(cid))
@@ -68,7 +52,6 @@ def get_deck_configs_by_ids(col: Collection, ids: Sequence[int],
 
 @as_query_op
 def get_deck_config_for_deck(col: Collection, deck_id: int) -> Dict[str, Any]:
-    """The config a deck actually uses, following its fallback to the default."""
     if col.decks.get(int(deck_id), default=False) is None:
         raise ResourceNotFoundError("deck", int(deck_id))
     return col.decks.config_dict_for_deck_id(int(deck_id))
@@ -93,16 +76,17 @@ def create_deck_config(col: Collection, data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 @as_collection_op
-def patch_deck_config(col: Collection, config_id: int,
-                      updates: Dict[str, Any]) -> Dict[str, Any]:
+def patch_deck_config(col: Collection, config_id: int, updates: Dict[str, Any]) -> Dict[str, Any]:
     conf = _config(col, int(config_id))
     if conf is None:
         raise ResourceNotFoundError("Deck preset", int(config_id))
     merged = _merge(conf, updates)
     if merged.get("name") != conf.get("name"):
-        ensure_name_free("Preset", merged.get("name"),
-                         [c["name"] for c in col.decks.all_config() if int(c["id"]) != int(config_id)])
-    # The id is the resource's identity, not a settable property.
+        ensure_name_free(
+            "Preset",
+            merged.get("name"),
+            [c["name"] for c in col.decks.all_config() if int(c["id"]) != int(config_id)],
+        )
     merged["id"] = int(config_id)
     col.decks.update_config(merged)
     return col.decks.get_config(int(config_id))
@@ -110,10 +94,6 @@ def patch_deck_config(col: Collection, config_id: int,
 
 @as_collection_op
 def replace_deck_config(col: Collection, conf: Dict[str, Any]) -> bool:
-    """
-    Whole-document write, for AnkiConnect's saveDeckConfig. Unknown id is
-    reported rather than silently creating a config.
-    """
     try:
         config_id = int(conf["id"])
     except (KeyError, TypeError, ValueError):

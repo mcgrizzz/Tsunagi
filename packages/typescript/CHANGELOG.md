@@ -4,6 +4,21 @@ Each version of the TypeScript client, newest first. Its major.minor is
 Tsunagi's: 0.7.x speaks the API of Tsunagi 0.7.x. Patch versions are client
 changes that need no add-on release.
 
+## 0.7.3 (2026-12-22)
+
+Works with the same Tsunagi versions as 0.7.2. The calls and types are the same.
+
+- **Damaged event messages end a listener instead of being ignored:** an event
+  whose name and content disagree, that isn't valid JSON or that lacks what its
+  type promises (such as an unknown sync phase) ends the listeners and watches
+  on that connection with `ProtocolError`. Before, some were skipped, and
+  invalid JSON made the client reconnect again and again.
+- **A watch checks its rows' keys:** a key of the wrong type ends the watch with
+  `ProtocolError`. Before, the watch could report a row as removed when it was
+  still there.
+- **Listening again right after a listener ended** (from its rejected `done`)
+  opens a new connection. Before, the new listener could be left without one.
+
 ## 0.7.2 (2026-10-24)
 
 Needs Tsunagi 0.7.7.

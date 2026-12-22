@@ -5,6 +5,7 @@ release of the same major.minor:
 
     python tools/client_api_matches.py v0.6.0
 """
+
 import copy
 import json
 import subprocess
@@ -18,7 +19,6 @@ PROSE = ("description", "summary")
 
 
 def shape(node: Any) -> Any:
-    """The description without its prose: what a client can depend on."""
     if isinstance(node, dict):
         return {key: shape(value) for key, value in node.items() if key not in PROSE}
     if isinstance(node, list):
@@ -27,8 +27,6 @@ def shape(node: Any) -> Any:
 
 
 def unversioned(description: dict) -> dict:
-    """Without what every release changes: `info` and the add-on version that
-    Versions.addon defaults to."""
     description = copy.deepcopy({**description, "info": None})
     versions = description.get("components", {}).get("schemas", {}).get("Versions", {})
     versions.get("properties", {}).get("addon", {}).pop("default", None)
@@ -40,13 +38,22 @@ def matches(released: dict, current: dict) -> bool:
 
 
 def main(tag: str) -> int:
-    shown = subprocess.run(["git", "show", f"{tag}:{SNAPSHOT}"], cwd=ROOT, check=True,
-                           capture_output=True, text=True, encoding="utf-8")
+    shown = subprocess.run(
+        ["git", "show", f"{tag}:{SNAPSHOT}"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
     released = json.loads(shown.stdout)
     current = json.loads((ROOT / SNAPSHOT).read_text(encoding="utf-8"))
     if not matches(released, current):
-        print(f"The API description differs from {tag}'s beyond its wording: "
-              "this client needs an add-on release.", file=sys.stderr)
+        print(
+            f"The API description differs from {tag}'s beyond its wording: "
+            "this client needs an add-on release.",
+            file=sys.stderr,
+        )
         return 1
     print(f"The API description matches {tag}'s, apart from wording.")
     return 0

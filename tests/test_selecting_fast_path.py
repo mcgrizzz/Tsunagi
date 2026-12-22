@@ -1,23 +1,45 @@
-"""Check optimized selections against the existing glom semantics."""
 import pytest
 from glom import glom
 
 from tsunagi.shared.selecting import _build_spec, parse_select_csv, project_scalars
 
 
-@pytest.mark.parametrize("select", [
-    "id,fields[]", "id,fields[].name", "fields[].(name,ord)",
-    "fields[],fields[].name", "fields[].name,fields[]", "fields[].(name,ord,name)", "fields[].読み",
-    "missing[].name,id,fields[].missing",
-    'fields[name in ["Front"]]', 'fields[name in ["Front","Back"]].ord',
-    'fields[ord in [0]].(name,ord)', 'fields[name in [""]].name',
-])
-@pytest.mark.parametrize("values", [
-    [], [{"name": "Front", "ord": 0, "読み": "よみ"}, {"name": "Back", "ord": 1}],
-    [{}, {"name": None}, {"name": ""}], [{"nested": {"name": "Front"}}],
-    None, 0, False, "text", {}, {"name": "Front"}, [None], [1, "text"],
-    ({"name": "tuple"},), [{"name": [1, 2]}, {"name": {"nested": True}}],
-])
+@pytest.mark.parametrize(
+    "select",
+    [
+        "id,fields[]",
+        "id,fields[].name",
+        "fields[].(name,ord)",
+        "fields[],fields[].name",
+        "fields[].name,fields[]",
+        "fields[].(name,ord,name)",
+        "fields[].読み",
+        "missing[].name,id,fields[].missing",
+        'fields[name in ["Front"]]',
+        'fields[name in ["Front","Back"]].ord',
+        "fields[ord in [0]].(name,ord)",
+        'fields[name in [""]].name',
+    ],
+)
+@pytest.mark.parametrize(
+    "values",
+    [
+        [],
+        [{"name": "Front", "ord": 0, "読み": "よみ"}, {"name": "Back", "ord": 1}],
+        [{}, {"name": None}, {"name": ""}],
+        [{"nested": {"name": "Front"}}],
+        None,
+        0,
+        False,
+        "text",
+        {},
+        {"name": "Front"},
+        [None],
+        [1, "text"],
+        ({"name": "tuple"},),
+        [{"name": [1, 2]}, {"name": {"nested": True}}],
+    ],
+)
 def test_common_and_irregular_shapes_match_glom(select, values):
     obj = {"id": 1, "fields": values, "nested": {"fields": values}}
     nodes = parse_select_csv(select)

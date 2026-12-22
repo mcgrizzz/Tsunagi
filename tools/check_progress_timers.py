@@ -1,4 +1,4 @@
-"""Tsunagi's writes leave no timers behind on Anki's main window (backlog 6.175).
+"""Tsunagi's writes leave no timers behind on Anki's main window.
 
 For each operation run with progress, Anki's ProgressManager makes two timers
 as children of the main window and never deletes them, so a session of writes
@@ -37,10 +37,10 @@ def check(app, shots, base):
     def bound():
         with socket.socket() as s:
             return s.connect_ex(("127.0.0.1", port)) == 0
+
     until(app, bound, 30, "the server never took its port")
 
     def settled():
-        """The main window's child count once Anki is idle and deferred deletes are done."""
         for _ in range(3):
             app.processEvents()
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete.value)
@@ -52,17 +52,24 @@ def check(app, shots, base):
         def send():
             with httpx.Client(timeout=60) as client:
                 for i in range(n):
-                    r = client.post(url + "/v1/notes", json={"deckName": "Default", "noteTypeName": "Basic",
-                                                             "fields": {"Front": f"tsunagi-timers-{i}", "Back": "x"}})
+                    r = client.post(
+                        url + "/v1/notes",
+                        json={
+                            "deckName": "Default",
+                            "noteTypeName": "Basic",
+                            "fields": {"Front": f"tsunagi-timers-{i}", "Back": "x"},
+                        },
+                    )
                     if r.status_code != 200:
                         errors.append(r.status_code)
+
         t = threading.Thread(target=send)
         t.start()
         until(app, lambda: not t.is_alive(), 300, "the writes never finished")
         assert not errors, errors
         until(app, lambda: mw.progress._levels == 0, 30, "an operation never finished")
 
-    writes(3)   # anything made once (the first operation's lazy setup) is made now
+    writes(3)
     before = settled()
     writes(WRITES)
     after = settled()
@@ -78,13 +85,18 @@ def check(app, shots, base):
     mw.progress.start(parent=mw, immediate=True)
     until(app, lambda: mw.progress._show_timer is None, 10, "Anki never showed its progress window")
     mw.progress.finish()
-    until(app, lambda: mw.progress._levels == 0 and mw.progress._win is None, 10,
-          "the progress window never closed")
+    until(
+        app,
+        lambda: mw.progress._levels == 0 and mw.progress._win is None,
+        10,
+        "the progress window never closed",
+    )
     after = settled()
-    assert after == before, f"a shown progress window left {after - before} children on the main window"
+    assert after == before, (
+        f"a shown progress window left {after - before} children on the main window"
+    )
     print("PASS: an operation that showed its progress window leaves nothing", flush=True)
 
-    # Tsunagi's own: the event stream's two timers go when the server stops.
     before = settled()
     for i in range(3):
         done = []
@@ -96,17 +108,20 @@ def check(app, shots, base):
         assert server.server_url(), f"the server didn't start again (restart {i + 1})"
         until(app, bound, 30, "the restarted server never took its port")
     after = settled()
-    assert after == before, f"three server restarts left {after - before} children on the main window"
+    assert after == before, (
+        f"three server restarts left {after - before} children on the main window"
+    )
     print("PASS: restarting the server leaves nothing", flush=True)
 
-    # Whether Anki itself still leaks them, bypassing the workaround: a note for
-    # when Tsunagi can drop it, not a failure.
     progress = mw.progress
     before = settled()
     type(progress).start(progress, parent=mw)
     progress.finish()
     until(app, lambda: progress._levels == 0, 10, "the operation never finished")
-    print(f"NOTE: without the workaround this Anki leaves {settled() - before} timers per operation", flush=True)
+    print(
+        f"NOTE: without the workaround this Anki leaves {settled() - before} timers per operation",
+        flush=True,
+    )
 
 
 if __name__ == "__main__":

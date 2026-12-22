@@ -1,6 +1,3 @@
-"""The bundled FSRS Helper provider (backlog 2b-P) against a stub package shaped
-like the add-on (its modules, entry points and return values as R15 recorded).
-The real add-on is checked by tools/check_fsrs_helper_provider.py."""
 import datetime
 import sys
 import threading
@@ -23,9 +20,11 @@ BASE = "/v1/addons/fsrs_helper/actions"
 class Manager(FakeAddonManager):
     def __init__(self, root):
         super().__init__(root)
-        self.config = {"easy_dates": ["2026-12-25", "2026-10-01"],
-                       "auto_disperse_after_reschedule": False}
-        self.updated = []  # what the add-on's config-updated action received
+        self.config = {
+            "easy_dates": ["2026-12-25", "2026-10-01"],
+            "auto_disperse_after_reschedule": False,
+        }
+        self.updated = []
 
     def getConfig(self, name):
         return dict(self.config) if name == HELPER else None
@@ -45,8 +44,10 @@ class Hook(list):
 
 
 class Stub:
-    """The add-on's entry points. Resets fire on a timer, the way the add-on's
-    on_done callbacks run on the main thread after the call returns."""
+    """
+    Resets fire on a timer, the way the add-on's on_done callbacks run on the main thread after the
+    call returns.
+    """
 
     def __init__(self, mw, manager):
         self.mw, self.manager, self.calls = mw, manager, []
@@ -65,10 +66,27 @@ class Stub:
         self._later()
         return self.result
 
-    def reschedule(self, did, recent=False, filter_flag=False, filtered_cids=None,
-                   easy_specific_due_dates=None, apply_easy_days=False, auto_reschedule=False):
-        self.calls.append(("reschedule", did, recent, filter_flag, filtered_cids,
-                           easy_specific_due_dates, apply_easy_days))
+    def reschedule(
+        self,
+        did,
+        recent=False,
+        filter_flag=False,
+        filtered_cids=None,
+        easy_specific_due_dates=None,
+        apply_easy_days=False,
+        auto_reschedule=False,
+    ):
+        self.calls.append(
+            (
+                "reschedule",
+                did,
+                recent,
+                filter_flag,
+                filtered_cids,
+                easy_specific_due_dates,
+                apply_easy_days,
+            )
+        )
         self._later()
         fut = Future()
         fut.set_result(self.result)
@@ -82,11 +100,16 @@ class Stub:
         return self.today
 
     def install(self, monkeypatch):
-        modules = {"": {}, ".schedule": {}, ".utils": {"sched_current_date": self.sched_current_date},
-                   ".schedule.easy_days": {"easy_days": self.easy_days},
-                   ".schedule.reschedule": {"reschedule": self.reschedule},
-                   ".schedule.schedule_break": {
-                       "_schedule_break_background": self._schedule_break_background}}
+        modules = {
+            "": {},
+            ".schedule": {},
+            ".utils": {"sched_current_date": self.sched_current_date},
+            ".schedule.easy_days": {"easy_days": self.easy_days},
+            ".schedule.reschedule": {"reschedule": self.reschedule},
+            ".schedule.schedule_break": {
+                "_schedule_break_background": self._schedule_break_background
+            },
+        }
         for suffix, attrs in modules.items():
             module = types.ModuleType(HELPER + suffix)
             for k, v in attrs.items():
@@ -104,8 +127,9 @@ def helper(tmp_path, monkeypatch, col, reset_settings):
     hooks = SimpleNamespace(state_did_reset=Hook())
     monkeypatch.setattr(aqt, "gui_hooks", hooks, raising=False)
     monkeypatch.setattr(mw, "addonManager", manager, raising=False)
-    monkeypatch.setattr(mw, "reset", lambda: [fn() for fn in list(hooks.state_did_reset)],
-                        raising=False)
+    monkeypatch.setattr(
+        mw, "reset", lambda: [fn() for fn in list(hooks.state_did_reset)], raising=False
+    )
     monkeypatch.setattr(mw, "progress", SimpleNamespace(finish=lambda: None), raising=False)
 
     def run_in_background(task, on_done):
@@ -123,8 +147,12 @@ def helper(tmp_path, monkeypatch, col, reset_settings):
     stub = Stub(mw, manager)
     stub.install(monkeypatch)
     stub.hooks = hooks
-    reset_settings.update(addon_enabled={f"fsrs_helper/{n}": "undoable" for n in (
-        "easy_days", "set_easy_dates", "reschedule", "schedule_break")})
+    reset_settings.update(
+        addon_enabled={
+            f"fsrs_helper/{n}": "undoable"
+            for n in ("easy_days", "set_easy_dates", "reschedule", "schedule_break")
+        }
+    )
     jobs.reset()
     yield stub
     jobs.reset()
@@ -151,8 +179,12 @@ def test_listed_on_its_addon_and_offers_five_items(client, helper):
     body = client.get(BASE).json()
     assert body["unsupported"] is None
     assert {i["name"]: i["impact"] for i in body["items"]} == {
-        "easy_dates": "read", "easy_days": "undoable", "set_easy_dates": "undoable",
-        "reschedule": "undoable", "schedule_break": "undoable"}
+        "easy_dates": "read",
+        "easy_days": "undoable",
+        "set_easy_dates": "undoable",
+        "reschedule": "undoable",
+        "schedule_break": "undoable",
+    }
     assert all(i["shows_ui"] for i in body["items"] if i["impact"] != "read")
 
 
@@ -171,12 +203,12 @@ def test_easy_days_waits_for_the_add_ons_resets(client, helper, disperse):
     assert snap["result"]["result"] == {"cards": 20, "message": "20 cards rescheduled"}
     assert snap["result"]["settled"] is True
     assert helper.calls == [("easy_days", None)]
-    assert list(helper.hooks.state_did_reset) == []  # watch removed its hook
+    assert list(helper.hooks.state_did_reset) == []
 
 
 def test_missing_chained_reset_is_reported_unsettled(client, helper):
     helper.manager.config["auto_disperse_after_reschedule"] = True
-    helper.resets = 1  # the disperse never ends
+    helper.resets = 1
     snap = run(client, "easy_days")
     assert snap["status"] == "done" and snap["result"]["settled"] is False
 
@@ -191,14 +223,17 @@ def test_fsrs_off_is_refused_before_calling_the_add_on(client, col, helper):
 def test_set_easy_dates_writes_config_and_applies_them(client, col, helper):
     snap = run(client, "set_easy_dates", {"dates": ["2026-09-30", "2026-09-01", "2026-09-29"]})
     assert snap["status"] == "done", snap["error"]
-    assert helper.manager.config["easy_dates"] == ["2026-09-29", "2026-09-30"]  # past dropped
+    assert helper.manager.config["easy_dates"] == ["2026-09-29", "2026-09-30"]
     # The add-on is told, so its in-memory copy cannot save stale dates back.
     assert [c["easy_dates"] for c in helper.manager.updated] == [["2026-09-29", "2026-09-30"]]
     today = col.sched.today
-    _, did, recent, filtered, cids, dues, apply = helper.calls[0]
+    _, did, recent, filtered, _cids, dues, apply = helper.calls[0]
     assert (did, recent, filtered, dues, apply) == (None, False, True, [today + 2, today + 3], True)
-    assert snap["result"]["result"] == {"cards": 20, "message": "20 cards rescheduled",
-                                        "easy_dates": ["2026-09-29", "2026-09-30"]}
+    assert snap["result"]["result"] == {
+        "cards": 20,
+        "message": "20 cards rescheduled",
+        "easy_dates": ["2026-09-29", "2026-09-30"],
+    }
 
 
 def test_clearing_easy_dates_reschedules_nothing(client, helper):
@@ -242,6 +277,7 @@ def test_unsupported_when_missing_disabled_unloaded_or_changed(helper, monkeypat
 
 def test_nothing_done_is_a_refusal():
     from tsunagi.adapters.providers.fsrs_helper import _counted, _then
+
     with pytest.raises(ActionRefused):
         _counted(None)
     with pytest.raises(ActionRefused):

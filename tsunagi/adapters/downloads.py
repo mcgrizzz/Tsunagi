@@ -1,7 +1,5 @@
-"""AnkiConnect download status/errors, with Tsunagi's configured resource limits."""
-
-from ...adapters.settings import settings
-from .errors import MEDIA_DOWNLOAD_FAILED
+from ..shared.compat_errors import MEDIA_DOWNLOAD_FAILED
+from .settings import settings
 
 
 def download_media(url: str) -> bytes:
@@ -30,6 +28,4 @@ def download_media(url: str) -> bytes:
         finally:
             response.close()
     except Exception as exc:
-        # Requests' transport diagnostics belong in the RPC envelope (or the
-        # note's escaped media error), not the dispatcher's generic failure.
         raise ValueError(str(exc)) from exc

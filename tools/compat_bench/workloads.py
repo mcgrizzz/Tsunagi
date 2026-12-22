@@ -1,4 +1,5 @@
 """Equivalent workloads and correctness checks, outside the timed requests."""
+
 from __future__ import annotations
 
 import base64
@@ -8,47 +9,69 @@ from pathlib import Path
 
 
 def digest(value):
-    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return hashlib.sha256(
+        json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
 
 
 def media_bytes(index, kind, size):
     # Small valid fixture headers; Anki stores attachments without decoding them.
     if kind == "picture":
         header = base64.b64decode(
-            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=")
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII="
+        )
     else:
         import struct
+
         samples = bytes(max(2, size - 44))
-        header = (b"RIFF" + struct.pack("<I", 36 + len(samples)) + b"WAVEfmt "
-                  + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 16000, 2, 16)
-                  + b"data" + struct.pack("<I", len(samples)) + samples)
+        header = (
+            b"RIFF"
+            + struct.pack("<I", 36 + len(samples))
+            + b"WAVEfmt "
+            + struct.pack("<IHHIIHH", 16, 1, 1, 8000, 16000, 2, 16)
+            + b"data"
+            + struct.pack("<I", len(samples))
+            + samples
+        )
     marker = hashlib.sha256(f"{kind}:{index}".encode()).digest()
-    return (header + marker * (size // len(marker) + 1))[:max(size, len(header))]
+    return (header + marker * (size // len(marker) + 1))[: max(size, len(header))]
 
 
 def attachments(case):
     if case["kind"] not in ("add_media_new", "add_media_existing"):
         return {}
-    return {f"bench-{i}.{extension}": media_bytes(i, kind, case["media_bytes"])
-            for i in range(case["size"])
-            for kind, extension in (("picture", "png"), ("audio", "wav"))}
+    return {
+        f"bench-{i}.{extension}": media_bytes(i, kind, case["media_bytes"])
+        for i in range(case["size"])
+        for kind, extension in (("picture", "png"), ("audio", "wav"))
+    }
 
 
 def note_spec(index, media):
-    note = {"modelName": "Basic", "deckName": "Default",
-            "fields": {"Front": f"bulk-benchmark-{index}", "Back": f"meaning-{index}"},
-            "tags": ["bulk_benchmark"], "options": {"allowDuplicate": False}}
+    note = {
+        "modelName": "Basic",
+        "deckName": "Default",
+        "fields": {"Front": f"bulk-benchmark-{index}", "Back": f"meaning-{index}"},
+        "tags": ["bulk_benchmark"],
+        "options": {"allowDuplicate": False},
+    }
     for kind, extension in (("picture", "png"), ("audio", "wav")):
         name = f"bench-{index}.{extension}"
         if name in media:
-            note[kind] = [{"filename": name, "data": base64.b64encode(media[name]).decode(),
-                           "fields": ["Back"]}]
+            note[kind] = [
+                {
+                    "filename": name,
+                    "data": base64.b64encode(media[name]).decode(),
+                    "fields": ["Back"],
+                }
+            ]
     return note
 
 
 def seed_collection(col, case):
     from .workflows import KINDS
     from .workflows import seed_collection as seed_workflow
+
     if case["kind"] in KINDS:
         return seed_workflow(col, case)
     if case["kind"] == "read_cards":
@@ -68,12 +91,16 @@ class Workload:
         self.case = case
         self.implementation = implementation
         self.media = attachments(case)
-        self.notes = ([] if case["kind"] == "read_cards" else
-                      [note_spec(i, self.media) for i in range(case["size"])])
+        self.notes = (
+            []
+            if case["kind"] == "read_cards"
+            else [note_spec(i, self.media) for i in range(case["size"])]
+        )
 
     def run(self, request):
         if self.implementation == "native":
             from .native import run
+
             return run(self, request)
         if self.case["kind"] != "read_cards":
             return request("addNotes", {"notes": self.notes})
@@ -81,7 +108,7 @@ class Workload:
         batch = self.case["batch"] or len(ids) or 1
         cards = []
         for start in range(0, len(ids), batch):
-            cards.extend(request("cardsInfo", {"cards": ids[start:start + batch]}))
+            cards.extend(request("cardsInfo", {"cards": ids[start : start + batch]}))
         return cards
 
     def verify(self, col, result):
@@ -92,6 +119,7 @@ class Workload:
         if self.case["kind"] == "read_cards":
             if self.implementation == "native":
                 from .native import canonical_cards
+
                 result = canonical_cards(result)
             ids = [card["cardId"] for card in result]
             assert len(set(ids)) == size, "duplicate returned card IDs"
@@ -119,4 +147,5 @@ class Workload:
 
 def make_workload(case, implementation):
     from .workflows import KINDS, Workflow
+
     return (Workflow if case["kind"] in KINDS else Workload)(case, implementation)

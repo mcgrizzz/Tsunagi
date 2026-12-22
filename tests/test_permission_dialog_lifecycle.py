@@ -1,8 +1,3 @@
-"""Real Qt regressions for HTTP waiters that outlive their permission dialogs.
-
-Optional: install PyQt6 to run these without a display or an Anki GUI process.
-"""
-
 import sys
 import threading
 from types import SimpleNamespace
@@ -57,11 +52,11 @@ def qt_host(monkeypatch):
             shown.set()
 
     host = SimpleNamespace(taskman=Taskman(), windowIcon=gui.QIcon)
-    # Imported before aqt.mw is swapped, or ops would keep the stand-in after the test.
     import tsunagi.adapters.ops  # noqa: F401
+
     monkeypatch.setattr(aqt, "mw", host)
     monkeypatch.setattr("tsunagi.adapters.ops.mw", host)
-    on_shown = []  # what a test does once the dialog is up, run inside its own loop
+    on_shown = []
 
     class Dialog(widgets.QDialog):
         def __init__(self, parent):
@@ -75,13 +70,30 @@ def qt_host(monkeypatch):
                 core.QTimer.singleShot(0, lambda act=act: act(self))
             on_shown.clear()
 
-    monkeypatch.setitem(sys.modules, "aqt.qt", SimpleNamespace(
-        QMessageBox=MessageBox, QCheckBox=widgets.QCheckBox, Qt=core.Qt, QDialog=Dialog,
-        QComboBox=widgets.QComboBox, QDialogButtonBox=widgets.QDialogButtonBox,
-        QHBoxLayout=widgets.QHBoxLayout, QLabel=widgets.QLabel, QVBoxLayout=widgets.QVBoxLayout,
-    ))
-    yield SimpleNamespace(app=app, core=core, dialogs=dialogs, rejection_threads=rejection_threads,
-                          events=events, shown=shown, on_shown=on_shown)
+    monkeypatch.setitem(
+        sys.modules,
+        "aqt.qt",
+        SimpleNamespace(
+            QMessageBox=MessageBox,
+            QCheckBox=widgets.QCheckBox,
+            Qt=core.Qt,
+            QDialog=Dialog,
+            QComboBox=widgets.QComboBox,
+            QDialogButtonBox=widgets.QDialogButtonBox,
+            QHBoxLayout=widgets.QHBoxLayout,
+            QLabel=widgets.QLabel,
+            QVBoxLayout=widgets.QVBoxLayout,
+        ),
+    )
+    yield SimpleNamespace(
+        app=app,
+        core=core,
+        dialogs=dialogs,
+        rejection_threads=rejection_threads,
+        events=events,
+        shown=shown,
+        on_shown=on_shown,
+    )
     for dialog in dialogs:
         dialog.close()
         dialog.deleteLater()
@@ -96,7 +108,6 @@ def test_expired_request_closes_its_active_dialog_on_ui_thread(qt_host, monkeypa
     original_wait = ops._wait
 
     def wait_after_visible(done, box, timeout, what, result_on_main=False):
-        # Cold Qt/font initialization must not consume the active-dialog deadline.
         assert qt.shown.wait(timeout=5)
         return original_wait(done, box, 0.01, what, result_on_main)
 
@@ -107,13 +118,13 @@ def test_expired_request_closes_its_active_dialog_on_ui_thread(qt_host, monkeypa
         for dialog in qt.dialogs:
             dialog.reject()
 
-    # A broken implementation must fail promptly, not hang pytest in msg.exec().
     guard = qt.core.QTimer()
     guard.setSingleShot(True)
     guard.timeout.connect(release_orphan)
     guard.start(10000)
-    worker = threading.Thread(target=lambda: results.append(
-        ask_permission_dialog("https://timeout.test", timeout=0.2)))
+    worker = threading.Thread(
+        target=lambda: results.append(ask_permission_dialog("https://timeout.test", timeout=0.2))
+    )
     worker.start()
     try:
         while worker.is_alive():
@@ -132,10 +143,10 @@ def test_expired_request_closes_its_active_dialog_on_ui_thread(qt_host, monkeypa
 
 def test_expired_queued_request_never_opens_a_dialog(qt_host):
     results = []
-    worker = threading.Thread(target=lambda: results.append(
-        ask_permission_dialog("https://queued.test", timeout=0.01)))
+    worker = threading.Thread(
+        target=lambda: results.append(ask_permission_dialog("https://queued.test", timeout=0.01))
+    )
     worker.start()
-    # Deliberately hold the UI queue until the HTTP waiter has expired.
     worker.join(timeout=2)
     assert not worker.is_alive()
     assert results == [PermissionDecision()]
@@ -143,15 +154,20 @@ def test_expired_queued_request_never_opens_a_dialog(qt_host):
     assert qt_host.dialogs == []
 
 
-# The access prompt (6.124), on real Qt widgets.
 def answer_access(qt, act, request=None):
-    """Show the access prompt, run `act(dialog)` on the UI thread once it's up, return the answer."""
     from tsunagi.adapters.access_requests import AccessAsk
     from tsunagi.adapters.dialogs import ask_access_dialog
-    request = request or AccessAsk(origin="https://site.test", name="site.test", address=None, existing=None,
-                                   roles=[("default", "Default"), ("read_only", "Read-only")], role="default")
+
+    request = request or AccessAsk(
+        origin="https://site.test",
+        name="site.test",
+        address=None,
+        existing=None,
+        roles=[("default", "Default"), ("read_only", "Read-only")],
+        role="default",
+    )
     results = []
-    qt.on_shown.append(act)  # the dialog runs its own loop: act from inside it
+    qt.on_shown.append(act)
     worker = threading.Thread(target=lambda: results.append(ask_access_dialog(request, timeout=5)))
     worker.start()
     while worker.is_alive():
@@ -170,6 +186,7 @@ def test_allow_answers_the_role_chosen(qt_host):
     def act(dialog):
         dialog.findChild(widgets.QComboBox).setCurrentIndex(1)
         button(dialog, "Allow", widgets).click()
+
     decision = answer_access(qt_host, act)
     assert (decision.accepted, decision.role, decision.ignore) == (True, "read_only", False)
 
@@ -183,8 +200,11 @@ def test_enter_doesnt_allow(qt_host):
         assert button(dialog, "Don't allow", widgets).isDefault()
         assert not button(dialog, "Allow", widgets).isDefault()
         for kind in (core.QEvent.Type.KeyPress, core.QEvent.Type.KeyRelease):
-            widgets.QApplication.sendEvent(dialog, gui.QKeyEvent(kind, core.Qt.Key.Key_Return,
-                                                                 core.Qt.KeyboardModifier.NoModifier))
+            widgets.QApplication.sendEvent(
+                dialog,
+                gui.QKeyEvent(kind, core.Qt.Key.Key_Return, core.Qt.KeyboardModifier.NoModifier),
+            )
+
     assert not answer_access(qt_host, act).accepted
 
 
@@ -194,6 +214,7 @@ def test_dont_ask_again_with_dont_allow(qt_host):
     def act(dialog):
         dialog.findChild(widgets.QCheckBox).setChecked(True)
         button(dialog, "Don't allow", widgets).click()
+
     decision = answer_access(qt_host, act)
     assert (decision.accepted, decision.ignore) == (False, True)
 
@@ -202,16 +223,27 @@ def test_a_program_is_shown_unchecked_and_its_text_escaped(qt_host):
     from PyQt6 import QtWidgets as widgets
 
     from tsunagi.adapters.access_requests import AccessAsk
+
     seen = []
 
     def act(dialog):
         seen.extend(label.text() for label in dialog.findChildren(widgets.QLabel))
         dialog.reject()
-    answer_access(qt_host, act, AccessAsk(origin=None, name="<i>Yomine</i>", address="192.168.1.5",
-                                          existing=("<i>Yomine</i>", "Read-only", False),
-                                          roles=[("default", "Default")], role="default"))
+
+    answer_access(
+        qt_host,
+        act,
+        AccessAsk(
+            origin=None,
+            name="<i>Yomine</i>",
+            address="192.168.1.5",
+            existing=("<i>Yomine</i>", "Read-only", False),
+            roles=[("default", "Default")],
+            role="default",
+        ),
+    )
     text = " ".join(seen)
     assert "&lt;i&gt;Yomine&lt;/i&gt;" in text and "<i>" not in text
     assert "192.168.1.5" in text and "can't check" in text and "new key" in text
     assert "asking for access again" in text and "turned off" in text and "back on" in text
-    assert "<b>Read-only</b>" in text  # the role it has, before the list of the one it gets
+    assert "<b>Read-only</b>" in text

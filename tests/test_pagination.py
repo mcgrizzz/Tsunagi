@@ -5,8 +5,8 @@ import pytest
 
 from tsunagi.shared.pagination import decode_cursor, encode_cursor, paginate_keyset
 
-ROWS = [{"id": i} for i in range(1, 11)]  # ids 1..10
-KEY = lambda r: r["id"]  # noqa: E731
+ROWS = [{"id": i} for i in range(1, 11)]
+KEY = lambda r: r["id"]
 
 
 class TestCursor:
@@ -21,11 +21,24 @@ class TestCursor:
         with pytest.raises(ValueError, match="Invalid pagination cursor"):
             decode_cursor(cursor)
 
-    @pytest.mark.parametrize("state", [
-        None, [], 42, "text", {}, {"last_key": None}, {"last_key": True},
-        {"last_key": 1.5}, {"last_key": "42"}, {"last_key": []},
-        {"last_key": -1}, {"last_key": 2**63}, {"last_key": 1, "extra": 2},
-    ])
+    @pytest.mark.parametrize(
+        "state",
+        [
+            None,
+            [],
+            42,
+            "text",
+            {},
+            {"last_key": None},
+            {"last_key": True},
+            {"last_key": 1.5},
+            {"last_key": "42"},
+            {"last_key": []},
+            {"last_key": -1},
+            {"last_key": 2**63},
+            {"last_key": 1, "extra": 2},
+        ],
+    )
     def test_invalid_id_state_is_rejected(self, state):
         cursor = base64.urlsafe_b64encode(json.dumps(state).encode()).decode()
         with pytest.raises(ValueError, match="Invalid pagination cursor"):

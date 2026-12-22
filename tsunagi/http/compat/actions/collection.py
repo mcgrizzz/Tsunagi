@@ -1,8 +1,3 @@
-"""AnkiConnect profile and collection actions.
-
-Profile actions share native adapters. Package actions use Anki's compatibility
-APIs to retain the installed version's import/export behavior and raw arguments.
-"""
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -14,6 +9,7 @@ from ....adapters.anki.collection import (
     reload_collection,
     sync_collection,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -32,12 +28,12 @@ class ImportPackageParams(BaseModel):
 
 
 @registry.register("getProfiles", permission="read:collection")
-def ac_getProfiles(params: Optional[Dict[str, Any]] = None) -> List[str]:
+def ac_getProfiles(_params: Optional[Dict[str, Any]] = None) -> List[str]:
     return list_profiles()
 
 
 @registry.register("getActiveProfile", permission="read:collection")
-def ac_getActiveProfile(params: Optional[Dict[str, Any]] = None) -> Optional[str]:
+def ac_getActiveProfile(_params: Optional[Dict[str, Any]] = None) -> Optional[str]:
     return active_profile()
 
 
@@ -47,13 +43,13 @@ def ac_loadProfile(p: LoadProfileParams) -> bool:
 
 
 @registry.register("sync", permission="sync")
-def ac_sync(params: Optional[Dict[str, Any]] = None) -> None:
+def ac_sync(_params: Optional[Dict[str, Any]] = None) -> None:
     sync_collection()
     return None
 
 
 @registry.register("reloadCollection", permission="manage")
-def ac_reloadCollection(params: Optional[Dict[str, Any]] = None) -> None:
+def ac_reloadCollection(_params: Optional[Dict[str, Any]] = None) -> None:
     reload_collection()
     return None
 
@@ -62,7 +58,7 @@ def ac_reloadCollection(params: Optional[Dict[str, Any]] = None) -> None:
 def ac_exportPackage(p: ExportPackageParams) -> bool:
     from ....adapters.anki.compat import export_package_legacy
 
-    return export_package_legacy(p.deck, p.path, p.includeSched)
+    return export_package_legacy(p.deck, p.path, on_or_off(p.includeSched, "includeSched"))
 
 
 @registry.register("importPackage", params=ImportPackageParams, permission="manage")

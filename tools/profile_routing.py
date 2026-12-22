@@ -1,11 +1,3 @@
-"""Temporary live routing measurements, installed from Anki's debug console.
-
-Execute this file with runpy.run_path(). Call stop_routing_profile() in the
-returned namespace to restore the original functions. No collection writes.
-Metrics go to routing_profile.jsonl beside this script; no card content is logged.
-Restarting Anki also removes the instrumentation. Use on a disposable profile.
-"""
-
 import contextvars
 import functools
 import json
@@ -139,7 +131,6 @@ def _profile_execute(*args, **kwargs):
 
 
 def stop_routing_profile():
-    """Restore functions after all measured requests have finished."""
     for module, name, original in reversed(_patches):
         setattr(module, name, original)
     _patches.clear()

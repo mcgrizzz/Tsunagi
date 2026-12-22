@@ -1,5 +1,3 @@
-"""GUI validation and storage must precede unreachable network requests."""
-
 from pathlib import Path
 
 import pytest
@@ -11,14 +9,18 @@ from test_compat_downloads import download_url as download_url
 
 def spec(url):
     return {
-        "deckName": "Default", "modelName": "Basic", "fields": {"Front": "GUI media probe"},
+        "deckName": "Default",
+        "modelName": "Basic",
+        "fields": {"Front": "GUI media probe"},
         "audio": {"filename": "suffix.mp3", "url": url + "/200/declared", "fields": ["Front"]},
     }
 
 
 @pytest.mark.parametrize("action", ["guiAddCards", "guiAddNoteSetData"])
 @pytest.mark.parametrize("invalid", ["deck", "model", "fields"])
-def test_gui_validation_prevents_download(client, col, add_dialog, download_url, download_requests, action, invalid):
+def test_gui_validation_prevents_download(
+    client, col, add_dialog, download_url, download_requests, action, invalid
+):
     note = spec(download_url)
     if invalid == "deck":
         note["deckName"] = "Missing GUI media deck"
@@ -35,7 +37,11 @@ def test_gui_validation_prevents_download(client, col, add_dialog, download_url,
 
 
 def test_partial_editor_change_precedes_error_without_download(
-    client, col, add_dialog, download_url, download_requests,
+    client,
+    col,
+    add_dialog,
+    download_url,
+    download_requests,
 ):
     note = spec(download_url)
     note["fields"] = {"Front": "earlier change", "missing": "bad"}
@@ -47,7 +53,9 @@ def test_partial_editor_change_precedes_error_without_download(
     assert list(Path(col.media.dir()).iterdir()) == []
 
 
-def test_append_tag_failure_precedes_download(client, col, add_dialog, download_url, download_requests):
+def test_append_tag_failure_precedes_download(
+    client, col, add_dialog, download_url, download_requests
+):
     note = spec(download_url)
     note["tags"] = {}
     reply = rpc(client, "guiAddNoteSetData", note=note, append=True)
@@ -59,11 +67,17 @@ def test_append_tag_failure_precedes_download(client, col, add_dialog, download_
 
 @pytest.mark.parametrize("change", ["close", "replace_note", "replace_dialog"])
 def test_changed_editor_stops_download_chain(
-    client, col, add_dialog, monkeypatch, download_url, download_requests, change,
+    client,
+    col,
+    add_dialog,
+    monkeypatch,
+    download_url,
+    download_requests,
+    change,
 ):
     from types import SimpleNamespace
 
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     fetch = downloads.download_media
     replacement = col.new_note(col.models.by_name("Basic"))
@@ -76,14 +90,22 @@ def test_changed_editor_stops_download_chain(
         elif change == "replace_note":
             add_dialog.editor.note = replacement
         else:
-            add_dialog.registry["AddCards"] = (None, SimpleNamespace(editor=SimpleNamespace(note=replacement)))
+            add_dialog.registry["AddCards"] = (
+                None,
+                SimpleNamespace(editor=SimpleNamespace(note=replacement)),
+            )
         return data
 
     monkeypatch.setattr(downloads, "download_media", fetch_then_change_dialog)
     note = spec(download_url)
-    note["audio"] = [note["audio"], {
-        "filename": "second.mp3", "url": download_url + "/200/undeclared", "fields": ["Front"],
-    }]
+    note["audio"] = [
+        note["audio"],
+        {
+            "filename": "second.mp3",
+            "url": download_url + "/200/undeclared",
+            "fields": ["Front"],
+        },
+    ]
     reply = rpc(client, "guiAddNoteSetData", note=note)
     assert reply == {"result": {"error": "Add Note dialog is not open", "code": 1}, "error": None}
     assert download_requests == ["/200/declared"]
@@ -95,9 +117,16 @@ def test_changed_editor_stops_download_chain(
 @pytest.mark.parametrize("action", ["guiAddCards", "guiAddNoteSetData"])
 @pytest.mark.parametrize("fatal", [False, True])
 def test_gui_storage_result_controls_next_download(
-    client, col, add_dialog, monkeypatch, download_url, download_requests, action, fatal,
+    client,
+    col,
+    add_dialog,
+    monkeypatch,
+    download_url,
+    download_requests,
+    action,
+    fatal,
 ):
-    from tsunagi.http.compat import downloads
+    from tsunagi.adapters import downloads
 
     events = []
     write = col.media.write_data

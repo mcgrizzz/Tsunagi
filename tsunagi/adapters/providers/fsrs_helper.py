@@ -1,13 +1,10 @@
 """
-FSRS Helper (AnkiWeb 759844606) as an add-on action provider (backlog 2b-P,
-R15). The add-on does not register itself, so this calls its modules
-directly: only once Anki has loaded it (never importing it ourselves), and
-only while each entry point has the parameters it was tested with. Anything
-else makes the provider unsupported; nothing half-runs.
+FSRS Helper (AnkiWeb 759844606) does not register itself.
 
-Tested with the AnkiWeb build whose `mod` is 1778741397 (May 2026), which
-matches upstream main as of 2026-09-27.
+Tested with the AnkiWeb build whose `mod` is 1778741397 (May 2026), which matches upstream main as
+of 2026-09-27.
 """
+
 from __future__ import annotations
 
 import datetime
@@ -21,19 +18,24 @@ from typing import Any, Callable, Dict, List, Optional
 from ..addon_actions import ActionRefused, Registry
 
 ADDON_ID = "759844606"
-# module -> function -> parameter names, as tested
 _ENTRY_POINTS = {
     "schedule.easy_days": {"easy_days": ["did"]},
-    "schedule.reschedule": {"reschedule": [
-        "did", "recent", "filter_flag", "filtered_cids", "easy_specific_due_dates",
-        "apply_easy_days", "auto_reschedule"]},
+    "schedule.reschedule": {
+        "reschedule": [
+            "did",
+            "recent",
+            "filter_flag",
+            "filtered_cids",
+            "easy_specific_due_dates",
+            "apply_easy_days",
+            "auto_reschedule",
+        ]
+    },
     "schedule.schedule_break": {"_schedule_break_background": ["did", "break_days", "spread_days"]},
     "utils": {"sched_current_date": []},
 }
 _DECK = {"type": "integer", "description": "Deck id; all decks when omitted"}
 
-# mw.reset() calls to wait for after the current action (see _watch). One
-# job runs at a time, so one counter is enough.
 _resets = 0
 
 
@@ -43,6 +45,7 @@ class _Unavailable(Exception):
 
 def _mw() -> Any:
     from aqt import mw
+
     return mw
 
 
@@ -64,7 +67,8 @@ def _modules() -> Dict[str, Any]:
             found = getattr(mods[name], fn, None)
             if not callable(found) or list(inspect.signature(found).parameters) != params:
                 raise _Unavailable(
-                    f"this version of FSRS Helper is not supported ({name}.{fn} changed)")
+                    f"this version of FSRS Helper is not supported ({name}.{fn} changed)"
+                )
     return mods
 
 
@@ -77,11 +81,13 @@ def _available() -> Optional[str]:
 
 
 def _watch() -> Callable[[float], bool]:
-    """Count mw.reset() calls from before the action: each entry point ends
-    with one, plus one for the add-on's chained disperse when its
-    auto_disperse_after_reschedule is on (verified, 2b-P)."""
+    """
+    Each entry point ends with one mw.reset(), plus one for the add-on's chained disperse when its
+    auto_disperse_after_reschedule is on (verified).
+    """
     global _resets
     from aqt import gui_hooks
+
     mw = _mw()
     _resets = 0
     cond = threading.Condition()
@@ -100,6 +106,7 @@ def _watch() -> Callable[[float], bool]:
                 return cond.wait_for(lambda: seen[0] >= _resets, timeout)
         finally:
             mw.taskman.run_on_main(lambda: gui_hooks.state_did_reset.remove(on_reset))
+
     return wait
 
 
@@ -138,11 +145,10 @@ def _then(fut: Optional[Future], fn: Callable[[Any], Any]) -> Future:
             out.set_result(fn(f.result()))
         except BaseException as exc:
             out.set_exception(exc)
+
     fut.add_done_callback(done)
     return out
 
-
-# ---- actions (main thread) ----
 
 def easy_dates() -> List[str]:
     return sorted(_config().get("easy_dates") or [])
@@ -151,7 +157,7 @@ def easy_dates() -> List[str]:
 def easy_days() -> Dict[str, Any]:
     mods = _require_fsrs()
     _expect_resets()
-    # Blocks the main thread until done, as from the menu (R15).
+    # Blocks the main thread until done, as from the menu.
     return _counted(mods["schedule.easy_days"].easy_days(None))
 
 
@@ -176,11 +182,16 @@ def set_easy_dates(dates: List[str]) -> Any:
     dues = [mw.col.sched.today + (datetime.date.fromisoformat(d) - today).days for d in keep]
     cids = mw.col.db.list(f"""SELECT id FROM cards
         WHERE data != '' AND json_extract(data, '$.s') IS NOT NULL
-        AND CASE WHEN odid==0 THEN due ELSE odue END IN ({','.join(map(str, dues))})""")
+        AND CASE WHEN odid==0 THEN due ELSE odue END IN ({",".join(map(str, dues))})""")
     undo = mw.col.add_custom_undo_entry("Easy Days")
     fut = mods["schedule.reschedule"].reschedule(
-        None, recent=False, filter_flag=True, filtered_cids=set(cids),
-        easy_specific_due_dates=dues, apply_easy_days=True)
+        None,
+        recent=False,
+        filter_flag=True,
+        filtered_cids=set(cids),
+        easy_specific_due_dates=dues,
+        apply_easy_days=True,
+    )
     mw.col.merge_undo_entries(undo)
     _expect_resets()
     return _then(fut, lambda r: {**_counted(r), "easy_dates": keep})
@@ -198,8 +209,6 @@ def schedule_break(break_days: int, spread_days: int, deck: Optional[int] = None
     mw = _mw()
     out: Future = Future()
 
-    # The add-on's on_done without its tooltips; the dialogs it asks first
-    # are the parameters.
     def on_done(fut: Future) -> None:
         mw.progress.finish()
         try:
@@ -209,48 +218,107 @@ def schedule_break(break_days: int, spread_days: int, deck: Optional[int] = None
             return
         if result["count"]:
             mw.reset()
-        out.set_result({"cards": result["count"], "skipped": result.get("skipped", 0),
-                        "break_days": break_days, "spread_days": spread_days})
+        out.set_result(
+            {
+                "cards": result["count"],
+                "skipped": result.get("skipped", 0),
+                "break_days": break_days,
+                "spread_days": spread_days,
+            }
+        )
 
     mw.taskman.run_in_background(
         lambda: mods["schedule.schedule_break"]._schedule_break_background(
-            deck, break_days, spread_days),
-        on_done)
-    return out  # resolves after its reset, so nothing to wait for
+            deck, break_days, spread_days
+        ),
+        on_done,
+    )
+    return out
 
 
 def provide(registry: Registry) -> None:
     registry.provide(
-        "fsrs_helper", "FSRS Helper", addon=ADDON_ID, available=_available, watch=_watch,
+        "fsrs_helper",
+        "FSRS Helper",
+        addon=ADDON_ID,
+        available=_available,
+        watch=_watch,
         actions=[
-            {"name": "easy_dates", "title": "Easy dates", "impact": "read", "run": easy_dates,
-             "description": "The dates set in FSRS Helper's Easy Days for specific dates."},
-            {"name": "easy_days", "title": "Apply easy days", "impact": "undoable", "run": easy_days,
-             "shows_ui": True,
-             "description": "Reschedule cards due in the next 35 days so fewer land on "
-                            "easy days. Applies to all decks."},
-            {"name": "set_easy_dates", "title": "Set easy dates", "impact": "undoable",
-             "run": set_easy_dates, "shows_ui": True,
-             "description": "Replace the easy dates, then reschedule the cards due on them, "
-                            "like the add-on's Apply button. Past dates are dropped.",
-             "params": {"dates": {"type": "dates", "required": True,
-                                  "description": "Dates as YYYY-MM-DD; an empty list clears them"}}},
-            {"name": "reschedule", "title": "Reschedule cards", "impact": "undoable",
-             "run": reschedule, "shows_ui": True,
-             "description": "Recompute due dates from FSRS for all cards or one deck, or only "
-                            "for cards reviewed in the last days (the add-on's setting, 7 by "
-                            "default).",
-             "params": {"deck": _DECK,
-                        "recent": {"type": "boolean", "default": False,
-                                   "description": "Only recently reviewed cards"}}},
-            {"name": "schedule_break", "title": "Schedule a break", "impact": "undoable",
-             "run": schedule_break, "shows_ui": True,
-             "description": "Move reviews due during a break to the days after it. The "
-                            "add-on's confirmation dialog is not shown.",
-             "params": {"break_days": {"type": "integer", "default": 3, "min": 1, "max": 60,
-                                       "description": "Days off"},
-                        "spread_days": {"type": "integer", "default": 7, "min": 1, "max": 180,
-                                        "description": "Days after the break to spread the "
-                                                       "reviews over"},
-                        "deck": _DECK}},
-        ])
+            {
+                "name": "easy_dates",
+                "title": "Easy dates",
+                "impact": "read",
+                "run": easy_dates,
+                "description": "The dates set in FSRS Helper's Easy Days for specific dates.",
+            },
+            {
+                "name": "easy_days",
+                "title": "Apply easy days",
+                "impact": "undoable",
+                "run": easy_days,
+                "shows_ui": True,
+                "description": "Reschedule cards due in the next 35 days so fewer land on "
+                "easy days. Applies to all decks.",
+            },
+            {
+                "name": "set_easy_dates",
+                "title": "Set easy dates",
+                "impact": "undoable",
+                "run": set_easy_dates,
+                "shows_ui": True,
+                "description": "Replace the easy dates, then reschedule the cards due on them, "
+                "like the add-on's Apply button. Past dates are dropped.",
+                "params": {
+                    "dates": {
+                        "type": "dates",
+                        "required": True,
+                        "description": "Dates as YYYY-MM-DD; an empty list clears them",
+                    }
+                },
+            },
+            {
+                "name": "reschedule",
+                "title": "Reschedule cards",
+                "impact": "undoable",
+                "run": reschedule,
+                "shows_ui": True,
+                "description": "Recompute due dates from FSRS for all cards or one deck, or only "
+                "for cards reviewed in the last days (the add-on's setting, 7 by "
+                "default).",
+                "params": {
+                    "deck": _DECK,
+                    "recent": {
+                        "type": "boolean",
+                        "default": False,
+                        "description": "Only recently reviewed cards",
+                    },
+                },
+            },
+            {
+                "name": "schedule_break",
+                "title": "Schedule a break",
+                "impact": "undoable",
+                "run": schedule_break,
+                "shows_ui": True,
+                "description": "Move reviews due during a break to the days after it. The "
+                "add-on's confirmation dialog is not shown.",
+                "params": {
+                    "break_days": {
+                        "type": "integer",
+                        "default": 3,
+                        "min": 1,
+                        "max": 60,
+                        "description": "Days off",
+                    },
+                    "spread_days": {
+                        "type": "integer",
+                        "default": 7,
+                        "min": 1,
+                        "max": 180,
+                        "description": "Days after the break to spread the reviews over",
+                    },
+                    "deck": _DECK,
+                },
+            },
+        ],
+    )

@@ -1,12 +1,17 @@
-"""include=total: how many rows the query matches, across all pages (backlog 8.1)."""
 import pytest
 
 
 @pytest.fixture()
 def data(client, col, answer_cards):
-    notes = [{"noteTypeName": "Basic (and reversed card)" if i % 3 == 0 else "Basic",
-              "deckName": "Default" if i % 2 else "Mining", "tags": ["even"] if i % 2 == 0 else [],
-              "fields": {"Front": f"w{i:02}", "Back": "x"}} for i in range(10)]
+    notes = [
+        {
+            "noteTypeName": "Basic (and reversed card)" if i % 3 == 0 else "Basic",
+            "deckName": "Default" if i % 2 else "Mining",
+            "tags": ["even"] if i % 2 == 0 else [],
+            "fields": {"Front": f"w{i:02}", "Back": "x"},
+        }
+        for i in range(10)
+    ]
     client.post("/v1/decks", json={"name": "Mining"})
     assert client.post("/v1/notes", json=notes).json()["failed"] == []
     answer_cards(6, "good")
@@ -15,23 +20,28 @@ def data(client, col, answer_cards):
 
 
 def every(client, path, **params):
-    """All matching rows, the slow way: unpaged, ids only."""
     return client.get(path, params={**params, "select": "id"}).json()["items"]
 
 
-@pytest.mark.parametrize("path,params", [
-    ("/v1/cards", {}),                                        # count(*)
-    ("/v1/cards", {"search": "deck:Mining"}),                 # the search's ids
-    ("/v1/cards", {"where": "reps>=1"}),                      # count(*) with the clause in SQL
-    ("/v1/cards", {"search": "tag:even", "where": "reps>=1"}),
-    ("/v1/cards", {"where": 'deck_name=="Default"'}),         # not a column: counted from the rows
-    ("/v1/notes", {"where": "first_field==\"w03\""}),         # a checksum superset: counted from the rows
-    ("/v1/reviews", {"search": "deck:Mining"}),               # reviews: the search as cid in (...)
-    ("/v1/reviews", {"distinct_on": "card_id"}),
-    ("/v1/reviews", {"search": "deck:Default", "distinct_on": "card_id", "where": "rating==1"}),
-    ("/v1/decks", {}),
-    ("/v1/note-types", {"where": 'name~="basic"'}),
-])
+@pytest.mark.parametrize(
+    "path,params",
+    [
+        ("/v1/cards", {}),
+        ("/v1/cards", {"search": "deck:Mining"}),
+        ("/v1/cards", {"where": "reps>=1"}),
+        ("/v1/cards", {"search": "tag:even", "where": "reps>=1"}),
+        ("/v1/cards", {"where": 'deck_name=="Default"'}),
+        (
+            "/v1/notes",
+            {"where": 'first_field=="w03"'},
+        ),
+        ("/v1/reviews", {"search": "deck:Mining"}),
+        ("/v1/reviews", {"distinct_on": "card_id"}),
+        ("/v1/reviews", {"search": "deck:Default", "distinct_on": "card_id", "where": "rating==1"}),
+        ("/v1/decks", {}),
+        ("/v1/note-types", {"where": 'name~="basic"'}),
+    ],
+)
 def test_total_is_every_matching_row(client, data, path, params):
     body = client.get(path, params={**params, "include": "total", "limit": 2}).json()
     assert body["total"] == len(every(client, path, **params)), body
@@ -68,13 +78,26 @@ def test_a_bad_search_is_still_a_400(client, data):
     assert r.status_code == 400
 
 
-@pytest.mark.parametrize("method,path,kwargs", [
-    ("get", "/v1/cards", {"params": {"include": "totals"}}),
-    ("post", "/v1/cards/query", {"json": {"include": "total,cards"}}),
-    ("post", "/v1/notes:upsert", {"params": {"include": "duplicate_ids"},
-                                  "json": {"noteTypeName": "Basic", "deckName": "Default", "fields": {"Front": "x"},
-                                           "match": {"field": "Front"}}}),
-])
+@pytest.mark.parametrize(
+    "method,path,kwargs",
+    [
+        ("get", "/v1/cards", {"params": {"include": "totals"}}),
+        ("post", "/v1/cards/query", {"json": {"include": "total,cards"}}),
+        (
+            "post",
+            "/v1/notes:upsert",
+            {
+                "params": {"include": "duplicate_ids"},
+                "json": {
+                    "noteTypeName": "Basic",
+                    "deckName": "Default",
+                    "fields": {"Front": "x"},
+                    "match": {"field": "Front"},
+                },
+            },
+        ),
+    ],
+)
 def test_an_unknown_part_is_a_422_naming_what_include_takes(client, data, method, path, kwargs):
     response = getattr(client, method)(path, **kwargs)
     assert response.status_code == 422, response.text

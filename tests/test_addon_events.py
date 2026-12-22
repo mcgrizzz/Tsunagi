@@ -1,5 +1,3 @@
-"""Add-on events: a provider declares events and sends them on the event
-stream as addons.<provider>.<event> (docs/addon_providers.md)."""
 import logging
 import threading
 
@@ -13,8 +11,10 @@ from tsunagi.adapters.events import broker
 pytestmark = pytest.mark.usefixtures("review_events")
 
 SET_DONE = "addons.hitoiki.set_done"
-NO_ADDONS = {"roles": {"changes": {"name": "Changes", "grants": ["read:collection", "events:changes"]}},
-             "no_key_local_role": "changes"}
+NO_ADDONS = {
+    "roles": {"changes": {"name": "Changes", "grants": ["read:collection", "events:changes"]}},
+    "no_key_local_role": "changes",
+}
 
 
 @pytest.fixture(autouse=True)
@@ -27,10 +27,19 @@ def clean_broker():
 @pytest.fixture()
 def hitoiki(monkeypatch):
     monkeypatch.setattr(actions, "PROVIDERS", {})
-    return Registry().provide("hitoiki", "Hitoiki", actions=[], events=[
-        {"name": "set_done", "title": "Set done", "description": "A set of cards was finished."},
-        {"name": "break_over"},
-    ])
+    return Registry().provide(
+        "hitoiki",
+        "Hitoiki",
+        actions=[],
+        events=[
+            {
+                "name": "set_done",
+                "title": "Set done",
+                "description": "A set of cards was finished.",
+            },
+            {"name": "break_over"},
+        ],
+    )
 
 
 def stream(client, emitter, query, *sends):
@@ -50,15 +59,18 @@ def test_an_emitted_event_arrives_with_its_payload(client, hitoiki):
     assert frames[0][1]["resources"] == ["addons"]
 
 
-@pytest.mark.parametrize("query, arrives", [
-    ("", True),
-    ("resources=addons", True),
-    ("resources=notes,addons", True),
-    ("types=addons.hitoiki.break_over", False),
-    ("resources=notes", False),
-    ("types=change", False),
-    ("types=sync", False),
-])
+@pytest.mark.parametrize(
+    "query, arrives",
+    [
+        ("", True),
+        ("resources=addons", True),
+        ("resources=notes,addons", True),
+        ("types=addons.hitoiki.break_over", False),
+        ("resources=notes", False),
+        ("types=change", False),
+        ("types=sync", False),
+    ],
+)
 def test_which_streams_get_add_on_events(client, hitoiki, query, arrives):
     frames = stream(client, hitoiki, query, ("set_done", {"count": 1}))
     assert (SET_DONE in [name for name, _ in frames]) is arrives
@@ -111,12 +123,11 @@ def test_emit_from_another_thread(hitoiki):
     worker = threading.Thread(target=hitoiki.emit, args=("break_over",))
     worker.start()
     worker.join()
-    event, = broker.drain(token)
+    (event,) = broker.drain(token)
     assert event["type"] == "addons.hitoiki.break_over" and event["payload"] is None
 
 
 def test_an_old_handle_sends_for_the_provider_registered_again(hitoiki):
-    # Tsunagi collects providers again on each profile open; a handle the add-on kept still works.
     actions.PROVIDERS.clear()
     Registry().provide("hitoiki", "Hitoiki", actions=[], events=[{"name": "set_done"}])
     token = broker.subscribe()

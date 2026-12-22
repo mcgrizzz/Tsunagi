@@ -1,5 +1,3 @@
-"""POST /v1/permissions:request (6.26, 6.124): a website or program asks, you choose
-a role, and if you allow it, it becomes an app and gets its key in the answer."""
 import threading
 
 import pytest
@@ -13,7 +11,6 @@ SITE = "https://site.test"
 
 @pytest.fixture()
 def prompt(monkeypatch, reset_settings):
-    """The prompts shown (AccessAsk), and the answers to give them in turn."""
     shown, answers = [], []
 
     def ask(request):
@@ -40,12 +37,21 @@ def test_an_allowed_website_becomes_an_app_and_gets_its_key(client, prompt):
     body = ask_access(client).json()
     assert (body["permission"], body["app"], body["role"]) == ("granted", "site.test", "Default")
     [request] = shown
-    assert (request.origin, request.name, request.existing, request.role) == (SITE, "site.test", None, "default")
-    assert ("read_only", "Read-only") in request.roles and all(rid != "none" for rid, _ in request.roles)
+    assert (request.origin, request.name, request.existing, request.role) == (
+        SITE,
+        "site.test",
+        None,
+        "default",
+    )
+    assert ("read_only", "Read-only") in request.roles and all(
+        rid != "none" for rid, _ in request.roles
+    )
     [app] = settings.get("apps")
     assert app == {"name": "site.test", "key": body["key"], "role": "default", "origin": SITE}
     assert settings.get("cors_allowlist") == []
-    me = client.get("/v1/health", headers={"Origin": SITE, "X-Api-Key": body["key"]}).json()["caller"]
+    me = client.get("/v1/health", headers={"Origin": SITE, "X-Api-Key": body["key"]}).json()[
+        "caller"
+    ]
     assert (me["name"], me["key"]) == ("site.test", "valid")
 
 
@@ -66,8 +72,13 @@ def test_a_suggested_name_and_role_are_preselected(client, prompt):
 
 def test_a_website_not_allowed_gets_nothing(client, prompt):
     _shown, _answers, settings = prompt
-    assert ask_access(client).json() == {"permission": "denied", "key": None, "app": None,
-                                         "role": None, "key_required": False}
+    assert ask_access(client).json() == {
+        "permission": "denied",
+        "key": None,
+        "app": None,
+        "role": None,
+        "key_required": False,
+    }
     assert settings.get("apps") == []
     assert client.get("/v1/decks", headers={"Origin": SITE}).status_code == 403
 
@@ -135,6 +146,7 @@ def test_another_device_is_shown_by_its_address(prompt):
     from fastapi.testclient import TestClient
 
     from tsunagi.app import app
+
     shown, _answers, _settings = prompt
     with TestClient(app, base_url="http://127.0.0.1", client=("192.168.1.5", 50000)) as remote:
         assert remote.post(ROUTE, json={"name": "Phone"}).status_code == 200
@@ -149,7 +161,9 @@ def test_a_website_named_like_an_existing_app_gets_a_free_name(client, prompt):
     assert len(settings.get("apps")) == 2
 
 
-def test_one_prompt_at_a_time_and_every_waiting_request_gets_its_answer(client, prompt, monkeypatch):
+def test_one_prompt_at_a_time_and_every_waiting_request_gets_its_answer(
+    client, prompt, monkeypatch
+):
     shown = []
     release = threading.Event()
 
@@ -157,15 +171,17 @@ def test_one_prompt_at_a_time_and_every_waiting_request_gets_its_answer(client, 
         shown.append(request)
         release.wait(5)
         return allow()
+
     monkeypatch.setattr("tsunagi.http.v1.permissions._ask", slow)
     results = []
-    threads = [threading.Thread(target=lambda: results.append(ask_access(client).json()))
-               for _ in range(2)]
+    threads = [
+        threading.Thread(target=lambda: results.append(ask_access(client).json())) for _ in range(2)
+    ]
     for t in threads:
         t.start()
     while not shown:
         threading.Event().wait(0.01)
-    threading.Event().wait(0.2)  # the second request is waiting by now
+    threading.Event().wait(0.2)
     release.set()
     for t in threads:
         t.join(5)
@@ -183,21 +199,30 @@ def test_anki_pages_are_denied_without_asking(client, prompt):
 
 
 def test_a_new_website_can_send_the_preflight(client, prompt):
-    resp = client.options(ROUTE, headers={"Origin": SITE, "Access-Control-Request-Method": "POST",
-                                          "Access-Control-Request-Headers": "content-type"})
+    resp = client.options(
+        ROUTE,
+        headers={
+            "Origin": SITE,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
     assert resp.status_code == 200 and resp.headers["access-control-allow-origin"] == SITE
 
 
 def test_other_routes_still_refuse_a_new_website(client, prompt):
-    assert client.post("/v1/notes:delete", json={"note_ids": []},
-                       headers={"Origin": SITE}).status_code == 403
+    assert (
+        client.post("/v1/notes:delete", json={"note_ids": []}, headers={"Origin": SITE}).status_code
+        == 403
+    )
 
 
 def test_ankiconnect_request_permission_gives_no_key(client, prompt, monkeypatch):
-    """The Shim stays AnkiConnect's: allowing adds the site, which then calls keyless."""
     _shown, _answers, settings = prompt
     monkeypatch.setattr("tsunagi.http.compat.ankiconnect._default_ask", lambda origin: True)
-    resp = client.post("/", json={"action": "requestPermission", "version": 6}, headers={"Origin": SITE})
+    resp = client.post(
+        "/", json={"action": "requestPermission", "version": 6}, headers={"Origin": SITE}
+    )
     assert resp.json()["result"]["permission"] == "granted" and "key" not in resp.json()["result"]
     assert settings.get("cors_allowlist") == [SITE] and settings.get("apps") == []
 
@@ -209,7 +234,6 @@ def test_a_malformed_request_is_422_without_asking(client, prompt, body):
 
 
 def test_a_website_allowed_as_an_app_needs_its_key(client, prompt):
-    """Without it, a site allowed as Read-only could leave the key out and get the keyless role."""
     _shown, answers, _settings = prompt
     answers.extend([allow("read_only"), allow("read_only")])
     old = ask_access(client).json()["key"]
@@ -218,8 +242,14 @@ def test_a_website_allowed_as_an_app_needs_its_key(client, prompt):
     assert keyless.status_code == 403 and "its own key" in keyless.text
     assert client.get("/v1/decks", headers={"Origin": SITE, "X-Api-Key": old}).status_code == 403
     assert client.get("/v1/decks", headers={"Origin": SITE, "X-Api-Key": key}).status_code == 200
-    preflight = client.options("/v1/decks", headers={"Origin": SITE, "Access-Control-Request-Method": "GET",
-                                                     "Access-Control-Request-Headers": "x-api-key"})
+    preflight = client.options(
+        "/v1/decks",
+        headers={
+            "Origin": SITE,
+            "Access-Control-Request-Method": "GET",
+            "Access-Control-Request-Headers": "x-api-key",
+        },
+    )
     assert preflight.status_code == 200
 
 
@@ -228,6 +258,8 @@ def test_on_ankiconnects_endpoint_too_a_website_app_needs_its_key(client, prompt
     answers.append(allow("read_only"))
     key = ask_access(client).json()["key"]
     keyless = client.post("/", json={"action": "deckNames", "version": 6}, headers={"Origin": SITE})
-    keyed = client.post("/", json={"action": "deckNames", "version": 6, "key": key}, headers={"Origin": SITE})
+    keyed = client.post(
+        "/", json={"action": "deckNames", "version": 6, "key": key}, headers={"Origin": SITE}
+    )
     assert keyless.status_code == 403
     assert keyed.status_code == 200 and keyed.json()["error"] is None

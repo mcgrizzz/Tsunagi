@@ -46,7 +46,6 @@ class TestSimpleRequests:
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == ORIGIN
         assert "Origin" in resp.headers.get("vary", "")
-        # A browser app may read the server session, to resend a write (6.143).
         assert resp.headers["access-control-expose-headers"] == "Tsunagi-Session"
 
     def test_unknown_origin_is_403_without_cors_headers(self, client):
@@ -64,16 +63,19 @@ class TestSimpleRequests:
         client = make_app(Settings({"cors_allowlist": ["*"]}))
         resp = client.get("/v1/thing", headers={"Origin": OTHER})
         assert resp.status_code == 200
-        assert resp.headers["access-control-allow-origin"] == OTHER  # not "*"
+        assert resp.headers["access-control-allow-origin"] == OTHER
 
 
 class TestPreflight:
     def test_allowed_preflight(self, client):
-        resp = client.options("/v1/thing", headers={
-            "Origin": ORIGIN,
-            "Access-Control-Request-Method": "GET",
-            "Access-Control-Request-Headers": "x-api-key, content-type",
-        })
+        resp = client.options(
+            "/v1/thing",
+            headers={
+                "Origin": ORIGIN,
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "x-api-key, content-type",
+            },
+        )
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == ORIGIN
         assert "GET" in resp.headers["access-control-allow-methods"]
@@ -81,16 +83,24 @@ class TestPreflight:
         assert resp.headers["access-control-max-age"] == "600"
 
     def test_unknown_origin_preflight_is_403(self, client):
-        resp = client.options("/v1/thing", headers={
-            "Origin": OTHER, "Access-Control-Request-Method": "GET",
-        })
+        resp = client.options(
+            "/v1/thing",
+            headers={
+                "Origin": OTHER,
+                "Access-Control-Request-Method": "GET",
+            },
+        )
         assert resp.status_code == 403
         assert "access-control-allow-origin" not in resp.headers
 
     def test_unknown_origin_preflight_on_compat_root_passes(self, client):
-        resp = client.options("/", headers={
-            "Origin": OTHER, "Access-Control-Request-Method": "POST",
-        })
+        resp = client.options(
+            "/",
+            headers={
+                "Origin": OTHER,
+                "Access-Control-Request-Method": "POST",
+            },
+        )
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == OTHER
 
@@ -98,13 +108,15 @@ class TestPreflight:
 class TestLiveAllowlist:
     def test_grant_takes_effect_without_restart(self, settings, client):
         assert client.get("/v1/thing", headers={"Origin": OTHER}).status_code == 403
-        settings.add_cors_origin(OTHER)  # what requestPermission does on accept
+        settings.add_cors_origin(OTHER)
         resp = client.get("/v1/thing", headers={"Origin": OTHER})
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == OTHER
 
 
-@pytest.mark.parametrize("base_url", ["http://localhost:7777", "http://127.0.0.1:8765", "http://[::1]:7777"])
+@pytest.mark.parametrize(
+    "base_url", ["http://localhost:7777", "http://127.0.0.1:8765", "http://[::1]:7777"]
+)
 def test_docs_same_origin_post_still_requires_api_key(base_url):
     config = Settings({"cors_allowlist": [], **key_required("test-key")})
     app = FastAPI()
@@ -119,19 +131,27 @@ def test_docs_same_origin_post_still_requires_api_key(base_url):
     app.add_middleware(DynamicCORSMiddleware, settings=config)
     # The bundled TestClient predates IPv6 URL parsing; set the wire Host
     # explicitly so IPv6 still exercises the middleware's origin comparison.
-    with TestClient(app, headers={"Host": base_url.removeprefix("http://")},
-                    client=("127.0.0.1", 50000)) as client:
+    with TestClient(
+        app, headers={"Host": base_url.removeprefix("http://")}, client=("127.0.0.1", 50000)
+    ) as client:
         assert client.post("/v1/probe", headers={"Origin": base_url}).status_code == 401
         assert not calls
         response = client.post("/v1/probe", headers={"Origin": base_url, "X-API-Key": "test-key"})
         assert response.status_code == 200
         assert len(calls) == 1
         for origin in ("https://unknown.test", base_url + ".evil.test", "null"):
-            assert client.post("/v1/probe", headers={"Origin": origin, "X-API-Key": "test-key"}).status_code == 403
+            assert (
+                client.post(
+                    "/v1/probe", headers={"Origin": origin, "X-API-Key": "test-key"}
+                ).status_code
+                == 403
+            )
         assert len(calls) == 1
 
 
-@pytest.mark.parametrize("origin", ["https://localhost:7777", "http://localhost:7778", "http://127.0.0.1:7777"])
+@pytest.mark.parametrize(
+    "origin", ["https://localhost:7777", "http://localhost:7778", "http://127.0.0.1:7777"]
+)
 def test_same_origin_requires_matching_scheme_host_and_port(origin):
     with make_app(Settings({"cors_allowlist": []})) as client:
         response = client.get("http://localhost:7777/v1/thing", headers={"Origin": origin})

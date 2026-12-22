@@ -1,6 +1,3 @@
-"""The public API reference (tools/build_api_reference.py) is the local
-reference page, read-only, over the API description: it fails here, not in
-the release's Pages job, when the page or the description changes under it."""
 import importlib.util
 import json
 from pathlib import Path
@@ -12,7 +9,9 @@ SNAPSHOT = ROOT / "tests/snapshots/openapi.json"
 
 
 def _builder():
-    spec = importlib.util.spec_from_file_location("build_api_reference", ROOT / "tools/build_api_reference.py")
+    spec = importlib.util.spec_from_file_location(
+        "build_api_reference", ROOT / "tools/build_api_reference.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -25,7 +24,9 @@ def test_the_site_is_the_description_read_only(tmp_path):
     assert published["paths"] == original["paths"]
     assert published["components"] == original["components"]
     assert published["info"]["version"] == "9.9.9"
-    assert published["servers"] == [{"url": "http://127.0.0.1:7777", "description": "Tsunagi on this computer"}]
+    assert published["servers"] == [
+        {"url": "http://127.0.0.1:7777", "description": "Tsunagi on this computer"}
+    ]
     intro = published["info"]["description"]
     assert intro.startswith("> **Tsunagi 9.9.9, read-only.**") and "](/" not in intro
 

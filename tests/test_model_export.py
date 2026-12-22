@@ -45,13 +45,29 @@ class Name(str, Enum):
     FRONT = "Front"
 
 
-@pytest.mark.parametrize("data", [
-    None, True, 2**60, 1.25, "犬 İ ΟΣ", [1, None, "Front"],
-    {"fields": [Child(wireName="Front")], "_sa_keep_until_encoding": 3},
-    datetime(2026, 9, 12, tzinfo=timezone.utc), Decimal("1.25"),
-    (1, 2), {1, 2}, {1: "integer key"}, Name.FRONT, SecretStr("secret"),
-    Masked(), Included(), Root(__root__=[1, 2]), Custom(),
-])
+@pytest.mark.parametrize(
+    "data",
+    [
+        None,
+        True,
+        2**60,
+        1.25,
+        "犬 İ ΟΣ",
+        [1, None, "Front"],
+        {"fields": [Child(wireName="Front")], "_sa_keep_until_encoding": 3},
+        datetime(2026, 9, 12, tzinfo=timezone.utc),
+        Decimal("1.25"),
+        (1, 2),
+        {1, 2},
+        {1: "integer key"},
+        Name.FRONT,
+        SecretStr("secret"),
+        Masked(),
+        Included(),
+        Root(__root__=[1, 2]),
+        Custom(),
+    ],
+)
 @pytest.mark.parametrize("include", [None, {"id", "data"}, {"data": True}, set(), {"absent": True}])
 def test_export_matches_pydantic(data, include):
     row = Row(id=1, data=data)
@@ -65,11 +81,14 @@ def test_special_root_models_keep_their_export_rules(row):
     assert _as_dict(row) == row.dict(include=None)
 
 
-@pytest.mark.parametrize("include", [
-    {"data": {"items": {"__all__": {"name"}}}},
-    {"data": {"items": {-1: {"name"}}}},
-    {"data": ...},
-])
+@pytest.mark.parametrize(
+    "include",
+    [
+        {"data": {"items": {"__all__": {"name"}}}},
+        {"data": {"items": {-1: {"name"}}}},
+        {"data": ...},
+    ],
+)
 def test_nested_selection_keeps_pydantic_behavior(include):
     row = Row(id=1, data={"items": [Child(wireName="Front"), Child(wireName="Back")]})
     assert model_row_dict(row, include=include) == row.dict(include=include)

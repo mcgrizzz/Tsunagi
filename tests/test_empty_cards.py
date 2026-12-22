@@ -1,4 +1,3 @@
-"""POST /v1/cards:delete-empty (6.119): Anki's Tools > Empty Cards, with a dry run."""
 import pytest
 from access import key_required
 
@@ -7,7 +6,6 @@ ROUTE = "/v1/cards:delete-empty"
 
 @pytest.fixture()
 def empties(col):
-    """A note whose Card 2 is empty, a cloze note whose cards are all empty, and a full note."""
     m = col.models
     half = col.new_note(m.by_name("Basic (and reversed card)"))
     half["Front"], half["Back"] = "f", "b"
@@ -66,8 +64,10 @@ def test_nothing_empty_writes_nothing(client, col):
 
 
 def test_deleting_notes_needs_write_notes(client, col, empties, reset_settings):
-    reset_settings.update(roles={"cards_only": {"name": "Cards only", "grants": ["read", "write:cards"]}},
-                          **key_required("k", role="cards_only"))
+    reset_settings.update(
+        roles={"cards_only": {"name": "Cards only", "grants": ["read", "write:cards"]}},
+        **key_required("k", role="cards_only"),
+    )
     headers = {"X-Api-Key": "k"}
     assert client.post(ROUTE, json={"keep_notes": False}, headers=headers).status_code == 403
     assert client.post(ROUTE, headers=headers).status_code == 200

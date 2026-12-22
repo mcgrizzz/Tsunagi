@@ -1,5 +1,3 @@
-"""Package compatibility across Anki's old implementation and replacement API."""
-
 import importlib
 import sys
 from pathlib import Path
@@ -11,10 +9,13 @@ import pytest
 from tsunagi.adapters.anki import compat
 
 
-@pytest.mark.parametrize("module_name,class_name", [
-    ("anki.exporting", "AnkiPackageExporter"),
-    ("anki.importing", "AnkiPackageImporter"),
-])
+@pytest.mark.parametrize(
+    "module_name,class_name",
+    [
+        ("anki.exporting", "AnkiPackageExporter"),
+        ("anki.importing", "AnkiPackageImporter"),
+    ],
+)
 def test_package_detection_does_not_resolve_deprecated_alias(monkeypatch, module_name, class_name):
     module = ModuleType(module_name)
 
@@ -46,8 +47,6 @@ def test_broken_package_dependency_is_not_hidden(monkeypatch):
 
 @pytest.fixture
 def modern_package_api(monkeypatch):
-    # Exercise future removal of both legacy modules, even on older test wheels.
-    # These option objects have the same relevant public shape as Anki's proto.
     module = ModuleType("anki.import_export_pb2")
     module.ExportAnkiPackageOptions = SimpleNamespace
     module.ImportAnkiPackageOptions = SimpleNamespace
@@ -74,8 +73,10 @@ def test_modern_compat_export_keeps_legacy_format_and_preset_policy(modern_packa
     assert len(calls) == 1
     assert path == "out.apkg" and limit.deck_id == 42
     assert vars(options) == {
-        "with_scheduling": scheduling, "with_media": True,
-        "legacy": True, "with_deck_configs": scheduling,
+        "with_scheduling": scheduling,
+        "with_media": True,
+        "legacy": True,
+        "with_deck_configs": scheduling,
     }
 
 
@@ -88,13 +89,14 @@ def test_modern_compat_import_uses_fixed_options_and_real_changes(modern_package
         requests.append(request)
         return SimpleNamespace(changes=changes)
 
-    # No preferences backend: compatibility must not read saved native choices.
     col = SimpleNamespace(import_anki_package=import_package)
     result = compat.import_package_legacy.__wrapped__(col, "in.apkg")
     assert result.value is True and result.changes is changes
     assert len(requests) == 1 and requests[0].package_path == "in.apkg"
     assert vars(requests[0].options) == {
-        "merge_notetypes": True, "with_scheduling": True, "with_deck_configs": True,
+        "merge_notetypes": True,
+        "with_scheduling": True,
+        "with_deck_configs": True,
     }
 
 
@@ -108,12 +110,15 @@ def test_failed_modern_import_is_not_retried(modern_package_api):
 
     with pytest.raises(ValueError, match="^Invalid package$"):
         compat.import_package_legacy.__wrapped__(
-            SimpleNamespace(import_anki_package=import_package), "bad.apkg")
+            SimpleNamespace(import_anki_package=import_package), "bad.apkg"
+        )
     assert len(calls) == 1
 
 
 @pytest.mark.parametrize("scheduling", [False, True])
-def test_compat_package_round_trip_preserves_media_and_scheduling(client, col, tmp_path, scheduling):
+def test_compat_package_round_trip_preserves_media_and_scheduling(
+    client, col, tmp_path, scheduling
+):
     from test_v1_collection import add_note, rpc, seed
 
     seed(client)
@@ -126,9 +131,15 @@ def test_compat_package_round_trip_preserves_media_and_scheduling(client, col, t
     card.due = 30
     col.update_card(card)
     path = tmp_path / "compat.apkg"
-    assert rpc(client, "exportPackage", {
-        "deck": "JP", "path": str(path), "includeSched": scheduling,
-    }) == {"result": True, "error": None}
+    assert rpc(
+        client,
+        "exportPackage",
+        {
+            "deck": "JP",
+            "path": str(path),
+            "includeSched": scheduling,
+        },
+    ) == {"result": True, "error": None}
     with ZipFile(path) as package:
         assert "collection.anki21b" not in package.namelist()
         assert "collection.anki2" in package.namelist()

@@ -1,4 +1,3 @@
-"""Expensive projections are built after filtering, with the same pages."""
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -10,8 +9,7 @@ from tsunagi.shared.schemas.wrappers import ProjectedObject
 
 @pytest.fixture(params=[False, True], ids=["search-ids", "keyset"])
 def query_client(request):
-    rows = {i: {"id": i, "queue": -1 if i in (150, 290) else 0}
-            for i in range(1, 301)}
+    rows = {i: {"id": i, "queue": -1 if i in (150, 290) else 0} for i in range(1, 301)}
     renders, calls = [], []
 
     def hydrate(ids, wants):
@@ -29,24 +27,36 @@ def query_client(request):
         return [i for i in rows if last is None or i > last][:limit]
 
     caps = SourceCaps(
-        search=SearchSpec(find_ids=lambda query: list(rows), hydrate=hydrate,
-                          page_ids=page_ids if request.param else None),
+        search=SearchSpec(
+            find_ids=lambda query: list(rows),
+            hydrate=hydrate,
+            page_ids=page_ids if request.param else None,
+        ),
         expensive_groups=(frozenset({"question", "answer"}),),
     )
     app = FastAPI()
-    app.include_router(create_resource_routes(
-        path="/v1/things", caps=caps, row_model=ProjectedObject,
-        id_getter=make_id_getter("id"), resource_name="thing",
-        resource_plural="things",
-        permission_resource="notes", tag="Things",
-    ))
+    app.include_router(
+        create_resource_routes(
+            path="/v1/things",
+            caps=caps,
+            row_model=ProjectedObject,
+            id_getter=make_id_getter("id"),
+            resource_name="thing",
+            resource_plural="things",
+            permission_resource="notes",
+            tag="Things",
+        )
+    )
     with TestClient(app) as client:
         yield client, renders, calls
 
 
 def query(client, method="GET", **params):
-    response = (client.get("/v1/things", params=params) if method == "GET"
-                else client.post("/v1/things/query", json=params))
+    response = (
+        client.get("/v1/things", params=params)
+        if method == "GET"
+        else client.post("/v1/things/query", json=params)
+    )
     assert response.status_code == 200, response.text
     return response.json()
 
@@ -76,10 +86,13 @@ def test_no_survivors_does_not_render(query_client):
     assert renders == []
 
 
-@pytest.mark.parametrize("select,expected", [
-    ("question", [{"question": "Q150"}, {"question": "Q290"}]),
-    ("id,question", [{"id": 150, "question": "Q150"}, {"id": 290, "question": "Q290"}]),
-])
+@pytest.mark.parametrize(
+    "select,expected",
+    [
+        ("question", [{"question": "Q150"}, {"question": "Q290"}]),
+        ("id,question", [{"id": 150, "question": "Q150"}, {"id": 290, "question": "Q290"}]),
+    ],
+)
 def test_deferred_projection_keeps_objects(query_client, select, expected):
     client, renders, _ = query_client
     assert query(client, select=select, where=["queue==-1"])["items"] == expected

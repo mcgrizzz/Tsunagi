@@ -67,49 +67,64 @@ class TestNoKeyRows:
         assert client.get("/v1/thing").status_code == 401
 
     def test_unknown_key_counts_as_no_key(self):
-        # As in AnkiConnect: a stale key in a client still works while no key
-        # is required, and gains nothing beyond the No key row.
         client = make_client(Settings({}))
         assert client.get("/v1/thing", headers={"X-Api-Key": "stale"}).status_code == 200
 
     def test_a_key_works_from_other_devices(self):
-        client = make_client(Settings(key_required("sekrit")), peer=LAN,
-                             host="192.168.1.10:7777")
+        client = make_client(Settings(key_required("sekrit")), peer=LAN, host="192.168.1.10:7777")
         assert client.get("/v1/thing", headers={"X-Api-Key": "sekrit"}).status_code == 200
 
 
-@pytest.mark.parametrize("peer, host, local", [
-    ("127.0.0.1", "127.0.0.1:7777", True),
-    ("127.0.0.1", "localhost:7777", True),
-    ("::1", "[::1]:7777", True),
-    ("127.0.0.1", "anki.tailnet.ts.net", False),
-    ("192.168.1.20", "127.0.0.1:7777", False),
-    ("testclient", "127.0.0.1", False),
-])
+@pytest.mark.parametrize(
+    "peer, host, local",
+    [
+        ("127.0.0.1", "127.0.0.1:7777", True),
+        ("127.0.0.1", "localhost:7777", True),
+        ("::1", "[::1]:7777", True),
+        ("127.0.0.1", "anki.tailnet.ts.net", False),
+        ("192.168.1.20", "127.0.0.1:7777", False),
+        ("testclient", "127.0.0.1", False),
+    ],
+)
 def test_is_local_request(peer, host, local):
     scope = {"client": (peer, 1), "headers": [(b"host", host.encode())]}
     assert is_local_request(scope) is local
 
 
-@pytest.mark.parametrize("header", [b"tailscale-user-login", b"x-forwarded-for", b"forwarded",
-                                    b"x-forwarded-host", b"x-real-ip"])
+@pytest.mark.parametrize(
+    "header",
+    [b"tailscale-user-login", b"x-forwarded-for", b"forwarded", b"x-forwarded-host", b"x-real-ip"],
+)
 def test_a_proxied_request_is_never_this_computer(header):
-    # Tailscale Serve connects from 127.0.0.1 and may send a loopback Host;
-    # its Tailscale-User-Login (or any proxy header) marks it as from elsewhere.
-    scope = {"client": ("127.0.0.1", 1),
-             "headers": [(b"host", b"127.0.0.1:7777"), (header, b"alice@example.com")]}
+    # Tailscale Serve connects from 127.0.0.1 and may send a loopback Host; its Tailscale-User-Login
+    # (or any proxy header) marks it as from elsewhere.
+    scope = {
+        "client": ("127.0.0.1", 1),
+        "headers": [(b"host", b"127.0.0.1:7777"), (header, b"alice@example.com")],
+    }
     assert is_local_request(scope) is False
 
 
 def test_through_tailscale_serve_a_keyless_phone_gets_no_access(client, reset_settings):
     from access import key_required
+
     reset_settings.update(allowed_hosts=["pc.tailnet.ts.net"])
     serve = {"Host": "pc.tailnet.ts.net", "Tailscale-User-Login": "alice@example.com"}
     assert client.get("/v1/capabilities", headers=serve).status_code == 401
-    reset_settings.update(**{**key_required("phone-key", name="Phone"), "no_key_local_role": "default"})
-    caller = client.get("/v1/capabilities", headers={**serve, "X-Api-Key": "phone-key"}).json()["caller"]
-    assert caller == {"name": "Phone", "role": "Default", "enabled": True, "key": "valid",
-                      "this_computer": False, "host": "pc.tailnet.ts.net"}
+    reset_settings.update(
+        **{**key_required("phone-key", name="Phone"), "no_key_local_role": "default"}
+    )
+    caller = client.get("/v1/capabilities", headers={**serve, "X-Api-Key": "phone-key"}).json()[
+        "caller"
+    ]
+    assert caller == {
+        "name": "Phone",
+        "role": "Default",
+        "enabled": True,
+        "key": "valid",
+        "this_computer": False,
+        "host": "pc.tailnet.ts.net",
+    }
 
 
 class TestAuthOn:
@@ -134,11 +149,9 @@ class TestAuthOn:
         assert keyed_client.options("/v1/thing").status_code != 401
 
     def test_health_exempt(self, keyed_client):
-        # Liveness probe stays reachable so clients can test the connection
         assert keyed_client.get("/v1/health").status_code == 200
 
     def test_compat_root_post_exempt(self, keyed_client):
-        # POST / delegates key checking to the dispatcher's body "key" field
         assert keyed_client.post("/").status_code == 200
 
     def test_root_and_docs_exempt(self, keyed_client):
@@ -165,7 +178,5 @@ class TestEventsQueryParamKey:
         assert resp.status_code == 200
 
     def test_header_wins_over_query_param(self, keyed_client):
-        # A provided header is authoritative; the query param is a fallback.
-        resp = keyed_client.get("/v1/events?api_key=sekrit",
-                                headers={"X-Api-Key": "nope"})
+        resp = keyed_client.get("/v1/events?api_key=sekrit", headers={"X-Api-Key": "nope"})
         assert resp.status_code == 401

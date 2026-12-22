@@ -13,7 +13,7 @@ git clone https://github.com/mcgrizzz/Tsunagi.git
 cd Tsunagi
 python -m venv .venv
 . .venv/bin/activate                  # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-python -m pip install pytest ruff httpx anki "kiso-anki @ git+https://github.com/mcgrizzz/Kiso.git"
+python -m pip install pytest pytest-xdist ruff==0.15.22 ty==1.5.0 httpx anki "kiso-anki @ git+https://github.com/mcgrizzz/Kiso.git"
 kiso vendor
 ```
 
@@ -31,14 +31,68 @@ kiso vendor
 - Tsunagi supports the current Anki release and the one before it. To test
   the older one, use Python 3.10 and install `anki==26.8.1` instead of `anki`.
 
+## Optional pre-commit check
+
+After [setup](#set-up), install the client dependencies as described under [Tests](#tests).
+The [hook](../tools/hooks/pre-commit) needs Git, a POSIX shell, directory symlinks
+and either a local `.venv` or the activated development environment. Try it on the
+current index from the repository root with `sh tools/hooks/pre-commit`. The index
+must include the checker and its configuration.
+
+Before enabling it, check `git config --show-origin --get core.hooksPath` and inspect
+the directory from `git rev-parse --git-path hooks`. Setting a new path replaces
+the hooks Git normally runs. Keep an existing hook setup intact.
+
+In a dedicated clone with no existing hooks, opt in with
+`git config --local core.hooksPath tools/hooks`. Undo with
+`git config --local --unset core.hooksPath`. Check that
+`git ls-files --stage tools/hooks/pre-commit` shows mode `100755` and the file is executable.
+
+**Linked worktrees share local configuration.** To enable this in just one worktree,
+first check that `git config --bool --get extensions.worktreeConfig` returns `true`.
+Only then use `--worktree` in place of `--local` for both commands. Otherwise use
+the one-off trial above. This project leaves the shared setting alone.
+
+See [what the hook checks](guardrails.md#what-git-checks) for scope and limitations.
+
 ## Tests
 
+For local verification with the TypeScript client, use Node 22.12+ and the Python
+environment above. Run `npm --prefix packages/typescript ci` once after checkout
+and whenever the lockfile changes. Then run this from the repository root.
+
 ```sh
-ruff check .
-python -m pytest -q
+python tools/check.py --full
 ```
 
-Backend tests use temporary Anki collections. The rest are optional. The Qt
+This runs the [local checks](guardrails.md), cleans and tests the client, verifies that
+deliberately invalid examples fail, then runs pytest against the fresh build.
+Missing client tools, a missing build or a client run
+[without tests](guardrails.md#which-client-tests-count) fail the run. The pytest step ignores
+`PYTEST_ADDOPTS` and `TSUNAGI_UPDATE_OPENAPI` so a shell setting cannot filter
+the suite or update the snapshot. It also ignores `pytest.ini` and
+[filters saved in `addopts`](guardrails.md#which-python-tests-count). Optional Qt and
+browser tests still need their own environments. Skips and expected failures are
+listed at the end.
+
+The pytest step uses up to 16 processes when `pytest-xdist` is installed, and one
+otherwise. Set `PYTEST_XDIST_AUTO_NUM_WORKERS` to use fewer. Temporary files are kept
+only for failed tests. Running `python -m pytest` yourself still uses one process.
+
+For quick feedback without Node, `python tools/check.py` checks Python lint and
+formatting, shared types, architecture, registrations, Qt discovery and the shared
+client examples against the saved OpenAPI snapshot. Use `--write` to format Python
+after the other checks pass.
+The [Ruff file selection](guardrails.md#which-files-ruff-checks) uses Git to keep
+tracked files covered and ignored drafts out of formatting. Use a Git checkout
+for `--write`.
+Run `python -m pytest -q` for the backend suite alone. The live client test uses
+any existing build in that mode and skips when the build or Node is missing.
+
+Focused pytest runs also check architecture, registrations and the shared contract
+once before reporting success. They run without Ruff, ty or generated client files.
+
+Backend tests use temporary Anki collections. The Qt
 checks need a second environment with Anki's GUI package, as CI makes it:
 
 ```sh
@@ -56,7 +110,7 @@ Qt checks with this environment active.
 | Qt tests and real-Anki checks | a Python with `aqt` and Qt | `tools/qt_checks.sh` (offscreen, what CI runs) |
 | A single Qt check | the same | `python tools/check_add_cards.py`, etc. |
 | Browser check of the API reference | Playwright and Chromium in their own environment | `TSUNAGI_BROWSER_PYTHON=/path/to/python python -m pytest -q tests/test_playground.py` |
-| TypeScript client | Node 22 | `npm ci && npm test` in `packages/typescript`; then `python -m pytest -q tests/test_typescript_client.py` runs the built client against the server (skipped until it's built) |
+| [TypeScript client](guardrails.md#typescript-client) | Node 22.12+ | `npm ci && npm test` in `packages/typescript`; then `python -m pytest -q tests/test_typescript_client.py` runs the built client against the server (skipped until it's built) |
 | Media and FSRS Helper checks | the same; for the second, a copy of FSRS Helper | `python tools/check_media.py`, `FSRS_HELPER_DIR=/path/to/addons21/759844606 python tools/check_fsrs_helper_provider.py` (by hand, not in CI) |
 
 - The real-Anki checks run on Kiso's harness (`tools/qt_smoke.py`): Anki starts
@@ -318,6 +372,11 @@ The [Release workflow](../.github/workflows/release.yml):
 - `tools/`: the real-Anki checks, benchmarks, the settings screenshots and
   the lockfile of bundled libraries.
 
-Prefer Anki's public APIs, and keep any direct database access in the adapter
-layer. Account for the running Anki version. Use the existing operation
-dispatch for threading and undo; GUI work belongs on Qt's main thread.
+For a new handler, follow [the statistics routes](../tsunagi/http/v1/statistics.py)
+and [their adapter](../tsunagi/adapters/anki/statistics.py). The handler declares
+the permission and calls the adapter. The adapter runs the query through
+`@as_query_op`.
+
+See [the guardrails guide](guardrails.md) for Python conventions, allowed
+dependencies, registration and shared client cases. The local checks run without
+waiting for GitHub.

@@ -7,6 +7,7 @@ docs/development.md). Rerun after changing the settings page:
 
     python tools/settings_screenshots.py
 """
+
 import sys
 import time
 import traceback
@@ -23,8 +24,12 @@ DEMO = {
     "apps": [
         {"name": "Yomitan", "key": "yomitan-demo-key-0000000000000001", "role": "default"},
         {"name": "AnkiStats", "key": "ankistats-demo-key-00000000000002", "role": "read_only"},
-        {"name": "Old script", "key": "old-demo-key-000000000000000000004", "role": "default",
-         "enabled": False},
+        {
+            "name": "Old script",
+            "key": "old-demo-key-000000000000000000004",
+            "role": "default",
+            "enabled": False,
+        },
     ],
     "cors_allowlist": ["http://localhost", "https://app.asbplayer.dev"],
     "addon_enabled": {"fsrs_helper/easy_days": "undoable", "fsrs_helper/reschedule": "undoable"},
@@ -35,22 +40,57 @@ def demo_requests(request_log):
     now = time.time()
     rows = [
         (-42, "GET", "/v1/decks", None, "AnkiStats", None, 200),
-        (-30, "POST", "/", "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn", "Yomitan", "addNote", 200),
-        (-29, "POST", "/", "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn", "Yomitan", "canAddNotes", 200),
+        (
+            -30,
+            "POST",
+            "/",
+            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
+            "Yomitan",
+            "addNote",
+            200,
+        ),
+        (
+            -29,
+            "POST",
+            "/",
+            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
+            "Yomitan",
+            "canAddNotes",
+            200,
+        ),
         (-20, "POST", "/", "https://app.asbplayer.dev", "No key, this computer", "addNote", 200),
-        (-12, "POST", "/", "https://unknown.example", "No key, this computer", "requestPermission", 403),
+        (
+            -12,
+            "POST",
+            "/",
+            "https://unknown.example",
+            "No key, this computer",
+            "requestPermission",
+            403,
+        ),
         (-5, "POST", "/v1/notes", None, "Old script", None, 403),
     ]
     for dt, method, path, origin, app, action, status in rows:
-        request_log.add({"time": now + dt, "method": method, "path": path, "origin": origin,
-                         "local": True, "app": app, "action": action,
-                         "error": "Old script is turned off; turn it on under Apps & keys in Tsunagi's settings"
-                                  if app == "Old script" else None,
-                         "status": status, "ms": 3.2})
+        request_log.add(
+            {
+                "time": now + dt,
+                "method": method,
+                "path": path,
+                "origin": origin,
+                "local": True,
+                "app": app,
+                "action": action,
+                "error": "Old script is turned off; turn it on under Apps & keys in Tsunagi's settings"
+                if app == "Old script"
+                else None,
+                "status": status,
+                "ms": 3.2,
+            }
+        )
 
 
 def shoot(app, dlg, name):
-    deadline = time.monotonic() + 0.5  # let the page repaint before grabbing
+    deadline = time.monotonic() + 0.5
     while time.monotonic() < deadline:
         app.processEvents()
     dlg.grab().save(str(OUT / f"settings-{name}.png"))
@@ -62,7 +102,10 @@ def check(app, _screenshot):
 
     addon_actions = tsunagi("adapters.addon_actions")
     request_log = tsunagi("adapters.request_log")
-    ADDON_PACKAGE, _migrate = tsunagi("adapters.config").ADDON_PACKAGE, tsunagi("adapters.config")._migrate
+    ADDON_PACKAGE, _migrate = (
+        tsunagi("adapters.config").ADDON_PACKAGE,
+        tsunagi("adapters.config")._migrate,
+    )
     OUT.mkdir(parents=True, exist_ok=True)
     cfg = {**_migrate({})[0], **DEMO}
     manager = aqt.mw.addonManager
@@ -70,16 +113,21 @@ def check(app, _screenshot):
     request_log.clear()
     demo_requests(request_log)
     aqt.mw.set_theme(Theme.DARK)
-    with patch.object(manager, "getConfig",
-                      lambda name: cfg if name == ADDON_PACKAGE else real_get(name)), \
-         patch.object(addon_actions, "unavailable", lambda provider: None):
+    with (
+        patch.object(
+            manager, "getConfig", lambda name: cfg if name == ADDON_PACKAGE else real_get(name)
+        ),
+        patch.object(addon_actions, "unavailable", lambda provider: None),
+    ):
         dlg = open_page(app)
         dlg.resize(*SIZE)
         until(app, lambda: "Server running" in js(app, dlg, "$('#server').textContent"))
         for page in ("server", "apps", "nokey", "web", "addons", "roles", "requests"):
             js(app, dlg, f"go('{page}')")
             if page == "requests":
-                until(app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length > 0"))
+                until(
+                    app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length > 0")
+                )
             shoot(app, dlg, page)
         dlg.reject()
     request_log.clear()

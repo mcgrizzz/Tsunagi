@@ -1,11 +1,3 @@
-"""
-Collection- and profile-level routes.
-
-Hand-written for the same reason as tags and media: these are commands against
-the running application, not a resource with rows to plan a query over. They
-follow the `resource:verb` convention already used by /v1/cards:suspend and
-/v1/note-types:find-replace.
-"""
 import time
 from typing import Union
 
@@ -22,6 +14,7 @@ from ...adapters.anki.collection import (
     import_preferences,
     list_profiles,
     load_profile,
+    runtime_versions,
     start_sync,
     submit_import_package,
 )
@@ -32,7 +25,7 @@ from ...shared.errors import (
     handle_mutation_errors,
 )
 from ...shared.permissions import PUBLIC, current_caller, requires
-from ...shared.schemas.capabilities import CallerInfo, Capabilities, runtime_versions
+from ...shared.schemas.capabilities import CallerInfo, Capabilities
 from ...shared.schemas.collection import (
     CollectionActionResult,
     CollectionMeta,
@@ -51,8 +44,6 @@ from ..middleware import provided_key
 
 router = APIRouter()
 
-# The client names the file, so Anki failing to open or create it is the
-# client's mistake (a missing folder, an empty path), not a 500.
 PATH_ERRORS = frozenset({"BackendIOError"})
 
 
@@ -62,9 +53,7 @@ def _stats(start: float) -> dict:
 
 @router.get(
     "/v1/capabilities",
-    # Any accepted caller (backlog 6.62): an app missing permissions is the one
-    # that most needs to read which, and why.
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Shows any caller what it may do"),
     response_model=Capabilities,
     summary="Native API capabilities",
     description=(
@@ -87,9 +76,13 @@ def capabilities(request: Request) -> Capabilities:
     support = collection_capabilities()
     caller = current_caller.get()
     who = CallerInfo.of(caller, provided_key(request.scope), request.headers.get("host", ""))
-    return Capabilities(versions=runtime_versions(), caller=who,
-                        operations=native_operations(request.app.routes, support),
-                        features=native_features(support), stats=_stats(start))
+    return Capabilities(
+        versions=runtime_versions(),
+        caller=who,
+        operations=native_operations(request.app.routes, support),
+        features=native_features(support),
+        stats=_stats(start),
+    )
 
 
 @router.get(
@@ -111,13 +104,12 @@ def capabilities(request: Request) -> Capabilities:
 def meta() -> CollectionMeta:
     start = time.perf_counter()
     out = collection_meta()
-    return CollectionMeta(fsrs=out["fsrs"], anki_version=out["anki_version"],
-                          stats=_stats(start))
+    return CollectionMeta(fsrs=out["fsrs"], anki_version=out["anki_version"], stats=_stats(start))
 
 
 @router.get(
     "/v1/profiles",
-    openapi_extra=requires("read:collection"),
+    openapi_extra=requires("read:collection", because="Names the open collection"),
     response_model=ProfileList,
     summary="List profiles",
     description="Every Anki profile, and which one is currently open.",
@@ -127,13 +119,12 @@ def meta() -> CollectionMeta:
 @handle_mutation_errors("list")
 def profiles() -> ProfileList:
     start = time.perf_counter()
-    return ProfileList(items=list_profiles(), active=active_profile(),
-                       stats=_stats(start))
+    return ProfileList(items=list_profiles(), active=active_profile(), stats=_stats(start))
 
 
 @router.post(
     "/v1/profiles:load",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Switches the whole collection"),
     response_model=ProfileLoadResult,
     summary="Switch profile",
     description=(
@@ -156,7 +147,7 @@ def load(body: ProfileLoad = Body(...)) -> ProfileLoadResult:
 
 @router.post(
     "/v1/collection:sync",
-    openapi_extra=requires("sync"),
+    openapi_extra=requires("sync", because="Sends the collection to AnkiWeb"),
     response_model=SyncResult,
     responses={202: {"model": JobSubmitted, "description": "Sync still running; poll the job"}},
     summary="Sync the collection",
@@ -184,19 +175,22 @@ def sync() -> Union[SyncResult, JSONResponse]:
             if error is not None:
                 jobs.fail(job.id, str(error), exception=error)
             else:
-                jobs.finish(job.id, SyncResult(status=result["status"],
-                                               server_message=result["server_message"],
-                                               stats=_stats(start)).dict())
+                jobs.finish(
+                    job.id,
+                    SyncResult(
+                        status=result["status"],
+                        server_message=result["server_message"],
+                        stats=_stats(start),
+                    ).dict(),
+                )
 
         jobs.mark_running(job.id)
-        ops.call_on_main(start_sync, on_done)
+        start_sync(on_done)
 
     return _job_answer(jobs.start("sync", submit), SyncResult, start)
 
 
 def _job_answer(job, result_model, start: float):
-    """The job's result if it ends within op_timeout_seconds, else 202 to poll it.
-    A failure is raised as it happened, so it maps to its usual status."""
     if jobs.wait(job, ops.op_timeout()):
         if job.exception is not None:
             raise job.exception
@@ -204,13 +198,14 @@ def _job_answer(job, result_model, start: float):
             return result_model(**job.result)
     current = jobs.snapshot(job.id) or {"status": job.status}
     submitted = JobSubmitted(job_id=job.id, status=current["status"], stats=_stats(start))
-    return JSONResponse(status_code=202, content=submitted.dict(),
-                        headers={"Location": f"/v1/jobs/{job.id}"})
+    return JSONResponse(
+        status_code=202, content=submitted.dict(), headers={"Location": f"/v1/jobs/{job.id}"}
+    )
 
 
 @router.post(
     "/v1/collection:export",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Writes a file with the collection's data"),
     response_model=CollectionActionResult,
     summary="Export a deck",
     description=(
@@ -223,12 +218,7 @@ def _job_answer(job, result_model, start: float):
 @handle_mutation_errors("export", client_errors=PATH_ERRORS)
 def export(body: ExportRequest = Body(...)) -> CollectionActionResult:
     start = time.perf_counter()
-    # Writes a file outside the collection: one step, so a keyed retry after
-    # a 503 doesn't export again over the file still being written (6.74).
-    ops.recorded(lambda ok, fail: ops.query_op_run_async(
-        lambda col: export_package.__wrapped__(col, body.path, body.deck_id, body.deck_name,
-                                               body.with_scheduling, body.with_media),
-        on_success=ok, on_failure=fail))
+    export_package(body.path, body.deck_id, body.deck_name, body.with_scheduling, body.with_media)
     return CollectionActionResult(stats=_stats(start))
 
 
@@ -254,7 +244,7 @@ def import_options() -> ImportPreferences:
 
 @router.post(
     "/v1/collection:import",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Can change every resource"),
     response_model=ImportResult,
     responses={202: {"model": JobSubmitted, "description": "Import still running; poll the job"}},
     summary="Import a package",
@@ -280,12 +270,18 @@ def import_(body: ImportRequest = Body(...)) -> Union[ImportResult, JSONResponse
 
     def submit(job):
         def success(out):
-            jobs.finish(job.id, ImportResult(imported=out["imported"], updated=out["updated"],
-                                             stats=_stats(start)).dict())
+            jobs.finish(
+                job.id,
+                ImportResult(
+                    imported=out["imported"], updated=out["updated"], stats=_stats(start)
+                ).dict(),
+            )
 
         submit_import_package(
-            body.path, **body.dict(exclude={"path"}, exclude_none=True),
-            on_started=lambda: jobs.mark_running(job.id), on_success=success,
+            body.path,
+            **body.dict(exclude={"path"}, exclude_none=True),
+            on_started=lambda: jobs.mark_running(job.id),
+            on_success=success,
             on_failure=lambda exc: jobs.fail(job.id, anki_error_detail(exc), exception=exc),
         )
 
@@ -294,7 +290,7 @@ def import_(body: ImportRequest = Body(...)) -> Union[ImportResult, JSONResponse
 
 @router.post(
     "/v1/collection:check-database",
-    openapi_extra=requires("manage"),
+    openapi_extra=requires("manage", because="Repairs the whole database"),
     response_model=CollectionActionResult,
     summary="Check the database",
     description="Runs Anki's Check Database, which rebuilds indexes and fixes inconsistencies.",

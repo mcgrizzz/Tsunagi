@@ -1,10 +1,3 @@
-"""
-Access requests (6.26, 6.124): a website or a program asks, Anki shows you
-who it is, you choose a role, and if you allow it, it becomes an app in Apps &
-keys and gets its key in the answer. Reachable without a key and from a
-website not yet allowed (http/middleware.py). AnkiConnect's requestPermission
-is separate: it never gives a key (http/compat/ankiconnect.py).
-"""
 from typing import Optional
 
 from fastapi import APIRouter, Body, Request
@@ -20,12 +13,13 @@ router = APIRouter()
 
 def _ask(request: AccessAsk) -> AccessDecision:
     from ...adapters.dialogs import ask_access_dialog
+
     return ask_access_dialog(request)
 
 
 @router.post(
     "/v1/permissions:request",
-    openapi_extra=requires(PUBLIC),
+    openapi_extra=requires(PUBLIC, because="Asks the user for access"),
     response_model=PermissionRequestResult,
     summary="Ask for access",
     description=(
@@ -41,13 +35,21 @@ def _ask(request: AccessAsk) -> AccessDecision:
     tags=["Collection"],
     operation_id="requestPermission",
 )
-def request_access_route(request: Request,
-                         body: Optional[AccessRequest] = Body(None)) -> PermissionRequestResult:
+def request_access_route(
+    request: Request, body: Optional[AccessRequest] = Body(None)
+) -> PermissionRequestResult:
     # Blocking on purpose (FastAPI runs it in a worker thread): the answer is the prompt's.
     body = body or AccessRequest()
     local = is_local_request(request.scope)
-    answer = request_access(settings, _ask, origin=request.headers.get("origin"), local=local,
-                            address=request.client.host if request.client else None,
-                            name=body.name, role=body.role)
-    return PermissionRequestResult(**answer,
-                                   key_required=not settings.resolve_caller(None, local).grants)
+    answer = request_access(
+        settings,
+        _ask,
+        origin=request.headers.get("origin"),
+        local=local,
+        address=request.client.host if request.client else None,
+        name=body.name,
+        role=body.role,
+    )
+    return PermissionRequestResult(
+        **answer, key_required=not settings.resolve_caller(None, local).grants
+    )

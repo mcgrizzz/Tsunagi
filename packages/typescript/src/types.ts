@@ -1,9 +1,3 @@
-export type {
-  Rows, Card, Note, Review, Deck, NoteType, DeckPreset, Tag, MediaFile, Addon, MemoryState, NoteField, NoteTypeField, CardTemplate,
-  CreatedNote, UpdatedNote, StoredFile, UploadedFile, NoteFailure, UpsertFailure, MediaFailure, AttachmentRef, NoteCheck,
-  VerbReport, SyncResult, Job, JobProgress, Health, CollectionHealth, Caller, Versions, Capabilities, CapabilityState,
-  OperationCapability, Answer, DeckCounts, ErrorBody, AccessAnswer,
-} from "./generated.js";
 import type { CreatedNote, UpdatedNote } from "./generated.js";
 
 /** A deck or note type by its name, or by `{ id }`. */
@@ -16,7 +10,10 @@ export type FileSource =
   | { readonly path: string; readonly data?: never; readonly url?: never };
 export type MediaInput = FileSource & { readonly filename: string };
 /** A file stored with a note; its reference is appended to `fields` (none: stored only). */
-export type Attachment = FileSource & { readonly filename?: string; readonly fields?: readonly string[] };
+export type Attachment = FileSource & {
+  readonly filename?: string;
+  readonly fields?: readonly string[];
+};
 export interface NoteFiles {
   audio?: readonly Attachment[];
   video?: readonly Attachment[];
@@ -40,7 +37,6 @@ export interface NoteBase {
   tags?: readonly string[];
   duplicates?: DuplicateCheck;
 }
-/** A note to add, with its files. */
 export interface NoteInput extends NoteBase, NoteFiles {}
 /** A note to prefill Add Cards with: a note as create takes it; duplicates are the user's to decide there. */
 export type OpenAddInput = Omit<NoteInput, "duplicates">;
@@ -70,16 +66,27 @@ export interface NoteUpsert extends NoteBase {
   separator?: string;
 }
 
-export type UpsertedNote = ({ action: "created" } & CreatedNote) | ({ action: "updated" } & UpdatedNote);
+export type UpsertedNote =
+  | ({ action: "created" } & CreatedNote)
+  | ({ action: "updated" } & UpdatedNote);
 /** What create does with a note that duplicates a saved one: raise (default), add it anyway, or skip it. */
 export type IfDuplicate = "error" | "allow" | "skip";
 /** A note create skipped as a duplicate: the saved note's id, and every saved note it duplicates. */
-export interface SkippedNote { action: "skipped"; index: number; id: number; duplicateIds: number[] }
+export interface SkippedNote {
+  action: "skipped";
+  index: number;
+  id: number;
+  duplicateIds: number[];
+}
 /** create's answer with `ifDuplicate: "skip"`. */
 export type AddedNote = ({ action: "created" } & CreatedNote) | SkippedNote;
 /** One submitted item's result: its value, or why the server refused it. */
-export type ItemResult<T, F> = { ok: true; index: number; value: T } | { ok: false; index: number; error: F };
-export interface ItemReport<T, F> { items: readonly ItemResult<T, F>[] }
+export type ItemResult<T, F> =
+  | { ok: true; index: number; value: T }
+  | { ok: false; index: number; error: F };
+export interface ItemReport<T, F> {
+  items: readonly ItemResult<T, F>[];
+}
 
 export interface RequestOptions {
   signal?: AbortSignal | undefined;

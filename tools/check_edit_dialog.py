@@ -1,4 +1,3 @@
-"""Run with an aqt/PyQt environment; real Qt windows, simulated editor save callbacks."""
 import importlib
 import os
 import sys
@@ -9,13 +8,13 @@ from types import SimpleNamespace
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import aqt  # noqa: E402
-from anki.collection import Collection  # noqa: E402
-from anki.lang import set_lang  # noqa: E402
-from aqt import gui_hooks  # noqa: E402
-from aqt.qt import QApplication  # noqa: E402
+import aqt
+from anki.collection import Collection
+from anki.lang import set_lang
+from aqt import gui_hooks
+from aqt.qt import QApplication
 
-from tsunagi.http.compat import edit_dialog as dialog  # noqa: E402
+from tsunagi.adapters import edit_dialog as dialog
 
 
 class Hooks(list):
@@ -93,7 +92,6 @@ def main():
             assert window.next_action.isEnabled()
             print("PASS: standalone window, reuse, saved switching and history.")
 
-            # Simulate the addon's module purge/reimport while a window is open.
             importlib.reload(dialog)
             configure_module(dialog)
             assert dialog.open_editor(notes[1].id) is window

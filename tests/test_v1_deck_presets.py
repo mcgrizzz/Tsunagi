@@ -1,8 +1,3 @@
-"""
-Full-app tests for /v1/deck-presets over the fake collection.
-"""
-
-
 class TestReads:
     def test_list_includes_the_default(self, client):
         body = client.get("/v1/deck-presets").json()
@@ -11,13 +6,13 @@ class TestReads:
 
     def test_nested_scheduler_keys_survive(self, client):
         conf = client.get("/v1/deck-presets").json()["items"][0]
-        # Passed through untyped on purpose - a schema would drop unknown keys.
         assert conf["new"]["perDay"] == 20
         assert conf["rev"]["perDay"] == 200
 
     def test_select_into_nested_config(self, client):
-        body = client.get("/v1/deck-presets", params={
-            "select": "id,name", "shape": "object"}).json()
+        body = client.get(
+            "/v1/deck-presets", params={"select": "id,name", "shape": "object"}
+        ).json()
         assert body["items"] == [{"id": 1, "name": "Default"}]
 
     def test_id_index(self, client):
@@ -25,8 +20,7 @@ class TestReads:
         assert [c["name"] for c in body["items"]] == ["Default"]
 
     def test_where_on_nested_value(self, client):
-        assert client.get("/v1/deck-presets", params={
-            "where": "name==Default"}).json()["items"]
+        assert client.get("/v1/deck-presets", params={"where": "name==Default"}).json()["items"]
 
 
 class TestMutations:
@@ -41,7 +35,7 @@ class TestMutations:
         assert resp.status_code == 201
         conf = resp.json()["result"]
         assert conf["name"] == "Cram" and conf["id"] != 1
-        assert conf["new"]["perDay"] == 20  # inherited from the clone source
+        assert conf["new"]["perDay"] == 20
 
     def test_create_without_clone(self, client):
         conf = self._create(client).json()["result"]
@@ -55,16 +49,18 @@ class TestMutations:
 
     def test_patch_merges_nested_keys(self, client):
         cid = self._create(client, clone=1).json()["result"]["id"]
-        conf = client.patch(f"/v1/deck-presets/{cid}",
-                            json={"new": {"perDay": 40}}).json()["result"]
+        conf = client.patch(f"/v1/deck-presets/{cid}", json={"new": {"perDay": 40}}).json()[
+            "result"
+        ]
         assert conf["new"]["perDay"] == 40
-        assert conf["new"]["initialFactor"] == 2500   # sibling keys preserved
-        assert conf["rev"]["perDay"] == 200           # other groups untouched
+        assert conf["new"]["initialFactor"] == 2500
+        assert conf["rev"]["perDay"] == 200
 
     def test_patch_cannot_move_the_id(self, client):
         cid = self._create(client, clone=1).json()["result"]["id"]
-        conf = client.patch(f"/v1/deck-presets/{cid}",
-                            json={"id": 12345, "name": "Renamed"}).json()["result"]
+        conf = client.patch(
+            f"/v1/deck-presets/{cid}", json={"id": 12345, "name": "Renamed"}
+        ).json()["result"]
         assert conf["id"] == cid and conf["name"] == "Renamed"
 
     def test_patch_missing_is_404(self, client):
@@ -78,8 +74,7 @@ class TestMutations:
     def test_delete_reassigns_decks_to_the_default(self, client):
         cid = self._create(client, clone=1).json()["result"]["id"]
         client.post("/v1/decks", json={"name": "JP"})
-        did = [d["id"] for d in client.get("/v1/decks").json()["items"]
-               if d["name"] == "JP"][0]
+        did = [d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
         client.patch(f"/v1/decks/{did}", json={"preset_id": cid})
 
         client.delete(f"/v1/deck-presets/{cid}")
@@ -97,11 +92,10 @@ class TestMutations:
 
 class TestAssignment:
     def test_deck_patch_assigns_a_config(self, client):
-        cid = client.post("/v1/deck-presets",
-                          json={"name": "Cram", "clone_from_id": 1}).json()["result"]["id"]
+        cid = client.post("/v1/deck-presets", json={"name": "Cram", "clone_from_id": 1}).json()[
+            "result"
+        ]["id"]
         client.post("/v1/decks", json={"name": "JP"})
-        did = [d["id"] for d in client.get("/v1/decks").json()["items"]
-               if d["name"] == "JP"][0]
-        # No separate endpoint: assignment is a property of the deck.
+        did = [d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
         deck = client.patch(f"/v1/decks/{did}", json={"preset_id": cid}).json()["result"]
         assert deck["preset_id"] == cid

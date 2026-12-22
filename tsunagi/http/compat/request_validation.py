@@ -1,5 +1,3 @@
-"""The pinned AnkiConnect HTTP request schema; native routes do not use it."""
-
 import re
 from pprint import pformat
 from textwrap import indent
@@ -61,10 +59,8 @@ def _error(message: str, validator: str, value: Any, field: Optional[str] = None
 def request_error(body: dict) -> Optional[str]:
     """Validate this fixed shallow schema, with jsonschema 4.23 diagnostics.
 
-    Runs after legacy_envelope, so only the action can still be wrong.
     Upstream validates only the outer HTTP request. Its multi entries bypass this
-    schema. Keep the rules explicit here rather than adding a general validator
-    and its dependencies to the installed addon.
+    schema.
     """
     if "action" not in body:
         return _error("'action' is a required property", "required", body)

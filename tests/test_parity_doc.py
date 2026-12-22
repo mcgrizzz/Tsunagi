@@ -1,16 +1,9 @@
-"""
-Keeps docs/ankiconnect_parity.md honest.
-
-The doc is the parity claim; the registry is the truth. Checking both
-directions means a new action can't ship undocumented, and the doc can't claim
-an action that isn't wired up.
-"""
 import re
 from pathlib import Path
 
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.http.compat.ankiconnect import get_available_actions
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "ankiconnect_parity.md"
@@ -56,8 +49,7 @@ def test_every_registered_action_is_documented_as_implemented(rows):
     registered = set(get_available_actions()["actions"])
     missing = registered - documented
     assert not missing, (
-        f"registered but not documented as implemented: {sorted(missing)} - "
-        f"add them to {DOC.name}"
+        f"registered but not documented as implemented: {sorted(missing)} - add them to {DOC.name}"
     )
 
 
@@ -73,11 +65,12 @@ def test_every_implemented_row_is_registered(rows):
 
 def test_header_counts_match_the_table(rows):
     text = DOC.read_text(encoding="utf-8")
-    counts = {status: sum(1 for _n, s, _x in rows if s == status)
-              for status in VALID_STATUSES}
-    for label, status in (("Implemented", "implemented"),
-                          ("Planned", "M6"),
-                          ("Out of scope", "out-of-scope")):
+    counts = {status: sum(1 for _n, s, _x in rows if s == status) for status in VALID_STATUSES}
+    for label, status in (
+        ("Implemented", "implemented"),
+        ("Planned", "M6"),
+        ("Out of scope", "out-of-scope"),
+    ):
         stated = re.search(rf"\| {re.escape(label)} \| \*\*(\d+)\*\* \|", text)
         assert stated, f"summary row for {label!r} not found"
         assert int(stated.group(1)) == counts[status], (

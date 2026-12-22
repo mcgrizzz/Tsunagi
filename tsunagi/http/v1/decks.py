@@ -25,7 +25,7 @@ caps = SourceCaps(
         IndexSpec(
             path=("id",),
             fetch_values=get_decks_by_ids,
-            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None
+            coerce=lambda v: int(v) if isinstance(v, (int, str)) and str(v).isdigit() else None,
         ),
         IndexSpec(
             path=("name",),
@@ -35,13 +35,11 @@ caps = SourceCaps(
         ),
     ],
     columns_fetchers={
-        frozenset({"id", "name"}): get_deck_names_and_ids,  # single backend query
+        frozenset({"id", "name"}): get_deck_names_and_ids,  # one query in Anki
     },
     mutations=mutation_caps,
 )
 
-# Query: GET /v1/decks, POST /v1/decks/query
-# Mutations: POST /v1/decks, PATCH /v1/decks/{deck_id}, DELETE /v1/decks/{deck_id}
 router = create_resource_routes(
     path="/v1/decks",
     caps=caps,
@@ -51,5 +49,5 @@ router = create_resource_routes(
     resource_plural="decks",
     permission_resource="decks",
     tag="Decks",
-    description="Deck hierarchy (nested names use '::'). Filtered (dynamic) decks appear in reads; mutations operate on normal decks."
+    description="Deck hierarchy (nested names use '::'). Filtered (dynamic) decks appear in reads; mutations operate on normal decks.",
 )

@@ -49,21 +49,46 @@ def probe():
         "python": platform.python_version(),
         "platform": platform.platform(),
         "packages": {name: package_info(name) for name in ("anki", "aqt", "PyQt6", "PyQt6-Qt6")},
-        "collection": method_info(Collection, (
-            "fsrs_enabled", "get_config_bool", "get_config", "find_cards", "sync_status",
-            "export_anki_package", "import_anki_package", "get_scheduling_states",
-        )),
-        "backend": method_info(RustBackend, (
-            "fsrs_enabled", "fsrs_reschedule", "get_scheduling_states_inner",
-            "get_scheduling_states", "render_uncommitted_card", "sync_status",
-            "get_import_anki_package_presets", "update_deck_configs",
-            "compute_fsrs_weights", "compute_fsrs_params",
-            "evaluate_weights", "evaluate_params", "evaluate_params_legacy", "simulate_fsrs_review",
-            "simulate_fsrs_workload", "compute_optimal_retention", "get_notetype_legacy",
-        )),
+        "collection": method_info(
+            Collection,
+            (
+                "fsrs_enabled",
+                "get_config_bool",
+                "get_config",
+                "find_cards",
+                "sync_status",
+                "export_anki_package",
+                "import_anki_package",
+                "get_scheduling_states",
+            ),
+        ),
+        "backend": method_info(
+            RustBackend,
+            (
+                "fsrs_enabled",
+                "fsrs_reschedule",
+                "get_scheduling_states_inner",
+                "get_scheduling_states",
+                "render_uncommitted_card",
+                "sync_status",
+                "get_import_anki_package_presets",
+                "update_deck_configs",
+                "compute_fsrs_weights",
+                "compute_fsrs_params",
+                "evaluate_weights",
+                "evaluate_params",
+                "evaluate_params_legacy",
+                "simulate_fsrs_review",
+                "simulate_fsrs_workload",
+                "compute_optimal_retention",
+                "get_notetype_legacy",
+            ),
+        ),
         "card_fields": [field.name for field in cards_pb2.Card.DESCRIPTOR.fields],
         "deck_config_fields": message_fields(deck_config_pb2.DeckConfig.DESCRIPTOR),
-        "update_deck_config_fields": message_fields(deck_config_pb2.UpdateDeckConfigsRequest.DESCRIPTOR),
+        "update_deck_config_fields": message_fields(
+            deck_config_pb2.UpdateDeckConfigsRequest.DESCRIPTOR
+        ),
     }
     if report["packages"]["aqt"]:
         from aqt.addons import AddonManager

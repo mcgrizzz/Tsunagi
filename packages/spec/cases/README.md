@@ -5,8 +5,23 @@ make, and what it must return. Every client runs all of them (the TypeScript
 runner is `packages/typescript/test/spec.test.mjs`).
 
 The cases are written in `source/<name>.py` and built into `<name>.json`,
-one case per line, by `source/build.py`. The JSON is not in git: a client's
-tests build it first (`npm test` in `packages/typescript` runs `npm run cases`).
+one case per line, by `source/build.py`. Each Python file in `source/` except
+`build.py` defines a nonempty `cases` list with names unique within that file.
+The builder discovers the suites, so adding a file is enough. The JSON is
+generated locally. In `packages/typescript`, `npm test` runs `npm run cases`
+first. The runner checks both the filenames and the full contents before
+using the JSON. After renaming or deleting a suite, remove its old JSON file.
+
+From the repository root, run `python tools/check.py` to check
+the [contract](contract.py) in memory or `python packages/spec/cases/source/build.py --check`
+to compare existing generated files without writing them. A new client should
+build the cases, run this comparison and execute every case. A mock can answer
+a route the server lacks, so typed raw routes, requests and query parameter
+names are checked against OpenAPI. A legacy raw call with a separate method
+and path can still exercise a newer server. Response bodies can be deliberately
+invalid to test decoding. The source checker validates the shape of the
+case. Each client runner must reject unknown query runners and compare
+the actual error kind with the one requested.
 
 ```json
 {
@@ -26,7 +41,7 @@ tests build it first (`npm test` in `packages/typescript` runs `npm run cases`).
   a query built with the steps in order, then run. Runners: `["take", n]`;
   `["page", {size, total}]` (the result is `{items, hasMore, total}`);
   `["pages", {size}]` (every page read with `next`, the result their items
-  in order); `["count"]`.
+  in order), `["count"]` and `["openBrowser"]`.
 - `{ "method": "notes.create", "args": [...] }`: a client method, by its
   path from the client object.
 
@@ -37,6 +52,11 @@ answer's `data`, which are the server's names. `{"$bytes": "<base64>"}` in an
 argument is a byte array. `{"$steps": [[method, ...args], ...]}` is a function
 that makes those calls on what it is given, in order: `narrow`'s step.
 
+The builder checks the instructions before running cases, including cases expecting
+an argument error. Both `steps` and nested `$steps` accept an empty list. Each entry
+must be a list starting with a nonblank method name. For example, `[{}]` fails during
+generation. `[["select"]]` reaches the client so a case can test missing arguments.
+
 **`exchanges`**, in order. Each `request` lists:
 
 - `method` and `path` (after the base URL);
@@ -44,7 +64,8 @@ that makes those calls on what it is given, in order: `narrow`'s step.
   repeated; none other may be sent;
 - `body`: the JSON body, compared as JSON; left out means no body;
 - `keyed`: `true` when an `Idempotency-Key` must be sent, `false` when none
-  may be; a string when it must be that key. Left out: not checked.
+  may be sent, or a string for an exact key. Omission means no key.
+  The named note checks are reads, even though they use POST.
 - `ifSession`: the `If-Session` a resend must send; left out, none may be.
 
 Each `response` has a `status` and a JSON `body` (or `text` for a non-JSON
@@ -54,19 +75,24 @@ session reads `GET /v1/health` before its first write (behavior.md,
 Resending), so the cases show that exchange.
 The call must make exactly these requests, no more.
 
-**The outcome** is `result` (compared as JSON; `undefined` and absent are
-the same) or `error`: `{ "kind": <kind>, ...fields the error must have }`.
+**The outcome** must have exactly one of `result` and `error`. Write
+`"result": null` for a call that succeeds without returning a value.
+An error has the form `{ "kind": <kind>, ...fields the error must have }`.
 Kinds: `argument` (refused before sending), `http`, `authentication`,
 `permission`, `outcomeUnknown`, `resendExpired`, `itemRejected`,
 `partialWrite`, `jobFailed`, `protocol`, and `profileChanged` (a watch's error).
 
 **`client`**, optional: constructor options for the case
-(`maxGetUrlLength`).
+(`maxGetUrlLength` and `keepAccess`).
 
 ## Scenarios
 
 Features that listen (the access cache, `onAccessChange`, watches) are
-scenarios: a `script` of steps run in order, with a clock the runner moves.
+scenarios with a `script` of steps run in order, with a clock the runner moves.
+Give every call a unique name before using it. Check the outcome with `settle`
+or observe its listener with `heard`. Even when `calls` is empty, the subscription must
+start successfully unless a `settle` step explicitly expects its error. Checking startup
+does not wait for the subscription to end. Each step performs exactly one action.
 
 ```json
 {

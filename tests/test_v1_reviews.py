@@ -1,21 +1,15 @@
-"""
-Full-app tests for /v1/reviews.
-
-Seeded by answering cards through the real scheduler, so the rows under test
-are revlog entries Anki actually wrote - intervals, ease factors and all.
-"""
 import pytest
 
 
 def add_note(client, front, deck="Default"):
-    return client.post("/v1/notes?include=cards", json={
-        "noteTypeName": "Basic", "deckName": deck,
-        "fields": {"Front": front, "Back": "x"}}).json()["created"][0]
+    return client.post(
+        "/v1/notes?include=cards",
+        json={"noteTypeName": "Basic", "deckName": deck, "fields": {"Front": front, "Back": "x"}},
+    ).json()["created"][0]
 
 
 @pytest.fixture()
 def reviewed(client, col, answer_cards):
-    """Three notes in JP, all three answered once."""
     deck_id = client.post("/v1/decks", json={"name": "JP"}).json()["result"]["id"]
     for front in ("犬", "猫", "鳥"):
         add_note(client, front, deck="JP")
@@ -30,14 +24,22 @@ class TestReads:
         body = reviewed.get("/v1/reviews").json()
         assert len(body["items"]) == 3
         row = body["items"][0]
-        assert {"id", "card_id", "rating", "interval", "last_interval",
-                "ease_factor", "duration_ms", "type"} <= set(row)
+        assert {
+            "id",
+            "card_id",
+            "rating",
+            "interval",
+            "last_interval",
+            "ease_factor",
+            "duration_ms",
+            "type",
+        } <= set(row)
         assert "cid" not in row and "ivl" not in row and "lastIvl" not in row
 
     def test_rows_describe_a_real_review(self, reviewed):
         row = reviewed.get("/v1/reviews").json()["items"][0]
-        assert row["rating"] == 3                # "good" is button 3
-        assert row["id"] > 1_500_000_000_000     # epoch ms, not seconds
+        assert row["rating"] == 3
+        assert row["id"] > 1_500_000_000_000
         assert row["duration_ms"] >= 0
 
     def test_ordered_by_review_time(self, reviewed):
@@ -48,15 +50,14 @@ class TestReads:
         assert client.get("/v1/reviews").json()["items"] == []
 
     def test_select_projects(self, reviewed):
-        rows = reviewed.get("/v1/reviews", params={
-            "select": "id,rating", "shape": "object"}).json()["items"]
+        rows = reviewed.get(
+            "/v1/reviews", params={"select": "id,rating", "shape": "object"}
+        ).json()["items"]
         assert all(set(r) == {"id", "rating"} for r in rows)
 
     def test_where_filters(self, reviewed):
-        assert reviewed.get("/v1/reviews", params={
-            "where": "rating==1"}).json()["items"] == []
-        assert len(reviewed.get("/v1/reviews", params={
-            "where": "rating==3"}).json()["items"]) == 3
+        assert reviewed.get("/v1/reviews", params={"where": "rating==1"}).json()["items"] == []
+        assert len(reviewed.get("/v1/reviews", params={"where": "rating==3"}).json()["items"]) == 3
 
 
 class TestIndices:
@@ -67,8 +68,7 @@ class TestIndices:
 
     def test_card_id_index(self, reviewed):
         first = reviewed.get("/v1/reviews").json()["items"][0]
-        body = reviewed.get("/v1/reviews", params={
-            "where": f"card_id=={first['card_id']}"}).json()
+        body = reviewed.get("/v1/reviews", params={"where": f"card_id=={first['card_id']}"}).json()
         assert [r["card_id"] for r in body["items"]] == [first["card_id"]]
 
     def test_card_id_index_avoids_search(self, reviewed, col):
@@ -82,24 +82,21 @@ class TestIndices:
 
 class TestSearch:
     def test_search_scopes_to_matching_cards(self, reviewed, client):
-        assert len(reviewed.get("/v1/reviews", params={
-            "search": "deck:JP"}).json()["items"]) == 3
-        # A deck with cards but no reviews contributes nothing.
+        assert len(reviewed.get("/v1/reviews", params={"search": "deck:JP"}).json()["items"]) == 3
         client.post("/v1/decks", json={"name": "Other"})
         add_note(client, "馬", deck="Other")
-        assert reviewed.get("/v1/reviews", params={
-            "search": "deck:Other"}).json()["items"] == []
+        assert reviewed.get("/v1/reviews", params={"search": "deck:Other"}).json()["items"] == []
 
     def test_search_with_where_is_one_sql_query(self, reviewed, monkeypatch):
-        # 6.170: a search with where clauses (Tabbi's last 30 days) walks the
-        # reviews in SQL as order=id does, not every review id the search finds.
         from tsunagi.shared import route_factory
 
         def walk(params):
             seen, cursor = [], None
             while True:
-                body = reviewed.get("/v1/reviews", params={**params, "limit": 1, **(
-                    {"cursor": cursor} if cursor else {})}).json()
+                body = reviewed.get(
+                    "/v1/reviews",
+                    params={**params, "limit": 1, **({"cursor": cursor} if cursor else {})},
+                ).json()
                 seen += [r["id"] for r in body["items"]]
                 cursor = body["next_cursor"]
                 if cursor is None:
@@ -107,19 +104,26 @@ class TestSearch:
 
         ids = walk({"search": "deck:JP"})
         assert len(ids) == 3
-        monkeypatch.setattr(route_factory, "_paged_scan", lambda *a, **k: pytest.fail("ids filtered in chunks"))
+        monkeypatch.setattr(
+            route_factory, "_paged_scan", lambda *a, **k: pytest.fail("ids filtered in chunks")
+        )
         for where in (f"id>={ids[1]}", "rating>=1", "rating==1"):
             params = {"search": "deck:JP", "where": where}
-            assert walk(params) == walk({**params, "order": "id"}) == [
-                i for i in ids if where != "rating==1" and i >= (ids[1] if "id" in where else 0)]
+            assert (
+                walk(params)
+                == walk({**params, "order": "id"})
+                == [
+                    i for i in ids if where != "rating==1" and i >= (ids[1] if "id" in where else 0)
+                ]
+            )
 
     def test_search_matching_no_cards_is_empty(self, reviewed):
-        assert reviewed.get("/v1/reviews", params={
-            "search": "deck:NoSuchDeck"}).json()["items"] == []
+        assert (
+            reviewed.get("/v1/reviews", params={"search": "deck:NoSuchDeck"}).json()["items"] == []
+        )
 
     def test_malformed_search_is_400(self, reviewed):
-        assert reviewed.get("/v1/reviews",
-                            params={"search": '"unbalanced'}).status_code == 400
+        assert reviewed.get("/v1/reviews", params={"search": '"unbalanced'}).status_code == 400
 
 
 class TestPagination:
@@ -142,14 +146,6 @@ class TestPagination:
 
 
 class TestPageHydratesAPage:
-    """
-    Regression: /v1/reviews shipped with a `fetch_all`, which put the planner
-    on the "full" tier - it built a ReviewInfo for every row in the revlog to
-    return a page of five. On a real collection (120k reviews) a bare listing
-    took 1.2 SECONDS. Cards and notes supply no fetch_all for exactly this
-    reason; reviews must not either.
-    """
-
     def _parses_during(self, client, monkeypatch, url):
         from tsunagi.adapters.anki import reviews as adapter
 
@@ -164,8 +160,7 @@ class TestPageHydratesAPage:
         client.get(url)
         return count["n"]
 
-    def test_bare_listing_hydrates_only_the_page(self, client, col, answer_cards,
-                                                 monkeypatch):
+    def test_bare_listing_hydrates_only_the_page(self, client, col, answer_cards, monkeypatch):
         deck_id = client.post("/v1/decks", json={"name": "JP"}).json()["result"]["id"]
         for i in range(12):
             add_note(client, f"q{i}", deck="JP")
@@ -185,8 +180,6 @@ class TestPageHydratesAPage:
 
 
 class TestNoDelete:
-    """History can be imported (POST) but never removed through this resource."""
-
     def test_no_delete_route(self, reviewed):
         rid = reviewed.get("/v1/reviews").json()["items"][0]["id"]
         assert reviewed.delete(f"/v1/reviews/{rid}").status_code in (404, 405)
@@ -194,16 +187,14 @@ class TestNoDelete:
 
 class TestFsrs:
     def test_a_review_gives_the_card_fsrs_memory_state(self, client, col, answer_cards):
-        # Ties the two resources together: answering a card writes a revlog row
-        # AND gives the card the memory state /v1/cards reports. FSRS shipped
-        # in 23.10, our floor, and has been the default since 24.11.
         col.set_config("fsrs", True)
         add_note(client, "犬")
         assert answer_cards(1) == 1
 
         (review,) = client.get("/v1/reviews").json()["items"]
-        card = client.get("/v1/cards", params={
-            "where": f"id=={review['card_id']}", "shape": "object"}).json()["items"][0]
+        card = client.get(
+            "/v1/cards", params={"where": f"id=={review['card_id']}", "shape": "object"}
+        ).json()["items"][0]
         assert card["memory_state"] is not None
         assert card["memory_state"]["stability"] > 0
         assert card["memory_state"]["difficulty"] > 0
@@ -217,22 +208,44 @@ class TestInsert:
     def test_rows_round_trip(self, client):
         cid = self._card_id(client)
         rows = [
-            {"id": 1700000000000, "card_id": cid, "usn": -1, "rating": 3,
-             "interval": 1, "last_interval": 0, "ease_factor": 2500,
-             "duration_ms": 4000, "type": 1},
+            {
+                "id": 1700000000000,
+                "card_id": cid,
+                "usn": -1,
+                "rating": 3,
+                "interval": 1,
+                "last_interval": 0,
+                "ease_factor": 2500,
+                "duration_ms": 4000,
+                "type": 1,
+            },
             {"id": 1700000000001, "card_id": cid, "rating": 4},
         ]
         body = client.post("/v1/reviews", json={"reviews": rows}).json()
         assert body["inserted"] == 2
         got = client.get("/v1/reviews").json()["items"]
         assert [(r["id"], r["rating"], r["ease_factor"]) for r in got] == [
-            (1700000000000, 3, 2500), (1700000000001, 4, 0)]
+            (1700000000000, 3, 2500),
+            (1700000000001, 4, 0),
+        ]
 
     def test_wire_aliases_accepted(self, client):
         cid = self._card_id(client)
-        body = client.post("/v1/reviews", json={"reviews": [
-            {"id": 1700000000000, "cid": cid, "ivl": 3, "lastIvl": 1,
-             "time": 2500, "ease": 2}]}).json()
+        body = client.post(
+            "/v1/reviews",
+            json={
+                "reviews": [
+                    {
+                        "id": 1700000000000,
+                        "cid": cid,
+                        "ivl": 3,
+                        "lastIvl": 1,
+                        "time": 2500,
+                        "ease": 2,
+                    }
+                ]
+            },
+        ).json()
         assert body["inserted"] == 1
         row = client.get("/v1/reviews").json()["items"][0]
         assert (row["card_id"], row["interval"], row["duration_ms"]) == (cid, 3, 2500)
@@ -242,22 +255,34 @@ class TestInsert:
 
     def test_duplicate_id_fails_and_rolls_back(self, client):
         cid = self._card_id(client)
-        client.post("/v1/reviews", json={"reviews": [
-            {"id": 1700000000000, "card_id": cid}]})
-        resp = client.post("/v1/reviews", json={"reviews": [
-            {"id": 1700000000001, "card_id": cid},
-            {"id": 1700000000000, "card_id": cid}]})  # dupe of the first insert
+        client.post("/v1/reviews", json={"reviews": [{"id": 1700000000000, "card_id": cid}]})
+        resp = client.post(
+            "/v1/reviews",
+            json={
+                "reviews": [
+                    {"id": 1700000000001, "card_id": cid},
+                    {"id": 1700000000000, "card_id": cid},
+                ]
+            },
+        )
         assert resp.status_code == 409
-        assert resp.json()["detail"] == ("Review ids already taken: 1700000000000; "
-                                         "nothing was inserted")
-        # All-or-nothing: the good row didn't land either.
+        assert resp.json()["detail"] == (
+            "Review ids already taken: 1700000000000; nothing was inserted"
+        )
         ids = [r["id"] for r in client.get("/v1/reviews").json()["items"]]
         assert ids == [1700000000000]
 
     def test_an_id_repeated_in_the_request_is_named(self, client):
         cid = self._card_id(client)
-        resp = client.post("/v1/reviews", json={"reviews": [
-            {"id": 1700000000005, "card_id": cid}, {"id": 1700000000005, "card_id": cid}]})
+        resp = client.post(
+            "/v1/reviews",
+            json={
+                "reviews": [
+                    {"id": 1700000000005, "card_id": cid},
+                    {"id": 1700000000005, "card_id": cid},
+                ]
+            },
+        )
         assert resp.status_code == 409 and "1700000000005" in resp.json()["detail"]
         assert client.get("/v1/reviews").json()["items"] == []
 
@@ -272,8 +297,6 @@ class TestInsert:
 
 class TestKeysetListing:
     def test_bare_listing_never_reads_the_whole_revlog(self, reviewed, col):
-        # The scan tier walks the primary key with LIMIT; an unbounded
-        # "select id from revlog" would be the old materialize-everything path.
         captured = []
         original = col.db.list
         col.db.list = lambda sql, *a: captured.append(sql) or original(sql, *a)
@@ -304,10 +327,9 @@ class TestNativePageMeasurements:
     @pytest.mark.parametrize("resource", ["cards", "notes", "reviews"])
     @pytest.mark.parametrize("method", ["get", "post"])
     @pytest.mark.parametrize("projection", ["id", None])
-    def test_first_two_pages_read_bounded_ids(self, reviewed, col, monkeypatch,
-                                              resource, method, projection):
-        """Measure real adapter SQL, including the continuation request."""
-        # Grow beyond the hydration chunk so full enumeration is detectable.
+    def test_first_two_pages_read_bounded_ids(
+        self, reviewed, col, monkeypatch, resource, method, projection
+    ):
         model = col.models.by_name("Basic")
         for index in range(503):
             note = col.new_note(model)
@@ -317,7 +339,8 @@ class TestNativePageMeasurements:
         for index in range(503):
             col.db.execute(
                 "insert into revlog values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                first_review[0] + 10000 + index, *first_review[1:],
+                first_review[0] + 10000 + index,
+                *first_review[1:],
             )
         table = "revlog" if resource == "reviews" else resource
         expected = col.db.list(f"select id from {table} order by id limit 14")
@@ -340,7 +363,7 @@ class TestNativePageMeasurements:
         def measured_all(sql, *args, **kwargs):
             rows = original_all(sql, *args, **kwargs)
             if "extract_fsrs_retrievability" in sql:
-                retrievability.append(len(rows))   # the full card row's one batch (8.2a)
+                retrievability.append(len(rows))
             elif f"from {table}" in sql.lower():
                 hydrated.append((sql, len(rows)))
             return rows
@@ -388,8 +411,10 @@ class TestNativePageMeasurements:
                 assert hydration_count == 0, (hydrated, backend_reads)
             else:
                 assert 0 < hydration_count <= 7, (hydrated, backend_reads)
-            print(f"{resource} {method} select={projection} page={page + 1}: "
-                  f"id_queries={len(reads)}, ids_read={sum(r[2] for r in reads)}, "
-                  f"rows_hydrated={hydration_count}, "
-                  f"items={len(body['items'])}")
+            print(
+                f"{resource} {method} select={projection} page={page + 1}: "
+                f"id_queries={len(reads)}, ids_read={sum(r[2] for r in reads)}, "
+                f"rows_hydrated={hydration_count}, "
+                f"items={len(body['items'])}"
+            )
         assert seen == expected

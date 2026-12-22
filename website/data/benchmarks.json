@@ -1,6 +1,8796 @@
 {
  "runs": [
   {
+   "measured": "2026-12-22",
+   "tsunagi": "0.7.12",
+   "anki": "26.11",
+   "ankiconnect": "AnkiWeb, 22 Nov 2026",
+   "conditions": "Other add-ons off, Anki minimized and not focused. Stock Anki installed with pip, on its own data folder with a copy of the profile; AnkiConnect on port 8766.",
+   "reused": {
+    "AnkiConnect": "2026-12-20"
+   },
+   "collection": {
+    "notes": 5410,
+    "cards": 5410,
+    "reviews": 281534,
+    "note_types": 113,
+    "decks": 6,
+    "media_files": 19933
+   },
+   "limits": [
+    "One new connection per request, sequential, no pooling.",
+    "Setup, verification and cleanup are not timed.",
+    "Write workloads add and delete notes and media in a dedicated deck."
+   ],
+   "workloads": [
+    {
+     "name": "lookup_duplicates",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 250.6,
+       "trials_ms": [
+        249.6,
+        249.7,
+        248.4,
+        249.7,
+        247.4,
+        251.4,
+        283.7,
+        296.9,
+        264.0,
+        281.3
+       ],
+       "requests": 3,
+       "response_bytes": 2178,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.1,
+         "end_ms": 62.0,
+         "bytes": 1226
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 62.1,
+         "end_ms": 188.8,
+         "bytes": 466
+        },
+        {
+         "what": "multi",
+         "start_ms": 188.9,
+         "end_ms": 251.4,
+         "bytes": 486
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 104.0,
+       "trials_ms": [
+        103.6,
+        99.4,
+        106.9,
+        110.4,
+        98.4,
+        104.5,
+        98.7,
+        99.4,
+        110.1,
+        108.9
+       ],
+       "requests": 3,
+       "response_bytes": 1746,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.1,
+         "end_ms": 2.9,
+         "bytes": 1050
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 3.0,
+         "end_ms": 92.7,
+         "bytes": 338
+        },
+        {
+         "what": "multi",
+         "start_ms": 92.8,
+         "end_ms": 104.4,
+         "bytes": 358
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 5.6,
+       "trials_ms": [
+        6.0,
+        5.8,
+        5.3,
+        6.2,
+        5.7,
+        5.3,
+        5.1,
+        5.5,
+        5.6,
+        4.9
+       ],
+       "requests": 2,
+       "response_bytes": 2853,
+       "log": [
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 0.0,
+         "end_ms": 3.2,
+         "bytes": 2040
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 3.3,
+         "end_ms": 5.6,
+         "bytes": 814
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomitan: duplicate check for a popup's entries (backend.js, anki-connect.js findNoteIds); default settings: same note type"
+    },
+    {
+     "name": "lookup_duplicates_all_models",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 272.8,
+       "trials_ms": [
+        297.1,
+        266.0,
+        251.6,
+        250.8,
+        283.3,
+        279.6,
+        282.1,
+        279.6,
+        249.5,
+        249.4
+       ],
+       "requests": 3,
+       "response_bytes": 2178,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.1,
+         "end_ms": 55.4,
+         "bytes": 1226
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 55.5,
+         "end_ms": 211.9,
+         "bytes": 466
+        },
+        {
+         "what": "multi",
+         "start_ms": 212.0,
+         "end_ms": 279.6,
+         "bytes": 486
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 101.5,
+       "trials_ms": [
+        103.8,
+        97.8,
+        97.5,
+        100.2,
+        114.5,
+        105.1,
+        107.4,
+        97.9,
+        101.3,
+        101.7
+       ],
+       "requests": 3,
+       "response_bytes": 1746,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.1,
+         "end_ms": 3.2,
+         "bytes": 1050
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 3.2,
+         "end_ms": 91.0,
+         "bytes": 338
+        },
+        {
+         "what": "multi",
+         "start_ms": 91.0,
+         "end_ms": 101.7,
+         "bytes": 358
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 3.8,
+       "trials_ms": [
+        3.8,
+        4.2,
+        3.7,
+        3.4,
+        3.7,
+        3.8,
+        3.8,
+        4.1,
+        3.8,
+        4.6
+       ],
+       "requests": 1,
+       "response_bytes": 2158,
+       "log": [
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 0.1,
+         "end_ms": 3.8,
+         "bytes": 2158
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomitan: the same check with 'Check for duplicates across all models' on (duplicateScopeOptions.checkAllModels)"
+    },
+    {
+     "name": "mine_with_media",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 251.1,
+       "trials_ms": [
+        249.0,
+        251.3,
+        251.0,
+        251.2,
+        247.3,
+        252.3,
+        251.6,
+        251.8,
+        249.1,
+        249.1
+       ],
+       "requests": 3,
+       "response_bytes": 956,
+       "log": [
+        {
+         "what": "storeMediaFile",
+         "start_ms": 0.2,
+         "end_ms": 88.1,
+         "bytes": 329
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 88.4,
+         "end_ms": 181.9,
+         "bytes": 329
+        },
+        {
+         "what": "addNote",
+         "start_ms": 182.0,
+         "end_ms": 251.2,
+         "bytes": 298
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 23.9,
+       "trials_ms": [
+        31.0,
+        23.1,
+        27.7,
+        23.9,
+        22.0,
+        23.9,
+        23.9,
+        21.1,
+        22.6,
+        25.0
+       ],
+       "requests": 3,
+       "response_bytes": 605,
+       "log": [
+        {
+         "what": "storeMediaFile",
+         "start_ms": 0.2,
+         "end_ms": 9.7,
+         "bytes": 212
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 10.0,
+         "end_ms": 19.1,
+         "bytes": 212
+        },
+        {
+         "what": "addNote",
+         "start_ms": 19.1,
+         "end_ms": 23.9,
+         "bytes": 181
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 19.4,
+       "trials_ms": [
+        18.6,
+        18.4,
+        18.4,
+        22.9,
+        18.0,
+        19.8,
+        21.2,
+        21.0,
+        19.0,
+        19.9
+       ],
+       "requests": 1,
+       "response_bytes": 568,
+       "log": [
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 1.2,
+         "end_ms": 19.7,
+         "bytes": 568
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomitan / asbplayer / Yomine: add a mined note with audio and a picture"
+    },
+    {
+     "name": "update_last_mined",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 343.1,
+       "trials_ms": [
+        342.5,
+        374.7,
+        341.7,
+        341.5,
+        356.5,
+        343.6,
+        343.7,
+        342.2,
+        344.4,
+        340.1
+       ],
+       "requests": 5,
+       "response_bytes": 2752,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 62.5,
+         "bytes": 300
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 62.5,
+         "end_ms": 124.8,
+         "bytes": 1546
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 125.1,
+         "end_ms": 211.7,
+         "bytes": 328
+        },
+        {
+         "what": "updateNoteFields",
+         "start_ms": 211.8,
+         "end_ms": 280.6,
+         "bytes": 289
+        },
+        {
+         "what": "addTags",
+         "start_ms": 280.6,
+         "end_ms": 343.6,
+         "bytes": 289
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 22.6,
+       "trials_ms": [
+        20.4,
+        20.9,
+        24.3,
+        20.6,
+        26.4,
+        24.7,
+        23.1,
+        25.9,
+        22.1,
+        21.7
+       ],
+       "requests": 5,
+       "response_bytes": 2035,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 2.7,
+         "bytes": 183
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2.7,
+         "end_ms": 4.8,
+         "bytes": 1297
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 5.0,
+         "end_ms": 13.5,
+         "bytes": 211
+        },
+        {
+         "what": "updateNoteFields",
+         "start_ms": 13.5,
+         "end_ms": 18.7,
+         "bytes": 172
+        },
+        {
+         "what": "addTags",
+         "start_ms": 18.7,
+         "end_ms": 23.1,
+         "bytes": 172
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 20.2,
+       "trials_ms": [
+        22.6,
+        17.0,
+        17.5,
+        19.5,
+        21.7,
+        20.3,
+        20.4,
+        20.6,
+        17.8,
+        20.0
+       ],
+       "requests": 3,
+       "response_bytes": 3524,
+       "log": [
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 0.0,
+         "end_ms": 3.1,
+         "bytes": 1433
+        },
+        {
+         "what": "POST /v1/media",
+         "start_ms": 3.4,
+         "end_ms": 13.9,
+         "bytes": 382
+        },
+        {
+         "what": "PATCH /v1/notes/{id}",
+         "start_ms": 13.9,
+         "end_ms": 20.3,
+         "bytes": 1709
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "asbplayer: attach a screenshot to the most recently added note (anki.ts _updateNoteFields)"
+    },
+    {
+     "name": "known_words_snapshot",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 2950.1,
+       "trials_ms": [
+        3145.4,
+        3204.3,
+        2823.4,
+        2848.1,
+        2833.0,
+        2897.5,
+        2801.8,
+        3111.8,
+        3251.0,
+        3002.6
+       ],
+       "requests": 3,
+       "response_bytes": 85081354,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 62.8,
+         "bytes": 81438
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 63.3,
+         "end_ms": 2467.8,
+         "bytes": 84985944
+        },
+        {
+         "what": "getIntervals",
+         "start_ms": 2495.2,
+         "end_ms": 2977.9,
+         "bytes": 13972
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 1539.6,
+       "trials_ms": [
+        1494.8,
+        1463.7,
+        1587.7,
+        1675.5,
+        1577.0,
+        1470.6,
+        1481.3,
+        1502.3,
+        1737.0,
+        1717.2
+       ],
+       "requests": 3,
+       "response_bytes": 79946137,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 5.6,
+         "bytes": 75912
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 6.0,
+         "end_ms": 1435.3,
+         "bytes": 79860283
+        },
+        {
+         "what": "getIntervals",
+         "start_ms": 1458.6,
+         "end_ms": 1549.2,
+         "bytes": 9942
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 556.6,
+       "trials_ms": [
+        585.5,
+        581.3,
+        579.4,
+        586.8,
+        598.6,
+        533.8,
+        496.4,
+        514.7,
+        513.5,
+        513.8
+       ],
+       "requests": 3,
+       "response_bytes": 1194348,
+       "log": [
+        {
+         "what": "POST /v1/notes/query",
+         "start_ms": 0.0,
+         "end_ms": 10.4,
+         "bytes": 75998
+        },
+        {
+         "what": "POST /v1/notes/query",
+         "start_ms": 10.9,
+         "end_ms": 545.8,
+         "bytes": 1018568
+        },
+        {
+         "what": "POST /v1/reviews/query",
+         "start_ms": 551.1,
+         "end_ms": 575.4,
+         "bytes": 99782
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomine: known-word refresh (state.rs get_total_vocab): the term, reading and sentence of every note of a mapped note type, then its first card's latest interval",
+     "tsunagi_from": "Yomine's Tsunagi mode (src/anki/tsunagi.rs, sync.rs harvest at 73badd8)"
+    },
+    {
+     "name": "mined_words_cache",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 29332.9,
+       "trials_ms": [
+        29334.5,
+        29278.6,
+        29331.3,
+        29303.9,
+        29381.9,
+        29176.7,
+        29360.7,
+        29254.4,
+        29395.9,
+        29389.8
+       ],
+       "requests": 441,
+       "response_bytes": 505328259,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.1,
+         "end_ms": 96.8,
+         "bytes": 58983
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 96.9,
+         "end_ms": 193.2,
+         "bytes": 830326
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 193.3,
+         "end_ms": 301.7,
+         "bytes": 971580
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 301.7,
+         "end_ms": 381.4,
+         "bytes": 1067415
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 381.4,
+         "end_ms": 474.6,
+         "bytes": 1137265
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 474.7,
+         "end_ms": 568.0,
+         "bytes": 1313890
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 568.0,
+         "end_ms": 661.8,
+         "bytes": 1468679
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 661.8,
+         "end_ms": 758.5,
+         "bytes": 1628857
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 758.5,
+         "end_ms": 852.7,
+         "bytes": 1671415
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 852.8,
+         "end_ms": 944.6,
+         "bytes": 1633974
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 944.6,
+         "end_ms": 1039.6,
+         "bytes": 1700512
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1039.6,
+         "end_ms": 1146.8,
+         "bytes": 1454900
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1146.8,
+         "end_ms": 1227.6,
+         "bytes": 1504369
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1227.6,
+         "end_ms": 1320.8,
+         "bytes": 1467777
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1320.9,
+         "end_ms": 1413.5,
+         "bytes": 1601180
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1413.6,
+         "end_ms": 1505.1,
+         "bytes": 1408885
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1505.1,
+         "end_ms": 1614.0,
+         "bytes": 1609282
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1614.0,
+         "end_ms": 1708.4,
+         "bytes": 1604980
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1708.4,
+         "end_ms": 1801.2,
+         "bytes": 1363072
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1801.2,
+         "end_ms": 1895.9,
+         "bytes": 1520306
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1896.0,
+         "end_ms": 2002.7,
+         "bytes": 1307857
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2002.8,
+         "end_ms": 2089.7,
+         "bytes": 2914603
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2089.7,
+         "end_ms": 2183.2,
+         "bytes": 3081873
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2183.2,
+         "end_ms": 2277.9,
+         "bytes": 3285575
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2278.0,
+         "end_ms": 2372.5,
+         "bytes": 3244243
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2372.6,
+         "end_ms": 2480.7,
+         "bytes": 3147234
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2480.8,
+         "end_ms": 2574.0,
+         "bytes": 3109205
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2574.0,
+         "end_ms": 2675.1,
+         "bytes": 3274318
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2675.1,
+         "end_ms": 2766.1,
+         "bytes": 3166404
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2766.1,
+         "end_ms": 2854.9,
+         "bytes": 3224643
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2854.9,
+         "end_ms": 2947.3,
+         "bytes": 3057954
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2947.3,
+         "end_ms": 3043.6,
+         "bytes": 3213203
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3043.6,
+         "end_ms": 3133.0,
+         "bytes": 2848526
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3133.0,
+         "end_ms": 3226.1,
+         "bytes": 2372723
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3226.2,
+         "end_ms": 3317.5,
+         "bytes": 2114781
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3317.5,
+         "end_ms": 3411.7,
+         "bytes": 2263099
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3411.8,
+         "end_ms": 3505.3,
+         "bytes": 2419321
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3505.4,
+         "end_ms": 3599.1,
+         "bytes": 2408795
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3599.1,
+         "end_ms": 3692.6,
+         "bytes": 2316019
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3692.6,
+         "end_ms": 3789.1,
+         "bytes": 2401861
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 3789.1,
+         "end_ms": 3842.0,
+         "bytes": 305451
+        },
+        {
+         "what": "cardsModTime",
+         "start_ms": 3843.4,
+         "end_ms": 3934.3,
+         "bytes": 180287
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3934.6,
+         "end_ms": 3997.1,
+         "bytes": 694519
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3997.2,
+         "end_ms": 4059.9,
+         "bytes": 676698
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4059.9,
+         "end_ms": 4121.5,
+         "bytes": 706658
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4121.6,
+         "end_ms": 4183.7,
+         "bytes": 695971
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4183.7,
+         "end_ms": 4246.4,
+         "bytes": 682651
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4246.4,
+         "end_ms": 4310.6,
+         "bytes": 669099
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4310.6,
+         "end_ms": 4372.7,
+         "bytes": 688216
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4372.8,
+         "end_ms": 4436.1,
+         "bytes": 792130
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4436.2,
+         "end_ms": 4498.7,
+         "bytes": 670570
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4498.8,
+         "end_ms": 4559.6,
+         "bytes": 681194
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4559.7,
+         "end_ms": 4621.7,
+         "bytes": 659965
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4621.7,
+         "end_ms": 4684.0,
+         "bytes": 698938
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4684.0,
+         "end_ms": 4748.1,
+         "bytes": 763603
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4748.1,
+         "end_ms": 4810.6,
+         "bytes": 792878
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4810.6,
+         "end_ms": 4889.3,
+         "bytes": 729887
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4889.4,
+         "end_ms": 4936.2,
+         "bytes": 749294
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4936.3,
+         "end_ms": 4999.3,
+         "bytes": 792926
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4999.3,
+         "end_ms": 5060.3,
+         "bytes": 761072
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5060.4,
+         "end_ms": 5135.7,
+         "bytes": 727036
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5135.8,
+         "end_ms": 5184.2,
+         "bytes": 715074
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5184.2,
+         "end_ms": 5247.2,
+         "bytes": 782649
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5247.3,
+         "end_ms": 5309.5,
+         "bytes": 711582
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5309.6,
+         "end_ms": 5371.6,
+         "bytes": 693749
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5371.6,
+         "end_ms": 5432.6,
+         "bytes": 762878
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5432.7,
+         "end_ms": 5495.4,
+         "bytes": 876061
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5495.5,
+         "end_ms": 5558.4,
+         "bytes": 840449
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5558.4,
+         "end_ms": 5622.2,
+         "bytes": 758419
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5622.2,
+         "end_ms": 5683.7,
+         "bytes": 832385
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5683.8,
+         "end_ms": 5745.6,
+         "bytes": 671541
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5745.6,
+         "end_ms": 5807.9,
+         "bytes": 741420
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5808.0,
+         "end_ms": 5869.7,
+         "bytes": 888252
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5869.7,
+         "end_ms": 5948.1,
+         "bytes": 824772
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5948.2,
+         "end_ms": 5994.7,
+         "bytes": 726252
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5994.8,
+         "end_ms": 6057.2,
+         "bytes": 786029
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6057.3,
+         "end_ms": 6118.6,
+         "bytes": 759268
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6118.6,
+         "end_ms": 6196.3,
+         "bytes": 783657
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6196.4,
+         "end_ms": 6245.4,
+         "bytes": 736544
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6245.5,
+         "end_ms": 6321.6,
+         "bytes": 734920
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6321.7,
+         "end_ms": 6368.4,
+         "bytes": 776044
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6368.5,
+         "end_ms": 6430.1,
+         "bytes": 858798
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6430.1,
+         "end_ms": 6492.5,
+         "bytes": 966836
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6492.6,
+         "end_ms": 6568.9,
+         "bytes": 841200
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6569.1,
+         "end_ms": 6631.1,
+         "bytes": 906951
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6631.2,
+         "end_ms": 6679.6,
+         "bytes": 855851
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6679.7,
+         "end_ms": 6757.9,
+         "bytes": 806302
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6757.9,
+         "end_ms": 6804.7,
+         "bytes": 765463
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6804.8,
+         "end_ms": 6867.7,
+         "bytes": 757733
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6867.8,
+         "end_ms": 6944.7,
+         "bytes": 901068
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6944.8,
+         "end_ms": 7007.2,
+         "bytes": 816919
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7007.3,
+         "end_ms": 7055.8,
+         "bytes": 786798
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7055.9,
+         "end_ms": 7118.1,
+         "bytes": 774101
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7118.2,
+         "end_ms": 7181.1,
+         "bytes": 736777
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7181.2,
+         "end_ms": 7241.9,
+         "bytes": 698581
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7242.0,
+         "end_ms": 7305.1,
+         "bytes": 727266
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7305.2,
+         "end_ms": 7383.2,
+         "bytes": 765720
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7383.2,
+         "end_ms": 7443.3,
+         "bytes": 896670
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7443.3,
+         "end_ms": 7492.5,
+         "bytes": 1075766
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7492.6,
+         "end_ms": 7556.5,
+         "bytes": 1178095
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7556.6,
+         "end_ms": 7617.3,
+         "bytes": 1002845
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7617.4,
+         "end_ms": 7692.8,
+         "bytes": 1023237
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7692.9,
+         "end_ms": 7739.3,
+         "bytes": 900755
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7739.4,
+         "end_ms": 7817.7,
+         "bytes": 919115
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7817.8,
+         "end_ms": 7864.2,
+         "bytes": 896806
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7864.3,
+         "end_ms": 7928.4,
+         "bytes": 1068465
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7928.5,
+         "end_ms": 7990.1,
+         "bytes": 875612
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7990.2,
+         "end_ms": 8052.3,
+         "bytes": 928100
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8052.3,
+         "end_ms": 8130.0,
+         "bytes": 883401
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8130.1,
+         "end_ms": 8177.2,
+         "bytes": 988546
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8177.3,
+         "end_ms": 8240.5,
+         "bytes": 932962
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8240.6,
+         "end_ms": 8316.7,
+         "bytes": 970411
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8316.8,
+         "end_ms": 8380.6,
+         "bytes": 933116
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8380.7,
+         "end_ms": 8444.6,
+         "bytes": 975436
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8444.6,
+         "end_ms": 8492.2,
+         "bytes": 927538
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8492.2,
+         "end_ms": 8556.0,
+         "bytes": 959261
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8556.1,
+         "end_ms": 8617.7,
+         "bytes": 970404
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8617.7,
+         "end_ms": 8680.0,
+         "bytes": 891878
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8680.1,
+         "end_ms": 8756.2,
+         "bytes": 885407
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8756.3,
+         "end_ms": 8805.3,
+         "bytes": 995835
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8805.3,
+         "end_ms": 8867.6,
+         "bytes": 997917
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8867.6,
+         "end_ms": 8930.8,
+         "bytes": 966260
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8930.8,
+         "end_ms": 9007.0,
+         "bytes": 872175
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9007.1,
+         "end_ms": 9068.5,
+         "bytes": 914748
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9068.6,
+         "end_ms": 9132.3,
+         "bytes": 1023254
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9132.3,
+         "end_ms": 9179.9,
+         "bytes": 928443
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9180.0,
+         "end_ms": 9256.7,
+         "bytes": 911176
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9256.8,
+         "end_ms": 9306.2,
+         "bytes": 1126123
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9306.2,
+         "end_ms": 9381.2,
+         "bytes": 898112
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9381.2,
+         "end_ms": 9444.6,
+         "bytes": 972361
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9444.6,
+         "end_ms": 9492.0,
+         "bytes": 825175
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9492.0,
+         "end_ms": 9567.4,
+         "bytes": 920535
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9567.5,
+         "end_ms": 9615.0,
+         "bytes": 1043033
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9615.0,
+         "end_ms": 9678.0,
+         "bytes": 904828
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9678.0,
+         "end_ms": 9741.7,
+         "bytes": 1037358
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9741.8,
+         "end_ms": 9816.8,
+         "bytes": 961993
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9816.9,
+         "end_ms": 9880.6,
+         "bytes": 948678
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9880.7,
+         "end_ms": 9942.1,
+         "bytes": 879432
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 9942.2,
+         "end_ms": 10004.3,
+         "bytes": 1025997
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10004.4,
+         "end_ms": 10052.6,
+         "bytes": 969535
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10052.7,
+         "end_ms": 10115.3,
+         "bytes": 827072
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10115.4,
+         "end_ms": 10193.8,
+         "bytes": 991849
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10193.9,
+         "end_ms": 10240.1,
+         "bytes": 803642
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10240.1,
+         "end_ms": 10306.0,
+         "bytes": 922852
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10306.1,
+         "end_ms": 10382.2,
+         "bytes": 883906
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10382.2,
+         "end_ms": 10429.0,
+         "bytes": 859813
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10429.0,
+         "end_ms": 10492.7,
+         "bytes": 906678
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10492.7,
+         "end_ms": 10569.6,
+         "bytes": 840739
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10569.7,
+         "end_ms": 10630.9,
+         "bytes": 899483
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10631.0,
+         "end_ms": 10693.7,
+         "bytes": 911315
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10693.7,
+         "end_ms": 10740.5,
+         "bytes": 968661
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10740.6,
+         "end_ms": 10804.4,
+         "bytes": 845860
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10804.4,
+         "end_ms": 10866.1,
+         "bytes": 925317
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10866.1,
+         "end_ms": 10931.1,
+         "bytes": 793338
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10931.2,
+         "end_ms": 10991.7,
+         "bytes": 875484
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 10991.7,
+         "end_ms": 11069.5,
+         "bytes": 839714
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11069.5,
+         "end_ms": 11118.0,
+         "bytes": 942315
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11118.1,
+         "end_ms": 11179.5,
+         "bytes": 932930
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11179.6,
+         "end_ms": 11258.6,
+         "bytes": 875684
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11258.6,
+         "end_ms": 11319.5,
+         "bytes": 1015467
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11319.6,
+         "end_ms": 11380.9,
+         "bytes": 922672
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11380.9,
+         "end_ms": 11442.8,
+         "bytes": 878342
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11442.9,
+         "end_ms": 11507.0,
+         "bytes": 902917
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11507.0,
+         "end_ms": 11552.7,
+         "bytes": 854441
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11552.7,
+         "end_ms": 11628.4,
+         "bytes": 791923
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11628.5,
+         "end_ms": 11676.6,
+         "bytes": 913116
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11676.7,
+         "end_ms": 11738.6,
+         "bytes": 927317
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11738.6,
+         "end_ms": 11801.1,
+         "bytes": 906089
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11801.1,
+         "end_ms": 11864.3,
+         "bytes": 854113
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11864.3,
+         "end_ms": 11927.5,
+         "bytes": 842382
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11927.5,
+         "end_ms": 11989.3,
+         "bytes": 858095
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 11989.3,
+         "end_ms": 12068.0,
+         "bytes": 1044482
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12068.0,
+         "end_ms": 12115.1,
+         "bytes": 896904
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12115.1,
+         "end_ms": 12177.7,
+         "bytes": 1029408
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12177.7,
+         "end_ms": 12243.1,
+         "bytes": 871535
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12243.1,
+         "end_ms": 12302.3,
+         "bytes": 1038051
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12302.3,
+         "end_ms": 12364.2,
+         "bytes": 880385
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12364.3,
+         "end_ms": 12426.0,
+         "bytes": 912025
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12426.1,
+         "end_ms": 12486.9,
+         "bytes": 882637
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12487.0,
+         "end_ms": 12549.3,
+         "bytes": 960650
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12549.3,
+         "end_ms": 12628.4,
+         "bytes": 960292
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12628.5,
+         "end_ms": 12676.4,
+         "bytes": 857320
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12676.4,
+         "end_ms": 12753.7,
+         "bytes": 986814
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12753.8,
+         "end_ms": 12815.7,
+         "bytes": 875426
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12815.7,
+         "end_ms": 12862.5,
+         "bytes": 868755
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12862.5,
+         "end_ms": 12925.5,
+         "bytes": 858542
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12925.5,
+         "end_ms": 12987.3,
+         "bytes": 845966
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 12987.4,
+         "end_ms": 13065.7,
+         "bytes": 861380
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13065.8,
+         "end_ms": 13111.6,
+         "bytes": 824197
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13111.7,
+         "end_ms": 13190.3,
+         "bytes": 844902
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13190.4,
+         "end_ms": 13238.7,
+         "bytes": 895311
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13238.8,
+         "end_ms": 13301.2,
+         "bytes": 853898
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13301.3,
+         "end_ms": 13377.8,
+         "bytes": 915781
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13377.9,
+         "end_ms": 13442.3,
+         "bytes": 1032591
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13442.4,
+         "end_ms": 13489.3,
+         "bytes": 1003221
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13489.3,
+         "end_ms": 13551.5,
+         "bytes": 865635
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13551.5,
+         "end_ms": 13629.7,
+         "bytes": 847989
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13629.7,
+         "end_ms": 13678.1,
+         "bytes": 883892
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13678.2,
+         "end_ms": 13756.2,
+         "bytes": 847121
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13756.2,
+         "end_ms": 13802.9,
+         "bytes": 1014940
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13802.9,
+         "end_ms": 13866.2,
+         "bytes": 922384
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13866.3,
+         "end_ms": 13928.6,
+         "bytes": 973846
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13928.7,
+         "end_ms": 13990.5,
+         "bytes": 908197
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 13990.6,
+         "end_ms": 14053.4,
+         "bytes": 1067556
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14053.5,
+         "end_ms": 14129.0,
+         "bytes": 816680
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14129.1,
+         "end_ms": 14177.0,
+         "bytes": 970710
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14177.1,
+         "end_ms": 14239.5,
+         "bytes": 912018
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14239.6,
+         "end_ms": 14302.1,
+         "bytes": 960678
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14302.1,
+         "end_ms": 14364.9,
+         "bytes": 902821
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14365.0,
+         "end_ms": 14427.2,
+         "bytes": 877779
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14427.2,
+         "end_ms": 14489.8,
+         "bytes": 915421
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14489.9,
+         "end_ms": 14551.8,
+         "bytes": 962234
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14551.9,
+         "end_ms": 14613.3,
+         "bytes": 819854
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14613.4,
+         "end_ms": 14676.4,
+         "bytes": 776882
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14676.5,
+         "end_ms": 14754.6,
+         "bytes": 835983
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14754.6,
+         "end_ms": 14817.0,
+         "bytes": 928956
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14817.0,
+         "end_ms": 14878.5,
+         "bytes": 905003
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14878.5,
+         "end_ms": 14927.4,
+         "bytes": 916837
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 14927.4,
+         "end_ms": 15003.8,
+         "bytes": 831624
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15003.8,
+         "end_ms": 15054.2,
+         "bytes": 811020
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15054.3,
+         "end_ms": 15117.1,
+         "bytes": 887085
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15117.1,
+         "end_ms": 15177.0,
+         "bytes": 850882
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15177.1,
+         "end_ms": 15253.3,
+         "bytes": 882410
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15253.4,
+         "end_ms": 15315.8,
+         "bytes": 905228
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15315.8,
+         "end_ms": 15364.6,
+         "bytes": 928184
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15364.7,
+         "end_ms": 15426.3,
+         "bytes": 1029379
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15426.4,
+         "end_ms": 15488.2,
+         "bytes": 788132
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15488.3,
+         "end_ms": 15551.1,
+         "bytes": 1072372
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15551.2,
+         "end_ms": 15613.9,
+         "bytes": 859521
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15614.0,
+         "end_ms": 15689.5,
+         "bytes": 861729
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15689.6,
+         "end_ms": 15736.6,
+         "bytes": 780422
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15736.6,
+         "end_ms": 15814.8,
+         "bytes": 940104
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15814.8,
+         "end_ms": 15877.5,
+         "bytes": 901448
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15877.6,
+         "end_ms": 15923.8,
+         "bytes": 896548
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15923.9,
+         "end_ms": 15986.7,
+         "bytes": 889581
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 15986.8,
+         "end_ms": 16049.1,
+         "bytes": 787182
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16049.2,
+         "end_ms": 16111.4,
+         "bytes": 823839
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16111.5,
+         "end_ms": 16173.7,
+         "bytes": 857150
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16173.7,
+         "end_ms": 16251.7,
+         "bytes": 814317
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16251.8,
+         "end_ms": 16313.4,
+         "bytes": 811469
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16313.4,
+         "end_ms": 16377.6,
+         "bytes": 849875
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16377.7,
+         "end_ms": 16439.3,
+         "bytes": 771814
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16439.4,
+         "end_ms": 16501.5,
+         "bytes": 900764
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16501.5,
+         "end_ms": 16565.6,
+         "bytes": 1215707
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16565.6,
+         "end_ms": 16630.0,
+         "bytes": 1400257
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16630.1,
+         "end_ms": 16693.2,
+         "bytes": 1379039
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16693.3,
+         "end_ms": 16755.3,
+         "bytes": 1354580
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16755.4,
+         "end_ms": 16818.7,
+         "bytes": 1453191
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16818.8,
+         "end_ms": 16881.2,
+         "bytes": 1358270
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16881.3,
+         "end_ms": 16943.9,
+         "bytes": 1491258
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 16943.9,
+         "end_ms": 17004.0,
+         "bytes": 1327278
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17004.1,
+         "end_ms": 17067.7,
+         "bytes": 1342562
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17068.5,
+         "end_ms": 17130.6,
+         "bytes": 1361206
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17130.7,
+         "end_ms": 17193.3,
+         "bytes": 1349964
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17193.4,
+         "end_ms": 17256.4,
+         "bytes": 1325637
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17256.4,
+         "end_ms": 17332.0,
+         "bytes": 1363149
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17332.1,
+         "end_ms": 17380.2,
+         "bytes": 1361556
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17380.2,
+         "end_ms": 17443.3,
+         "bytes": 1484508
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17443.3,
+         "end_ms": 17506.8,
+         "bytes": 1373066
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17506.9,
+         "end_ms": 17568.9,
+         "bytes": 1426650
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17569.0,
+         "end_ms": 17631.3,
+         "bytes": 1379089
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17631.4,
+         "end_ms": 17707.8,
+         "bytes": 1310923
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17707.9,
+         "end_ms": 17756.9,
+         "bytes": 1370120
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17757.0,
+         "end_ms": 17817.3,
+         "bytes": 1411174
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17817.3,
+         "end_ms": 17879.3,
+         "bytes": 1454051
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17879.3,
+         "end_ms": 17942.4,
+         "bytes": 1465639
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 17942.5,
+         "end_ms": 18004.0,
+         "bytes": 1458198
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18004.1,
+         "end_ms": 18081.8,
+         "bytes": 1380842
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18081.8,
+         "end_ms": 18131.5,
+         "bytes": 1482788
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18131.5,
+         "end_ms": 18192.8,
+         "bytes": 1404979
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18192.8,
+         "end_ms": 18254.5,
+         "bytes": 1418114
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18254.5,
+         "end_ms": 18319.0,
+         "bytes": 1496949
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18319.1,
+         "end_ms": 18381.4,
+         "bytes": 1430927
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18381.4,
+         "end_ms": 18443.1,
+         "bytes": 1318265
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18443.2,
+         "end_ms": 18507.2,
+         "bytes": 1458413
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18507.2,
+         "end_ms": 18569.4,
+         "bytes": 1410248
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18569.5,
+         "end_ms": 18632.2,
+         "bytes": 1438757
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18632.2,
+         "end_ms": 18708.2,
+         "bytes": 1458871
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18708.3,
+         "end_ms": 18755.5,
+         "bytes": 1437106
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18755.6,
+         "end_ms": 18821.1,
+         "bytes": 1355373
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18821.1,
+         "end_ms": 18883.5,
+         "bytes": 1398438
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18883.6,
+         "end_ms": 18946.1,
+         "bytes": 1515807
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 18946.2,
+         "end_ms": 19008.5,
+         "bytes": 1376945
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19008.5,
+         "end_ms": 19071.0,
+         "bytes": 1361604
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19071.0,
+         "end_ms": 19134.3,
+         "bytes": 1504362
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19134.4,
+         "end_ms": 19197.8,
+         "bytes": 1367566
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19197.9,
+         "end_ms": 19275.8,
+         "bytes": 1359914
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19275.9,
+         "end_ms": 19323.2,
+         "bytes": 1308449
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19323.3,
+         "end_ms": 19386.5,
+         "bytes": 1584885
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19386.5,
+         "end_ms": 19448.6,
+         "bytes": 1357791
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19448.7,
+         "end_ms": 19525.2,
+         "bytes": 1379903
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19525.2,
+         "end_ms": 19573.1,
+         "bytes": 1334543
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19573.1,
+         "end_ms": 19635.6,
+         "bytes": 1378972
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19635.6,
+         "end_ms": 19698.6,
+         "bytes": 1430635
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19698.6,
+         "end_ms": 19761.0,
+         "bytes": 1336859
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19761.1,
+         "end_ms": 19826.2,
+         "bytes": 1322420
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19826.2,
+         "end_ms": 19887.5,
+         "bytes": 1418402
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19887.6,
+         "end_ms": 19950.9,
+         "bytes": 1352055
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 19951.0,
+         "end_ms": 20015.3,
+         "bytes": 1378911
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20015.4,
+         "end_ms": 20090.7,
+         "bytes": 1415550
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20090.7,
+         "end_ms": 20138.7,
+         "bytes": 1420575
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20138.8,
+         "end_ms": 20200.7,
+         "bytes": 1371177
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20200.8,
+         "end_ms": 20264.1,
+         "bytes": 1605146
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20264.1,
+         "end_ms": 20326.3,
+         "bytes": 1356439
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20326.3,
+         "end_ms": 20391.0,
+         "bytes": 1385811
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20391.0,
+         "end_ms": 20451.6,
+         "bytes": 1508685
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20451.7,
+         "end_ms": 20514.3,
+         "bytes": 1418904
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20514.3,
+         "end_ms": 20578.0,
+         "bytes": 1404744
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20578.0,
+         "end_ms": 20638.4,
+         "bytes": 1341654
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20638.5,
+         "end_ms": 20701.1,
+         "bytes": 1421593
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20701.1,
+         "end_ms": 20763.9,
+         "bytes": 1378585
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20764.0,
+         "end_ms": 20827.4,
+         "bytes": 1498425
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20827.4,
+         "end_ms": 20887.7,
+         "bytes": 1443909
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20887.7,
+         "end_ms": 20950.9,
+         "bytes": 1399963
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 20950.9,
+         "end_ms": 21014.3,
+         "bytes": 1448172
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21014.4,
+         "end_ms": 21075.3,
+         "bytes": 1338883
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21075.4,
+         "end_ms": 21139.8,
+         "bytes": 1427505
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21139.9,
+         "end_ms": 21200.7,
+         "bytes": 1351440
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21200.8,
+         "end_ms": 21264.0,
+         "bytes": 1367329
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21264.0,
+         "end_ms": 21326.7,
+         "bytes": 1436389
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21326.7,
+         "end_ms": 21388.5,
+         "bytes": 1452894
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21388.6,
+         "end_ms": 21452.5,
+         "bytes": 1323748
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21452.6,
+         "end_ms": 21514.2,
+         "bytes": 1443746
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21514.3,
+         "end_ms": 21576.4,
+         "bytes": 1360066
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21576.5,
+         "end_ms": 21638.7,
+         "bytes": 1438574
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21638.7,
+         "end_ms": 21702.1,
+         "bytes": 1450092
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21702.2,
+         "end_ms": 21762.7,
+         "bytes": 1421912
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21762.8,
+         "end_ms": 21828.1,
+         "bytes": 1395199
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21828.2,
+         "end_ms": 21890.3,
+         "bytes": 1496632
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21890.4,
+         "end_ms": 21954.2,
+         "bytes": 1404167
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 21954.3,
+         "end_ms": 22015.6,
+         "bytes": 1310745
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22015.7,
+         "end_ms": 22078.8,
+         "bytes": 1442111
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22078.8,
+         "end_ms": 22141.6,
+         "bytes": 1334318
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22141.7,
+         "end_ms": 22235.2,
+         "bytes": 1382678
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22235.3,
+         "end_ms": 22298.7,
+         "bytes": 1474132
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22298.8,
+         "end_ms": 22360.6,
+         "bytes": 1356625
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22360.7,
+         "end_ms": 22423.6,
+         "bytes": 1298943
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22423.6,
+         "end_ms": 22484.1,
+         "bytes": 1395418
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22484.2,
+         "end_ms": 22547.6,
+         "bytes": 1308467
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22547.7,
+         "end_ms": 22609.2,
+         "bytes": 1394936
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22609.3,
+         "end_ms": 22671.2,
+         "bytes": 1327510
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22671.3,
+         "end_ms": 22734.2,
+         "bytes": 1389819
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22734.3,
+         "end_ms": 22798.7,
+         "bytes": 1388029
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22798.8,
+         "end_ms": 22860.7,
+         "bytes": 1400025
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22860.8,
+         "end_ms": 22922.5,
+         "bytes": 1375782
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22922.6,
+         "end_ms": 22985.0,
+         "bytes": 1382992
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 22985.0,
+         "end_ms": 23045.8,
+         "bytes": 1237476
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23045.8,
+         "end_ms": 23109.0,
+         "bytes": 1298059
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23109.1,
+         "end_ms": 23174.7,
+         "bytes": 1706202
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23174.7,
+         "end_ms": 23235.1,
+         "bytes": 1594928
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23235.2,
+         "end_ms": 23295.9,
+         "bytes": 1409368
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23296.0,
+         "end_ms": 23359.3,
+         "bytes": 1323624
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23359.4,
+         "end_ms": 23421.2,
+         "bytes": 1257805
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23421.3,
+         "end_ms": 23483.6,
+         "bytes": 1229955
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23483.7,
+         "end_ms": 23546.0,
+         "bytes": 1281507
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23546.0,
+         "end_ms": 23608.4,
+         "bytes": 1438338
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23608.5,
+         "end_ms": 23671.0,
+         "bytes": 1311860
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23671.1,
+         "end_ms": 23734.8,
+         "bytes": 1303807
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23734.9,
+         "end_ms": 23796.6,
+         "bytes": 1257584
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23796.7,
+         "end_ms": 23857.5,
+         "bytes": 1309277
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23857.6,
+         "end_ms": 23920.5,
+         "bytes": 1379203
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23920.5,
+         "end_ms": 23981.8,
+         "bytes": 1249868
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 23981.9,
+         "end_ms": 24059.3,
+         "bytes": 1149374
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24059.3,
+         "end_ms": 24108.1,
+         "bytes": 1210436
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24108.1,
+         "end_ms": 24171.0,
+         "bytes": 1390509
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24171.1,
+         "end_ms": 24232.4,
+         "bytes": 951820
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24232.5,
+         "end_ms": 24311.2,
+         "bytes": 1265516
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24311.2,
+         "end_ms": 24359.1,
+         "bytes": 1086332
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24359.1,
+         "end_ms": 24422.0,
+         "bytes": 1149108
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24422.0,
+         "end_ms": 24500.2,
+         "bytes": 1086051
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24500.3,
+         "end_ms": 24548.0,
+         "bytes": 1109521
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24548.1,
+         "end_ms": 24609.2,
+         "bytes": 1171486
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24609.3,
+         "end_ms": 24670.7,
+         "bytes": 972478
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24670.8,
+         "end_ms": 24736.6,
+         "bytes": 1159359
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24736.7,
+         "end_ms": 24814.7,
+         "bytes": 1138539
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24814.8,
+         "end_ms": 24877.0,
+         "bytes": 976142
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24877.1,
+         "end_ms": 24941.4,
+         "bytes": 1058774
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 24941.5,
+         "end_ms": 25004.3,
+         "bytes": 1215210
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25004.4,
+         "end_ms": 25066.6,
+         "bytes": 1069898
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25066.7,
+         "end_ms": 25129.1,
+         "bytes": 1037036
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25129.2,
+         "end_ms": 25192.7,
+         "bytes": 1065476
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25192.7,
+         "end_ms": 25256.1,
+         "bytes": 1069430
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25256.2,
+         "end_ms": 25317.3,
+         "bytes": 1055919
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25317.4,
+         "end_ms": 25380.5,
+         "bytes": 1034033
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25380.6,
+         "end_ms": 25443.2,
+         "bytes": 1096913
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25443.2,
+         "end_ms": 25506.0,
+         "bytes": 1152622
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25506.1,
+         "end_ms": 25567.1,
+         "bytes": 1138541
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25567.1,
+         "end_ms": 25629.8,
+         "bytes": 1018876
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25629.9,
+         "end_ms": 25693.9,
+         "bytes": 1255449
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25693.9,
+         "end_ms": 25755.3,
+         "bytes": 1157958
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25755.4,
+         "end_ms": 25817.1,
+         "bytes": 1126855
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25817.2,
+         "end_ms": 25879.7,
+         "bytes": 1207363
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25879.8,
+         "end_ms": 25942.3,
+         "bytes": 1061800
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 25942.3,
+         "end_ms": 26004.4,
+         "bytes": 1168016
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26004.4,
+         "end_ms": 26066.9,
+         "bytes": 1233877
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26067.0,
+         "end_ms": 26144.1,
+         "bytes": 1268469
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26144.1,
+         "end_ms": 26191.5,
+         "bytes": 1236889
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26191.5,
+         "end_ms": 26253.5,
+         "bytes": 1230568
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26253.6,
+         "end_ms": 26315.1,
+         "bytes": 1224355
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26315.2,
+         "end_ms": 26394.4,
+         "bytes": 1203669
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26394.4,
+         "end_ms": 26439.8,
+         "bytes": 1014092
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26439.9,
+         "end_ms": 26502.7,
+         "bytes": 1093706
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26502.8,
+         "end_ms": 26580.4,
+         "bytes": 1000008
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26580.5,
+         "end_ms": 26628.8,
+         "bytes": 1131453
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26628.8,
+         "end_ms": 26690.7,
+         "bytes": 1052474
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26690.8,
+         "end_ms": 26752.0,
+         "bytes": 1114696
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26752.1,
+         "end_ms": 26814.2,
+         "bytes": 1069650
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26814.2,
+         "end_ms": 26893.9,
+         "bytes": 1415907
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26894.0,
+         "end_ms": 26956.8,
+         "bytes": 1303697
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 26956.8,
+         "end_ms": 27019.6,
+         "bytes": 1141657
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27019.7,
+         "end_ms": 27081.5,
+         "bytes": 1291501
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27081.6,
+         "end_ms": 27144.1,
+         "bytes": 1166869
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27144.1,
+         "end_ms": 27207.4,
+         "bytes": 1153673
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27207.5,
+         "end_ms": 27268.6,
+         "bytes": 1109757
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27268.7,
+         "end_ms": 27330.9,
+         "bytes": 1270118
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27331.0,
+         "end_ms": 27411.0,
+         "bytes": 1104260
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27411.1,
+         "end_ms": 27471.3,
+         "bytes": 1121987
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27471.3,
+         "end_ms": 27565.8,
+         "bytes": 1144883
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27565.9,
+         "end_ms": 27612.2,
+         "bytes": 1101506
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27612.3,
+         "end_ms": 27692.1,
+         "bytes": 1143845
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27692.2,
+         "end_ms": 27753.2,
+         "bytes": 1177807
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27753.3,
+         "end_ms": 27814.2,
+         "bytes": 1088527
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27814.3,
+         "end_ms": 27880.5,
+         "bytes": 1294368
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27880.7,
+         "end_ms": 27925.8,
+         "bytes": 1246134
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27925.9,
+         "end_ms": 27987.2,
+         "bytes": 1162294
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 27987.3,
+         "end_ms": 28065.8,
+         "bytes": 1192046
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28065.9,
+         "end_ms": 28112.8,
+         "bytes": 1134722
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28112.8,
+         "end_ms": 28190.2,
+         "bytes": 1143830
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28190.2,
+         "end_ms": 28251.6,
+         "bytes": 1140088
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28251.7,
+         "end_ms": 28329.3,
+         "bytes": 974015
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28329.4,
+         "end_ms": 28377.2,
+         "bytes": 1160156
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28377.2,
+         "end_ms": 28456.6,
+         "bytes": 1222154
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28456.7,
+         "end_ms": 28531.5,
+         "bytes": 1151350
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 28531.6,
+         "end_ms": 28576.7,
+         "bytes": 344751
+        },
+        {
+         "what": "areSuspended",
+         "start_ms": 28577.1,
+         "end_ms": 28813.1,
+         "bytes": 27675
+        },
+        {
+         "what": "findCards",
+         "start_ms": 28829.5,
+         "end_ms": 28919.3,
+         "bytes": 21453
+        },
+        {
+         "what": "findCards",
+         "start_ms": 28919.5,
+         "end_ms": 28981.8,
+         "bytes": 300
+        },
+        {
+         "what": "findCards",
+         "start_ms": 28981.8,
+         "end_ms": 29063.0,
+         "bytes": 37818
+        },
+        {
+         "what": "findCards",
+         "start_ms": 29063.0,
+         "end_ms": 29128.4,
+         "bytes": 9557
+        },
+        {
+         "what": "findCards",
+         "start_ms": 29128.7,
+         "end_ms": 29201.0,
+         "bytes": 3812
+        },
+        {
+         "what": "findCards",
+         "start_ms": 29201.1,
+         "end_ms": 29294.6,
+         "bytes": 25008
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 9071.9,
+       "trials_ms": [
+        9140.6,
+        8992.6,
+        9005.2,
+        8994.4,
+        9138.5,
+        9177.1,
+        8848.0,
+        8940.2,
+        9370.1,
+        9174.9
+       ],
+       "requests": 441,
+       "response_bytes": 475102786,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 82.4,
+         "bytes": 54954
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 82.4,
+         "end_ms": 96.7,
+         "bytes": 762763
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 96.7,
+         "end_ms": 111.3,
+         "bytes": 893231
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 111.3,
+         "end_ms": 127.1,
+         "bytes": 985444
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 127.2,
+         "end_ms": 143.4,
+         "bytes": 1053346
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 143.4,
+         "end_ms": 162.1,
+         "bytes": 1225454
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 162.2,
+         "end_ms": 183.9,
+         "bytes": 1351539
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 184.0,
+         "end_ms": 208.7,
+         "bytes": 1488533
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 208.8,
+         "end_ms": 232.4,
+         "bytes": 1533406
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 232.4,
+         "end_ms": 253.8,
+         "bytes": 1497948
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 253.8,
+         "end_ms": 274.7,
+         "bytes": 1550140
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 274.8,
+         "end_ms": 293.6,
+         "bytes": 1330729
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 293.7,
+         "end_ms": 328.3,
+         "bytes": 1366774
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 328.4,
+         "end_ms": 351.2,
+         "bytes": 1341434
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 351.2,
+         "end_ms": 372.9,
+         "bytes": 1468954
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 373.0,
+         "end_ms": 395.7,
+         "bytes": 1283058
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 395.7,
+         "end_ms": 417.2,
+         "bytes": 1482812
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 417.3,
+         "end_ms": 438.0,
+         "bytes": 1467077
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 438.1,
+         "end_ms": 456.3,
+         "bytes": 1251330
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 456.4,
+         "end_ms": 475.2,
+         "bytes": 1385493
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 475.3,
+         "end_ms": 497.1,
+         "bytes": 1203428
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 497.2,
+         "end_ms": 552.9,
+         "bytes": 2782311
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 552.9,
+         "end_ms": 587.1,
+         "bytes": 2960604
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 587.1,
+         "end_ms": 625.1,
+         "bytes": 3146457
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 625.1,
+         "end_ms": 661.3,
+         "bytes": 3106281
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 661.4,
+         "end_ms": 700.2,
+         "bytes": 3014613
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 700.2,
+         "end_ms": 750.9,
+         "bytes": 2988803
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 751.0,
+         "end_ms": 802.0,
+         "bytes": 3127852
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 802.0,
+         "end_ms": 842.7,
+         "bytes": 3041792
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 842.7,
+         "end_ms": 879.0,
+         "bytes": 3095676
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 879.0,
+         "end_ms": 921.4,
+         "bytes": 2950777
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 921.4,
+         "end_ms": 959.5,
+         "bytes": 3040439
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 959.5,
+         "end_ms": 1000.8,
+         "bytes": 2705552
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1000.8,
+         "end_ms": 1029.8,
+         "bytes": 2260283
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1029.9,
+         "end_ms": 1055.3,
+         "bytes": 2028314
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1055.3,
+         "end_ms": 1081.9,
+         "bytes": 2159655
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1081.9,
+         "end_ms": 1111.3,
+         "bytes": 2294473
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1111.4,
+         "end_ms": 1144.5,
+         "bytes": 2296746
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1144.6,
+         "end_ms": 1175.8,
+         "bytes": 2212246
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1175.9,
+         "end_ms": 1205.7,
+         "bytes": 2271297
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 1205.7,
+         "end_ms": 1210.7,
+         "bytes": 290348
+        },
+        {
+         "what": "cardsModTime",
+         "start_ms": 1212.5,
+         "end_ms": 1240.1,
+         "bytes": 164519
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1240.9,
+         "end_ms": 1255.9,
+         "bytes": 643027
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1255.9,
+         "end_ms": 1270.1,
+         "bytes": 632702
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1270.2,
+         "end_ms": 1286.1,
+         "bytes": 653164
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1286.2,
+         "end_ms": 1302.5,
+         "bytes": 646778
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1302.6,
+         "end_ms": 1316.8,
+         "bytes": 635376
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1316.8,
+         "end_ms": 1328.6,
+         "bytes": 623132
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1328.7,
+         "end_ms": 1346.3,
+         "bytes": 640995
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1346.3,
+         "end_ms": 1363.1,
+         "bytes": 738033
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1363.2,
+         "end_ms": 1376.7,
+         "bytes": 624613
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1376.7,
+         "end_ms": 1389.1,
+         "bytes": 631588
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1389.2,
+         "end_ms": 1401.5,
+         "bytes": 612027
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1401.5,
+         "end_ms": 1417.4,
+         "bytes": 647706
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1417.5,
+         "end_ms": 1433.4,
+         "bytes": 707022
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1433.5,
+         "end_ms": 1452.0,
+         "bytes": 735526
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1452.1,
+         "end_ms": 1468.8,
+         "bytes": 677824
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1468.9,
+         "end_ms": 1483.2,
+         "bytes": 697612
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1483.2,
+         "end_ms": 1496.2,
+         "bytes": 738840
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1496.3,
+         "end_ms": 1509.2,
+         "bytes": 711775
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1509.2,
+         "end_ms": 1521.5,
+         "bytes": 676598
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1521.5,
+         "end_ms": 1533.5,
+         "bytes": 661205
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1533.6,
+         "end_ms": 1547.1,
+         "bytes": 726530
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1547.1,
+         "end_ms": 1558.8,
+         "bytes": 664859
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1558.8,
+         "end_ms": 1570.5,
+         "bytes": 647709
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1570.6,
+         "end_ms": 1583.6,
+         "bytes": 710566
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1583.6,
+         "end_ms": 1600.2,
+         "bytes": 820476
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1600.2,
+         "end_ms": 1617.2,
+         "bytes": 783268
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1617.3,
+         "end_ms": 1632.7,
+         "bytes": 706149
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1632.8,
+         "end_ms": 1646.9,
+         "bytes": 775462
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1647.0,
+         "end_ms": 1658.8,
+         "bytes": 622152
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1658.8,
+         "end_ms": 1670.7,
+         "bytes": 684516
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1670.7,
+         "end_ms": 1683.8,
+         "bytes": 832966
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1683.9,
+         "end_ms": 1696.8,
+         "bytes": 754835
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1696.8,
+         "end_ms": 1710.9,
+         "bytes": 676010
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1711.0,
+         "end_ms": 1724.2,
+         "bytes": 737121
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1724.3,
+         "end_ms": 1737.2,
+         "bytes": 708982
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1737.2,
+         "end_ms": 1767.4,
+         "bytes": 732109
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1767.5,
+         "end_ms": 1780.5,
+         "bytes": 686338
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1780.5,
+         "end_ms": 1794.0,
+         "bytes": 684582
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1794.0,
+         "end_ms": 1808.5,
+         "bytes": 725805
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1808.5,
+         "end_ms": 1826.0,
+         "bytes": 802787
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1826.0,
+         "end_ms": 1841.0,
+         "bytes": 910013
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1841.1,
+         "end_ms": 1854.6,
+         "bytes": 787949
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1854.7,
+         "end_ms": 1869.0,
+         "bytes": 850805
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1869.0,
+         "end_ms": 1882.0,
+         "bytes": 792562
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1882.0,
+         "end_ms": 1895.1,
+         "bytes": 756480
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1895.1,
+         "end_ms": 1910.2,
+         "bytes": 714485
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1910.2,
+         "end_ms": 1926.7,
+         "bytes": 709614
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1926.8,
+         "end_ms": 1945.9,
+         "bytes": 844037
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1946.0,
+         "end_ms": 1960.0,
+         "bytes": 760439
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1960.0,
+         "end_ms": 1972.8,
+         "bytes": 731806
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1972.8,
+         "end_ms": 1985.2,
+         "bytes": 724309
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1985.3,
+         "end_ms": 1997.6,
+         "bytes": 685062
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 1997.6,
+         "end_ms": 2009.7,
+         "bytes": 651480
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2009.7,
+         "end_ms": 2021.9,
+         "bytes": 676786
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2022.0,
+         "end_ms": 2034.9,
+         "bytes": 714371
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2035.0,
+         "end_ms": 2049.2,
+         "bytes": 835391
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2049.3,
+         "end_ms": 2069.1,
+         "bytes": 992820
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2069.2,
+         "end_ms": 2091.2,
+         "bytes": 1091859
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2091.3,
+         "end_ms": 2133.3,
+         "bytes": 927336
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2133.3,
+         "end_ms": 2150.4,
+         "bytes": 941783
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2150.5,
+         "end_ms": 2165.7,
+         "bytes": 832330
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2165.8,
+         "end_ms": 2180.6,
+         "bytes": 852679
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2180.7,
+         "end_ms": 2195.9,
+         "bytes": 831288
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2196.0,
+         "end_ms": 2226.8,
+         "bytes": 985540
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2226.9,
+         "end_ms": 2243.4,
+         "bytes": 813873
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2243.5,
+         "end_ms": 2258.7,
+         "bytes": 843260
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2258.8,
+         "end_ms": 2273.7,
+         "bytes": 818531
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2273.8,
+         "end_ms": 2290.6,
+         "bytes": 921369
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2290.7,
+         "end_ms": 2306.3,
+         "bytes": 862020
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2306.3,
+         "end_ms": 2321.5,
+         "bytes": 894561
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2321.6,
+         "end_ms": 2337.3,
+         "bytes": 868720
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2337.3,
+         "end_ms": 2352.3,
+         "bytes": 893271
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2352.4,
+         "end_ms": 2367.8,
+         "bytes": 860118
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2367.8,
+         "end_ms": 2384.7,
+         "bytes": 891217
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2384.8,
+         "end_ms": 2399.5,
+         "bytes": 900154
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2399.5,
+         "end_ms": 2414.8,
+         "bytes": 819220
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2414.9,
+         "end_ms": 2429.1,
+         "bytes": 816780
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2429.1,
+         "end_ms": 2445.4,
+         "bytes": 924083
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2445.4,
+         "end_ms": 2460.7,
+         "bytes": 927052
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2460.7,
+         "end_ms": 2475.7,
+         "bytes": 898477
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2475.8,
+         "end_ms": 2489.5,
+         "bytes": 809363
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2489.5,
+         "end_ms": 2503.4,
+         "bytes": 846065
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2503.5,
+         "end_ms": 2518.8,
+         "bytes": 946128
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2518.9,
+         "end_ms": 2539.3,
+         "bytes": 861144
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2539.4,
+         "end_ms": 2554.1,
+         "bytes": 835161
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2554.1,
+         "end_ms": 2573.2,
+         "bytes": 1041885
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2573.2,
+         "end_ms": 2588.4,
+         "bytes": 837187
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2588.4,
+         "end_ms": 2603.4,
+         "bytes": 895983
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2603.5,
+         "end_ms": 2616.5,
+         "bytes": 766128
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2616.5,
+         "end_ms": 2630.5,
+         "bytes": 852950
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2630.6,
+         "end_ms": 2646.8,
+         "bytes": 968586
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2646.9,
+         "end_ms": 2662.4,
+         "bytes": 834258
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2662.4,
+         "end_ms": 2678.2,
+         "bytes": 959693
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2678.2,
+         "end_ms": 2697.5,
+         "bytes": 889998
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2697.5,
+         "end_ms": 2716.9,
+         "bytes": 876576
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2716.9,
+         "end_ms": 2731.6,
+         "bytes": 811126
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2731.7,
+         "end_ms": 2747.6,
+         "bytes": 943431
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2747.6,
+         "end_ms": 2762.6,
+         "bytes": 883569
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2762.7,
+         "end_ms": 2775.9,
+         "bytes": 765705
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2776.0,
+         "end_ms": 2791.3,
+         "bytes": 915963
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2791.3,
+         "end_ms": 2806.9,
+         "bytes": 741814
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2807.0,
+         "end_ms": 2822.3,
+         "bytes": 851607
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2822.4,
+         "end_ms": 2836.2,
+         "bytes": 819840
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2836.3,
+         "end_ms": 2853.0,
+         "bytes": 797082
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2853.1,
+         "end_ms": 2871.8,
+         "bytes": 842963
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2871.8,
+         "end_ms": 2888.5,
+         "bytes": 777881
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2888.6,
+         "end_ms": 2903.0,
+         "bytes": 824449
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2903.1,
+         "end_ms": 2917.2,
+         "bytes": 840238
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2917.3,
+         "end_ms": 2932.6,
+         "bytes": 905697
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2932.7,
+         "end_ms": 2949.3,
+         "bytes": 781743
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2949.4,
+         "end_ms": 2964.6,
+         "bytes": 852171
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2964.7,
+         "end_ms": 2978.7,
+         "bytes": 728794
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2978.8,
+         "end_ms": 2994.1,
+         "bytes": 808235
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 2994.2,
+         "end_ms": 3011.3,
+         "bytes": 774787
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3011.4,
+         "end_ms": 3030.2,
+         "bytes": 869918
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3030.2,
+         "end_ms": 3046.6,
+         "bytes": 865009
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3046.6,
+         "end_ms": 3061.2,
+         "bytes": 809701
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3061.3,
+         "end_ms": 3076.9,
+         "bytes": 925366
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3077.0,
+         "end_ms": 3091.7,
+         "bytes": 855924
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3091.7,
+         "end_ms": 3106.6,
+         "bytes": 805179
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3106.6,
+         "end_ms": 3122.5,
+         "bytes": 835855
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3122.5,
+         "end_ms": 3137.3,
+         "bytes": 785551
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3137.3,
+         "end_ms": 3152.6,
+         "bytes": 729615
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3152.6,
+         "end_ms": 3170.2,
+         "bytes": 843557
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3170.2,
+         "end_ms": 3188.6,
+         "bytes": 861822
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3188.6,
+         "end_ms": 3207.2,
+         "bytes": 837652
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3207.3,
+         "end_ms": 3221.0,
+         "bytes": 794868
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3221.0,
+         "end_ms": 3235.6,
+         "bytes": 780050
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3235.6,
+         "end_ms": 3249.6,
+         "bytes": 793261
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3249.6,
+         "end_ms": 3265.9,
+         "bytes": 962199
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3265.9,
+         "end_ms": 3280.7,
+         "bytes": 836342
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3280.7,
+         "end_ms": 3296.1,
+         "bytes": 940741
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3296.2,
+         "end_ms": 3312.7,
+         "bytes": 809341
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3312.7,
+         "end_ms": 3329.4,
+         "bytes": 970138
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3329.4,
+         "end_ms": 3343.5,
+         "bytes": 815551
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3343.5,
+         "end_ms": 3358.9,
+         "bytes": 843975
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3359.0,
+         "end_ms": 3374.1,
+         "bytes": 811563
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3374.2,
+         "end_ms": 3389.7,
+         "bytes": 888474
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3389.7,
+         "end_ms": 3405.4,
+         "bytes": 894645
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3405.5,
+         "end_ms": 3419.8,
+         "bytes": 792726
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3419.8,
+         "end_ms": 3458.6,
+         "bytes": 916948
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3458.7,
+         "end_ms": 3475.9,
+         "bytes": 806692
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3475.9,
+         "end_ms": 3492.9,
+         "bytes": 806516
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3493.0,
+         "end_ms": 3507.7,
+         "bytes": 792817
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3507.8,
+         "end_ms": 3522.3,
+         "bytes": 775040
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3522.4,
+         "end_ms": 3537.1,
+         "bytes": 792763
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3537.1,
+         "end_ms": 3550.5,
+         "bytes": 764019
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3550.5,
+         "end_ms": 3563.9,
+         "bytes": 780521
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3563.9,
+         "end_ms": 3578.2,
+         "bytes": 826840
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3578.3,
+         "end_ms": 3592.1,
+         "bytes": 784642
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3592.2,
+         "end_ms": 3606.5,
+         "bytes": 851745
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3606.6,
+         "end_ms": 3646.1,
+         "bytes": 962884
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3646.2,
+         "end_ms": 3662.5,
+         "bytes": 930760
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3662.6,
+         "end_ms": 3676.6,
+         "bytes": 800353
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3676.6,
+         "end_ms": 3689.2,
+         "bytes": 775979
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3689.2,
+         "end_ms": 3703.0,
+         "bytes": 820747
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3703.1,
+         "end_ms": 3717.8,
+         "bytes": 788686
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3717.8,
+         "end_ms": 3733.5,
+         "bytes": 950565
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3733.6,
+         "end_ms": 3747.9,
+         "bytes": 860208
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3747.9,
+         "end_ms": 3764.7,
+         "bytes": 899952
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3764.7,
+         "end_ms": 3780.2,
+         "bytes": 839016
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3780.2,
+         "end_ms": 3801.7,
+         "bytes": 990028
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3801.8,
+         "end_ms": 3819.3,
+         "bytes": 753421
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3819.3,
+         "end_ms": 3836.7,
+         "bytes": 896612
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3836.8,
+         "end_ms": 3851.5,
+         "bytes": 843683
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3851.6,
+         "end_ms": 3867.4,
+         "bytes": 890885
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3867.4,
+         "end_ms": 3881.7,
+         "bytes": 827912
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3881.8,
+         "end_ms": 3895.8,
+         "bytes": 817042
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3895.8,
+         "end_ms": 3909.8,
+         "bytes": 849897
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3909.9,
+         "end_ms": 3925.0,
+         "bytes": 883150
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3925.0,
+         "end_ms": 3942.3,
+         "bytes": 762577
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3942.4,
+         "end_ms": 3958.8,
+         "bytes": 718507
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3959.0,
+         "end_ms": 3976.0,
+         "bytes": 775709
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3976.1,
+         "end_ms": 3990.8,
+         "bytes": 866015
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3990.8,
+         "end_ms": 4005.4,
+         "bytes": 837742
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4005.5,
+         "end_ms": 4021.8,
+         "bytes": 852162
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4021.9,
+         "end_ms": 4035.5,
+         "bytes": 773327
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4035.6,
+         "end_ms": 4048.3,
+         "bytes": 752054
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4048.3,
+         "end_ms": 4061.9,
+         "bytes": 814006
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4062.0,
+         "end_ms": 4075.9,
+         "bytes": 793101
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4075.9,
+         "end_ms": 4090.2,
+         "bytes": 815785
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4090.3,
+         "end_ms": 4108.6,
+         "bytes": 838687
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4108.6,
+         "end_ms": 4127.1,
+         "bytes": 860625
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4127.2,
+         "end_ms": 4145.9,
+         "bytes": 959867
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4146.0,
+         "end_ms": 4159.0,
+         "bytes": 729170
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4159.1,
+         "end_ms": 4175.0,
+         "bytes": 978551
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4175.1,
+         "end_ms": 4189.6,
+         "bytes": 795458
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4189.7,
+         "end_ms": 4203.5,
+         "bytes": 784118
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4203.6,
+         "end_ms": 4216.4,
+         "bytes": 717550
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4216.4,
+         "end_ms": 4231.3,
+         "bytes": 874244
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4231.4,
+         "end_ms": 4247.2,
+         "bytes": 840949
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4247.2,
+         "end_ms": 4265.9,
+         "bytes": 834078
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4265.9,
+         "end_ms": 4285.0,
+         "bytes": 823541
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4285.1,
+         "end_ms": 4299.1,
+         "bytes": 732236
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4299.2,
+         "end_ms": 4313.7,
+         "bytes": 764888
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4313.7,
+         "end_ms": 4327.8,
+         "bytes": 791107
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4327.8,
+         "end_ms": 4342.7,
+         "bytes": 753719
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4342.7,
+         "end_ms": 4356.7,
+         "bytes": 754501
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4356.8,
+         "end_ms": 4370.1,
+         "bytes": 791160
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4370.2,
+         "end_ms": 4384.4,
+         "bytes": 718143
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4384.4,
+         "end_ms": 4399.3,
+         "bytes": 834413
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4399.4,
+         "end_ms": 4422.7,
+         "bytes": 1151885
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4422.8,
+         "end_ms": 4448.8,
+         "bytes": 1318089
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4448.9,
+         "end_ms": 4471.8,
+         "bytes": 1311937
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4471.9,
+         "end_ms": 4493.1,
+         "bytes": 1294066
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4493.2,
+         "end_ms": 4515.8,
+         "bytes": 1383629
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4515.8,
+         "end_ms": 4537.0,
+         "bytes": 1298488
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4537.1,
+         "end_ms": 4561.9,
+         "bytes": 1398098
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4561.9,
+         "end_ms": 4590.4,
+         "bytes": 1266675
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4590.5,
+         "end_ms": 4613.2,
+         "bytes": 1282909
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4613.2,
+         "end_ms": 4634.7,
+         "bytes": 1300641
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4634.8,
+         "end_ms": 4661.3,
+         "bytes": 1289615
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4661.4,
+         "end_ms": 4682.4,
+         "bytes": 1265756
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4682.5,
+         "end_ms": 4702.8,
+         "bytes": 1289885
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4702.9,
+         "end_ms": 4745.7,
+         "bytes": 1302329
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4745.8,
+         "end_ms": 4768.1,
+         "bytes": 1393571
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4768.2,
+         "end_ms": 4795.0,
+         "bytes": 1309243
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4795.1,
+         "end_ms": 4817.8,
+         "bytes": 1358498
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4817.9,
+         "end_ms": 4838.4,
+         "bytes": 1317525
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4838.4,
+         "end_ms": 4859.3,
+         "bytes": 1254453
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4859.3,
+         "end_ms": 4884.0,
+         "bytes": 1304746
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4884.1,
+         "end_ms": 4912.6,
+         "bytes": 1345047
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4912.7,
+         "end_ms": 4937.5,
+         "bytes": 1369606
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4937.6,
+         "end_ms": 4960.0,
+         "bytes": 1398429
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4960.1,
+         "end_ms": 4984.0,
+         "bytes": 1380806
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 4984.1,
+         "end_ms": 5004.9,
+         "bytes": 1314518
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5004.9,
+         "end_ms": 5029.6,
+         "bytes": 1406781
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5029.6,
+         "end_ms": 5056.6,
+         "bytes": 1332675
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5056.7,
+         "end_ms": 5080.8,
+         "bytes": 1356634
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5080.9,
+         "end_ms": 5102.5,
+         "bytes": 1426970
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5102.5,
+         "end_ms": 5123.8,
+         "bytes": 1356632
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5123.9,
+         "end_ms": 5144.7,
+         "bytes": 1254811
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5144.8,
+         "end_ms": 5167.2,
+         "bytes": 1378171
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5167.3,
+         "end_ms": 5192.4,
+         "bytes": 1348576
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5192.4,
+         "end_ms": 5213.8,
+         "bytes": 1370347
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5213.8,
+         "end_ms": 5236.9,
+         "bytes": 1388159
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5236.9,
+         "end_ms": 5258.9,
+         "bytes": 1370424
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5259.0,
+         "end_ms": 5292.9,
+         "bytes": 1292111
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5292.9,
+         "end_ms": 5314.2,
+         "bytes": 1321502
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5314.2,
+         "end_ms": 5336.0,
+         "bytes": 1434212
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5336.0,
+         "end_ms": 5359.2,
+         "bytes": 1284673
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5359.2,
+         "end_ms": 5384.6,
+         "bytes": 1300679
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5384.7,
+         "end_ms": 5407.6,
+         "bytes": 1423742
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5407.6,
+         "end_ms": 5428.3,
+         "bytes": 1302429
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5428.4,
+         "end_ms": 5449.2,
+         "bytes": 1301299
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5449.2,
+         "end_ms": 5469.7,
+         "bytes": 1236612
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5469.8,
+         "end_ms": 5495.4,
+         "bytes": 1505512
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5495.5,
+         "end_ms": 5525.3,
+         "bytes": 1297022
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5525.4,
+         "end_ms": 5550.8,
+         "bytes": 1318606
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5550.9,
+         "end_ms": 5572.1,
+         "bytes": 1274917
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5572.2,
+         "end_ms": 5594.1,
+         "bytes": 1309747
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5594.1,
+         "end_ms": 5617.9,
+         "bytes": 1366194
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5617.9,
+         "end_ms": 5639.3,
+         "bytes": 1275955
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5639.4,
+         "end_ms": 5663.3,
+         "bytes": 1262740
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5663.4,
+         "end_ms": 5695.0,
+         "bytes": 1341982
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5695.1,
+         "end_ms": 5718.5,
+         "bytes": 1288868
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5718.6,
+         "end_ms": 5740.4,
+         "bytes": 1313705
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5740.5,
+         "end_ms": 5762.4,
+         "bytes": 1350279
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5762.5,
+         "end_ms": 5783.4,
+         "bytes": 1358430
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5783.5,
+         "end_ms": 5803.9,
+         "bytes": 1302974
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5803.9,
+         "end_ms": 5828.3,
+         "bytes": 1526518
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5828.3,
+         "end_ms": 5849.0,
+         "bytes": 1294869
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5849.1,
+         "end_ms": 5870.0,
+         "bytes": 1323491
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5870.1,
+         "end_ms": 5916.7,
+         "bytes": 1425386
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5916.8,
+         "end_ms": 5938.7,
+         "bytes": 1349095
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5938.7,
+         "end_ms": 5960.5,
+         "bytes": 1339310
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5960.6,
+         "end_ms": 5982.8,
+         "bytes": 1277342
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 5982.8,
+         "end_ms": 6004.9,
+         "bytes": 1355490
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6005.0,
+         "end_ms": 6026.5,
+         "bytes": 1308696
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6026.6,
+         "end_ms": 6049.2,
+         "bytes": 1386962
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6049.3,
+         "end_ms": 6072.1,
+         "bytes": 1376165
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6072.1,
+         "end_ms": 6095.9,
+         "bytes": 1332579
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6095.9,
+         "end_ms": 6119.6,
+         "bytes": 1374873
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6119.7,
+         "end_ms": 6145.8,
+         "bytes": 1279781
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6145.8,
+         "end_ms": 6175.5,
+         "bytes": 1358312
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6175.6,
+         "end_ms": 6214.9,
+         "bytes": 1286849
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6215.0,
+         "end_ms": 6237.0,
+         "bytes": 1307271
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6237.1,
+         "end_ms": 6259.1,
+         "bytes": 1368324
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6259.1,
+         "end_ms": 6281.9,
+         "bytes": 1385375
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6282.0,
+         "end_ms": 6308.7,
+         "bytes": 1256604
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6308.8,
+         "end_ms": 6334.6,
+         "bytes": 1373668
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6334.6,
+         "end_ms": 6370.8,
+         "bytes": 1298106
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6370.8,
+         "end_ms": 6393.0,
+         "bytes": 1375330
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6393.0,
+         "end_ms": 6414.6,
+         "bytes": 1372197
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6414.7,
+         "end_ms": 6449.6,
+         "bytes": 1357909
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6449.7,
+         "end_ms": 6473.8,
+         "bytes": 1332492
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6473.9,
+         "end_ms": 6497.8,
+         "bytes": 1428375
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6497.9,
+         "end_ms": 6519.3,
+         "bytes": 1343821
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6519.3,
+         "end_ms": 6539.8,
+         "bytes": 1257122
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6539.9,
+         "end_ms": 6562.1,
+         "bytes": 1349224
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6562.2,
+         "end_ms": 6583.6,
+         "bytes": 1277449
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6583.6,
+         "end_ms": 6609.5,
+         "bytes": 1313503
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6609.5,
+         "end_ms": 6635.5,
+         "bytes": 1408419
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6635.6,
+         "end_ms": 6656.4,
+         "bytes": 1295634
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6656.5,
+         "end_ms": 6677.1,
+         "bytes": 1247550
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6677.2,
+         "end_ms": 6701.7,
+         "bytes": 1332960
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6701.8,
+         "end_ms": 6722.7,
+         "bytes": 1252423
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6722.8,
+         "end_ms": 6747.2,
+         "bytes": 1327565
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6747.3,
+         "end_ms": 6775.7,
+         "bytes": 1269050
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6775.8,
+         "end_ms": 6801.0,
+         "bytes": 1325375
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6801.1,
+         "end_ms": 6823.3,
+         "bytes": 1324134
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6823.4,
+         "end_ms": 6845.0,
+         "bytes": 1334915
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6845.1,
+         "end_ms": 6866.7,
+         "bytes": 1311722
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6866.8,
+         "end_ms": 6888.7,
+         "bytes": 1321503
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6888.8,
+         "end_ms": 6908.9,
+         "bytes": 1172981
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6909.0,
+         "end_ms": 6935.4,
+         "bytes": 1204488
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6935.5,
+         "end_ms": 6983.5,
+         "bytes": 1588010
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 6983.6,
+         "end_ms": 7008.7,
+         "bytes": 1492978
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7008.8,
+         "end_ms": 7031.0,
+         "bytes": 1309335
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7031.1,
+         "end_ms": 7051.4,
+         "bytes": 1247366
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7051.5,
+         "end_ms": 7073.6,
+         "bytes": 1191720
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7073.7,
+         "end_ms": 7093.2,
+         "bytes": 1159697
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7093.3,
+         "end_ms": 7115.9,
+         "bytes": 1212143
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7115.9,
+         "end_ms": 7142.5,
+         "bytes": 1357085
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7142.6,
+         "end_ms": 7171.5,
+         "bytes": 1243231
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7171.6,
+         "end_ms": 7194.5,
+         "bytes": 1233189
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7194.5,
+         "end_ms": 7216.3,
+         "bytes": 1188409
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7216.4,
+         "end_ms": 7239.1,
+         "bytes": 1238974
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7239.2,
+         "end_ms": 7260.9,
+         "bytes": 1296579
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7260.9,
+         "end_ms": 7281.9,
+         "bytes": 1186012
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7281.9,
+         "end_ms": 7301.7,
+         "bytes": 1088767
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7301.8,
+         "end_ms": 7322.4,
+         "bytes": 1136671
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7322.5,
+         "end_ms": 7369.0,
+         "bytes": 1307378
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7369.0,
+         "end_ms": 7388.1,
+         "bytes": 904470
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7388.2,
+         "end_ms": 7410.7,
+         "bytes": 1199839
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7410.7,
+         "end_ms": 7428.6,
+         "bytes": 1033546
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7428.6,
+         "end_ms": 7447.0,
+         "bytes": 1089044
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7447.1,
+         "end_ms": 7464.2,
+         "bytes": 1033787
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7464.3,
+         "end_ms": 7492.2,
+         "bytes": 1055898
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7492.3,
+         "end_ms": 7514.0,
+         "bytes": 1104465
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7514.1,
+         "end_ms": 7533.1,
+         "bytes": 921543
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7533.2,
+         "end_ms": 7551.0,
+         "bytes": 1103063
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7551.1,
+         "end_ms": 7573.5,
+         "bytes": 1082417
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7573.6,
+         "end_ms": 7590.1,
+         "bytes": 927388
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7590.2,
+         "end_ms": 7607.7,
+         "bytes": 1005808
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7607.8,
+         "end_ms": 7626.6,
+         "bytes": 1156337
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7626.6,
+         "end_ms": 7643.8,
+         "bytes": 1022755
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7643.9,
+         "end_ms": 7662.3,
+         "bytes": 983193
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7662.3,
+         "end_ms": 7679.3,
+         "bytes": 1016440
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7679.4,
+         "end_ms": 7700.7,
+         "bytes": 1016719
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7700.7,
+         "end_ms": 7721.0,
+         "bytes": 1003637
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7721.1,
+         "end_ms": 7738.5,
+         "bytes": 984933
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7738.6,
+         "end_ms": 7755.4,
+         "bytes": 1037599
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7755.5,
+         "end_ms": 7773.5,
+         "bytes": 1090053
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7773.6,
+         "end_ms": 7791.5,
+         "bytes": 1079800
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7791.6,
+         "end_ms": 7808.1,
+         "bytes": 967460
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7808.2,
+         "end_ms": 7827.5,
+         "bytes": 1181693
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7827.5,
+         "end_ms": 7846.7,
+         "bytes": 1095095
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7846.8,
+         "end_ms": 7870.4,
+         "bytes": 1069239
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7870.5,
+         "end_ms": 7894.9,
+         "bytes": 1144992
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7895.0,
+         "end_ms": 7913.7,
+         "bytes": 1005258
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7913.8,
+         "end_ms": 7932.4,
+         "bytes": 1103890
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7932.4,
+         "end_ms": 7951.5,
+         "bytes": 1164981
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7951.6,
+         "end_ms": 7997.7,
+         "bytes": 1194671
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 7997.8,
+         "end_ms": 8022.4,
+         "bytes": 1171827
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8022.4,
+         "end_ms": 8043.7,
+         "bytes": 1152105
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8043.8,
+         "end_ms": 8063.8,
+         "bytes": 1136301
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8063.8,
+         "end_ms": 8082.5,
+         "bytes": 1137662
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8082.5,
+         "end_ms": 8099.2,
+         "bytes": 966036
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8099.2,
+         "end_ms": 8116.1,
+         "bytes": 1039120
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8116.1,
+         "end_ms": 8132.2,
+         "bytes": 947198
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8132.3,
+         "end_ms": 8151.3,
+         "bytes": 1075022
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8151.4,
+         "end_ms": 8167.9,
+         "bytes": 1001968
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8168.0,
+         "end_ms": 8184.1,
+         "bytes": 1058865
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8184.2,
+         "end_ms": 8201.4,
+         "bytes": 1015139
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8201.4,
+         "end_ms": 8221.9,
+         "bytes": 1338215
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8221.9,
+         "end_ms": 8242.5,
+         "bytes": 1238845
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8242.5,
+         "end_ms": 8260.1,
+         "bytes": 1083252
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8260.2,
+         "end_ms": 8279.5,
+         "bytes": 1208916
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8279.5,
+         "end_ms": 8297.7,
+         "bytes": 1100934
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8297.8,
+         "end_ms": 8322.2,
+         "bytes": 1086694
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8322.3,
+         "end_ms": 8369.6,
+         "bytes": 1054730
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8369.7,
+         "end_ms": 8388.9,
+         "bytes": 1206286
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8389.0,
+         "end_ms": 8408.4,
+         "bytes": 1047034
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8408.5,
+         "end_ms": 8426.9,
+         "bytes": 1058197
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8427.0,
+         "end_ms": 8462.2,
+         "bytes": 1085629
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8462.3,
+         "end_ms": 8485.7,
+         "bytes": 1046251
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8485.8,
+         "end_ms": 8510.1,
+         "bytes": 1085353
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8510.2,
+         "end_ms": 8530.9,
+         "bytes": 1115115
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8531.0,
+         "end_ms": 8555.5,
+         "bytes": 1034541
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8555.6,
+         "end_ms": 8577.1,
+         "bytes": 1211366
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8577.1,
+         "end_ms": 8618.2,
+         "bytes": 1183187
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8618.3,
+         "end_ms": 8641.4,
+         "bytes": 1102737
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8641.5,
+         "end_ms": 8661.9,
+         "bytes": 1123798
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8662.0,
+         "end_ms": 8680.8,
+         "bytes": 1068133
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8680.9,
+         "end_ms": 8699.8,
+         "bytes": 1079122
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8699.9,
+         "end_ms": 8743.6,
+         "bytes": 1079937
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8743.6,
+         "end_ms": 8761.0,
+         "bytes": 915376
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8761.0,
+         "end_ms": 8782.9,
+         "bytes": 1085515
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8783.0,
+         "end_ms": 8821.2,
+         "bytes": 1145152
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8821.3,
+         "end_ms": 8851.6,
+         "bytes": 1088238
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 8851.7,
+         "end_ms": 8859.3,
+         "bytes": 325813
+        },
+        {
+         "what": "areSuspended",
+         "start_ms": 8859.8,
+         "end_ms": 8884.8,
+         "bytes": 23646
+        },
+        {
+         "what": "findCards",
+         "start_ms": 8904.5,
+         "end_ms": 8946.4,
+         "bytes": 19926
+        },
+        {
+         "what": "findCards",
+         "start_ms": 8946.8,
+         "end_ms": 8950.8,
+         "bytes": 183
+        },
+        {
+         "what": "findCards",
+         "start_ms": 8950.8,
+         "end_ms": 9007.0,
+         "bytes": 35200
+        },
+        {
+         "what": "findCards",
+         "start_ms": 9007.1,
+         "end_ms": 9028.8,
+         "bytes": 8823
+        },
+        {
+         "what": "findCards",
+         "start_ms": 9029.0,
+         "end_ms": 9043.6,
+         "bytes": 3461
+        },
+        {
+         "what": "findCards",
+         "start_ms": 9043.7,
+         "end_ms": 9078.7,
+         "bytes": 23244
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 1257.4,
+       "trials_ms": [
+        1301.2,
+        1248.0,
+        1259.9,
+        1239.3,
+        1272.5,
+        1238.8,
+        1254.9,
+        1253.1,
+        1487.0,
+        1464.5
+       ],
+       "requests": 8,
+       "response_bytes": 78641601,
+       "log": [
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 0.1,
+         "end_ms": 966.2,
+         "bytes": 78096207
+        },
+        {
+         "what": "POST /v1/cards/query",
+         "start_ms": 968.2,
+         "end_ms": 1009.0,
+         "bytes": 454036
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1034.9,
+         "end_ms": 1075.5,
+         "bytes": 20013
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1075.9,
+         "end_ms": 1079.7,
+         "bytes": 269
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1079.7,
+         "end_ms": 1139.8,
+         "bytes": 35287
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1139.8,
+         "end_ms": 1168.1,
+         "bytes": 8910
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1168.2,
+         "end_ms": 1181.4,
+         "bytes": 3547
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 1181.5,
+         "end_ms": 1221.1,
+         "bytes": 23331
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "asbplayer: first build of the mined-words cache (dictionary-db-anki.ts): notes, card details in batches, suspension and status searches; word field Expression, sentence field Sentence, deck Mining, mature cutoff 21"
+    },
+    {
+     "name": "change_poll",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 62.3,
+       "trials_ms": [
+        63.4,
+        62.1,
+        62.9,
+        62.5,
+        62.0,
+        62.1,
+        61.6,
+        61.9,
+        63.3,
+        63.6
+       ],
+       "requests": 1,
+       "response_bytes": 287,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.0,
+         "end_ms": 62.5,
+         "bytes": 287
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 3.2,
+       "trials_ms": [
+        5.8,
+        4.5,
+        3.2,
+        3.4,
+        3.1,
+        3.4,
+        2.8,
+        2.8,
+        2.8,
+        3.1
+       ],
+       "requests": 1,
+       "response_bytes": 170,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.0,
+         "end_ms": 3.2,
+         "bytes": 170
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 3.8,
+       "trials_ms": [
+        5.1,
+        5.8,
+        4.1,
+        3.4,
+        5.1,
+        3.7,
+        3.1,
+        2.9,
+        2.9,
+        3.8
+       ],
+       "requests": 1,
+       "response_bytes": 256,
+       "log": [
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 0.0,
+         "end_ms": 3.8,
+         "bytes": 256
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "asbplayer: 10-second poll for edited or reviewed cards"
+    },
+    {
+     "name": "note_type_fields",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 1311.2,
+       "trials_ms": [
+        1310.7,
+        1312.8,
+        1311.7,
+        1308.7,
+        1340.3,
+        1310.1,
+        1310.0,
+        1309.9,
+        1311.7,
+        1359.7
+       ],
+       "requests": 21,
+       "response_bytes": 11652,
+       "log": [
+        {
+         "what": "modelNames",
+         "start_ms": 0.0,
+         "end_ms": 62.1,
+         "bytes": 3941
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 62.2,
+         "end_ms": 123.6,
+         "bytes": 302
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 123.7,
+         "end_ms": 186.3,
+         "bytes": 302
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 186.3,
+         "end_ms": 247.7,
+         "bytes": 317
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 247.8,
+         "end_ms": 308.9,
+         "bytes": 302
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 308.9,
+         "end_ms": 369.5,
+         "bytes": 307
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 369.5,
+         "end_ms": 431.3,
+         "bytes": 343
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 431.4,
+         "end_ms": 508.6,
+         "bytes": 543
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 508.6,
+         "end_ms": 568.7,
+         "bytes": 551
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 568.7,
+         "end_ms": 629.4,
+         "bytes": 499
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 629.4,
+         "end_ms": 690.4,
+         "bytes": 688
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 690.4,
+         "end_ms": 752.6,
+         "bytes": 688
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 752.7,
+         "end_ms": 814.8,
+         "bytes": 293
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 814.8,
+         "end_ms": 876.1,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 876.1,
+         "end_ms": 938.8,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 938.8,
+         "end_ms": 1000.0,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1000.1,
+         "end_ms": 1062.6,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1062.7,
+         "end_ms": 1124.3,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1124.3,
+         "end_ms": 1188.0,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1188.0,
+         "end_ms": 1249.6,
+         "bytes": 322
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1249.6,
+         "end_ms": 1311.7,
+         "bytes": 322
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 30.4,
+       "trials_ms": [
+        33.0,
+        32.7,
+        30.9,
+        29.5,
+        29.5,
+        32.1,
+        29.5,
+        30.9,
+        29.9,
+        29.3
+       ],
+       "requests": 21,
+       "response_bytes": 8970,
+       "log": [
+        {
+         "what": "modelNames",
+         "start_ms": 0.0,
+         "end_ms": 1.6,
+         "bytes": 3712
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 1.6,
+         "end_ms": 2.9,
+         "bytes": 184
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 2.9,
+         "end_ms": 4.2,
+         "bytes": 184
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 4.2,
+         "end_ms": 5.5,
+         "bytes": 198
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 5.5,
+         "end_ms": 6.9,
+         "bytes": 184
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 6.9,
+         "end_ms": 8.2,
+         "bytes": 189
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 8.2,
+         "end_ms": 9.8,
+         "bytes": 222
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 9.8,
+         "end_ms": 11.2,
+         "bytes": 412
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 11.3,
+         "end_ms": 12.7,
+         "bytes": 420
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 12.8,
+         "end_ms": 14.2,
+         "bytes": 369
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 14.2,
+         "end_ms": 15.9,
+         "bytes": 548
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 15.9,
+         "end_ms": 18.0,
+         "bytes": 548
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 18.0,
+         "end_ms": 19.4,
+         "bytes": 176
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 19.4,
+         "end_ms": 20.8,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 20.8,
+         "end_ms": 22.2,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 22.2,
+         "end_ms": 23.6,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 23.6,
+         "end_ms": 25.3,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 25.3,
+         "end_ms": 26.6,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 26.6,
+         "end_ms": 28.0,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 28.1,
+         "end_ms": 29.4,
+         "bytes": 203
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 29.4,
+         "end_ms": 30.9,
+         "bytes": 203
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 6.0,
+       "trials_ms": [
+        6.0,
+        6.1,
+        7.3,
+        6.2,
+        6.0,
+        6.4,
+        8.8,
+        6.0,
+        5.8,
+        5.7
+       ],
+       "requests": 1,
+       "response_bytes": 3002,
+       "log": [
+        {
+         "what": "GET /v1/note-types",
+         "start_ms": 0.0,
+         "end_ms": 6.0,
+         "bytes": 3001
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Obsidian_to_Anki: setup reads every note type's field names, one request each; timed as a collection with 20 note types would be"
+    },
+    {
+     "name": "review_history",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 1664.2,
+       "trials_ms": [
+        1645.6,
+        1648.6,
+        1662.2,
+        1817.2,
+        1652.7,
+        1582.3,
+        1831.4,
+        1993.7,
+        1760.7,
+        1666.2
+       ],
+       "requests": 1,
+       "response_bytes": 9329783,
+       "log": [
+        {
+         "what": "cardReviews",
+         "start_ms": 0.0,
+         "end_ms": 1635.5,
+         "bytes": 9329783
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 483.5,
+       "trials_ms": [
+        442.3,
+        583.0,
+        592.8,
+        592.7,
+        551.9,
+        480.6,
+        486.5,
+        452.3,
+        445.5,
+        412.4
+       ],
+       "requests": 1,
+       "response_bytes": 7977417,
+       "log": [
+        {
+         "what": "cardReviews",
+         "start_ms": 0.1,
+         "end_ms": 458.2,
+         "bytes": 7977417
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 495.9,
+       "trials_ms": [
+        500.2,
+        491.6,
+        481.2,
+        504.7,
+        565.0,
+        486.7,
+        511.2,
+        475.6,
+        486.2,
+        522.2
+       ],
+       "requests": 1,
+       "response_bytes": 20448256,
+       "log": [
+        {
+         "what": "GET /v1/reviews",
+         "start_ms": 0.0,
+         "end_ms": 477.6,
+         "bytes": 20448256
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "anki-mcp-server: review statistics for one deck (review-stats.tool.ts), one cardReviews request; the deck's own cards, not its subdecks"
+    },
+    {
+     "name": "review_history_all",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 248602.8,
+       "trials_ms": [
+        248249.5,
+        247089.1,
+        248460.0,
+        254349.6,
+        248745.7,
+        252427.7,
+        254975.4,
+        246797.6,
+        247207.8,
+        264000.6
+       ],
+       "requests": 2,
+       "response_bytes": 31833604,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.0,
+         "end_ms": 32.2,
+         "bytes": 81438
+        },
+        {
+         "what": "getReviewsOfCards",
+         "start_ms": 32.6,
+         "end_ms": 248734.3,
+         "bytes": 31752166
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 1132.2,
+       "trials_ms": [
+        1255.4,
+        1097.4,
+        1150.9,
+        1139.3,
+        1125.1,
+        1086.5,
+        1124.1,
+        1087.2,
+        1332.4,
+        1440.7
+       ],
+       "requests": 2,
+       "response_bytes": 27292728,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.1,
+         "end_ms": 4.2,
+         "bytes": 75912
+        },
+        {
+         "what": "getReviewsOfCards",
+         "start_ms": 4.6,
+         "end_ms": 1128.7,
+         "bytes": 27216816
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 904.9,
+       "trials_ms": [
+        835.3,
+        925.7,
+        890.6,
+        835.8,
+        817.3,
+        961.9,
+        1015.1,
+        979.5,
+        919.3,
+        809.6
+       ],
+       "requests": 1,
+       "response_bytes": 38439102,
+       "log": [
+        {
+         "what": "GET /v1/reviews",
+         "start_ms": 0.1,
+         "end_ms": 860.1,
+         "bytes": 38439102
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "anki-mcp-server: review statistics for all decks (review-stats.tool.ts fetchCollectionReviews): every card, then one getReviewsOfCards"
+    },
+    {
+     "name": "mine_session",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 6126.6,
+       "trials_ms": [
+        6471.6,
+        6033.9,
+        6585.0,
+        5986.2,
+        6018.5,
+        6110.1,
+        6143.0,
+        6242.8,
+        6048.8,
+        6285.9
+       ],
+       "requests": 80,
+       "response_bytes": 26622,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.0,
+         "end_ms": 76.0,
+         "bytes": 398
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 76.0,
+         "end_ms": 184.1,
+         "bytes": 300
+        },
+        {
+         "what": "multi",
+         "start_ms": 184.2,
+         "end_ms": 247.7,
+         "bytes": 302
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 247.9,
+         "end_ms": 372.6,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 373.7,
+         "end_ms": 458.9,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 458.9,
+         "end_ms": 530.2,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 530.2,
+         "end_ms": 607.5,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 607.5,
+         "end_ms": 686.4,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 686.4,
+         "end_ms": 748.3,
+         "bytes": 474
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 748.3,
+         "end_ms": 842.4,
+         "bytes": 330
+        },
+        {
+         "what": "multi",
+         "start_ms": 842.4,
+         "end_ms": 904.9,
+         "bytes": 334
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 905.1,
+         "end_ms": 999.3,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 999.5,
+         "end_ms": 1094.0,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 1094.0,
+         "end_ms": 1155.6,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 1155.6,
+         "end_ms": 1217.6,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 1217.7,
+         "end_ms": 1280.4,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 1280.5,
+         "end_ms": 1343.7,
+         "bytes": 550
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 1343.7,
+         "end_ms": 1438.5,
+         "bytes": 330
+        },
+        {
+         "what": "multi",
+         "start_ms": 1438.5,
+         "end_ms": 1501.1,
+         "bytes": 336
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 1501.3,
+         "end_ms": 1595.0,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 1595.3,
+         "end_ms": 1689.0,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 1689.1,
+         "end_ms": 1752.3,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 1752.3,
+         "end_ms": 1813.5,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 1813.6,
+         "end_ms": 1875.4,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 1875.5,
+         "end_ms": 1938.0,
+         "bytes": 398
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 1938.0,
+         "end_ms": 2046.8,
+         "bytes": 300
+        },
+        {
+         "what": "multi",
+         "start_ms": 2046.8,
+         "end_ms": 2108.8,
+         "bytes": 302
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 2109.1,
+         "end_ms": 2218.2,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 2218.5,
+         "end_ms": 2327.3,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 2327.3,
+         "end_ms": 2390.9,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 2391.0,
+         "end_ms": 2452.3,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 2452.4,
+         "end_ms": 2515.7,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 2515.7,
+         "end_ms": 2576.6,
+         "bytes": 474
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 2576.6,
+         "end_ms": 2671.0,
+         "bytes": 330
+        },
+        {
+         "what": "multi",
+         "start_ms": 2671.1,
+         "end_ms": 2733.1,
+         "bytes": 334
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 2734.1,
+         "end_ms": 2841.2,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 2841.5,
+         "end_ms": 2936.4,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 2936.5,
+         "end_ms": 2997.9,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 2997.9,
+         "end_ms": 3061.0,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 3061.0,
+         "end_ms": 3124.3,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 3124.4,
+         "end_ms": 3187.4,
+         "bytes": 550
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 3187.5,
+         "end_ms": 3293.6,
+         "bytes": 345
+        },
+        {
+         "what": "multi",
+         "start_ms": 3293.6,
+         "end_ms": 3355.2,
+         "bytes": 351
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 3356.1,
+         "end_ms": 3442.4,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 3443.3,
+         "end_ms": 3536.3,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 3536.4,
+         "end_ms": 3607.5,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 3607.6,
+         "end_ms": 3654.8,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 3654.8,
+         "end_ms": 3718.0,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 3718.1,
+         "end_ms": 3780.5,
+         "bytes": 398
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 3780.5,
+         "end_ms": 3874.1,
+         "bytes": 315
+        },
+        {
+         "what": "multi",
+         "start_ms": 3874.1,
+         "end_ms": 3936.1,
+         "bytes": 317
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 3936.3,
+         "end_ms": 4044.6,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 4044.9,
+         "end_ms": 4138.8,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 4138.8,
+         "end_ms": 4216.7,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 4216.8,
+         "end_ms": 4279.4,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 4279.4,
+         "end_ms": 4342.1,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 4342.1,
+         "end_ms": 4405.6,
+         "bytes": 474
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 4405.6,
+         "end_ms": 4498.6,
+         "bytes": 315
+        },
+        {
+         "what": "multi",
+         "start_ms": 4498.7,
+         "end_ms": 4561.0,
+         "bytes": 319
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 4561.3,
+         "end_ms": 4661.7,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 4662.0,
+         "end_ms": 4751.6,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 4751.6,
+         "end_ms": 4824.6,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 4824.6,
+         "end_ms": 4887.1,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 4887.2,
+         "end_ms": 4950.4,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 4950.4,
+         "end_ms": 5029.2,
+         "bytes": 550
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 5029.3,
+         "end_ms": 5108.3,
+         "bytes": 345
+        },
+        {
+         "what": "multi",
+         "start_ms": 5108.3,
+         "end_ms": 5171.3,
+         "bytes": 351
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 5172.4,
+         "end_ms": 5265.1,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 5265.4,
+         "end_ms": 5359.1,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 5359.1,
+         "end_ms": 5421.8,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 5421.8,
+         "end_ms": 5484.1,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 5484.2,
+         "end_ms": 5547.7,
+         "bytes": 289
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 5547.7,
+         "end_ms": 5610.8,
+         "bytes": 398
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 5610.9,
+         "end_ms": 5706.0,
+         "bytes": 315
+        },
+        {
+         "what": "multi",
+         "start_ms": 5706.1,
+         "end_ms": 5767.7,
+         "bytes": 317
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 5768.0,
+         "end_ms": 5863.1,
+         "bytes": 330
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 5863.4,
+         "end_ms": 5955.9,
+         "bytes": 330
+        },
+        {
+         "what": "addNote",
+         "start_ms": 5956.0,
+         "end_ms": 6018.0,
+         "bytes": 298
+        },
+        {
+         "what": "findCards",
+         "start_ms": 6018.1,
+         "end_ms": 6079.9,
+         "bytes": 300
+        },
+        {
+         "what": "suspend",
+         "start_ms": 6080.0,
+         "end_ms": 6142.9,
+         "bytes": 289
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 928.5,
+       "trials_ms": [
+        908.5,
+        914.6,
+        906.6,
+        1007.1,
+        928.0,
+        923.8,
+        938.6,
+        939.8,
+        996.2,
+        929.1
+       ],
+       "requests": 80,
+       "response_bytes": 17126,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.0,
+         "end_ms": 2.0,
+         "bytes": 274
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 2.0,
+         "end_ms": 50.4,
+         "bytes": 183
+        },
+        {
+         "what": "multi",
+         "start_ms": 50.4,
+         "end_ms": 53.2,
+         "bytes": 185
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 53.5,
+         "end_ms": 62.9,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 63.1,
+         "end_ms": 71.9,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 71.9,
+         "end_ms": 76.4,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 76.4,
+         "end_ms": 78.4,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 78.4,
+         "end_ms": 82.0,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 82.1,
+         "end_ms": 84.2,
+         "bytes": 346
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 84.3,
+         "end_ms": 134.7,
+         "bytes": 211
+        },
+        {
+         "what": "multi",
+         "start_ms": 134.8,
+         "end_ms": 138.6,
+         "bytes": 215
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 138.8,
+         "end_ms": 147.2,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 147.5,
+         "end_ms": 156.2,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 156.2,
+         "end_ms": 160.5,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 160.5,
+         "end_ms": 162.4,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 162.4,
+         "end_ms": 166.1,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 166.1,
+         "end_ms": 168.1,
+         "bytes": 418
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 168.1,
+         "end_ms": 223.3,
+         "bytes": 211
+        },
+        {
+         "what": "multi",
+         "start_ms": 223.3,
+         "end_ms": 227.9,
+         "bytes": 217
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 228.2,
+         "end_ms": 237.6,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 237.8,
+         "end_ms": 246.6,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 246.7,
+         "end_ms": 250.8,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 250.9,
+         "end_ms": 252.7,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 252.7,
+         "end_ms": 256.1,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 256.2,
+         "end_ms": 259.5,
+         "bytes": 274
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 259.6,
+         "end_ms": 305.8,
+         "bytes": 183
+        },
+        {
+         "what": "multi",
+         "start_ms": 305.9,
+         "end_ms": 308.6,
+         "bytes": 185
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 308.8,
+         "end_ms": 317.6,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 317.9,
+         "end_ms": 328.6,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 328.6,
+         "end_ms": 333.1,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 333.1,
+         "end_ms": 335.9,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 335.9,
+         "end_ms": 339.4,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 339.4,
+         "end_ms": 341.4,
+         "bytes": 346
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 341.5,
+         "end_ms": 406.6,
+         "bytes": 211
+        },
+        {
+         "what": "multi",
+         "start_ms": 406.6,
+         "end_ms": 410.2,
+         "bytes": 215
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 410.5,
+         "end_ms": 420.7,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 420.9,
+         "end_ms": 430.9,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 430.9,
+         "end_ms": 435.9,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 436.0,
+         "end_ms": 438.1,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 438.1,
+         "end_ms": 442.6,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 442.7,
+         "end_ms": 446.5,
+         "bytes": 418
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 446.5,
+         "end_ms": 504.9,
+         "bytes": 225
+        },
+        {
+         "what": "multi",
+         "start_ms": 504.9,
+         "end_ms": 510.2,
+         "bytes": 231
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 510.4,
+         "end_ms": 521.4,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 521.7,
+         "end_ms": 531.7,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 531.8,
+         "end_ms": 537.0,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 537.0,
+         "end_ms": 539.3,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 539.3,
+         "end_ms": 543.6,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 543.7,
+         "end_ms": 546.1,
+         "bytes": 274
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 546.1,
+         "end_ms": 601.4,
+         "bytes": 197
+        },
+        {
+         "what": "multi",
+         "start_ms": 601.4,
+         "end_ms": 604.5,
+         "bytes": 199
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 604.7,
+         "end_ms": 613.4,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 613.8,
+         "end_ms": 622.5,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 622.5,
+         "end_ms": 626.6,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 626.6,
+         "end_ms": 628.2,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 628.3,
+         "end_ms": 631.7,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 631.8,
+         "end_ms": 633.8,
+         "bytes": 346
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 633.8,
+         "end_ms": 694.2,
+         "bytes": 197
+        },
+        {
+         "what": "multi",
+         "start_ms": 694.2,
+         "end_ms": 698.1,
+         "bytes": 201
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 698.3,
+         "end_ms": 708.2,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 708.5,
+         "end_ms": 718.2,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 718.2,
+         "end_ms": 723.1,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 723.1,
+         "end_ms": 725.4,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 725.4,
+         "end_ms": 729.3,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 729.4,
+         "end_ms": 731.9,
+         "bytes": 418
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 731.9,
+         "end_ms": 787.9,
+         "bytes": 225
+        },
+        {
+         "what": "multi",
+         "start_ms": 788.0,
+         "end_ms": 792.0,
+         "bytes": 231
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 792.3,
+         "end_ms": 801.9,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 802.2,
+         "end_ms": 819.6,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 819.6,
+         "end_ms": 828.4,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 828.4,
+         "end_ms": 830.4,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 830.4,
+         "end_ms": 838.0,
+         "bytes": 172
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 838.0,
+         "end_ms": 840.2,
+         "bytes": 274
+        },
+        {
+         "what": "findNotes",
+         "start_ms": 840.2,
+         "end_ms": 892.5,
+         "bytes": 197
+        },
+        {
+         "what": "multi",
+         "start_ms": 892.6,
+         "end_ms": 895.8,
+         "bytes": 199
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 896.1,
+         "end_ms": 908.2,
+         "bytes": 214
+        },
+        {
+         "what": "storeMediaFile",
+         "start_ms": 908.5,
+         "end_ms": 918.5,
+         "bytes": 214
+        },
+        {
+         "what": "addNote",
+         "start_ms": 918.5,
+         "end_ms": 923.1,
+         "bytes": 181
+        },
+        {
+         "what": "findCards",
+         "start_ms": 923.1,
+         "end_ms": 925.1,
+         "bytes": 183
+        },
+        {
+         "what": "suspend",
+         "start_ms": 925.1,
+         "end_ms": 929.1,
+         "bytes": 172
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 302.2,
+       "trials_ms": [
+        296.5,
+        321.5,
+        290.9,
+        312.6,
+        307.4,
+        296.9,
+        331.3,
+        317.0,
+        287.2,
+        295.3
+       ],
+       "requests": 40,
+       "response_bytes": 17944,
+       "log": [
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 0.0,
+         "end_ms": 2.3,
+         "bytes": 501
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 2.4,
+         "end_ms": 4.2,
+         "bytes": 306
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 4.7,
+         "end_ms": 22.5,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 22.5,
+         "end_ms": 26.9,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 26.9,
+         "end_ms": 29.1,
+         "bytes": 597
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 29.2,
+         "end_ms": 31.1,
+         "bytes": 406
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 31.6,
+         "end_ms": 49.0,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 49.0,
+         "end_ms": 53.8,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 53.8,
+         "end_ms": 56.8,
+         "bytes": 692
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 56.8,
+         "end_ms": 58.9,
+         "bytes": 391
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 59.3,
+         "end_ms": 78.5,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 78.5,
+         "end_ms": 83.5,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 83.5,
+         "end_ms": 86.2,
+         "bytes": 502
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 86.3,
+         "end_ms": 88.4,
+         "bytes": 300
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 88.9,
+         "end_ms": 109.7,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 109.8,
+         "end_ms": 114.9,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 114.9,
+         "end_ms": 117.6,
+         "bytes": 596
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 117.6,
+         "end_ms": 120.2,
+         "bytes": 388
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 120.8,
+         "end_ms": 139.9,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 139.9,
+         "end_ms": 144.4,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 144.5,
+         "end_ms": 147.8,
+         "bytes": 692
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 147.9,
+         "end_ms": 150.6,
+         "bytes": 450
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 151.2,
+         "end_ms": 171.2,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 171.3,
+         "end_ms": 175.9,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 175.9,
+         "end_ms": 178.4,
+         "bytes": 502
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 178.5,
+         "end_ms": 180.7,
+         "bytes": 356
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 181.2,
+         "end_ms": 200.4,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 200.4,
+         "end_ms": 205.0,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 205.0,
+         "end_ms": 207.7,
+         "bytes": 597
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 207.7,
+         "end_ms": 210.2,
+         "bytes": 347
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 210.7,
+         "end_ms": 242.1,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 242.2,
+         "end_ms": 247.1,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 247.1,
+         "end_ms": 249.8,
+         "bytes": 691
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 249.9,
+         "end_ms": 252.1,
+         "bytes": 435
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 252.6,
+         "end_ms": 273.0,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 273.0,
+         "end_ms": 279.2,
+         "bytes": 239
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 279.2,
+         "end_ms": 281.5,
+         "bytes": 502
+        },
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 281.5,
+         "end_ms": 283.6,
+         "bytes": 344
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 284.1,
+         "end_ms": 302.2,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/cards:suspend",
+         "start_ms": 302.2,
+         "end_ms": 307.4,
+         "bytes": 239
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomitan: a mining session. Ten lookups; each popup checks its own 3-5 entries (already saved words, a word left unsaved, the word to mine), then the user adds that word with audio and a picture and automatic suspension on (backend.js)"
+    },
+    {
+     "name": "client_settings",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 188.5,
+       "trials_ms": [
+        187.0,
+        187.5,
+        217.8,
+        202.6,
+        185.6,
+        189.2,
+        187.3,
+        219.3,
+        187.7,
+        201.8
+       ],
+       "requests": 3,
+       "response_bytes": 5028,
+       "log": [
+        {
+         "what": "deckNames",
+         "start_ms": 0.0,
+         "end_ms": 63.6,
+         "bytes": 399
+        },
+        {
+         "what": "modelNames",
+         "start_ms": 63.6,
+         "end_ms": 126.7,
+         "bytes": 3941
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 126.8,
+         "end_ms": 189.2,
+         "bytes": 688
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 4.5,
+       "trials_ms": [
+        4.4,
+        4.3,
+        4.7,
+        4.4,
+        4.5,
+        4.2,
+        6.0,
+        4.9,
+        4.4,
+        4.7
+       ],
+       "requests": 3,
+       "response_bytes": 4536,
+       "log": [
+        {
+         "what": "deckNames",
+         "start_ms": 0.0,
+         "end_ms": 1.6,
+         "bytes": 276
+        },
+        {
+         "what": "modelNames",
+         "start_ms": 1.6,
+         "end_ms": 3.1,
+         "bytes": 3712
+        },
+        {
+         "what": "modelFieldNames",
+         "start_ms": 3.1,
+         "end_ms": 4.5,
+         "bytes": 548
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 5.2,
+       "trials_ms": [
+        5.7,
+        5.1,
+        5.0,
+        5.4,
+        5.1,
+        5.0,
+        5.8,
+        5.0,
+        5.2,
+        5.7
+       ],
+       "requests": 3,
+       "response_bytes": 4806,
+       "log": [
+        {
+         "what": "GET /v1/decks",
+         "start_ms": 0.0,
+         "end_ms": 1.4,
+         "bytes": 362
+        },
+        {
+         "what": "GET /v1/note-types",
+         "start_ms": 1.4,
+         "end_ms": 2.9,
+         "bytes": 3798
+        },
+        {
+         "what": "GET /v1/note-types",
+         "start_ms": 2.9,
+         "end_ms": 5.2,
+         "bytes": 647
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Yomitan / Nagare: the deck list, the note type list, and the fields of the selected note type: Yomitan opening its Anki settings (anki-controller.js), Nagare checking word mining's settings (word_mining/jobs.rs validate_settings)"
+    },
+    {
+     "name": "sync_notes_batch",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 385.7,
+       "trials_ms": [
+        394.9,
+        404.3,
+        404.6,
+        373.4,
+        374.5,
+        373.2,
+        372.8,
+        376.4,
+        435.9,
+        438.2
+       ],
+       "requests": 1,
+       "response_bytes": 1372,
+       "log": [
+        {
+         "what": "multi",
+         "start_ms": 0.9,
+         "end_ms": 394.9,
+         "bytes": 1372
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 113.8,
+       "trials_ms": [
+        115.1,
+        111.2,
+        110.8,
+        110.7,
+        122.7,
+        115.9,
+        117.1,
+        114.7,
+        111.2,
+        112.9
+       ],
+       "requests": 1,
+       "response_bytes": 1197,
+       "log": [
+        {
+         "what": "multi",
+         "start_ms": 1.2,
+         "end_ms": 114.7,
+         "bytes": 1197
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 54.6,
+       "trials_ms": [
+        50.9,
+        55.1,
+        50.6,
+        53.6,
+        55.3,
+        53.5,
+        58.8,
+        56.2,
+        55.6,
+        54.2
+       ],
+       "requests": 2,
+       "response_bytes": 2013,
+       "log": [
+        {
+         "what": "GET /v1/decks",
+         "start_ms": 0.1,
+         "end_ms": 3.5,
+         "bytes": 275
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 4.3,
+         "end_ms": 55.1,
+         "bytes": 1738
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Obsidian_to_Anki: syncing a file of 20 notes in one request (files-manager.ts requests_1): new notes, some with a picture, duplicates, and notes Anki rejects"
+    },
+    {
+     "name": "first_page_cards",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 124.2,
+       "trials_ms": [
+        120.8,
+        124.1,
+        126.0,
+        125.8,
+        123.7,
+        124.3,
+        127.5,
+        121.1,
+        123.7,
+        126.0
+       ],
+       "requests": 2,
+       "response_bytes": 687685,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.0,
+         "end_ms": 55.2,
+         "bytes": 21588
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 55.2,
+         "end_ms": 121.0,
+         "bytes": 666097
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 18.6,
+       "trials_ms": [
+        20.5,
+        18.2,
+        19.4,
+        20.1,
+        17.3,
+        18.4,
+        17.7,
+        19.3,
+        18.8,
+        17.5
+       ],
+       "requests": 2,
+       "response_bytes": 641286,
+       "log": [
+        {
+         "what": "findCards",
+         "start_ms": 0.0,
+         "end_ms": 3.2,
+         "bytes": 20052
+        },
+        {
+         "what": "cardsInfo",
+         "start_ms": 3.3,
+         "end_ms": 16.5,
+         "bytes": 621234
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 17.4,
+       "trials_ms": [
+        21.7,
+        21.0,
+        18.4,
+        16.1,
+        16.4,
+        15.9,
+        16.2,
+        16.5,
+        18.8,
+        21.1
+       ],
+       "requests": 2,
+       "response_bytes": 252483,
+       "log": [
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 0.0,
+         "end_ms": 8.3,
+         "bytes": 232345
+        },
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 8.3,
+         "end_ms": 15.0,
+         "bytes": 20138
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "anki-mcp-server: an assistant asks for new cards (get-cards.tool.ts get_cards, the default 10): every matching card's ID for the total, then details for the first 10"
+    },
+    {
+     "name": "enrich_mined_note",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 283.3,
+       "trials_ms": [
+        326.6,
+        282.6,
+        280.9,
+        283.9,
+        282.5,
+        311.7,
+        281.3,
+        312.7,
+        312.2,
+        281.3
+       ],
+       "requests": 4,
+       "response_bytes": 2424,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 64.7,
+         "bytes": 300
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 64.7,
+         "end_ms": 126.4,
+         "bytes": 1546
+        },
+        {
+         "what": "updateNoteFields",
+         "start_ms": 127.4,
+         "end_ms": 219.8,
+         "bytes": 289
+        },
+        {
+         "what": "addTags",
+         "start_ms": 219.8,
+         "end_ms": 283.9,
+         "bytes": 289
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 31.5,
+       "trials_ms": [
+        33.7,
+        29.0,
+        28.5,
+        38.5,
+        35.2,
+        31.0,
+        28.6,
+        32.0,
+        47.3,
+        29.0
+       ],
+       "requests": 4,
+       "response_bytes": 1824,
+       "log": [
+        {
+         "what": "findNotes",
+         "start_ms": 0.0,
+         "end_ms": 2.1,
+         "bytes": 183
+        },
+        {
+         "what": "notesInfo",
+         "start_ms": 2.1,
+         "end_ms": 3.8,
+         "bytes": 1297
+        },
+        {
+         "what": "updateNoteFields",
+         "start_ms": 4.2,
+         "end_ms": 28.1,
+         "bytes": 172
+        },
+        {
+         "what": "addTags",
+         "start_ms": 28.1,
+         "end_ms": 32.0,
+         "bytes": 172
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 22.9,
+       "trials_ms": [
+        22.6,
+        23.4,
+        22.2,
+        21.6,
+        23.3,
+        21.7,
+        22.8,
+        23.3,
+        23.0,
+        26.1
+       ],
+       "requests": 2,
+       "response_bytes": 3229,
+       "log": [
+        {
+         "what": "GET /v1/notes",
+         "start_ms": 0.0,
+         "end_ms": 4.3,
+         "bytes": 1462
+        },
+        {
+         "what": "PATCH /v1/notes/{id}",
+         "start_ms": 4.8,
+         "end_ms": 23.0,
+         "bytes": 1767
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Game Sentence Miner / Nagare / SubMiner / Manatan / mokuro-reader: fill in the note just mined with its sentence audio and a screenshot. Through AnkiConnect, the fewest requests seen: the newest note, its fields, one update carrying both files (as Manatan and mokuro-reader send it), then a tag"
+    },
+    {
+     "name": "popup_mine",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 234.1,
+       "trials_ms": [
+        217.2,
+        247.2,
+        248.4,
+        220.9,
+        205.3,
+        249.5,
+        217.0,
+        219.2,
+        248.1,
+        248.2
+       ],
+       "requests": 3,
+       "response_bytes": 1304,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.0,
+         "end_ms": 62.3,
+         "bytes": 474
+        },
+        {
+         "what": "addNote",
+         "start_ms": 62.6,
+         "end_ms": 184.9,
+         "bytes": 298
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 185.0,
+         "end_ms": 247.2,
+         "bytes": 532
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 26.3,
+       "trials_ms": [
+        23.5,
+        30.6,
+        27.6,
+        166.6,
+        24.6,
+        24.5,
+        24.1,
+        26.4,
+        26.2,
+        28.6
+       ],
+       "requests": 3,
+       "response_bytes": 929,
+       "log": [
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 0.0,
+         "end_ms": 2.4,
+         "bytes": 346
+        },
+        {
+         "what": "addNote",
+         "start_ms": 2.8,
+         "end_ms": 24.2,
+         "bytes": 181
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 24.3,
+         "end_ms": 26.4,
+         "bytes": 402
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 26.3,
+       "trials_ms": [
+        23.2,
+        26.5,
+        32.7,
+        25.5,
+        26.2,
+        27.6,
+        28.1,
+        25.5,
+        23.5,
+        27.8
+       ],
+       "requests": 3,
+       "response_bytes": 1773,
+       "log": [
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 0.0,
+         "end_ms": 2.3,
+         "bytes": 596
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 2.7,
+         "end_ms": 23.5,
+         "bytes": 568
+        },
+        {
+         "what": "POST /v1/notes:check",
+         "start_ms": 23.6,
+         "end_ms": 26.5,
+         "bytes": 608
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Hachidori / Hoshi Reader / Hoshi Reader Android / Hoshi Reader Desktop / JL: a pop-up dictionary checks a popup's four entries against Anki, mines one with its audio and picture, and checks again. Through AnkiConnect, the fewest requests seen: each check in one request (as Hachidori sends it), the files inside the note"
+    },
+    {
+     "name": "stats_refresh",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 438.8,
+       "trials_ms": [
+        442.6,
+        432.1,
+        438.3,
+        439.4,
+        435.6,
+        436.5,
+        437.7,
+        466.9,
+        468.0,
+        469.1
+       ],
+       "requests": 5,
+       "response_bytes": 21261,
+       "log": [
+        {
+         "what": "deckNamesAndIds",
+         "start_ms": 0.0,
+         "end_ms": 61.5,
+         "bytes": 492
+        },
+        {
+         "what": "getDeckStats",
+         "start_ms": 61.6,
+         "end_ms": 124.4,
+         "bytes": 1256
+        },
+        {
+         "what": "getNumCardsReviewedToday",
+         "start_ms": 124.4,
+         "end_ms": 250.6,
+         "bytes": 286
+        },
+        {
+         "what": "getNumCardsReviewedByDay",
+         "start_ms": 250.6,
+         "end_ms": 376.3,
+         "bytes": 18724
+        },
+        {
+         "what": "multi",
+         "start_ms": 376.4,
+         "end_ms": 439.3,
+         "bytes": 503
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 66.4,
+       "trials_ms": [
+        79.0,
+        55.7,
+        72.7,
+        60.0,
+        63.0,
+        73.3,
+        69.9,
+        60.3,
+        60.6,
+        77.3
+       ],
+       "requests": 5,
+       "response_bytes": 18787,
+       "log": [
+        {
+         "what": "deckNamesAndIds",
+         "start_ms": 0.0,
+         "end_ms": 2.4,
+         "bytes": 362
+        },
+        {
+         "what": "getDeckStats",
+         "start_ms": 2.5,
+         "end_ms": 8.6,
+         "bytes": 1049
+        },
+        {
+         "what": "getNumCardsReviewedToday",
+         "start_ms": 8.7,
+         "end_ms": 12.9,
+         "bytes": 169
+        },
+        {
+         "what": "getNumCardsReviewedByDay",
+         "start_ms": 12.9,
+         "end_ms": 62.8,
+         "bytes": 16848
+        },
+        {
+         "what": "multi",
+         "start_ms": 62.8,
+         "end_ms": 69.8,
+         "bytes": 359
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 117.1,
+       "trials_ms": [
+        107.4,
+        120.6,
+        118.5,
+        107.8,
+        117.0,
+        124.3,
+        119.4,
+        114.6,
+        106.9,
+        117.2
+       ],
+       "requests": 4,
+       "response_bytes": 33401,
+       "log": [
+        {
+         "what": "GET /v1/decks",
+         "start_ms": 0.0,
+         "end_ms": 2.7,
+         "bytes": 890
+        },
+        {
+         "what": "GET /v1/statistics/today",
+         "start_ms": 2.8,
+         "end_ms": 21.4,
+         "bytes": 358
+        },
+        {
+         "what": "GET /v1/review-days",
+         "start_ms": 21.4,
+         "end_ms": 112.5,
+         "bytes": 31894
+        },
+        {
+         "what": "GET /v1/reviews",
+         "start_ms": 112.6,
+         "end_ms": 117.2,
+         "bytes": 256
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Tabbi: a study widget's refresh: every deck's due counts, today's and each day's review counts, and the last 30 days of reviews (AnkiSummary.swift), every deck's reviews in one multi"
+    },
+    {
+     "name": "known_words_import",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 40614.7,
+       "trials_ms": [
+        40448.9,
+        41548.5,
+        43549.4,
+        40780.5,
+        37483.7,
+        38549.8,
+        41357.0,
+        37582.6,
+        37652.6,
+        40922.4
+       ],
+       "requests": 2,
+       "response_bytes": 19524751,
+       "log": [
+        {
+         "what": "cardsInfo",
+         "start_ms": 0.3,
+         "end_ms": 461.5,
+         "bytes": 2654343
+        },
+        {
+         "what": "getReviewsOfCards",
+         "start_ms": 467.0,
+         "end_ms": 40656.0,
+         "bytes": 16870408
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 984.5,
+       "trials_ms": [
+        1129.0,
+        1200.1,
+        919.9,
+        967.5,
+        946.9,
+        964.2,
+        1001.4,
+        1071.1,
+        954.6,
+        1006.7
+       ],
+       "requests": 2,
+       "response_bytes": 16710499,
+       "log": [
+        {
+         "what": "cardsInfo",
+         "start_ms": 0.1,
+         "end_ms": 214.8,
+         "bytes": 2245689
+        },
+        {
+         "what": "getReviewsOfCards",
+         "start_ms": 217.5,
+         "end_ms": 883.4,
+         "bytes": 14464810
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 705.2,
+       "trials_ms": [
+        613.8,
+        622.1,
+        641.7,
+        637.7,
+        823.5,
+        768.7,
+        820.3,
+        793.7,
+        793.3,
+        589.0
+       ],
+       "requests": 2,
+       "response_bytes": 12957540,
+       "log": [
+        {
+         "what": "GET /v1/cards",
+         "start_ms": 0.1,
+         "end_ms": 78.2,
+         "bytes": 306173
+        },
+        {
+         "what": "GET /v1/reviews",
+         "start_ms": 81.3,
+         "end_ms": 567.4,
+         "bytes": 12651368
+        }
+       ]
+      }
+     },
+     "scales_with": "cards",
+     "source": "Jiten: importing a deck's known words and review history (AnkiConnectImport.vue): each chunk of up to 2,000 cards' details with only the fields it reads, then their reviews"
+    },
+    {
+     "name": "bulk_add_notes",
+     "results": {
+      "AnkiConnect": {
+       "median_ms": 8543.3,
+       "trials_ms": [
+        8351.0,
+        8142.9,
+        8429.3,
+        8901.8,
+        8440.9,
+        8863.7,
+        8932.8,
+        8436.1,
+        8645.7,
+        9114.6
+       ],
+       "requests": 5,
+       "response_bytes": 6784,
+       "log": [
+        {
+         "what": "modelFieldNames",
+         "start_ms": 0.0,
+         "end_ms": 50.4,
+         "bytes": 688
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 52.0,
+         "end_ms": 172.6,
+         "bytes": 2087
+        },
+        {
+         "what": "addNotes",
+         "start_ms": 173.3,
+         "end_ms": 5741.5,
+         "bytes": 1787
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 5741.8,
+         "end_ms": 5832.1,
+         "bytes": 1186
+        },
+        {
+         "what": "addNotes",
+         "start_ms": 5832.5,
+         "end_ms": 8645.5,
+         "bytes": 1036
+        }
+       ]
+      },
+      "AnkiConnect Shim": {
+       "median_ms": 4581.3,
+       "trials_ms": [
+        4601.0,
+        4270.8,
+        4574.1,
+        4589.8,
+        4492.3,
+        4588.5,
+        4669.7,
+        4346.7,
+        4116.9,
+        4761.0
+       ],
+       "requests": 5,
+       "response_bytes": 5730,
+       "log": [
+        {
+         "what": "modelFieldNames",
+         "start_ms": 0.0,
+         "end_ms": 3.0,
+         "bytes": 548
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 4.5,
+         "end_ms": 12.7,
+         "bytes": 1771
+        },
+        {
+         "what": "addNotes",
+         "start_ms": 13.5,
+         "end_ms": 2875.6,
+         "bytes": 1571
+        },
+        {
+         "what": "canAddNotesWithErrorDetail",
+         "start_ms": 2875.9,
+         "end_ms": 2880.0,
+         "bytes": 970
+        },
+        {
+         "what": "addNotes",
+         "start_ms": 2880.3,
+         "end_ms": 4588.2,
+         "bytes": 870
+        }
+       ]
+      },
+      "Tsunagi API": {
+       "median_ms": 3387.8,
+       "trials_ms": [
+        3606.1,
+        3285.0,
+        3221.3,
+        3617.9,
+        3767.0,
+        3596.8,
+        3150.2,
+        3084.9,
+        3490.5,
+        3088.3
+       ],
+       "requests": 2,
+       "response_bytes": 55669,
+       "log": [
+        {
+         "what": "GET /v1/note-types",
+         "start_ms": 0.0,
+         "end_ms": 4.0,
+         "bytes": 647
+        },
+        {
+         "what": "POST /v1/notes",
+         "start_ms": 6.2,
+         "end_ms": 3490.1,
+         "bytes": 55023
+        }
+       ]
+      }
+     },
+     "scales_with": null,
+     "source": "Anki Miner: adding an episode's 150 mined words at once, each with its sentence audio and a screenshot written to disk and sent by path (anki_service.py create_cards_batch): the note type's fields, then for each batch of 100 a duplicate check and the notes"
+    }
+   ]
+  },
+  {
    "measured": "2026-12-20",
    "tsunagi": "0.7.11",
    "anki": "26.11",

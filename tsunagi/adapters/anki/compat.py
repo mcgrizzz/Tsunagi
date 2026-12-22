@@ -1,5 +1,3 @@
-"""Collection operations whose observable quirks belong only to AnkiConnect."""
-
 import importlib
 import re
 
@@ -18,28 +16,8 @@ def _sql_ids(values) -> str:
 
 
 @as_collection_op
-def resolve_deck_names(col, names):
-    """Only the compatibility caller chooses to create decks during a lookup."""
-    from anki.collection import OpChanges
-
-    try:
-        existing = {deck.id for deck in col.decks.all_names_and_ids()}
-        ids = [col.decks.id(name) for name in names]
-        resolved = [col.decks.get(did)["name"] for did in ids]
-        # The legacy lookup discards its OpChanges; notify Qt about new decks.
-        return ValueWithChanges(resolved, OpChanges(deck=any(did not in existing for did in ids)))
-    except Exception as exc:
-        raise ValueError(str(exc)) from exc
-
-
-@as_collection_op
 def insert_scalar_reviews(col, reviews):
-    """Preserve SQLite scalar coercion and diagnostics for legacy review rows.
-
-    Normal integer rows use the native parameterized writer. This path accepts
-    scalar tokens only, never SQL expressions/statements supplied as values.
-    Keeping the original statement text also preserves SQLite error offsets.
-    """
+    """Keeping the original statement text also preserves SQLite error offsets."""
     import re
 
     scalar = re.compile(
@@ -70,11 +48,9 @@ def update_cached_template(col, model_name, template_name, updates):
 
 @as_query_op
 def find_ids(col, query, *, cards=False):
-    """Preserve Anki's input types and exception text at the shim boundary."""
     try:
         return list(col.find_cards(query) if cards else col.find_notes(query))
     except Exception as exc:
-        # The dispatcher exposes ValueError text; native search adds context.
         raise ValueError(str(exc)) from exc
 
 
@@ -106,11 +82,14 @@ def decks_for_cards(col, cards):
         return result
     deck_ids = {}
     for offset in range(0, len(cards), 250):
-        batch = cards[offset:offset + 250]
+        batch = cards[offset : offset + 250]
         placeholders = ",".join("?" for _ in batch)
-        deck_ids.update(col.db.all(
-            f"select id, did from cards where id in ({placeholders})", *batch,
-        ))
+        deck_ids.update(
+            col.db.all(
+                f"select id, did from cards where id in ({placeholders})",
+                *batch,
+            )
+        )
     result = {}
     for card in cards:
         name = col.decks.get(deck_ids.get(card))["name"]
@@ -119,7 +98,6 @@ def decks_for_cards(col, cards):
 
 
 def raw_id_list(values):
-    """Materialize legacy iterables without changing their elements or errors."""
     try:
         return list(values)
     except TypeError as exc:
@@ -128,14 +106,15 @@ def raw_id_list(values):
 
 @as_query_op
 def validate_object_ids(col, ids, *, notes=False, note_cards=False):
-    """Let Anki diagnose raw object IDs before the native batch fetch coerces them."""
     try:
         if note_cards:
             # notesInfo binds IDs to its card lookup before loading note objects.
             for offset in range(0, len(ids), 999):
-                batch = ids[offset:offset + 999]
-                col.db.all("select id from cards where nid in ("
-                           + ",".join("?" for _ in batch) + ")", *batch)
+                batch = ids[offset : offset + 999]
+                col.db.all(
+                    "select id from cards where nid in (" + ",".join("?" for _ in batch) + ")",
+                    *batch,
+                )
         load = col.get_note if notes else col.get_card
         resolved = []
         for value in ids:
@@ -155,7 +134,6 @@ def validate_object_ids(col, ids, *, notes=False, note_cards=False):
 
 @as_query_op
 def raw_card_schedule(col, ids, *, due=False, complete=False):
-    """Retain per-ID search and SQL semantics for non-integer legacy values."""
     import time
 
     try:
@@ -165,10 +143,14 @@ def raw_card_schedule(col, ids, *, due=False, complete=False):
                 result.append(True if due else 0)
             elif due:
                 reviewed, interval = col.db.all(
-                    "select id/1000.0, ivl from revlog where cid = ?", cid,
+                    "select id/1000.0, ivl from revlog where cid = ?",
+                    cid,
                 )[-1]
-                result.append(bool(col.find_cards(f"cid:{cid} is:due")) if interval >= -1200
-                              else reviewed - interval <= time.time())
+                result.append(
+                    bool(col.find_cards(f"cid:{cid} is:due"))
+                    if interval >= -1200
+                    else reviewed - interval <= time.time()
+                )
             else:
                 history = col.db.list("select ivl from revlog where cid = ?", cid)
                 result.append(history if complete else history[-1])
@@ -186,13 +168,17 @@ def reviews_for_raw_ids(col, ids):
     try:
         reviews = {}
         for offset in range(0, len(ids), 999):
-            batch = ids[offset:offset + 999]
+            batch = ids[offset : offset + 999]
             rows = col.db.all(
-                "select cid, " + ", ".join(keys) + " from revlog where cid in ("
-                + ",".join("?" for _ in batch) + ")", *batch,
+                "select cid, "
+                + ", ".join(keys)
+                + " from revlog where cid in ("
+                + ",".join("?" for _ in batch)
+                + ")",
+                *batch,
             )
             for cid, *row in rows:
-                reviews.setdefault(cid, []).append(dict(zip(keys, row)))
+                reviews.setdefault(cid, []).append(dict(zip(keys, row, strict=True)))
         return {cid: reviews.get(cid, []) for cid in ids}
     except Exception as exc:
         raise ValueError(str(exc)) from exc
@@ -200,10 +186,9 @@ def reviews_for_raw_ids(col, ids):
 
 @as_collection_op
 def set_raw_ease_factors(col, cards, factors):
-    """Apply legacy entries in order, reporting prior writes even if one fails.
-
-    AnkiConnect skips undo entries, which also clears existing undo history;
-    here the writes merge into one undo step instead.
+    """
+    AnkiConnect skips undo entries, which also clears existing undo history; here the writes merge
+    into one undo step instead.
     """
     result = []
     changes = None
@@ -227,14 +212,12 @@ def set_raw_ease_factors(col, cards, factors):
             result.append(True)
     except Exception as exc:
         error = str(exc)
-    # Let the operation publish earlier writes before the handler raises.
     value = (result, error)
     return ValueWithChanges(value, changes) if changes is not None else value
 
 
 @as_query_op
 def note_tags(col, note_id):
-    """Read legacy tags without coercing the note ID or losing lookup errors."""
     try:
         return list(col.get_note(note_id).tags)
     except Exception as exc:
@@ -245,12 +228,12 @@ def note_tags(col, note_id):
 
 @as_collection_op
 def bulk_note_tags(col, notes, tags, add=True):
-    """Keep legacy truthiness and let Anki validate the entire raw ID batch."""
     try:
         operation = col.tags.bulk_add if add else col.tags.bulk_remove
         changes = operation(notes, tags)
-        return ValueWithChanges(None, changes,
-                                event_changes=lambda: {"notes": {"updated": list(notes)}})
+        return ValueWithChanges(
+            None, changes, event_changes=lambda: {"notes": {"updated": list(notes)}}
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -290,7 +273,6 @@ def update_note_model_raw(col, spec):
 
 @as_collection_op
 def create_model_raw(col, name, fields, templates, css, is_cloze):
-    """Build through Anki's model manager without native API schema coercion."""
     try:
         if len(fields) == 0:
             raise ValueError("Must provide at least one field for inOrderFields")
@@ -320,7 +302,6 @@ def create_model_raw(col, name, fields, templates, css, is_cloze):
 
 @as_collection_op
 def update_model_raw(col, spec, *, templates=False):
-    """Edit the cached model and save once, preserving raw compatibility values."""
     try:
         name = spec["name"]
         model = col.models.by_name(name)
@@ -352,13 +333,20 @@ def _legacy_field_changes():
     """The legacy saving methods discard the backend's change report."""
     from anki.collection import OpChanges
 
-    return OpChanges(notetype=True, note=True, card=True, browser_table=True,
-                     browser_sidebar=True, note_text=True, study_queues=True, mtime=True)
+    return OpChanges(
+        notetype=True,
+        note=True,
+        card=True,
+        browser_table=True,
+        browser_sidebar=True,
+        note_text=True,
+        study_queues=True,
+        mtime=True,
+    )
 
 
 @as_collection_op
 def mutate_model_field_raw(col, model_name, action, name, value=None, index=None):
-    """Follow the model manager's legacy field operations and save order."""
     changed = False
     try:
         models = col.models
@@ -405,8 +393,7 @@ def mutate_model_field_raw(col, model_name, action, name, value=None, index=None
                 raise ValueError(f"unknown field operation: {action}")
         changes = models.update_dict(model)
         if changed:
-            # Legacy helpers save internally and discard their OpChanges. Include
-            # their structural effects even when the final save is a no-op.
+            # Legacy helpers save internally and discard their OpChanges.
             changes.MergeFrom(_legacy_field_changes())
         return ValueWithChanges((result, None), changes)
     except Exception as exc:
@@ -417,8 +404,9 @@ def mutate_model_field_raw(col, model_name, action, name, value=None, index=None
 
 
 @as_collection_op
-def mutate_model_template_raw(col, model_name, action, name=None, value=None, index=None, spec=None):
-    """Preserve raw template values and upstream's unsaved existing-template path."""
+def mutate_model_template_raw(
+    col, model_name, action, name=None, value=None, index=None, spec=None
+):
     from .models import template_cards
 
     cards = None
@@ -458,7 +446,6 @@ def mutate_model_template_raw(col, model_name, action, name=None, value=None, in
 
 @as_query_op
 def read_models_raw(col, values, *, by_id=False):
-    """Read each raw lookup in request order, retaining Anki's first error."""
     try:
         result = []
         lookup = col.models.get if by_id else col.models.by_name
@@ -476,7 +463,6 @@ def read_models_raw(col, values, *, by_id=False):
 
 @as_collection_op
 def replace_in_models_raw(col, name, find, replacement, front=True, back=True, css=True):
-    """Keep raw truthiness, per-model saves, and successful prefixes on failure."""
     from anki.collection import OpChanges
 
     from ..event_results import combined
@@ -522,17 +508,20 @@ def replace_in_models_raw(col, name, find, replacement, front=True, back=True, c
 
 @as_collection_op
 def reschedule_cards_raw(col, cards, action, days=None):
-    """Let each upstream scheduling path interpret its raw inputs directly."""
     from .cards import _logged, last_review_id
 
     before = last_review_id(col)
     try:
         if action == "forget":
             changes = col.sched.schedule_cards_as_new(
-                cards, restore_position=True, reset_counts=False)
+                cards, restore_position=True, reset_counts=False
+            )
         elif action == "relearn":
             # Upstream's raw UPDATE, as a card update: raw SQL would wipe Anki's undo history.
-            found = [col.get_card(cid) for cid in col.db.list("select id from cards where id in " + _sql_ids(cards))]
+            found = [
+                col.get_card(cid)
+                for cid in col.db.list("select id from cards where id in " + _sql_ids(cards))
+            ]
             if not found:
                 return None
             for card in found:
@@ -542,8 +531,11 @@ def reschedule_cards_raw(col, cards, action, days=None):
             changes = col.sched.set_due_date(cards, days, config_key=None)
         else:
             raise ValueError(f"unknown scheduling action: {action}")
-        return ValueWithChanges(None, changes.changes if hasattr(changes, "changes") else changes,
-                                event_changes=_logged(col, cards, before))
+        return ValueWithChanges(
+            None,
+            changes.changes if hasattr(changes, "changes") else changes,
+            event_changes=_logged(col, cards, before),
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
@@ -582,8 +574,7 @@ def suspend_cards_raw(col, cards, suspend=True):
                 cards.remove(cid)
         if len(cards) == 0:
             return False
-        changes = (col.sched.suspend_cards(cards) if suspend
-                   else col.sched.unsuspend_cards(cards))
+        changes = col.sched.suspend_cards(cards) if suspend else col.sched.unsuspend_cards(cards)
         return ValueWithChanges(True, changes.changes if hasattr(changes, "changes") else changes)
     except Exception as exc:
         raise ValueError(str(exc)) from exc
@@ -591,7 +582,6 @@ def suspend_cards_raw(col, cards, suspend=True):
 
 @as_collection_op
 def answer_cards_raw(col, answers):
-    """Answer in request order, retaining saved prefixes and their notifications."""
     from anki.collection import OpChanges
     from anki.errors import NotFoundError
 
@@ -624,13 +614,15 @@ def answer_cards_raw(col, answers):
     if not saved:
         return value
     reviews = reviews_since(col, reviews_before)
-    return ValueWithChanges(value, changes, event_changes=lambda: {
-        "cards": {"updated": answered}, "reviews": {"created": reviews}})
+    return ValueWithChanges(
+        value,
+        changes,
+        event_changes=lambda: {"cards": {"updated": answered}, "reviews": {"created": reviews}},
+    )
 
 
 @as_query_op
 def read_ease_factors_raw(col, cards):
-    """Preserve raw card lookup behavior and missing-card result positions."""
     from anki.errors import NotFoundError
 
     try:
@@ -647,7 +639,6 @@ def read_ease_factors_raw(col, cards):
 
 @as_query_op
 def notes_of_cards_raw(col, cards):
-    """Use upstream's integer conversion and one SQL query for distinct notes."""
     try:
         return col.db.list("select distinct nid from cards where id in " + _sql_ids(cards))
     except Exception as exc:
@@ -672,7 +663,6 @@ def _legacy_package_class(module_name, class_name):
 
 @as_query_op
 def export_package_legacy(col, deck_name, path, include_sched=False):
-    """Keep AnkiConnect's package rules without using deprecated wrappers."""
     try:
         deck = col.decks.by_name(deck_name)
         if deck is None:
@@ -686,9 +676,15 @@ def export_package_legacy(col, deck_name, path, include_sched=False):
         else:
             from .collection import _export_package
 
-            _export_package(col, int(deck["id"]), path,
-                            with_scheduling=include_sched, with_media=True,
-                            legacy=True, with_deck_configs=include_sched)
+            _export_package(
+                col,
+                int(deck["id"]),
+                path,
+                with_scheduling=include_sched,
+                with_media=True,
+                legacy=True,
+                with_deck_configs=include_sched,
+            )
         return True
     except Exception as exc:
         raise ValueError(str(exc)) from exc
@@ -696,7 +692,6 @@ def export_package_legacy(col, deck_name, path, include_sched=False):
 
 @as_collection_op
 def import_package_legacy(col, path):
-    """Keep AnkiConnect's import policy and publish the available change flags."""
     from anki.collection import OpChanges
 
     try:
@@ -707,30 +702,41 @@ def import_package_legacy(col, path):
                 ImportAnkiPackageRequest,
             )
 
-            # Match Anki's replacement wrapper exactly. Native imports instead
-            # start with the user's saved choices and accept explicit overrides.
-            result = col.import_anki_package(ImportAnkiPackageRequest(
-                package_path=path,
-                options=ImportAnkiPackageOptions(
-                    merge_notetypes=True, with_scheduling=True, with_deck_configs=True),
-            ))
+            # Match Anki's replacement wrapper exactly.
+            result = col.import_anki_package(
+                ImportAnkiPackageRequest(
+                    package_path=path,
+                    options=ImportAnkiPackageOptions(
+                        merge_notetypes=True, with_scheduling=True, with_deck_configs=True
+                    ),
+                )
+            )
             return ValueWithChanges(True, result.changes)
 
         importer_class(col, path).run()
-        # The old importer doesn't return change metadata. Import may alter
-        # notes, models, scheduling, decks and presets, so refresh those views.
-        return ValueWithChanges(True, OpChanges(
-            card=True, note=True, notetype=True, deck=True, deck_config=True,
-            tag=True, mtime=True, browser_table=True, browser_sidebar=True,
-            note_text=True, study_queues=True,
-        ))
+        # The old importer doesn't return change metadata.
+        return ValueWithChanges(
+            True,
+            OpChanges(
+                card=True,
+                note=True,
+                notetype=True,
+                deck=True,
+                deck_config=True,
+                tag=True,
+                mtime=True,
+                browser_table=True,
+                browser_sidebar=True,
+                note_text=True,
+                study_queues=True,
+            ),
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
 
 @as_query_op
 def get_deck_config_legacy(col, name):
-    """Preserve raw legacy deck lookup and the complete returned configuration."""
     try:
         deck = next((deck for deck in col.decks.all_names_and_ids() if deck.name == name), None)
         if deck is None:
@@ -742,7 +748,6 @@ def get_deck_config_legacy(col, name):
 
 @as_collection_op
 def save_deck_config_legacy(col, config):
-    """Keep lookup errors, then report rejected preset saves as False."""
     from anki.collection import OpChanges
     from anki.utils import int_time
 
@@ -763,7 +768,6 @@ def save_deck_config_legacy(col, config):
 
 @as_collection_op
 def set_deck_config_legacy(col, decks, config_id):
-    """Validate names first, then preserve sequential legacy saves and False."""
     from anki.collection import OpChanges
 
     try:
@@ -789,7 +793,6 @@ def set_deck_config_legacy(col, decks, config_id):
 
 @as_collection_op
 def clone_deck_config_legacy(col, name, clone_from="1"):
-    """Resolve the source before passing the raw name to Anki's legacy clone."""
     from anki.collection import OpChanges
 
     try:
@@ -805,7 +808,6 @@ def clone_deck_config_legacy(col, name, clone_from="1"):
 
 @as_collection_op
 def remove_deck_config_legacy(col, config_id):
-    """Preserve raw removal arguments and publish changes before a later error."""
     from anki.collection import OpChanges
 
     try:

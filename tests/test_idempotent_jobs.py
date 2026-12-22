@@ -1,8 +1,3 @@
-"""
-Idempotency-Key beyond collection writes (backlog 6.74): a keyed retry of a
-job gets the same job, and an action on Anki's main thread runs once, even
-when it finished after the first attempt's 503.
-"""
 import threading
 
 import pytest
@@ -67,9 +62,6 @@ def test_a_failed_import_keeps_its_status_and_runs_again(client, monkeypatch, tm
 
 
 def test_a_main_thread_action_that_ends_after_a_503_runs_once(client, monkeypatch):
-    # gui:deck-browser: the first attempt outlasts op_timeout_seconds and
-    # answers 503, but Anki runs the queued call later. The retry gets that
-    # result instead of running it a second time.
     moves, queued = [], []
     monkeypatch.setattr(mw, "moveToState", moves.append, raising=False)
     monkeypatch.setattr(mw.taskman, "run_on_main", queued.append)
@@ -90,27 +82,29 @@ def test_export_with_a_key_exports_once(client, monkeypatch, tmp_path):
     monkeypatch.setattr(adapter, "_export_package", lambda col, *a, **k: calls.append(a))
     path = str(tmp_path / "out.apkg")
     for _ in range(2):
-        resp = client.post("/v1/collection:export", json={"deck_name": "Default", "path": path},
-                           headers=keyed("k1"))
+        resp = client.post(
+            "/v1/collection:export",
+            json={"deck_name": "Default", "path": path},
+            headers=keyed("k1"),
+        )
         assert resp.status_code == 200
     assert len(calls) == 1 and resp.headers["idempotent-replayed"] == "true"
 
 
 def test_a_step_inside_a_step_is_part_of_it(col):
-    # Starting a job makes a main-thread call of its own. On a retry the job's
-    # start is replayed without that call, so the call must not take a slot:
-    # the request's next step would get the wrong recorded result.
     def run(journal, calls):
         token = ops.write_journal.set(journal)
         try:
-            outer = ops.recorded(lambda ok, fail: ok(("outer", ops.call_on_main(calls.append, "inner"))))
+            outer = ops.recorded(
+                lambda ok, fail: ok(("outer", ops.call_on_main(calls.append, "inner")))
+            )
             after = ops.call_on_main(lambda: calls.append("after") or "after")
         finally:
             ops.write_journal.reset(token)
         idempotency.close_journal(journal)
         return outer, after
 
-    def on_worker(journal, calls):  # as a request runs; on the main thread nothing is recorded
+    def on_worker(journal, calls):
         out = []
         worker = threading.Thread(target=lambda: out.append(run(journal, calls)))
         worker.start()

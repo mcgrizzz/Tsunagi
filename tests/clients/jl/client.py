@@ -6,7 +6,7 @@ CLIENT = {
     "name": "JL",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Pop-up dictionary for Windows; mines words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/rampaa/JL",
     "commit": "b6ce75c",
     "read": "2026-11-30",
@@ -22,9 +22,9 @@ CLIENT = {
         "JL.Core/Config/CoreConfigManager.cs",
     ],
     "uses": "System.Text.Json, version 6, null properties left out (no params, tags or media when unset); "
-            "byte[] media data is sent as base64",
+    "byte[] media data is sent as base64",
     "notes": "A non-null error string is shown verbatim and the result dropped; a non-2xx status is "
-             "dropped silently. addNote's result is read with GetInt64. sync and guiBrowse aren't covered.",
+    "dropped silently. addNote's result is read with GetInt64. sync and guiBrowse aren't covered.",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
@@ -93,7 +93,10 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "deck",
-                            "duplicateScopeOptions": {"checkAllModels": False, "checkChildren": False},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": False,
+                                "checkChildren": False,
+                            },
                         },
                     },
                 ],
@@ -107,7 +110,10 @@ SENDS = {
                         "options": {
                             "allowDuplicate": False,
                             "duplicateScope": "collection",
-                            "duplicateScopeOptions": {"checkAllModels": True, "checkChildren": True},
+                            "duplicateScopeOptions": {
+                                "checkAllModels": True,
+                                "checkChildren": True,
+                            },
                         },
                     },
                 ],

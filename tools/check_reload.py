@@ -1,8 +1,9 @@
-"""Reloading Tsunagi (what `kiso sync --watch` triggers) while a request waits
-on Anki's main thread: the reload doesn't block Anki, the request gets its
-answer, and the new server is up afterwards. Before, the reload blocked the
-main thread until uvicorn cancelled the request (a 500), and on Linux and
-macOS the new server then found its port "busy" and didn't start."""
+"""
+Reloading Tsunagi (what `kiso sync --watch` triggers) while a request waits on Anki's main
+thread: the reload doesn't block Anki, the request gets its answer, and the new server is up
+afterwards. A reload that blocked the main thread would have uvicorn cancel the request (a 500),
+and on Linux and macOS the new server could find its port "busy" and not start.
+"""
 
 # isort: off
 # kiso_dev.harness sets Qt up for offscreen use before aqt loads, so it comes first.
@@ -36,6 +37,7 @@ def check(app, shots, base):
     def bound():
         with socket.socket() as s:
             return s.connect_ex(("127.0.0.1", port)) == 0
+
     until(app, bound, 30, "the server never took its port")
     box = []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))
@@ -43,7 +45,6 @@ def check(app, shots, base):
     until(app, lambda: not t.is_alive(), 30)
     assert box == [200], box
 
-    # A read waits on Anki's main thread; send one while the main thread is busy.
     box, shown = [], []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))
     t.start()
@@ -60,7 +61,7 @@ def check(app, shots, base):
     assert shown[0].startswith("Tsunagi: reloaded"), shown
     print("PASS: a reload lets the request in progress finish, without blocking Anki", flush=True)
 
-    server = sys.modules[root.__name__ + ".tsunagi.app"]   # the reloaded module
+    server = sys.modules[root.__name__ + ".tsunagi.app"]
     assert server.server_url() == url, server.server_url()
     box = []
     t = threading.Thread(target=get, args=(url + "/v1/decks", box))

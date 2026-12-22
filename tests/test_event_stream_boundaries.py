@@ -1,4 +1,3 @@
-"""Named data events, subscription boundaries and delivery gaps."""
 import asyncio
 import threading
 import time
@@ -22,7 +21,7 @@ async def open_stream(**params):
 
 async def next_event(stream):
     frame = await stream.__anext__()
-    (name, data), = parse_frames(frame)
+    ((name, data),) = parse_frames(frame)
     return name, data, frame
 
 
@@ -30,11 +29,14 @@ def test_notes_client_receives_queued_changes_after_ready(event_broker):
     async def consume():
         stream = await open_stream(resources="notes")
         try:
-            # A change between subscription and initial delivery stays queued.
-            event_broker.publish("change", affected=["notes", "cards"],
-                                 targets={"notes": [42], "cards": [99]},
-                                 by="api", action="collection.changed",
-                                 anki={"changes": ["note"]})
+            event_broker.publish(
+                "change",
+                affected=["notes", "cards"],
+                targets={"notes": [42], "cards": [99]},
+                by="api",
+                action="collection.changed",
+                anki={"changes": ["note"]},
+            )
             name, initial, frame = await next_event(stream)
             assert name == "ready"
             assert initial["resources"] == ["notes"]
@@ -66,10 +68,13 @@ def test_notes_client_receives_queued_changes_after_ready(event_broker):
     asyncio.run(consume())
 
 
-@pytest.mark.parametrize("type_,payload", [
-    ("cards.answered", {"card_id": 42, "ease": 3}),
-    ("sync", {"phase": "finished"}),
-])
+@pytest.mark.parametrize(
+    "type_,payload",
+    [
+        ("cards.answered", {"card_id": 42, "ease": 3}),
+        ("sync", {"phase": "finished"}),
+    ],
+)
 def test_action_only_clients_get_ready_without_data_notifications(event_broker, type_, payload):
     async def consume():
         stream = await open_stream(types=type_, max_events=1)
@@ -98,7 +103,7 @@ def test_resources_filter_each_named_change(event_broker):
             assert (await next_event(stream))[1]["resources"] == ["note_types", "notes"]
             event_broker.publish("change", affected=["notes", "cards"])
             assert (await next_event(stream))[0] == "notes.stale"
-            event_broker.publish("change", targets={})  # unknown affected views
+            event_broker.publish("change", targets={})
             assert (await next_event(stream))[0] == "note_types.stale"
             assert (await next_event(stream))[0] == "notes.stale"
         finally:
@@ -112,8 +117,9 @@ def test_gap_reports_lost_messages_without_a_synthetic_data_change(event_broker,
     wants_data = "change" in types
 
     async def consume():
-        stream = await open_stream(types=types, resources="notes" if wants_data else None,
-                                   max_events=1)
+        stream = await open_stream(
+            types=types, resources="notes" if wants_data else None, max_events=1
+        )
         assert (await next_event(stream))[0] == "ready"
         for _ in range(MAX_QUEUED + 1):
             if wants_data:
@@ -126,11 +132,8 @@ def test_gap_reports_lost_messages_without_a_synthetic_data_change(event_broker,
         assert gap["discarded"] == MAX_QUEUED + 1
         assert gap["after_seq"] == MAX_QUEUED + 1
         assert "\nid:" not in frame
-        # Neither ready nor gap consumes the limit. The next frame describes
-        # this new operation, with no invented recovery/change frame in between.
         if wants_data:
-            event_broker.publish("change", affected=["notes"],
-                                 changes={"notes": {"updated": [99]}})
+            event_broker.publish("change", affected=["notes"], changes={"notes": {"updated": [99]}})
             name, update, _ = await next_event(stream)
             assert name == "notes.updated"
             assert update["ids"] == [99]
@@ -151,7 +154,7 @@ def test_gap_reports_lost_messages_without_a_synthetic_data_change(event_broker,
 def test_gap_cannot_resume_a_closed_connection(event_broker, reset_settings, transition):
     async def consume():
         stream = await open_stream(resources="notes")
-        await next_event(stream)  # ready
+        await next_event(stream)
         for _ in range(MAX_QUEUED + 1):
             event_broker.publish("change", affected=["notes"])
         assert (await next_event(stream))[0] == "gap"
@@ -161,7 +164,7 @@ def test_gap_cannot_resume_a_closed_connection(event_broker, reset_settings, tra
         else:
             reset_settings.update(no_key_local_role="read_only")
             reason = "auth"
-            assert (await next_event(stream))[0] == "access.changed"  # 6.100
+            assert (await next_event(stream))[0] == "access.changed"
         assert (await next_event(stream))[:2] == ("close", {"reason": reason})
         with pytest.raises(StopAsyncIteration):
             await stream.__anext__()
@@ -170,7 +173,9 @@ def test_gap_cannot_resume_a_closed_connection(event_broker, reset_settings, tra
     asyncio.run(consume())
 
 
-@pytest.mark.parametrize("types", ["cards.answered", "sync", "cards.answered,sync", "cards.updated"])
+@pytest.mark.parametrize(
+    "types", ["cards.answered", "sync", "cards.answered,sync", "cards.updated"]
+)
 def test_resource_filter_cannot_silently_do_nothing(client, event_broker, types):
     response = client.get("/v1/events", params={"types": types, "resources": "notes"})
     assert response.status_code == 422
@@ -179,7 +184,6 @@ def test_resource_filter_cannot_silently_do_nothing(client, event_broker, types)
 
 
 def test_publish_from_another_thread_wakes_the_stream(event_broker):
-    """Hooks publish on Anki's main thread; the stream must not wait to poll."""
     async def consume():
         stream = await open_stream(resources="notes")
         try:
@@ -198,4 +202,4 @@ def test_publish_from_another_thread_wakes_the_stream(event_broker):
 
     name, latency = asyncio.run(consume())
     assert name == "notes.stale"
-    assert latency < 0.05  # the old 250 ms poll averaged far more
+    assert latency < 0.05

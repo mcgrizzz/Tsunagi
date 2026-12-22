@@ -20,7 +20,8 @@ jobs:
     with:
       floor-anki: "26.8.1"
       qt-checks: tools/qt_checks.sh
-      test-packages: httpx
+      # Kiso installs the newest Ruff. Lint with the version pyproject.toml pins.
+      test-packages: httpx ruff==0.15.22
 
   client:
     # The clients move with the API (packages/<language>). TypeScript: its own

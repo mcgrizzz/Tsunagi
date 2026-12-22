@@ -1,8 +1,3 @@
-// The checks a test server can't make: changes reaching a watch through Anki's
-// operation hooks. Run against a desktop Anki with Tsunagi, from this folder:
-//   npm run build && node test/desktop.mjs http://127.0.0.1:7777 <key with write:notes>
-// It adds one note tagged tsunagi-desktop-check to the Default deck, changes it,
-// and deletes it.
 import assert from "node:assert/strict";
 import { Tsunagi } from "../dist/index.js";
 
@@ -11,22 +6,36 @@ const anki = new Tsunagi({ baseUrl, apiKey });
 const tag = "tsunagi-desktop-check";
 const heard = [];
 let notify = () => {};
-const record = name => (items, change) => { heard.push({ name, items, change }); notify(); };
-const next = async name => {
+const record = (name) => (items, change) => {
+  heard.push({ name, items, change });
+  notify();
+};
+const next = async (name) => {
   const deadline = Date.now() + 10_000;
   while (true) {
-    const at = heard.findIndex(entry => entry.name === name);
+    const at = heard.findIndex((entry) => entry.name === name);
     if (at !== -1) return heard.splice(at, 1)[0];
-    if (Date.now() > deadline) throw new Error(`No ${name} within 10 s; heard ${JSON.stringify(heard)}`);
-    await new Promise(resolve => { notify = resolve; setTimeout(resolve, 200); });
+    if (Date.now() > deadline)
+      throw new Error(`No ${name} within 10 s; heard ${JSON.stringify(heard)}`);
+    await new Promise((resolve) => {
+      notify = resolve;
+      setTimeout(resolve, 200);
+    });
   }
 };
 
-const watching = await anki.notes.search(`tag:${tag}`).select("firstField", "tags")
+const watching = await anki.notes
+  .search(`tag:${tag}`)
+  .select("firstField", "tags")
   .watch({ added: record("added"), updated: record("updated"), removed: record("removed") });
 assert.deepEqual(heard, [], `notes tagged ${tag} are left from an earlier run: delete them first`);
 
-const note = await anki.notes.create({ deck: "Default", noteType: "Basic", fields: { Front: "desktop check" }, tags: [tag] });
+const note = await anki.notes.create({
+  deck: "Default",
+  noteType: "Basic",
+  fields: { Front: "desktop check" },
+  tags: [tag],
+});
 const added = await next("added");
 assert.deepEqual([added.items[0].id, added.change.by], [note.id, "api"]);
 console.log("added: ok");

@@ -1,0 +1,2 @@
+# Benchmark output, rewritten by each run. See its changes with: git diff --text
+website/data/benchmarks.json -diff linguist-generated

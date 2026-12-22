@@ -6,13 +6,16 @@ CLIENT = {
     "name": "Yomine",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Japanese immersion miner",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "note": "Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. "
-            "The checks here cover its AnkiConnect mode.",
-    "by": "Tsunagi's author",   # shown next to its name: who made it, when that's worth saying
+    "The checks here cover its AnkiConnect mode.",
+    "by": "Tsunagi's author",  # shown next to its name: who made it, when that's worth saying
     # Its Tsunagi integration, used when GET /v1/health is Tsunagi's (backlog 6.168 adds its routes):
     # where its README sets it up, and its code.
-    "tsunagi": {"docs": "https://github.com/mcgrizzz/Yomine#1-connect-anki", "files": ["src/anki/tsunagi.rs"]},
+    "tsunagi": {
+        "docs": "https://github.com/mcgrizzz/Yomine#1-connect-anki",
+        "files": ["src/anki/tsunagi.rs"],
+    },
     "repo": "https://github.com/mcgrizzz/Yomine",
     "commit": "b6b4082",
     "read": "2026-12-17",
@@ -27,7 +30,7 @@ CLIENT = {
     ],
     "uses": "reqwest; version 6, params left out when None, key only when set; one new connection per request",
     "notes": "Reads result and error only, never the HTTP status. An error containing 'duplicate' is a "
-             "duplicate; one containing deck, model, note type, api key or permission is a setup error.",
+    "duplicate; one containing deck, model, note type, api key or permission is a setup error.",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
@@ -57,7 +60,13 @@ SENDS = {
     "modelNamesAndIds": ([{}], ("result", "error")),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "result[*].cards", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].fields.*.value",
+            "result[*].cards",
+            "error",
+        ),
     ),
     "retrieveMediaFile": ([{"filename": str}], ("result", "error")),
     "storeMediaFile": ([{"data": str, "filename": str}], ("result", "error")),

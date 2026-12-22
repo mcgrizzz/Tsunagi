@@ -10,7 +10,7 @@ from qt_smoke import run, tsunagi, until
 def check(app, screenshot):
     import aqt
 
-    downloads = tsunagi("http.compat.downloads")
+    downloads = tsunagi("adapters.downloads")
     notes = tsunagi("http.compat.actions.notes")
     AddNoteParams, ac_addNote = notes.AddNoteParams, notes.ac_addNote
     ac_canAddNoteWithErrorDetail = notes.ac_canAddNoteWithErrorDetail
@@ -34,7 +34,6 @@ def check(app, screenshot):
         def fetch(url):
             assert get_ident() == request_thread[0]
             events.append(("fetch", "suffix.mp3"))
-            # A UI callback must run while the request thread waits for I/O.
             ui_ran = Event()
             aqt.mw.taskman.run_on_main(ui_ran.set)
             assert ui_ran.wait(3), "UI blocked during media preparation"
@@ -42,18 +41,32 @@ def check(app, screenshot):
 
         def request():
             request_thread.append(get_ident())
-            params = AddNoteParams(note={
-                "modelName": "Basic", "deckName": "Default",
-                "fields": {"Front": "worker media probe", "Back": ""},
-                "audio": [
-                    {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
-                    {"filename": "failed.mp3", "data": "YXVkaW8=", "fields": None if case == "abort" else ["Back"]},
-                    {"filename": "suffix.mp3", "url": "http://probe.invalid/suffix", "fields": ["Back"]},
-                ],
-            })
+            params = AddNoteParams(
+                note={
+                    "modelName": "Basic",
+                    "deckName": "Default",
+                    "fields": {"Front": "worker media probe", "Back": ""},
+                    "audio": [
+                        {"filename": "prefix.mp3", "data": "YXVkaW8=", "fields": ["Back"]},
+                        {
+                            "filename": "failed.mp3",
+                            "data": "YXVkaW8=",
+                            "fields": None if case == "abort" else ["Back"],
+                        },
+                        {
+                            "filename": "suffix.mp3",
+                            "url": "http://probe.invalid/suffix",
+                            "fields": ["Back"],
+                        },
+                    ],
+                }
+            )
             return ac_addNote(params) if case == "add" else ac_canAddNoteWithErrorDetail(params)
 
-        with patch.object(col.media, "write_data", write), patch.object(downloads, "download_media", fetch):
+        with (
+            patch.object(col.media, "write_data", write),
+            patch.object(downloads, "download_media", fetch),
+        ):
             with ThreadPoolExecutor(max_workers=1) as pool:
                 future = pool.submit(request)
                 until(app, future.done)
@@ -75,7 +88,10 @@ def check(app, screenshot):
         assert col.find_notes("") == []
         if case != "add":
             assert col.undo_status() == original_undo
-        print(f"PASS: {case}; worker storage, request-thread downloads, single writes and note/undo state.", flush=True)
+        print(
+            f"PASS: {case}; worker storage, request-thread downloads, single writes and note/undo state.",
+            flush=True,
+        )
 
     for case in ("abort", "continue", "add"):
         check_case(case)

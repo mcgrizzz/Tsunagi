@@ -1,9 +1,3 @@
-"""
-AnkiConnect compatibility handlers for deck actions.
-
-Shared adapters handle ordinary deck operations. Dedicated compatibility
-operations preserve legacy lookup, configuration and due-tree behavior.
-"""
 from typing import Any, Dict, List
 
 from pydantic import BaseModel
@@ -18,7 +12,7 @@ from ....adapters.anki.decks import (
     get_decks_by_ids,
     get_decks_by_names,
 )
-from ..errors import DECK_NOT_FOUND, DECKS_NEED_CARDS_TOO
+from ....shared.compat_errors import DECK_NOT_FOUND, DECKS_NEED_CARDS_TOO
 from ..registry import registry
 
 
@@ -75,12 +69,12 @@ class RemoveDeckConfigIdParams(BaseModel):
 
 
 @registry.register("deckNames", permission="read:decks")
-def ac_deckNames(params: Dict[str, Any]) -> List[str]:
+def ac_deckNames(_params: Dict[str, Any]) -> List[str]:
     return [d["name"] for d in get_deck_names_and_ids()]
 
 
 @registry.register("deckNamesAndIds", permission="read:decks")
-def ac_deckNamesAndIds(params: Dict[str, Any]) -> Dict[str, int]:
+def ac_deckNamesAndIds(_params: Dict[str, Any]) -> Dict[str, int]:
     return {d["name"]: d["id"] for d in get_deck_names_and_ids()}
 
 
@@ -92,8 +86,6 @@ def ac_createDeck(p: CreateDeckParams) -> int:
 
 @registry.register("deckNameFromId", params=DeckIdParams, permission="read:decks")
 def ac_deckNameFromId(p: DeckIdParams) -> str:
-    # Narrow wants: without it the deck fetcher builds due counts, which
-    # costs a full scheduler pass over every card - to read one name.
     decks = get_decks_by_ids([p.deckId], {"id", "name"})
     if not decks:
         raise ValueError(DECK_NOT_FOUND.format(p.deckId))
@@ -109,8 +101,7 @@ def ac_getDecks(p: CardsParams) -> Dict[str, List[int]]:
 
 @registry.register("changeDeck", params=ChangeDeckParams, permission="write:cards")
 def ac_changeDeck(p: ChangeDeckParams) -> None:
-    # Canonical creates the target deck if it doesn't exist (decks.id), unlike
-    # the native POST /v1/cards:change-deck, which refuses.
+    # Canonical creates the target deck if it doesn't exist (decks.id).
     deck_id = create_deck_if_missing(p.deck)
     change_deck(p.cards, deck_id=deck_id)
 
@@ -122,8 +113,6 @@ def ac_deleteDecks(p: DeleteDecksParams) -> None:
         # since 2.1.28, and passing cardsToo=False to the deprecated API is
         # silently ignored - so canonical refuses rather than destroying data.
         raise ValueError(DECKS_NEED_CARDS_TOO)
-    # Each name is looked up after the deletions before it, as AnkiConnect
-    # does: a child listed after its parent is already gone.
     for name in p.decks:
         for deck in get_decks_by_names([name], {"id"}):
             delete_deck(deck.id)
@@ -150,14 +139,18 @@ def ac_setDeckConfigId(p: SetDeckConfigIdParams) -> bool:
     return set_deck_config_legacy(p.decks, p.configId)
 
 
-@registry.register("cloneDeckConfigId", params=CloneDeckConfigIdParams, permission="write:deck_presets")
+@registry.register(
+    "cloneDeckConfigId", params=CloneDeckConfigIdParams, permission="write:deck_presets"
+)
 def ac_cloneDeckConfigId(p: CloneDeckConfigIdParams):
     from ....adapters.anki.compat import clone_deck_config_legacy
 
     return clone_deck_config_legacy(p.name, p.cloneFrom)
 
 
-@registry.register("removeDeckConfigId", params=RemoveDeckConfigIdParams, permission="write:deck_presets")
+@registry.register(
+    "removeDeckConfigId", params=RemoveDeckConfigIdParams, permission="write:deck_presets"
+)
 def ac_removeDeckConfigId(p: RemoveDeckConfigIdParams) -> bool:
     from ....adapters.anki.compat import remove_deck_config_legacy
 
@@ -169,9 +162,11 @@ def ac_removeDeckConfigId(p: RemoveDeckConfigIdParams) -> bool:
 
 @registry.register("getDeckStats", params=DeckStatsParams, permission="read:decks")
 def ac_getDeckStats(p: DeckStatsParams) -> Dict[int, Dict[str, Any]]:
-    from ....adapters.anki.compat import deck_tree_names, resolve_deck_names
+    from ....adapters.anki.compat import deck_tree_names
 
-    decks = resolve_deck_names(p.decks)
     names = deck_tree_names()
-    return {did: dict(stats, name=names[did])
-            for did, stats in get_deck_stats(decks).items() if did in names}
+    return {
+        did: dict(stats, name=names[did])
+        for did, stats in get_deck_stats(p.decks).items()
+        if did in names
+    }

@@ -6,7 +6,7 @@ CLIENT = {
     "name": "mokuro-reader",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Manga reader; makes cards from page crops",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/Gnathonic/mokuro-reader",
     "commit": "c12d79b",
     "read": "2026-12-14",
@@ -17,15 +17,21 @@ CLIENT = {
         "src/lib/components/Reader/AnkiFieldModal.svelte",
     ],
     "uses": "ankiConnect / ankiConnectRaw (index.ts L294-309, L540-585): {action, params, version: 6}, "
-            "params always sent ({} when empty), no key, no multi; version and requestPermission without params",
+    "params always sent ({} when empty), no key, no multi; version and requestPermission without params",
     "notes": "HTTP status ignored. An answer with an error fails; otherwise result is returned, and "
-             "updateNoteFields fails when result is undefined (index.ts L1054-1059), so result must be "
-             "present even when null. createDeck null means AnkiConnect Android (index.ts L264-274). "
-             "Update accepts only a note younger than 5 minutes by its id (index.ts L608-610, L940; TextBoxPicker.svelte L125).",
+    "updateNoteFields fails when result is undefined (index.ts L1054-1059), so result must be "
+    "present even when null. createDeck null means AnkiConnect Android (index.ts L264-274). "
+    "Update accepts only a note younger than 5 minutes by its id (index.ts L608-610, L940; TextBoxPicker.svelte L125).",
 }
 
 # fetch with a string body and no Content-Type: text/plain;charset=UTF-8.
-ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST", "content_type": "text"}
+ENVELOPE = {
+    "version": 6,
+    "params": "omit-when-empty",
+    "key": "absent",
+    "method": "POST",
+    "content_type": "text",
+}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
 # what it reads of the answer).

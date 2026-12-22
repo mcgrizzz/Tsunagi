@@ -1,11 +1,3 @@
-"""
-Note reads and mutations.
-
-Reads run off the UI thread via QueryOp; writes go through CollectionOp so
-they land in Anki's undo stack. Duplicate/empty detection lives here too
-(fields_check_impl) because both the native /v1 check endpoint and the
-AnkiConnect compat layer need exactly the same answer.
-"""
 import re
 from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
@@ -45,8 +37,6 @@ _STATE_NAMES = {
     DUPLICATE: "duplicate",
     MISSING_CLOZE: "missing_cloze",
 }
-# Named in `reason` only, under state "unknown": a new state would break
-# clients of this minor that check the value (6.85; states in 0.8, 6.133).
 _UNKNOWN_REASONS = {
     NOTETYPE_NOT_CLOZE: "cloze_outside_cloze_note_type",
     FIELD_NOT_CLOZE: "cloze_outside_cloze_field",
@@ -54,7 +44,6 @@ _UNKNOWN_REASONS = {
 
 
 def _fields_to_map(fields: Any) -> Dict[str, str]:
-    """Accept {"Front": "犬"} or [{"name": "Front", "value": "犬"}]."""
     if isinstance(fields, Mapping):
         return {str(k): "" if v is None else str(v) for k, v in fields.items()}
     out: Dict[str, str] = {}
@@ -69,36 +58,38 @@ def _fields_to_map(fields: Any) -> Dict[str, str]:
     return out
 
 
-def _note_info(col: Collection, note: Any, model_names: Dict[int, str],
-               wants: Optional[Set[str]] = None,
-               cards_by_nid: Optional[Dict[int, List[int]]] = None) -> NoteInfo:
+def _note_info(
+    col: Collection,
+    note: Any,
+    model_names: Dict[int, str],
+    wants: Optional[Set[str]] = None,
+    cards_by_nid: Optional[Dict[int, List[int]]] = None,
+) -> NoteInfo:
     return NoteInfo(**_note_row(col, note, model_names, wants, cards_by_nid))
 
 
-# Which fields of a row carry their text (text_wants).
 TextFor = Callable[[Dict[str, Any]], bool]
 
 
-def _note_row(col: Collection, note: Any, model_names: Dict[int, str],
-              wants: Optional[Set[str]] = None,
-              cards_by_nid: Optional[Dict[int, List[int]]] = None,
-              text: Optional[TextFor] = None) -> Dict[str, Any]:
-    """
-    A note as NoteInfo's field names and types, without per-row validation:
-    the values come from Anki's own note. tests/test_note_rows.py checks the
-    rows against the schema on each CI runtime.
-    """
+def _note_row(
+    col: Collection,
+    note: Any,
+    model_names: Dict[int, str],
+    wants: Optional[Set[str]] = None,
+    cards_by_nid: Optional[Dict[int, List[int]]] = None,
+    text: Optional[TextFor] = None,
+) -> Dict[str, Any]:
     fields = []
     if wants is None or "fields" in wants:
         names = list(note.keys())
-        fields = [{"name": n, "value": v, "index": i}
-                  for i, (n, v) in enumerate(zip(names, note.fields))]
+        fields = [
+            {"name": n, "value": v, "index": i}
+            for i, (n, v) in enumerate(zip(names, note.fields, strict=True))
+        ]
         if text:
             for field in fields:
                 if text(field):
                     field["text"] = field_text(col, field["value"])
-    # A backend call per note unless the page prefetched the map, and only
-    # when the caller asked for the field at all.
     cards = None
     if wants is None or "cards" in wants:
         if cards_by_nid is not None:
@@ -125,15 +116,12 @@ _CONVERTED = re.compile(r"[<&\[\n\r]")
 
 
 def field_text(col: Collection, value: str) -> str:
-    """A field without HTML, as Anki's Browser shows it (media filenames kept)."""
     if not _CONVERTED.search(value) and value == value.strip():
         return value
     return col._backend.html_to_text_line(text=value, preserve_media_filenames=True)
 
 
 def text_wants(wants: Optional[Set[str]]) -> Tuple[Optional[Set[str]], Optional[TextFor]]:
-    """A query's wants without its text markers and WHOLE_ROW, and which
-    fields carry their text: None for none."""
     markers = {w for w in wants or () if is_field_text(w)}
     if not markers:
         return wants, None
@@ -145,8 +133,6 @@ def text_wants(wants: Optional[Set[str]]) -> Tuple[Optional[Set[str]], Optional[
 
 
 def _model_names(col: Collection) -> Dict[int, str]:
-    # One call for the whole page; note.note_type() would be a backend call
-    # per note.
     return {int(nt.id): nt.name for nt in col.models.all_names_and_ids()}
 
 
@@ -178,13 +164,11 @@ def _resolve_deck_id(col: Collection, req: NoteCreate) -> int:
     raise ValidationError("one of 'deck_id' or 'deck_name' is required")
 
 
-# A note's attachment, fetched on the request thread: (kind, filename, bytes, fields).
 Attachment = Tuple[str, str, bytes, List[str]]
 _MARKUP = {"audio": "[sound:{}]", "video": "[sound:{}]", "picture": '<img src="{}">'}
 
 
 def _with_references(values: Dict[str, str], files: List[Attachment]) -> Dict[str, str]:
-    """Field values with each file's reference appended to its fields, as AnkiConnect does."""
     out = dict(values)
     for kind, name, _data, fields in files:
         for field in fields:
@@ -193,23 +177,22 @@ def _with_references(values: Dict[str, str], files: List[Attachment]) -> Dict[st
 
 
 def _store_attachments(col: Collection, note: Any, files: List[Attachment]) -> List[MediaStored]:
-    """Store a checked note's files. `_with_references` appended their
-    references, by requested name, to the end of the fields they list; those
-    appended references, and only they, are rewritten to the stored names.
-    Rewriting every match instead pointed two same-named files at one, and
-    retargeted a reference the client wrote itself. Returns what was stored."""
     out = []
-    appended: Dict[str, List[Tuple[str, str]]] = {}   # field -> (requested, stored) markup, in append order
+    appended: Dict[str, List[Tuple[str, str]]] = {}
     for kind, name, data, fields in files:
         stored, renamed = write_media(col, name, data)
         for field in fields:
-            appended.setdefault(field, []).append((_MARKUP[kind].format(name), _MARKUP[kind].format(stored)))
-        out.append(MediaStored(filename=stored, requested_filename=name, renamed=renamed, size=len(data)))
+            appended.setdefault(field, []).append(
+                (_MARKUP[kind].format(name), _MARKUP[kind].format(stored))
+            )
+        out.append(
+            MediaStored(filename=stored, requested_filename=name, renamed=renamed, size=len(data))
+        )
     for field, references in appended.items():
         requested = "".join(r for r, _ in references)
         value = note[field]
         if value.endswith(requested):
-            note[field] = value[:len(value) - len(requested)] + "".join(s for _, s in references)
+            note[field] = value[: len(value) - len(requested)] + "".join(s for _, s in references)
     return out
 
 
@@ -229,7 +212,6 @@ def _apply_fields(note: Any, values: Dict[str, str], notetype_name: str) -> None
 
 
 def _duplicate_ids(col: Collection, note: Any) -> List[int]:
-    """Note ids sharing this note's first field within its notetype."""
     from anki.collection import SearchNode
 
     first = note.fields[0] if note.fields else ""
@@ -239,16 +221,12 @@ def _duplicate_ids(col: Collection, note: Any) -> List[int]:
     return [int(i) for i in col.find_notes(query) if int(i) != int(note.id or 0)]
 
 
-def _duplicate_state(col: Collection, note: Any, req: NoteCreate,
-                     deck_id: int) -> Tuple[int, Optional[List[int]]]:
+def _duplicate_state(
+    col: Collection, note: Any, req: NoteCreate, deck_id: int
+) -> Tuple[int, Optional[List[int]]]:
     """
-    Anki's check, then the request's duplicate scope. Returns the state and,
-    for a scoped check, the matching note ids (None: use _duplicate_ids).
-
-    Collection scope for the same note type is Anki's own check. Deck scope or
-    check_all_note_types matches the first field's checksum like AnkiConnect, so a
-    client gets the notes AnkiConnect would report. Empty and cloze checks stay
-    Anki's.
+    Deck scope or check_all_note_types matches the first field's checksum like AnkiConnect, so a
+    client gets the notes AnkiConnect would report.
     """
     from anki.utils import field_checksum
 
@@ -278,72 +256,58 @@ def _duplicate_state(col: Collection, note: Any, req: NoteCreate,
         args.append(note.mid)
     ids = [int(nid) for nid in col.db.list(query, *args)]
     if dids is not None:
-        ids = [nid for nid in ids
-               if any(int(did) in dids for did in col.db.list("select did from cards where nid = ?", nid))]
+        ids = [
+            nid
+            for nid in ids
+            if any(
+                int(did) in dids for did in col.db.list("select did from cards where nid = ?", nid)
+            )
+        ]
     return (DUPLICATE if ids else NORMAL), ids
 
 
 def fields_check_impl(col: Collection, note: Any) -> int:
-    """
-    Anki's own duplicate/empty/cloze check. A plain function taking `col` so
-    it can be called from inside a CollectionOp - wrapping it as a QueryOp
-    and calling it there would nest ops and hang until the op timeout.
-    """
     return int(note.fields_check())
 
 
-# ====================
-# Reads
-# ====================
-
 @as_query_op
 def page_note_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
-    """
-    The next `limit` note ids after `after_id` (None = from the start),
-    ascending. `notes.id` is the primary key (unchanged across every Anki
-    schema migration), so this is a pure index walk - the keyset page for a
-    bare GET /v1/notes.
-    """
     if after_id is None:
-        return [int(i) for i in col.db.list(
-            "select id from notes order by id limit ?", int(limit))]
-    return [int(i) for i in col.db.list(
-        "select id from notes where id > ? order by id limit ?",
-        int(after_id), int(limit))]
+        return [int(i) for i in col.db.list("select id from notes order by id limit ?", int(limit))]
+    return [
+        int(i)
+        for i in col.db.list(
+            "select id from notes where id > ? order by id limit ?", int(after_id), int(limit)
+        )
+    ]
 
 
 @as_query_op
 def find_note_ids(col: Collection, query: str) -> List[int]:
-    """
-    Anki search -> note ids. An empty query means the whole collection
-    (Anki's parser maps it to WholeCollection).
-    """
+    """An empty query means the whole collection (Anki's parser maps it to WholeCollection)."""
     try:
         return [int(i) for i in col.find_notes(query)]
     except Exception as e:
-        # A malformed search is a client error; without this every typo'd
-        # search string becomes a 500.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise
 
 
 @as_query_op
-def get_notes_by_ids(col: Collection, ids: Sequence[int],
-                     wants: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
+def get_notes_by_ids(
+    col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None
+) -> List[Dict[str, Any]]:
     wants, text = text_wants(wants)
     model_names = _model_names(col) if wants is None or "note_type_name" in wants else {}
     ints = [int(i) for i in ids]
-    # One query for the whole page's card ids instead of a backend call per
-    # note (ids are ints we produced; `order by nid, ord` matches
-    # card_ids_of_note's per-note ordering).
     cards_by_nid: Optional[Dict[int, List[int]]] = None
     if ints and (wants is None or "cards" in wants):
         cards_by_nid = {}
         in_list = ",".join(str(i) for i in ints)
+        # `order by nid, ord` matches card_ids_of_note's per-note ordering
         for cid, nid in col.db.all(
-                f"select id, nid from cards where nid in ({in_list})"
-                " order by nid, ord"):
+            f"select id, nid from cards where nid in ({in_list}) order by nid, ord"
+        ):
             cards_by_nid.setdefault(int(nid), []).append(int(cid))
     out: List[Dict[str, Any]] = []
     for nid in ints:
@@ -351,62 +315,59 @@ def get_notes_by_ids(col: Collection, ids: Sequence[int],
             note = col.get_note(nid)
         except Exception as e:
             if type(e).__name__ == "NotFoundError":
-                continue  # missing ids are skipped, like get_models_by_ids
+                continue
             raise
         out.append(_note_row(col, note, model_names, wants, cards_by_nid, text))
     return out
 
 
 def _first_field_checksums(values: List[Any]) -> Optional[Tuple[str, List[Any]]]:
-    """first_field == or in: the notes whose first field has one of these
-    checksums, Anki's duplicate index. A superset: the checksum ignores HTML,
-    and the predicate still compares the exact value."""
+    """A superset: the checksum ignores HTML, and the predicate still compares the exact value."""
     from anki.utils import field_checksum
 
-    strings = [v for v in values if isinstance(v, str)]  # other values never match
+    strings = [v for v in values if isinstance(v, str)]
     if not strings:
         return None
     sums = sorted({field_checksum(v) for v in strings})
     return "csum in (" + ",".join("?" for _ in sums) + ")", sums
 
 
-# Note fields that are columns, for the shared SQL layer; `first_field` narrows by checksum.
-NOTE_SQL = ColumnSource("notes", {
-    "id": Column("id", "int"), "guid": Column("guid", "text"), "note_type_id": Column("mid", "int"),
-    "modified": Column("mod", "int"), "usn": Column("usn", "int"),
-}, select_ids, {"first_field": _first_field_checksums}, rows=select_rows)
+NOTE_SQL = ColumnSource(
+    "notes",
+    {
+        "id": Column("id", "int"),
+        "guid": Column("guid", "text"),
+        "note_type_id": Column("mid", "int"),
+        "modified": Column("mod", "int"),
+        "usn": Column("usn", "int"),
+    },
+    select_ids,
+    {"first_field": _first_field_checksums},
+    rows=select_rows,
+)
 
 
 @as_query_op
-def get_notes_by_first_fields(col: Collection, values: Sequence[Any],
-                              wants: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
-    """
-    Notes whose first field may equal one of `values`, from Anki's first-field
-    checksum index (the one its duplicate check uses) instead of reading every
-    note. The checksum ignores HTML, so this can return extra notes; the
-    route's `where` filter still compares the exact value.
-    """
+def get_notes_by_first_fields(
+    col: Collection, values: Sequence[Any], wants: Optional[Set[str]] = None
+) -> List[Dict[str, Any]]:
+    """The checksum ignores HTML, so this can return extra notes"""
     from anki.utils import field_checksum
 
     sums = sorted({field_checksum(str(v)) for v in values})
     if not sums:
         return []
-    # Checksums are ints we computed, so they can go straight into the query.
-    ids = col.db.list(f"select id from notes where csum in ({','.join(map(str, sums))}) order by id")
+    ids = col.db.list(
+        f"select id from notes where csum in ({','.join(map(str, sums))}) order by id"
+    )
     return get_notes_by_ids.__wrapped__(col, ids, wants)
 
 
 @as_query_op
-def check_notes(col: Collection, candidates: List[NoteCreate], *,
-                include_duplicate_ids: bool = True) -> List[Dict[str, Any]]:
-    """
-    Can these notes be added? Builds scratch notes that are never added, so
-    this is a read - no undo entry, no collection mutation.
-    """
-    # The HTTP response schema validates these records once at the boundary.
+def check_notes(
+    col: Collection, candidates: List[NoteCreate], *, include_duplicate_ids: bool = True
+) -> List[Dict[str, Any]]:
     results: List[Dict[str, Any]] = []
-    # A bulk check usually repeats one model/deck pair; resolve each distinct
-    # reference once instead of two backend lookups per candidate.
     nt_cache: Dict[Any, Dict[str, Any]] = {}
     deck_cache: Dict[Any, int] = {}
     for index, req in enumerate(candidates):
@@ -425,34 +386,51 @@ def check_notes(col: Collection, candidates: List[NoteCreate], *,
             state, scoped = _duplicate_state(col, note, req, deck_cache[deck_key])
             dupes = None
             if include_duplicate_ids:
-                dupes = [] if state != DUPLICATE else scoped if scoped is not None else _duplicate_ids(col, note)
+                dupes = (
+                    []
+                    if state != DUPLICATE
+                    else scoped
+                    if scoped is not None
+                    else _duplicate_ids(col, note)
+                )
             can_add = state == NORMAL or (state == DUPLICATE and req.allow_duplicate)
-            results.append(dict(
-                index=index,
-                can_add=can_add,
-                state=_STATE_NAMES.get(state, "unknown"),
-                reason=None if can_add else _STATE_NAMES.get(state) or _UNKNOWN_REASONS.get(state, "unknown"),
-                duplicate_note_ids=dupes,
-            ))
+            results.append(
+                dict(
+                    index=index,
+                    can_add=can_add,
+                    state=_STATE_NAMES.get(state, "unknown"),
+                    reason=None
+                    if can_add
+                    else _STATE_NAMES.get(state) or _UNKNOWN_REASONS.get(state, "unknown"),
+                    duplicate_note_ids=dupes,
+                )
+            )
         except ValidationError as ve:
-            results.append(dict(
-                index=index, can_add=False, state="invalid", reason=str(ve),
-                duplicate_note_ids=[] if include_duplicate_ids else None,
-            ))
+            results.append(
+                dict(
+                    index=index,
+                    can_add=False,
+                    state="invalid",
+                    reason=str(ve),
+                    duplicate_note_ids=[] if include_duplicate_ids else None,
+                )
+            )
     return results
 
 
-# ====================
-# Mutations
-# ====================
-
-def _prepare_note(col: Collection, req: NoteCreate, nt: Dict[str, Any], deck_id: int, *,
-                  include_duplicate_ids: bool = True,
-                  field_values: Optional[Dict[str, str]] = None) -> Any:
-    """Build and validate one native note against the current collection.
-    field_values replaces req.fields (attachment references already added)."""
+def _prepare_note(
+    col: Collection,
+    req: NoteCreate,
+    nt: Dict[str, Any],
+    deck_id: int,
+    *,
+    include_duplicate_ids: bool = True,
+    field_values: Optional[Dict[str, str]] = None,
+) -> Any:
     note = col.new_note(nt)
-    _apply_fields(note, _fields_to_map(req.fields) if field_values is None else field_values, nt["name"])
+    _apply_fields(
+        note, _fields_to_map(req.fields) if field_values is None else field_values, nt["name"]
+    )
     note.tags = list(req.tags)
 
     state, scoped = _duplicate_state(col, note, req, deck_id)
@@ -464,11 +442,19 @@ def _prepare_note(col: Collection, req: NoteCreate, nt: Dict[str, Any], deck_id:
     if state == NOTETYPE_NOT_CLOZE:
         raise ValidationError("cloze numbers can only be used on a cloze note type")
     if state == FIELD_NOT_CLOZE:
-        raise ValidationError("cloze numbers can only be used in fields that use the 'cloze:' filter")
+        raise ValidationError(
+            "cloze numbers can only be used in fields that use the 'cloze:' filter"
+        )
     if state not in (NORMAL, DUPLICATE):
         raise ValidationError(f"Anki refused the note (check state {state})")
     if state == DUPLICATE and not req.allow_duplicate:
-        ids = [] if not include_duplicate_ids else scoped if scoped is not None else _duplicate_ids(col, note)
+        ids = (
+            []
+            if not include_duplicate_ids
+            else scoped
+            if scoped is not None
+            else _duplicate_ids(col, note)
+        )
         raise DuplicateNoteError(ids)
     return note
 
@@ -489,13 +475,8 @@ def create_note(col: Collection, data: Dict[str, Any]) -> NoteInfo:
 
 def _change_notetype(col: Collection, note: Any, req: NotePatch) -> None:
     """
-    Retype a note in place.
-
-    Rebinding `mid` resizes the note to the new notetype's field count, which
-    blanks every value - so `fields` is required alongside, or the change would
-    silently empty the note. Refreshing the private `_fmap` is what makes
-    name-based assignment work afterwards; it is how Anki's own Note builds it,
-    and how AnkiConnect's updateNoteModel does the same job.
+    Refreshing the private `_fmap` is what makes name-based assignment work afterwards; it is how
+    Anki's own Note builds it, and how AnkiConnect's updateNoteModel does the same job.
     """
     if req.fields is None:
         raise ValidationError(
@@ -518,11 +499,9 @@ def _change_notetype(col: Collection, note: Any, req: NotePatch) -> None:
 
 
 @as_collection_op(event_details=lambda note_id, updates, files=(): {"note_ids": [int(note_id)]})
-def patch_note(col: Collection, note_id: int, updates: Dict[str, Any],
-               files: Sequence[Attachment] = ()) -> NoteInfo:
-    """files: the body's attachments, fetched on the request thread. Each
-    file's reference, by its stored name, is appended to its fields after
-    `fields` is applied, unless the field already has it."""
+def patch_note(
+    col: Collection, note_id: int, updates: Dict[str, Any], files: Sequence[Attachment] = ()
+) -> NoteInfo:
     req = NotePatch.parse_obj(updates)
     if req.tags is not None and (req.add_tags or req.remove_tags):
         raise ValidationError("'tags' cannot be combined with 'add_tags'/'remove_tags'")
@@ -536,14 +515,15 @@ def patch_note(col: Collection, note_id: int, updates: Dict[str, Any],
 
     retype = req.note_type_id is not None or req.note_type_name is not None
     # A new type's cards are added, and a field edit can make a card.
-    cards = card_changes(col, "nid = ?", note.id) if retype or req.fields is not None or files else None
+    cards = (
+        card_changes(col, "nid = ?", note.id) if retype or req.fields is not None or files else None
+    )
     if retype:
         _change_notetype(col, note, req)
 
     model_names = _model_names(col)
     if req.fields is not None:
-        _apply_fields(note, _fields_to_map(req.fields),
-                      model_names.get(int(note.mid), ""))
+        _apply_fields(note, _fields_to_map(req.fields), model_names.get(int(note.mid), ""))
 
     if req.tags is not None:
         note.tags = list(req.tags)
@@ -554,39 +534,41 @@ def patch_note(col: Collection, note_id: int, updates: Dict[str, Any],
         note.tags = [t for t in note.tags if t not in drop]
 
     if files:
-        _check_fields(note, [name for *_file, fields in files for name in fields],
-                      model_names.get(int(note.mid), ""))
+        _check_fields(
+            note,
+            [name for *_file, fields in files for name in fields],
+            model_names.get(int(note.mid), ""),
+        )
         for kind, name, data, fields in files:
             stored, _renamed = write_media(col, name, data)
             reference = _MARKUP[kind].format(stored)
             for field in fields:
-                # A field that has the reference keeps one: a retried PATCH
-                # adds nothing (backlog 6.63), as upsert's append does.
                 if reference not in note[field]:
                     note[field] += reference
 
     changes = col.update_note(note)
     info = _note_info(col, col.get_note(note.id), model_names)
-    return ValueWithChanges(info, changes, event_changes=lambda: {
-        **(cards() if cards else {}), **note_result(info)})
+    return ValueWithChanges(
+        info, changes, event_changes=lambda: {**(cards() if cards else {}), **note_result(info)}
+    )
 
 
 @as_collection_op(event_details=lambda ids: {"note_ids": [int(i) for i in ids]})
 def delete_notes(col: Collection, ids: Sequence[int]) -> int:
-    """Batch by design: one undoable op. Compat's deleteNotes reuses this."""
     nids = [int(i) for i in ids]
-    # The notes' cards go with them; read their IDs first so the event can
-    # name them, as Anki-side deletions do (change_scan reads graves).
+    # The notes' cards go with them
     cids = col.db.list("select id from cards where nid in " + ids2str(nids))
     res = col.remove_notes(nids)
-    return ValueWithChanges(int(getattr(res, "count", 0) or 0), res,
-                            event_changes=lambda: {"notes": {"deleted": list(ids)},
-                                                   "cards": {"deleted": cids}})
+    return ValueWithChanges(
+        int(getattr(res, "count", 0) or 0),
+        res,
+        event_changes=lambda: {"notes": {"deleted": list(ids)}, "cards": {"deleted": cids}},
+    )
 
 
-def _mapped(names: Dict[str, Optional[str]], new: List[str], old: List[str], kind: str,
-            into: Any) -> None:
-    """Set `into[new index]` to the old index each named new item takes (-1: none)."""
+def _mapped(
+    names: Dict[str, Optional[str]], new: List[str], old: List[str], kind: str, into: Any
+) -> None:
     for new_name, old_name in names.items():
         if new_name not in new:
             raise ValidationError(f"The new note type has no {kind} '{new_name}'")
@@ -596,8 +578,7 @@ def _mapped(names: Dict[str, Optional[str]], new: List[str], old: List[str], kin
 
 
 def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[str, Any]]:
-    """Anki's change request for the body (None: no notes), and what it does (6.118).
-    Anki takes any note ids with any note type's maps, so the notes are checked here."""
+    """Anki takes any note ids with any note type's maps, so the notes are checked here."""
     if body.note_type_id is not None:
         new = col.models.get(int(body.note_type_id))
         missing: Any = body.note_type_id
@@ -608,16 +589,24 @@ def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[st
         raise ResourceNotFoundError("Note type", missing)
     nids = col.db.list("select id from notes where id in " + ids2str(body.note_ids))
     if not nids:
-        return None, {"affected": 0, "fields": {}, "templates": {}, "lost_fields": [],
-                      "cards_removed": 0}
+        return None, {
+            "affected": 0,
+            "fields": {},
+            "templates": {},
+            "lost_fields": [],
+            "cards_removed": 0,
+        }
     mids = col.db.list("select distinct mid from notes where id in " + ids2str(nids))
     if len(mids) > 1:
         names = _model_names(col)
-        raise ConflictError("The notes must all be of one note type; these are of "
-                              + ", ".join(sorted(names.get(int(m), str(m)) for m in mids)))
+        raise ConflictError(
+            "The notes must all be of one note type; these are of "
+            + ", ".join(sorted(names.get(int(m), str(m)) for m in mids))
+        )
     old = col.models.get(int(mids[0]))
-    info = col.models.change_notetype_info(old_notetype_id=int(old["id"]),
-                                           new_notetype_id=int(new["id"]))
+    info = col.models.change_notetype_info(
+        old_notetype_id=int(old["id"]), new_notetype_id=int(new["id"])
+    )
     req = info.input
     old_fields, new_fields = list(info.old_field_names), list(info.new_field_names)
     old_cloze, new_cloze = old["type"] == MODEL_CLOZE, new["type"] == MODEL_CLOZE
@@ -625,10 +614,17 @@ def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[st
         _mapped(body.fields, new_fields, old_fields, "field", req.new_fields)
     if body.templates:
         if old_cloze or new_cloze:
-            raise ValidationError("templates can't be mapped to or from a cloze note type: "
-                                  "cloze cards follow their cloze numbers")
-        _mapped(body.templates, list(info.new_template_names), list(info.old_template_names),
-                "card template", req.new_templates)
+            raise ValidationError(
+                "templates can't be mapped to or from a cloze note type: "
+                "cloze cards follow their cloze numbers"
+            )
+        _mapped(
+            body.templates,
+            list(info.new_template_names),
+            list(info.old_template_names),
+            "card template",
+            req.new_templates,
+        )
     req.note_ids.extend(nids)
 
     ords = col.db.list("select ord from cards where nid in " + ids2str(nids))
@@ -642,11 +638,16 @@ def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[st
     taken = set(req.new_fields)
     return req, {
         "affected": len(nids),
-        "fields": {name: (old_fields[i] if i >= 0 else None)
-                   for name, i in zip(new_fields, req.new_fields)},
-        "templates": None if old_cloze or new_cloze else {
+        "fields": {
+            name: (old_fields[i] if i >= 0 else None)
+            for name, i in zip(new_fields, req.new_fields, strict=True)
+        },
+        "templates": None
+        if old_cloze or new_cloze
+        else {
             name: (info.old_template_names[i] if i >= 0 else None)
-            for name, i in zip(info.new_template_names, req.new_templates)},
+            for name, i in zip(info.new_template_names, req.new_templates, strict=True)
+        },
         "lost_fields": [name for i, name in enumerate(old_fields) if i not in taken],
         "cards_removed": removed,
     }
@@ -655,20 +656,20 @@ def _note_type_plan(col: Collection, body: NoteTypeChange) -> Tuple[Any, Dict[st
 def _unchanged(req: Any) -> bool:
     """The notes' own note type, every field and template where it was: Anki would
     still record a step and require a full sync."""
-    return (req.old_notetype_id == req.new_notetype_id
-            and list(req.new_fields) == list(range(len(req.new_fields)))
-            and list(req.new_templates) == list(range(len(req.new_templates))))
+    return (
+        req.old_notetype_id == req.new_notetype_id
+        and list(req.new_fields) == list(range(len(req.new_fields)))
+        and list(req.new_templates) == list(range(len(req.new_templates)))
+    )
 
 
 @as_query_op
 def plan_note_type_change(col: Collection, body: NoteTypeChange) -> Dict[str, Any]:
-    """What change_note_type would do, changing nothing (dry_run)."""
     return _note_type_plan(col, body)[1]
 
 
 @as_collection_op(event_details=lambda body: {"note_ids": list(body.note_ids)})
 def change_note_type(col: Collection, body: NoteTypeChange) -> Any:
-    """Anki's Change Note Type: fields and cards mapped, reviews kept, one undo step."""
     req, plan = _note_type_plan(col, body)
     if req is None or _unchanged(req):
         return plan  # nothing to change, no write: Anki would still record a step
@@ -676,59 +677,55 @@ def change_note_type(col: Collection, body: NoteTypeChange) -> Any:
     before = set(col.db.list("select id from cards where nid in " + ids2str(nids)))
     changes = col.models.change_notetype_of_notes(req)
     after = set(col.db.list("select id from cards where nid in " + ids2str(nids)))
-    return ValueWithChanges(plan, changes, event_changes=lambda: {
-        "notes": {"updated": nids},
-        "cards": {"created": sorted(after - before), "deleted": sorted(before - after),
-                  "updated": sorted(after & before)}})
-
-
-# ====================
-# AnkiConnect-shaped entry points
-#
-# These exist so the compat layer is a translation over the same internals
-# the native API uses, rather than a second path into Anki. They carry
-# AnkiConnect's quirks (case-insensitive field names, scoped duplicate
-# checks, media-before-dedup) which the native API deliberately does not.
-# ====================
-
-def _ac_options(options: Any) -> Dict[str, Any]:
-    """
-    Parse a note spec's `options`, reproducing canonical's strict bool checks
-    (`1` is rejected, not coerced) and its exact messages.
-    """
-    from ...http.compat.errors import (
-        OPTION_ALLOW_DUPLICATE_BOOL,
-        OPTION_CHECK_ALL_MODELS_BOOL,
-        OPTION_CHECK_CHILDREN_BOOL,
+    return ValueWithChanges(
+        plan,
+        changes,
+        event_changes=lambda: {
+            "notes": {"updated": nids},
+            "cards": {
+                "created": sorted(after - before),
+                "deleted": sorted(before - after),
+                "updated": sorted(after & before),
+            },
+        },
     )
 
+
+def _ac_options(options: Any) -> Dict[str, Any]:
+    """AnkiConnect's note `options`, with its exact messages."""
+    from ...shared.compat_options import on_or_off
+
     try:
-        out = {"allow_duplicate": False, "scope": None, "scope_deck": None,
-               "check_children": False, "check_all_models": False}
+        out = {
+            "allow_duplicate": False,
+            "scope": None,
+            "scope_deck": None,
+            "check_children": False,
+            "check_all_models": False,
+        }
         if "allowDuplicate" in options:
-            if not isinstance(options["allowDuplicate"], bool):
-                raise ValueError(OPTION_ALLOW_DUPLICATE_BOOL)
-            out["allow_duplicate"] = options["allowDuplicate"]
+            out["allow_duplicate"] = on_or_off(
+                options["allowDuplicate"], 'option parameter "allowDuplicate"'
+            )
         if "duplicateScope" in options:
             out["scope"] = options["duplicateScope"]  # not type-validated by canonical
         dso = options["duplicateScopeOptions"] if "duplicateScopeOptions" in options else {}
         if "deckName" in dso:
             out["scope_deck"] = dso["deckName"]
         if "checkChildren" in dso:
-            if not isinstance(dso["checkChildren"], bool):
-                raise ValueError(OPTION_CHECK_CHILDREN_BOOL)
-            out["check_children"] = dso["checkChildren"]
+            out["check_children"] = on_or_off(
+                dso["checkChildren"], 'option parameter "duplicateScopeOptions.checkChildren"'
+            )
         if "checkAllModels" in dso:
-            if not isinstance(dso["checkAllModels"], bool):
-                raise ValueError(OPTION_CHECK_ALL_MODELS_BOOL)
-            out["check_all_models"] = dso["checkAllModels"]
+            out["check_all_models"] = on_or_off(
+                dso["checkAllModels"], 'option parameter "duplicateScopeOptions.checkAllModels"'
+            )
         return out
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
 
 def _ac_apply_fields(note: Any, fields: Dict[str, str]) -> None:
-    """Case-insensitive, first match wins, unknown names silently dropped."""
     lowered = {name.lower(): name for name in note.keys()}
     for name, value in fields.items():
         target = lowered.get(name.lower())
@@ -736,8 +733,9 @@ def _ac_apply_fields(note: Any, fields: Dict[str, str]) -> None:
             note[target] = value
 
 
-def _ac_duplicate_state(col: Collection, note: Any, deck: Dict[str, Any],
-                        opts: Dict[str, Any]) -> int:
+def _ac_duplicate_state(
+    col: Collection, note: Any, deck: Dict[str, Any], opts: Dict[str, Any]
+) -> int:
     """
     AnkiConnect's isNoteDuplicateOrEmptyInScope: 1 empty, 2 duplicate, 0 ok.
 
@@ -763,7 +761,7 @@ def _ac_duplicate_state(col: Collection, note: Any, deck: Dict[str, Any],
         if opts["scope_deck"] is not None:
             other = col.decks.by_name(opts["scope_deck"])
             if other is None:
-                return NORMAL  # invalid deck, so it cannot be a duplicate
+                return NORMAL
             did = int(other["id"])
         dids = {did}
         if opts["check_children"]:
@@ -789,15 +787,12 @@ def _ac_duplicate_state(col: Collection, note: Any, deck: Dict[str, Any],
 
 
 class _CheckLookups:
-    """Successful lookups owned by one serialized validation operation."""
-
     def __init__(self):
         self.models = {}
         self.decks = {}
 
     @staticmethod
     def resolve(cache, lookup, name):
-        # Preserve Anki's errors for invalid/unhashable names.
         if type(name) is not str:
             return lookup(name)
         if name not in cache:
@@ -810,16 +805,22 @@ class _CheckLookups:
 
 def _ac_prepare(col: Collection, spec, lookups=None):
     """Resolve and fill raw note input in AnkiConnect's validation order."""
-    from ...http.compat.errors import DECK_NOT_FOUND, MODEL_NOT_FOUND
+    from ...shared.compat_errors import DECK_NOT_FOUND, MODEL_NOT_FOUND
 
     model_name = spec["modelName"]
-    model = (col.models.by_name(model_name) if lookups is None else
-             lookups.resolve(lookups.models, col.models.by_name, model_name))
+    model = (
+        col.models.by_name(model_name)
+        if lookups is None
+        else lookups.resolve(lookups.models, col.models.by_name, model_name)
+    )
     if model is None:
         raise ValueError(MODEL_NOT_FOUND.format(model_name))
     deck_name = spec["deckName"]
-    deck = (col.decks.by_name(deck_name) if lookups is None else
-            lookups.resolve(lookups.decks, col.decks.by_name, deck_name))
+    deck = (
+        col.decks.by_name(deck_name)
+        if lookups is None
+        else lookups.resolve(lookups.decks, col.decks.by_name, deck_name)
+    )
     if deck is None:
         raise ValueError(DECK_NOT_FOUND.format(deck_name))
 
@@ -832,24 +833,21 @@ def _ac_prepare(col: Collection, spec, lookups=None):
 
 @as_query_op
 def ac_validate_note(col: Collection, spec, *, updating: bool = False) -> None:
-    """Check the pre-media input before the request thread fetches attachments.
-
-    The final operation prepares again: collection state can change while a
-    download is in flight. No Anki note object crosses the operation boundary.
-    """
     try:
         if updating:
-            _ac_prepare_update(col, spec["id"], spec.get("fields"),
-                               fields_missing="fields" not in spec)
+            _ac_prepare_update(
+                col, spec["id"], spec.get("fields"), fields_missing="fields" not in spec
+            )
         else:
             _ac_prepare(col, spec)
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
 
-def _ac_finish_check(col: Collection, note: Any, deck: Dict[str, Any],
-                     opts: Dict[str, Any]) -> None:
-    from ...http.compat.errors import NOTE_DUPLICATE, NOTE_EMPTY
+def _ac_finish_check(
+    col: Collection, note: Any, deck: Dict[str, Any], opts: Dict[str, Any]
+) -> None:
+    from ...shared.compat_errors import NOTE_DUPLICATE, NOTE_EMPTY
 
     state = _ac_duplicate_state(col, note, deck, opts)
     if state == EMPTY:
@@ -861,7 +859,6 @@ def _ac_finish_check(col: Collection, note: Any, deck: Dict[str, Any],
 
 
 def _ac_store_media(col: Collection, item: Mapping[str, Any]):
-    """Return a plain storage outcome; field error handling remains below."""
     from os import fspath
     from os.path import basename
 
@@ -870,11 +867,10 @@ def _ac_store_media(col: Collection, item: Mapping[str, Any]):
             raise ValueError(item["error"])
         data = item.get("data")
         if data is None:
-            return None  # skipHash matched
+            return None
         if item.get("delete_existing") and not isinstance(item["filename"], str):
             # Upstream's deletion protobuf rejects the type before writeData.
             raise TypeError("bad argument type for built-in operation")
-        # Preserve legacy filename type errors before invoking the backend.
         filename = fspath(item["filename"])
         if item.get("delete_existing"):
             col.media.trash_files([filename])
@@ -894,7 +890,9 @@ def _ac_write_media(col: Collection, note: Any, media: Sequence[Dict[str, Any]])
         if "abort_error" in item:
             raise ValueError(item["abort_error"])
         try:
-            outcome = item["_storage_result"] if "_storage_result" in item else _ac_store_media(col, item)
+            outcome = (
+                item["_storage_result"] if "_storage_result" in item else _ac_store_media(col, item)
+            )
             if outcome is None:
                 continue
             if "error" in outcome:
@@ -918,19 +916,21 @@ def _ac_write_media(col: Collection, note: Any, media: Sequence[Dict[str, Any]])
 
 
 @as_collection_op
-def ac_stage_note_media(col: Collection, spec, item: Dict[str, Any],
-                        field_values: Optional[Dict[str, Any]] = None, *, updating: bool = False):
-    """Store one attachment and check continuation before the next download.
-
-    Only plain field values and storage outcomes cross operation boundaries.
-    The final note operation replays the outcomes against a freshly read note.
-    """
+def ac_stage_note_media(
+    col: Collection,
+    spec,
+    item: Dict[str, Any],
+    field_values: Optional[Dict[str, Any]] = None,
+    *,
+    updating: bool = False,
+):
     from anki.collection import OpChanges
 
     try:
         if updating:
-            note = _ac_prepare_update(col, spec["id"], spec.get("fields"),
-                                      fields_missing="fields" not in spec)
+            note = _ac_prepare_update(
+                col, spec["id"], spec.get("fields"), fields_missing="fields" not in spec
+            )
         else:
             note, _model, _deck, _options = _ac_prepare(col, spec)
         if field_values is not None:
@@ -940,7 +940,7 @@ def ac_stage_note_media(col: Collection, spec, item: Dict[str, Any],
         staged = dict(item)
         if "abort_error" not in staged:
             staged["_storage_result"] = _ac_store_media(col, staged)
-            staged.pop("data", None)  # release downloaded bytes after storage
+            staged.pop("data", None)
         _ac_write_media(col, note, [staged])
         return ValueWithChanges((staged, dict(note.items())), OpChanges())
     except Exception as exc:
@@ -950,7 +950,7 @@ def ac_stage_note_media(col: Collection, spec, item: Dict[str, Any],
 @as_collection_op
 def ac_add_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> int:
     try:
-        from ...http.compat.errors import EMPTY_QUESTION
+        from ...shared.compat_errors import EMPTY_QUESTION
 
         note, _model, deck, raw_options = _ac_prepare(col, spec)
         _ac_write_media(col, note, media)
@@ -959,19 +959,21 @@ def ac_add_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> 
         res = col.add_note(note, int(deck["id"]))
         if int(getattr(res, "count", 1) or 0) < 1:
             raise ValueError(EMPTY_QUESTION)
-        return ValueWithChanges(int(note.id), res, event_changes=lambda: {
-            "notes": {"created": [int(note.id)]},
-            "cards": {"created": col.card_ids_of_note(note.id)}})
+        return ValueWithChanges(
+            int(note.id),
+            res,
+            event_changes=lambda: {
+                "notes": {"created": [int(note.id)]},
+                "cards": {"created": col.card_ids_of_note(note.id)},
+            },
+        )
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
 
-@as_collection_op
+@as_query_op
 def ac_check_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> bool:
-    """Prepare a probe, including upstream media side effects, without adding it."""
-    from anki.collection import OpChanges
-
-    return ValueWithChanges(_ac_check(col, spec, media), OpChanges())
+    return _ac_check(col, spec, media)
 
 
 def _ac_check(col, spec, media=(), lookups=None):
@@ -984,11 +986,8 @@ def _ac_check(col, spec, media=(), lookups=None):
         raise ValueError(str(exc)) from exc
 
 
-@as_collection_op
+@as_query_op
 def ac_check_notes(col: Collection, specs):
-    """Check a bounded, attachment-free batch using fresh Notes and shared setup."""
-    from anki.collection import OpChanges
-
     lookups = _CheckLookups()
     results = []
     for spec in specs:
@@ -997,12 +996,11 @@ def ac_check_notes(col: Collection, specs):
             results.append((True, None))
         except Exception as exc:
             results.append((False, str(exc)))
-    return ValueWithChanges(results, OpChanges())
+    return results
 
 
 def _ac_prepare_update(col: Collection, note_id: Any, fields: Any, *, fields_missing=False):
-    """Apply fields to an unsaved note, shared by preflight and the final write."""
-    from ...http.compat.errors import NOTE_NOT_FOUND
+    from ...shared.compat_errors import NOTE_NOT_FOUND
 
     try:
         note = col.get_note(note_id)
@@ -1020,17 +1018,26 @@ def _ac_prepare_update(col: Collection, note_id: Any, fields: Any, *, fields_mis
 
 
 @as_collection_op
-def ac_update_note_fields(col: Collection, note_id: Any, fields: Any,
-                          media: Sequence[Dict[str, Any]], *, fields_missing=False) -> None:
-    from ...http.compat.errors import NOTE_NOT_FOUND
+def ac_update_note_fields(
+    col: Collection,
+    note_id: Any,
+    fields: Any,
+    media: Sequence[Dict[str, Any]],
+    *,
+    fields_missing=False,
+) -> None:
+    from ...shared.compat_errors import NOTE_NOT_FOUND
 
     try:
         note = _ac_prepare_update(col, note_id, fields, fields_missing=fields_missing)
         _ac_write_media(col, note, media)
         cards = card_changes(col, "nid = ?", note.id)  # a field edit can make a card
         # An undo entry, unlike upstream: a write without one wipes Anki's undo history.
-        return ValueWithChanges(None, col.update_note(note), event_changes=lambda: {
-            **cards(), "notes": {"updated": [int(note.id)]}})
+        return ValueWithChanges(
+            None,
+            col.update_note(note),
+            event_changes=lambda: {**cards(), "notes": {"updated": [int(note.id)]}},
+        )
     except Exception as exc:
         if type(exc).__name__ == "NotFoundError":
             raise ValueError(NOTE_NOT_FOUND.format(note_id)) from exc
@@ -1039,22 +1046,20 @@ def ac_update_note_fields(col: Collection, note_id: Any, fields: Any,
 
 @as_query_op
 def notes_mod_times(col: Collection, note_ids: Sequence[int]) -> List[Dict[str, Any]]:
-    # One indexed read for the whole batch - the old loop deserialized every
-    # note's full field blob to report a single integer per id.
     ints = [int(n) for n in note_ids]
     mods: Dict[int, int] = {}
     if ints:
         for nid, mod in col.db.all(
-                "select id, mod from notes where id in ("
-                + ",".join(str(i) for i in ints) + ")"):
+            "select id, mod from notes where id in (" + ",".join(str(i) for i in ints) + ")"
+        ):
             mods[int(nid)] = int(mod or 0)
     return [{"noteId": n, "mod": mods.get(n)} for n in ints]
 
 
 def profile_name() -> str:
-    """Current profile name (notesInfo reports it)."""
     try:
         from aqt import mw
+
         return mw.pm.name
     except Exception:
         return ""

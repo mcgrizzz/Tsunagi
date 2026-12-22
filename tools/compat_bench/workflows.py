@@ -1,12 +1,21 @@
 """Related-data workflows: compare the same answers across different API calls."""
+
 from __future__ import annotations
 
 from copy import deepcopy
 
 from .workloads import digest, note_spec
 
-KINDS = {"model_fields", "model_fields_multi", "duplicate_ids", "duplicate_ids_multi",
-         "duplicate_mixed_multi", "duplicate_status", "duplicate_mixed_status", "save_card_ids"}
+KINDS = {
+    "model_fields",
+    "model_fields_multi",
+    "duplicate_ids",
+    "duplicate_ids_multi",
+    "duplicate_mixed_multi",
+    "duplicate_status",
+    "duplicate_mixed_status",
+    "save_card_ids",
+}
 
 
 def seed_collection(col, case):
@@ -53,7 +62,11 @@ class Workflow:
 
     @staticmethod
     def native_note(note):
-        native = {("note_type_name" if k == "modelName" else k): v for k, v in note.items() if k != "options"}
+        native = {
+            ("note_type_name" if k == "modelName" else k): v
+            for k, v in note.items()
+            if k != "options"
+        }
         return {**native, **note["options"]}
 
     def run(self, request):
@@ -64,36 +77,57 @@ class Workflow:
                 assert page["next_cursor"] is None
                 return page["items"]
             models = request("modelNamesAndIds", {})
-            fields = call_actions(request, [
-                {"action": "modelFieldNames", "params": {"modelName": name}} for name in models
-            ], kind.endswith("_multi"))
-            return [{"id": mid, "name": name, "fields": names}
-                    for (name, mid), names in zip(models.items(), fields)]
+            fields = call_actions(
+                request,
+                [{"action": "modelFieldNames", "params": {"modelName": name}} for name in models],
+                kind.endswith("_multi"),
+            )
+            return [
+                {"id": mid, "name": name, "fields": names}
+                for (name, mid), names in zip(models.items(), fields, strict=True)
+            ]
         if kind.startswith("duplicate"):
             status_only = kind.endswith("_status")
             if self.native:
                 path = "/v1/notes:check" + ("" if status_only else "?include=duplicate_ids")
-                return request.native("POST", path, [self.native_note(note) for note in self.notes])["results"]
+                return request.native(
+                    "POST", path, [self.native_note(note) for note in self.notes]
+                )["results"]
             checks = request("canAddNotesWithErrorDetail", {"notes": self.notes})
             assert len(checks) == len(self.notes)
             duplicates = []
             result = []
             for i, check in enumerate(checks):
                 error = check.get("error")
-                assert error is None or error == "cannot create note because it is a duplicate", check
+                assert error is None or error == "cannot create note because it is a duplicate", (
+                    check
+                )
                 if error:
                     duplicates.append(i)
-                result.append({"index": i, "can_add": check["canAdd"],
-                               "state": "duplicate" if error else "normal", "duplicate_note_ids": []})
+                result.append(
+                    {
+                        "index": i,
+                        "can_add": check["canAdd"],
+                        "state": "duplicate" if error else "normal",
+                        "duplicate_note_ids": [],
+                    }
+                )
             if status_only:
                 for row in result:
                     row["duplicate_note_ids"] = None
                 return result
-            matches = call_actions(request, [
-                {"action": "findNotes", "params": {"query": f"note:Basic Front:re:^bulk-benchmark-{i}$"}}
-                for i in duplicates
-            ], kind.endswith("_multi"))
-            for i, ids in zip(duplicates, matches):
+            matches = call_actions(
+                request,
+                [
+                    {
+                        "action": "findNotes",
+                        "params": {"query": f"note:Basic Front:re:^bulk-benchmark-{i}$"},
+                    }
+                    for i in duplicates
+                ],
+                kind.endswith("_multi"),
+            )
+            for i, ids in zip(duplicates, matches, strict=True):
                 result[i]["duplicate_note_ids"] = ids
             return result
         # A single interactive save, with two generated cards. No bulk-write claim.
@@ -109,23 +143,35 @@ class Workflow:
     def verify(self, col, result):
         kind, size = self.case["kind"], self.case["size"]
         if kind.startswith("model_fields"):
-            expected = sorted([{"id": m["id"], "name": m["name"],
-                                "fields": [f["name"] for f in m["flds"]]}
-                               for m in col.models.all()], key=lambda m: m["id"])
+            expected = sorted(
+                [
+                    {"id": m["id"], "name": m["name"], "fields": [f["name"] for f in m["flds"]]}
+                    for m in col.models.all()
+                ],
+                key=lambda m: m["id"],
+            )
             assert len(expected) == size, expected
             assert sorted(result, key=lambda m: m["id"]) == expected
             assert col.note_count() == col.card_count() == 0
             return digest(expected)
         if kind.startswith("duplicate"):
             existing = {col.get_note(nid)["Front"]: nid for nid in col.find_notes("")}
-            assert len(existing) == ((size + 1) // 2 if kind.startswith("duplicate_mixed") else size)
+            assert len(existing) == (
+                (size + 1) // 2 if kind.startswith("duplicate_mixed") else size
+            )
             expected, actual = [], []
             for i, spec in enumerate(self.notes):
                 nid = existing.get(spec["fields"]["Front"])
-                expected.append({"index": i, "can_add": nid is None,
-                                 "state": "normal" if nid is None else "duplicate",
-                                 "duplicate_note_ids": (None if kind.endswith("_status") else
-                                                        [] if nid is None else [nid])})
+                expected.append(
+                    {
+                        "index": i,
+                        "can_add": nid is None,
+                        "state": "normal" if nid is None else "duplicate",
+                        "duplicate_note_ids": (
+                            None if kind.endswith("_status") else [] if nid is None else [nid]
+                        ),
+                    }
+                )
             for row in result:
                 actual.append({key: row[key] for key in expected[0]})
             assert actual == expected

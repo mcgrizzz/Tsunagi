@@ -1,14 +1,3 @@
-"""
-Access requests (6.124): a website or a program asks for access, Anki asks you,
-and if you allow it, it becomes an app in Apps & keys with the role you chose
-and gets its key, once, in the answer.
-
-A website is told apart by its origin, which only a browser can't fake; a
-program by the name it gives, which can't be checked, so the prompt says so.
-Asking again always prompts (anything that can claim a site's origin could
-otherwise collect its key), and allowing gives the requester's app a new key.
-One prompt per requester at a time: requests that arrive meanwhile get its answer.
-"""
 from __future__ import annotations
 
 import secrets
@@ -19,18 +8,17 @@ from urllib.parse import urlsplit
 
 from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS
 
-TIMEOUT = 130.0  # a little over the prompt's own two minutes
+TIMEOUT = 130.0
 
 
 @dataclass(frozen=True)
 class AccessAsk:
-    """What the prompt shows."""
-    origin: Optional[str]              # a website; None for a program
-    name: str                          # the app's name if allowed
-    address: Optional[str]             # another device's address; None on this computer
-    existing: Optional[Tuple[str, str, bool]]  # (app name, role name, on) if it has an app already
-    roles: List[Tuple[str, str]]       # (id, name), every role but No access
-    role: str                          # preselected role id
+    origin: Optional[str]
+    name: str
+    address: Optional[str]
+    existing: Optional[Tuple[str, str, bool]]
+    roles: List[Tuple[str, str]]
+    role: str
 
 
 @dataclass
@@ -59,7 +47,6 @@ def _roles(settings: Any) -> List[Tuple[str, str]]:
 
 
 def _suggested_role(roles: List[Tuple[str, str]], wanted: Optional[str]) -> str:
-    """A role the request suggests, by id or name; Default otherwise."""
     if wanted:
         for rid, name in roles:
             if wanted in (rid, name) or wanted.casefold() == name.casefold():
@@ -76,7 +63,6 @@ def _app_name(origin: Optional[str], name: Optional[str], address: Optional[str]
 
 
 def _existing(apps: List[Dict[str, Any]], origin: Optional[str], name: str) -> Optional[int]:
-    """The requester's app: by origin for a website, by name for a program."""
     for i, app in enumerate(apps):
         if origin and app.get("origin") == origin:
             return i
@@ -93,13 +79,18 @@ def _free_name(apps: List[Dict[str, Any]], name: str, skip: Optional[int]) -> st
     return candidate
 
 
-def request_access(settings: Any, ask: Callable[[AccessAsk], AccessDecision], *,
-                   origin: Optional[str], local: bool, address: Optional[str],
-                   name: Optional[str] = None, role: Optional[str] = None) -> Dict[str, Any]:
-    """The answer for POST /v1/permissions:request: {permission} or, allowed,
-    {permission, key, app, role}."""
+def request_access(
+    settings: Any,
+    ask: Callable[[AccessAsk], AccessDecision],
+    *,
+    origin: Optional[str],
+    local: bool,
+    address: Optional[str],
+    name: Optional[str] = None,
+    role: Optional[str] = None,
+) -> Dict[str, Any]:
     if settings.is_blocked_anki_page(origin):
-        return {"permission": "denied"}  # a card template can't talk you into it
+        return {"permission": "denied"}
     if origin:
         if origin in (settings.get("ankiconnect_ignore_origins") or []):
             return {"permission": "denied"}
@@ -125,29 +116,50 @@ def request_access(settings: Any, ask: Callable[[AccessAsk], AccessDecision], *,
             _pending.pop(requester, None)
 
 
-def _ask_and_apply(settings: Any, ask: Callable[[AccessAsk], AccessDecision], origin: Optional[str],
-                   local: bool, address: Optional[str], app_name: str, role: Optional[str]) -> Dict[str, Any]:
+def _ask_and_apply(
+    settings: Any,
+    ask: Callable[[AccessAsk], AccessDecision],
+    origin: Optional[str],
+    local: bool,
+    address: Optional[str],
+    app_name: str,
+    role: Optional[str],
+) -> Dict[str, Any]:
     apps = [dict(a) for a in settings.get("apps") or [] if isinstance(a, dict)]
     roles = _roles(settings)
     found = _existing(apps, origin, app_name)
     existing = None
     if found is not None:
-        existing = (str(apps[found].get("name")), settings.role(apps[found].get("role"))[0],
-                    apps[found].get("enabled") is not False)
-    decision = ask(AccessAsk(origin=origin, name=app_name, address=None if local else address,
-                             existing=existing, roles=roles, role=_suggested_role(roles, role)))
+        existing = (
+            str(apps[found].get("name")),
+            settings.role(apps[found].get("role"))[0],
+            apps[found].get("enabled") is not False,
+        )
+    decision = ask(
+        AccessAsk(
+            origin=origin,
+            name=app_name,
+            address=None if local else address,
+            existing=existing,
+            roles=roles,
+            role=_suggested_role(roles, role),
+        )
+    )
     if not decision:
         if decision.ignore:
             if origin:
-                settings.update(ankiconnect_ignore_origins=[
-                    *settings.get("ankiconnect_ignore_origins", []), origin])
+                settings.update(
+                    ankiconnect_ignore_origins=[
+                        *settings.get("ankiconnect_ignore_origins", []),
+                        origin,
+                    ]
+                )
             else:
                 settings.update(ignored_programs=[*settings.get("ignored_programs", []), app_name])
         return {"permission": "denied"}
 
     chosen = decision.role if decision.role in {rid for rid, _ in roles} else "default"
     key = secrets.token_urlsafe(24)
-    # Read again: the prompt waited, and settings may have been saved meanwhile.
     apps = [dict(a) for a in settings.get("apps") or [] if isinstance(a, dict)]
     found = _existing(apps, origin, app_name)
     if found is None:
@@ -158,6 +170,11 @@ def _ask_and_apply(settings: Any, ask: Callable[[AccessAsk], AccessDecision], or
     else:
         app = apps[found]
         app.update(key=key, role=chosen)
-        app.pop("enabled", None)  # allowing again turns it back on
+        app.pop("enabled", None)
     settings.update(apps=apps)
-    return {"permission": "granted", "key": key, "app": app["name"], "role": settings.role(chosen)[0]}
+    return {
+        "permission": "granted",
+        "key": key,
+        "app": app["name"],
+        "role": settings.role(chosen)[0],
+    }

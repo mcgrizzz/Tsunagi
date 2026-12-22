@@ -1,8 +1,3 @@
-"""AnkiConnect card actions.
-
-Shared native adapters handle ordinary reads. Compatibility collection operations
-preserve raw arguments, legacy scheduling behavior and upstream error order.
-"""
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -22,6 +17,7 @@ from ....adapters.anki.reviews import (
     current_intervals,
     missing_card_ids,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -30,12 +26,11 @@ class CardsParams(BaseModel):
 
 
 class CardsInfoParams(BaseModel):
-    # The compatibility boundary must not coerce strings, floats or booleans.
     cards: Any = ...
 
 
 class CardsInfoFieldsParams(CardsInfoParams):
-    fields: Any = None  # the record's names to return (AnkiConnect 0a5be02)
+    fields: Any = None
 
 
 class DueParams(BaseModel):
@@ -96,7 +91,7 @@ def ac_setEaseFactors(p: SetEaseFactorsParams) -> List[bool]:
 def ac_suspend(p: SuspendParams) -> bool:
     from ....adapters.anki.compat import suspend_cards_raw
 
-    return suspend_cards_raw(p.cards, p.suspend)
+    return suspend_cards_raw(p.cards, on_or_off(p.suspend, "suspend", null=True))
 
 
 @registry.register("unsuspend", params=CardsInfoParams, permission="write:cards")
@@ -138,8 +133,7 @@ def ac_areDue(p: DueParams) -> List[bool]:
 
 def _refuse_missing(ids: List[int]) -> None:
     # AnkiConnect fails with "list index out of range" on a card that doesn't
-    # exist, and on a card with no review history; that one now gets an answer
-    # from its current state, and this one an error naming it (backlog 6.158).
+    # exist.
     missing = set(missing_card_ids(ids))
     for cid in ids:
         if cid in missing:
@@ -148,19 +142,24 @@ def _refuse_missing(ids: List[int]) -> None:
 
 @registry.register("getIntervals", params=GetIntervalsParams, permission="read:cards")
 def ac_getIntervals(p: GetIntervalsParams) -> List[Any]:
+    complete = on_or_off(p.complete, "complete")
     try:
         ids = raw_id_list(p.cards)
         if any(type(cid) is not int or not 0 <= cid < 2**63 for cid in ids):
             from ....adapters.anki.compat import raw_card_schedule
 
-            return raw_card_schedule(ids, complete=p.complete)
+            return raw_card_schedule(ids, complete=complete)
         histories = card_intervals(ids, True)
-        if p.complete:
+        if complete:
             return histories
         _refuse_missing(ids)
-        now = current_intervals([cid for cid, history in zip(ids, histories) if history == []])
-        return [(history[-1] if history else now[cid]) if isinstance(history, list) else history
-                for cid, history in zip(ids, histories)]
+        now = current_intervals(
+            [cid for cid, history in zip(ids, histories, strict=True) if history == []]
+        )
+        return [
+            (history[-1] if history else now[cid]) if isinstance(history, list) else history
+            for cid, history in zip(ids, histories, strict=True)
+        ]
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
 
@@ -177,15 +176,25 @@ def ac_cardsModTime(p: CardsInfoParams) -> List[Dict[str, Any]]:
     return cards_mod_times(_object_ids(p.cards))
 
 
-# What each name in cardsInfo's record reads - notably NOT retrievability,
-# whose build is a per-card FSRS stats call the response would just discard.
-# left and flags come from raw_left_and_flags.
 _CARDS_INFO_READS = {
-    "cardId": "id", "fields": "fields", "fieldOrder": "template_index",
-    "question": "question", "answer": "answer", "modelName": "note_type_name",
-    "ord": "template_index", "deckName": "deck_name", "css": "css",
-    "factor": "ease_factor", "interval": "interval", "note": "note_id", "type": "type",
-    "queue": "queue", "due": "due", "reps": "reps", "lapses": "lapses", "mod": "modified",
+    "cardId": "id",
+    "fields": "fields",
+    "fieldOrder": "template_index",
+    "question": "question",
+    "answer": "answer",
+    "modelName": "note_type_name",
+    "ord": "template_index",
+    "deckName": "deck_name",
+    "css": "css",
+    "factor": "ease_factor",
+    "interval": "interval",
+    "note": "note_id",
+    "type": "type",
+    "queue": "queue",
+    "due": "due",
+    "reps": "reps",
+    "lapses": "lapses",
+    "mod": "modified",
     "nextReviews": "next_reviews",
 }
 _CARDS_INFO_WANTS = set(_CARDS_INFO_READS.values())
@@ -193,30 +202,33 @@ _CARDS_INFO_WANTS = set(_CARDS_INFO_READS.values())
 
 @registry.register("cardsInfo", params=CardsInfoFieldsParams, permission="read:cards")
 def ac_cardsInfo(p: CardsInfoFieldsParams) -> List[Dict[str, Any]]:
-    if p.fields is not None and not (isinstance(p.fields, list)
-                                     and all(isinstance(name, str) for name in p.fields)):
+    if p.fields is not None and not (
+        isinstance(p.fields, list) and all(isinstance(name, str) for name in p.fields)
+    ):
         raise ValueError("fields must be a list of card record field names.")
     if p.cards is None:
         raise ValueError("'NoneType' object is not iterable")
     ids = _object_ids(p.cards)
-    # `fields` keeps only those names, and what isn't asked for isn't read:
-    # no render, note or next reviews unless a name needs them, as upstream.
     keep = None if p.fields is None else set(p.fields)
-    wants = (_CARDS_INFO_WANTS if keep is None
-             else {"id"} | {_CARDS_INFO_READS[n] for n in keep if n in _CARDS_INFO_READS})
-    # Anki treats get_card(0) as constructing an unsaved card. Upstream catches
-    # its missing-note error and returns an empty object at that input position.
+    wants = (
+        _CARDS_INFO_WANTS
+        if keep is None
+        else {"id"} | {_CARDS_INFO_READS[n] for n in keep if n in _CARDS_INFO_READS}
+    )
+    # Anki treats get_card(0) as constructing an unsaved card.
     by_id = {c.id: c for c in get_cards_by_ids([cid for cid in ids if cid], wants)}
-    raw = (raw_left_and_flags(list(by_id))
-           if by_id and (keep is None or keep & {"left", "flags"}) else {})
+    raw = (
+        raw_left_and_flags(list(by_id))
+        if by_id and (keep is None or keep & {"left", "flags"})
+        else {}
+    )
     out: List[Dict[str, Any]] = []
     for cid in ids:
         card = by_id.get(int(cid))
         if card is None:
-            out.append({})  # keep input/output positions aligned
+            out.append({})
             continue
-        fields = {f.name: {"value": f.value, "order": f.index}
-                  for f in (card.fields or [])}
+        fields = {f.name: {"value": f.value, "order": f.index} for f in (card.fields or [])}
         record = {
             "cardId": card.id,
             "fields": fields,
@@ -283,12 +295,6 @@ def ac_answerCards(p: AnswerCardsParams) -> List[bool]:
 
 @registry.register("setSpecificValueOfCard", permission="write:cards")
 def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
-    """
-    Canonical's return ladder, quirks and all: every input problem is a bare
-    False, success is [True], and a failure while writing is [[False, "err"]].
-    Raw params on purpose - the False branches need type checks, not
-    validation errors.
-    """
     card = params.get("card")
     keys = params.get("keys")
     new_values = params.get("newValues")
@@ -298,13 +304,12 @@ def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
         return False
     if len(new_values) != len(keys):
         return False
-    # Canonical tests `warning_check is False` - literally. A null or 0 slips
-    # past the guard there, so it does here too.
-    if params.get("warning_check", False) is False:
+    if not on_or_off(params.get("warning_check"), "warning_check"):
         if any(key in RISKY_CARD_COLUMNS for key in keys):
             return False
     try:
-        set_card_values(card, dict(zip(keys, new_values)))
+        set_card_values(card, dict(zip(keys, new_values, strict=True)))
+        # AnkiConnect's shapes: [True], or [[False, "err"]] for a failure while writing.
         return [True]
     except Exception as e:
         return [[False, str(e)]]

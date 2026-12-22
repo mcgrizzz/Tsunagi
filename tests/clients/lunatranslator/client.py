@@ -4,7 +4,7 @@ CLIENT = {
     "name": "LunaTranslator",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "Visual novel translator; adds looked-up words",
-    "kind": "mining",   # its heading on the site: mining, sync or other
+    "kind": "mining",  # its heading on the site: mining, sync or other
     "needs": ("0.7.5", "for all of its requests (it sends them as GET)"),
     "repo": "https://github.com/HIllya51/LunaTranslator",
     "commit": "1cafa7b",
@@ -16,7 +16,7 @@ CLIENT = {
     ],
     "uses": "requests.get with a JSON body, version 6, params always sent (ankiconnect.py invoke)",
     "notes": "Needs exactly the two keys result and error; matches 'Model name already exists' "
-             "and 'cannot create note because it is a duplicate' exactly.",
+    "and 'cannot create note because it is a duplicate' exactly.",
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "GET"}

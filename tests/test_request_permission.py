@@ -1,10 +1,3 @@
-"""
-Dispatcher-level tests for the compat key/origin gate and requestPermission.
-The Qt dialog is replaced by an injected fake; no aqt involved.
-
-All calls here use version 6, so successful replies are {"result","error"}
-envelopes (version semantics themselves are covered in test_compat_dispatcher).
-"""
 import pytest
 from access import key_required
 from fastapi import FastAPI, Request
@@ -21,18 +14,12 @@ from tsunagi.http.compat.registry import registry
 ORIGIN = "https://allowed.test"
 OTHER = "https://unknown.test"
 
+
 @pytest.fixture(autouse=True, scope="module")
 def _test_echo_action():
-    """
-    A stand-in action for the gate tests, added for this module only.
-
-    It used to be registered at import and left there, which leaked a
-    non-existent action into the global registry - test_parity_doc.py then saw
-    'testEcho' as implemented and failed depending on test order.
-    """
     registry.register("testEcho", permission="public")(lambda params: {"echo": params or None})
     yield
-    registry._handlers.pop("testEcho", None)   # our mess, our cleanup
+    registry._handlers.pop("testEcho", None)
     registry._permissions.pop("testEcho", None)
 
 
@@ -72,7 +59,6 @@ class TestRequestPermission:
         assert not s.is_origin_allowed(OTHER)
 
     def test_works_even_when_key_configured_and_absent(self):
-        # requestPermission is exempt from the key gate
         resp = rpc("requestPermission", Settings(key_required("k")))
         assert resp["error"] is None
         assert resp["result"]["permission"] == "granted"
@@ -99,11 +85,7 @@ class TestKeyGate:
 
 
 class TestOriginGate:
-    """
-    Origin enforcement is HTTP-layer (403), matching AnkiConnect - see
-    origin_allowed_for. The dispatcher itself no longer inspects origins
-    except for requestPermission.
-    """
+    """Origin enforcement is HTTP-layer (403), matching AnkiConnect"""
 
     def test_no_origin_allowed(self):
         assert origin_allowed_for("testEcho", None, Settings({"cors_allowlist": []}))
@@ -121,8 +103,6 @@ class TestOriginGate:
 
 
 class TestEnvelopeOverHttp:
-    """One pass through real endpoint wiring: HTTP 200 + JSON envelope."""
-
     @pytest.fixture()
     def client(self):
         s = Settings({**key_required("k"), "cors_allowlist": []})
@@ -131,8 +111,10 @@ class TestEnvelopeOverHttp:
         @app.post("/")
         def endpoint(body: dict, request: Request):
             return handle_ankiconnect_rpc(
-                body, origin=request.headers.get("origin"),
-                settings=s, ask_permission=lambda o: False,
+                body,
+                origin=request.headers.get("origin"),
+                settings=s,
+                ask_permission=lambda o: False,
             )
 
         return TestClient(app)
@@ -143,7 +125,8 @@ class TestEnvelopeOverHttp:
         assert resp.json() == {"result": None, "error": API_KEY_ERROR}
 
     def test_request_permission_denied_envelope(self, client):
-        resp = client.post("/", json={"action": "requestPermission", "version": 6},
-                           headers={"Origin": OTHER})
+        resp = client.post(
+            "/", json={"action": "requestPermission", "version": 6}, headers={"Origin": OTHER}
+        )
         assert resp.status_code == 200
         assert resp.json() == {"result": {"permission": "denied"}, "error": None}

@@ -1,4 +1,3 @@
-"""Typing is omitted without losing API writes or other collection changes."""
 from types import SimpleNamespace
 
 import pytest
@@ -43,10 +42,14 @@ def test_typing_filter_does_not_hide_other_operations(stream, extra):
 
 
 def test_unknown_future_changes_are_not_silenced():
-    changes = SimpleNamespace(note=True, note_text=True, future_change=True,
-                              DESCRIPTOR=SimpleNamespace(fields=[
-                                  SimpleNamespace(name=name)
-                                  for name in ("note", "note_text", "future_change")]))
+    changes = SimpleNamespace(
+        note=True,
+        note_text=True,
+        future_change=True,
+        DESCRIPTOR=SimpleNamespace(
+            fields=[SimpleNamespace(name=name) for name in ("note", "note_text", "future_change")]
+        ),
+    )
     assert not events.is_ui_text_update(changes, object())
 
 
@@ -61,7 +64,6 @@ def test_real_note_edit_is_omitted_but_create_delete_and_undo_remain(col, stream
     edited = col.update_note(note)
     events.dispatch_op(getattr(edited, "changes", edited), object())
     assert broker.drain(token) == []
-    # An API edit with identical Anki flags must still be visible immediately.
     events.dispatch_op(getattr(edited, "changes", edited), events.ApiOp())
     assert len(broker.drain(token)) == 1
     removed = col.remove_notes([note.id])

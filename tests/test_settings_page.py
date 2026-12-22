@@ -1,4 +1,3 @@
-"""The settings page's Python side: page state, draft -> config, and the bridge."""
 import json
 from types import SimpleNamespace
 
@@ -6,6 +5,7 @@ import pytest
 
 from tsunagi.adapters import settings_page as page
 from tsunagi.adapters.config import DEFAULTS, _migrate
+from tsunagi.adapters.settings import Settings
 from tsunagi.shared.permissions import PERMISSIONS, PUBLIC
 
 
@@ -14,7 +14,6 @@ def fresh():
 
 
 def draft_of(cfg):
-    """What the page sends back when nothing was edited."""
     return page.page_draft(page.page_state(cfg, {}))
 
 
@@ -47,20 +46,32 @@ def test_apps_rows_and_roles_are_saved():
 def test_turning_an_app_off_is_saved_and_shown():
     cfg = fresh()
     draft = draft_of(cfg)
-    draft["apps"] = [{"name": "On", "key": "a" * 32, "role": "default", "enabled": True},
-                     {"name": "Off", "key": "b" * 32, "role": "read_only", "enabled": False}]
+    draft["apps"] = [
+        {"name": "On", "key": "a" * 32, "role": "default", "enabled": True},
+        {"name": "Off", "key": "b" * 32, "role": "read_only", "enabled": False},
+    ]
     new_cfg, _, errors = page.config_from_page(cfg, draft)
     assert errors == []
-    assert new_cfg["apps"] == [{"name": "On", "key": "a" * 32, "role": "default"},
-                               {"name": "Off", "key": "b" * 32, "role": "read_only", "enabled": False}]
+    assert new_cfg["apps"] == [
+        {"name": "On", "key": "a" * 32, "role": "default"},
+        {"name": "Off", "key": "b" * 32, "role": "read_only", "enabled": False},
+    ]
     assert [a["enabled"] for a in page.page_state(new_cfg, {})["apps"]] == [True, False]
 
 
 def test_a_website_apps_origin_survives_saving():
-    """6.124: the origin is what lets the site in; saving must not drop it."""
-    cfg = {**fresh(), "apps": [{"name": "site.test", "key": "s" * 32, "role": "read_only",
-                                "origin": "https://site.test"},
-                               {"name": "Yomitan", "key": "y" * 32, "role": "default"}]}
+    cfg = {
+        **fresh(),
+        "apps": [
+            {
+                "name": "site.test",
+                "key": "s" * 32,
+                "role": "read_only",
+                "origin": "https://site.test",
+            },
+            {"name": "Yomitan", "key": "y" * 32, "role": "default"},
+        ],
+    }
     state = page.page_state(cfg, {})
     assert [a["origin"] for a in state["apps"]] == ["https://site.test", ""]
     new_cfg, _, errors = page.config_from_page(cfg, page.page_draft(state))
@@ -74,10 +85,11 @@ def test_only_edited_built_ins_are_stored_and_reset_removes_them():
     default["grants"] = [g for g in default["grants"] if g != "manage"]
     edited, _, _ = page.config_from_page(cfg, draft)
     assert edited["roles"]["default"]["grants"] == sorted(
-        {"read", "write", "gui", "sync", "events:changes"})
+        {"read", "write", "gui", "sync", "events:changes"}
+    )
     state = page.page_state(edited, {})
     row = next(g for g in state["roles"] if g["id"] == "default")
-    assert row["default"]["grants"] != row["grants"]  # the page offers Reset
+    assert row["default"]["grants"] != row["grants"]
     reset, _, _ = page.config_from_page(edited, draft_of(cfg))
     assert reset["roles"] == {}
 
@@ -97,7 +109,6 @@ def test_default_shows_its_approved_add_on_actions_and_keeps_them_when_edited():
     row = next(g for g in state["roles"] if g["id"] == "default")
     assert "addon:fsrs_helper/easy_days" in row["grants"]
     assert "addon:fsrs_helper/wipe" not in row["grants"]
-    # The page adds its draft's approvals to this itself (settings.js defaultOf).
     assert not any(g.startswith("addon:") for g in row["default"]["grants"])
     assert state["addon_enabled"] == cfg["addon_enabled"]
     draft = draft_of(cfg)
@@ -112,11 +123,11 @@ def test_approvals_are_saved_and_default_stays_unedited():
     draft = draft_of(cfg)
     draft["addon_enabled"] = {"fsrs_helper/easy_days": "undoable"}
     default = next(g for g in draft["roles"] if g["id"] == "default")
-    default["grants"].append("addon:fsrs_helper/easy_days")  # what approving does on the page
+    default["grants"].append("addon:fsrs_helper/easy_days")
     new_cfg, _, errors = page.config_from_page(cfg, draft)
     assert errors == []
     assert new_cfg["addon_enabled"] == {"fsrs_helper/easy_days": "undoable"}
-    assert new_cfg["roles"] == {}  # Default is still at its defaults
+    assert new_cfg["roles"] == {}
 
 
 @pytest.mark.parametrize("approvals", [{"fsrs_helper/easy_days": "read"}, {"no slash": "undoable"}])
@@ -131,23 +142,49 @@ def test_invalid_approvals_are_refused(approvals):
 def test_the_page_lists_providers_and_their_actions():
     providers = {p["id"]: p for p in page.providers_for_page()}
     fsrs = providers["fsrs_helper"]
-    assert fsrs["unsupported"]  # no FSRS Helper in the headless suite
+    assert fsrs["unsupported"]
     assert {a["key"]: a["impact"] for a in fsrs["actions"]}["fsrs_helper/easy_dates"] == "read"
 
 
-@pytest.mark.parametrize("change, message", [
-    (lambda d: d["apps"].append({"name": "", "key": "x" * 20, "role": "default"}), "needs a name"),
-    (lambda d: d["apps"].extend([{"name": "A", "key": "x" * 20, "role": "default"},
-                                 {"name": "A", "key": "y" * 20, "role": "default"}]), "same name"),
-    (lambda d: d["apps"].extend([{"name": "A", "key": "x" * 20, "role": "default"},
-                                 {"name": "B", "key": "x" * 20, "role": "default"}]), "same key"),
-    (lambda d: d["apps"].append({"name": "A", "key": "", "role": "default"}), "needs a key"),
-    (lambda d: d["apps"].append({"name": "A", "key": "x" * 20, "role": "gone"}), "does not exist"),
-    (lambda d: d["roles"].pop(), "cannot be deleted"),
-    (lambda d: d["roles"].append({"id": "Bad Id", "name": "X", "grants": []}), "may only use"),
-    (lambda d: d["roles"].append({"id": "x", "name": "X", "grants": ["root"]}), "unknown permission"),
-    (lambda d: d.update(no_key_remote_role="default"), "Confirm that other devices"),
-])
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (
+            lambda d: d["apps"].append({"name": "", "key": "x" * 20, "role": "default"}),
+            "needs a name",
+        ),
+        (
+            lambda d: d["apps"].extend(
+                [
+                    {"name": "A", "key": "x" * 20, "role": "default"},
+                    {"name": "A", "key": "y" * 20, "role": "default"},
+                ]
+            ),
+            "same name",
+        ),
+        (
+            lambda d: d["apps"].extend(
+                [
+                    {"name": "A", "key": "x" * 20, "role": "default"},
+                    {"name": "B", "key": "x" * 20, "role": "default"},
+                ]
+            ),
+            "same key",
+        ),
+        (lambda d: d["apps"].append({"name": "A", "key": "", "role": "default"}), "needs a key"),
+        (
+            lambda d: d["apps"].append({"name": "A", "key": "x" * 20, "role": "gone"}),
+            "does not exist",
+        ),
+        (lambda d: d["roles"].pop(), "cannot be deleted"),
+        (lambda d: d["roles"].append({"id": "Bad Id", "name": "X", "grants": []}), "may only use"),
+        (
+            lambda d: d["roles"].append({"id": "x", "name": "X", "grants": ["root"]}),
+            "unknown permission",
+        ),
+        (lambda d: d.update(no_key_remote_role="default"), "Confirm that other devices"),
+    ],
+)
 def test_invalid_drafts_are_refused(change, message):
     cfg = fresh()
     draft = draft_of(cfg)
@@ -160,10 +197,12 @@ def test_invalid_drafts_are_refused(change, message):
 def test_app_errors_name_the_app_and_point_at_its_field():
     cfg = fresh()
     draft = draft_of(cfg)
-    draft["apps"] = [{"name": "A", "key": "x" * 20, "role": "default"},
-                     {"name": " ", "key": "y" * 20, "role": "default"},
-                     {"name": "A", "key": "", "role": "default"},
-                     {"name": "B", "key": "x" * 20, "role": "default"}]
+    draft["apps"] = [
+        {"name": "A", "key": "x" * 20, "role": "default"},
+        {"name": " ", "key": "y" * 20, "role": "default"},
+        {"name": "A", "key": "", "role": "default"},
+        {"name": "B", "key": "x" * 20, "role": "default"},
+    ]
     _, _, errors = page.config_from_page(cfg, draft)
     assert [(str(e), e.page, e.field) for e in errors] == [
         ("An app needs a name.", "apps", "app-name-1"),
@@ -178,7 +217,6 @@ def test_opening_other_devices_needs_confirmation_once():
     draft = {**draft_of(cfg), "no_key_remote_role": "read_only", "confirm_remote": True}
     new_cfg, _, errors = page.config_from_page(cfg, draft)
     assert errors == [] and new_cfg["no_key_remote_role"] == "read_only"
-    # Saving again without changing it needs no new confirmation.
     assert page.config_from_page(new_cfg, draft_of(new_cfg))[2] == []
 
 
@@ -206,9 +244,12 @@ class FakeManager:
 def bridge(cfg=None, ankiconnect=None):
     events = []
     mw = SimpleNamespace(addonManager=FakeManager(cfg or fresh(), ankiconnect))
-    b = page.SettingsBridge(mw, restart=lambda enabled: events.append(("restart", enabled)),
-                            close=lambda: events.append("close"),
-                            copy=lambda text: events.append(("copy", text)))
+    b = page.SettingsBridge(
+        mw,
+        restart=lambda enabled: events.append(("restart", enabled)),
+        close=lambda: events.append("close"),
+        copy=lambda text: events.append(("copy", text)),
+    )
     return b, events
 
 
@@ -229,8 +270,8 @@ def test_bridge_state_new_key_copy_and_close():
     assert len(cmd(b, "new_key")) == 32
     cmd(b, "copy", "abc")
     cmd(b, "dirty", True)
-    assert b.dirty is True  # X or Esc now asks first
-    cmd(b, "close")  # Discard in that prompt
+    assert b.dirty is True
+    cmd(b, "close")
     assert events == [("copy", "abc"), "close"] and b.dirty is False
 
 
@@ -248,18 +289,18 @@ def test_bridge_save_applies_and_stays_open(monkeypatch):
 
     def save_settings(mw, cfg, disable_ankiconnect=False):
         saved.append((cfg, disable_ankiconnect))
-        mw.addonManager.cfg = cfg  # what writing the config does
+        mw.addonManager.cfg = cfg
+
     monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings", save_settings)
     draft = draft_of(fresh())
     draft["apps"] = [{"name": "Phone", "key": "p" * 32, "role": "read_only"}]
     res = cmd(b, "save", draft)
-    assert res["ok"] and res["cfg"]["apps"][0]["name"] == "Phone"  # the page's new baseline
+    assert res["ok"] and res["cfg"]["apps"][0]["name"] == "Phone"
     assert saved[0][0]["apps"][0]["name"] == "Phone" and saved[0][1] is False
-    assert events == []  # stays open; no server-level change, so no restart
+    assert events == []
 
 
 def test_bridge_state_carries_what_the_page_edits_as_cfg():
-    # Kiso's shell keeps state.cfg as the page's saved and draft config.
     b, _ = bridge()
     state = cmd(b, "state")
     assert state["cfg"] == page.page_draft(state) == draft_of(fresh())
@@ -268,10 +309,12 @@ def test_bridge_state_carries_what_the_page_edits_as_cfg():
 def test_bridge_save_failure_is_an_error_kiso_can_show(monkeypatch):
     def fail(*a, **k):
         raise OSError("disk full")
+
     monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings", fail)
     b, _ = bridge()
     assert cmd(b, "save", draft_of(fresh()))["errors"] == [
-        {"message": "Could not save settings: disk full", "page": None, "field": None}]
+        {"message": "Could not save settings: disk full", "page": None, "field": None}
+    ]
 
 
 def test_bridge_save_restarts_the_server_for_server_keys(monkeypatch):
@@ -284,30 +327,42 @@ def test_bridge_save_restarts_the_server_for_server_keys(monkeypatch):
 
 
 def test_bridge_save_errors_keep_the_page_open(monkeypatch):
-    monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings",
-                        lambda *a, **k: pytest.fail("must not save"))
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings",
+        lambda *a, **k: pytest.fail("must not save"),
+    )
     b, events = bridge()
     draft = {**draft_of(fresh()), "no_key_remote_role": "everything"}
     errors = cmd(b, "save", draft)["errors"]
-    # Each error says where to fix it, so the page can take the user there.
-    assert {"message": "Confirm that other devices may connect without a key.",
-            "page": "nokey", "field": "confirmRemote"} in errors
+    assert {
+        "message": "Confirm that other devices may connect without a key.",
+        "page": "nokey",
+        "field": "confirmRemote",
+    } in errors
     assert events == []
 
 
 def test_bridge_previews_the_ankiconnect_takeover():
     ac = {"apiKey": "from-ac", "webBindPort": 8765, "webCorsOriginList": ["http://new"]}
     b, _ = bridge(ankiconnect=ac)
-    assert cmd(b, "takeover_preview") == {"port_from": 7777, "port": 8765, "key": "new",
-                                          "new_origins": ["http://new"], "enabled": False}
+    assert cmd(b, "takeover_preview") == {
+        "port_from": 7777,
+        "port": 8765,
+        "key": "new",
+        "new_origins": ["http://new"],
+        "enabled": False,
+        "network_host": None,
+    }
     assert cmd(bridge(ankiconnect={"webBindPort": 8765})[0], "takeover_preview")["key"] == "none"
     assert "error" in cmd(bridge()[0], "takeover_preview")
 
 
 def test_bridge_takeover_hands_over_the_saved_config(monkeypatch):
     handovers = []
-    monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings",
-                        lambda mw, cfg, **kw: handovers.append((cfg, kw)))
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings",
+        lambda mw, cfg, **kw: handovers.append((cfg, kw)),
+    )
     ac = {"apiKey": "from-ac", "webBindPort": 8765, "webCorsOriginList": ["http://new"]}
     b, events = bridge(ankiconnect=ac)
     res = cmd(b, "takeover")
@@ -317,9 +372,69 @@ def test_bridge_takeover_hands_over_the_saved_config(monkeypatch):
     assert res["ok"] and res["state"]["values"] and events == [("restart", True)]
 
 
+@pytest.mark.parametrize(
+    ("address", "own_host", "offered"),
+    [
+        ("0.0.0.0", "127.0.0.1", "0.0.0.0"),
+        ("", "127.0.0.1", "0.0.0.0"),
+        ("192.168.1.5", "127.0.0.1", "192.168.1.5"),
+        ("127.0.0.1", "127.0.0.1", None),
+        ("localhost", "127.0.0.1", None),
+        (None, "127.0.0.1", None),
+        ("0.0.0.0", "0.0.0.0", None),
+    ],
+)
+def test_takeover_asks_about_other_devices_only_when_they_would_lose_access(
+    address, own_host, offered
+):
+    b, _ = bridge(ankiconnect={"webBindAddress": address}, cfg={**fresh(), "host": own_host})
+    assert cmd(b, "takeover_preview")["network_host"] == offered
+
+
+@pytest.mark.parametrize("ac_key", [None, "from-ac"])
+@pytest.mark.parametrize("allow", [False, True])
+def test_takeover_applies_the_choice_about_other_devices(monkeypatch, ac_key, allow):
+    saved = []
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda mw, cfg, **kw: saved.append(cfg)
+    )
+    b, _ = bridge(ankiconnect={"webBindAddress": "", "apiKey": ac_key})
+    new_key = cmd(b, "takeover", allow)["new_key"]
+    [cfg] = saved
+    assert cfg["host"] == ("0.0.0.0" if allow else "127.0.0.1")
+    assert bool(new_key) is (allow and ac_key is None)
+    assert cfg["no_key_remote_role"] == "none"
+
+    caller = Settings(cfg).resolve_caller
+    assert not caller(None, local=False).grants
+    if allow:
+        assert "write" in caller(ac_key or new_key, local=False).grants
+
+
+def test_taking_over_again_replaces_the_key_for_other_devices(monkeypatch):
+    saved = []
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda mw, cfg, **kw: saved.append(cfg)
+    )
+    old = {"name": "Other devices key", "key": "old", "role": "default"}
+    b, _ = bridge(ankiconnect={"webBindAddress": "0.0.0.0"}, cfg={**fresh(), "apps": [old]})
+    new_key = cmd(b, "takeover", True)["new_key"]
+    assert saved[0]["apps"] == [{**old, "key": new_key}]
+
+
+def test_takeover_without_the_needed_choice_changes_nothing(monkeypatch):
+    monkeypatch.setattr(
+        "tsunagi.adapters.settings_dialog.save_settings", lambda *a, **k: pytest.fail("saved")
+    )
+    b, events = bridge(ankiconnect={"webBindAddress": "0.0.0.0"})
+    assert "Choose who" in cmd(b, "takeover")["error"]
+    assert events == []
+
+
 def test_bridge_takeover_failure_is_reported(monkeypatch):
     def fail(*a, **k):
         raise ValueError("Port 8765 is still in use.")
+
     monkeypatch.setattr("tsunagi.adapters.settings_dialog.save_settings", fail)
     b, events = bridge(ankiconnect={"webBindPort": 8765})
     assert "Port 8765 is still in use." in cmd(b, "takeover")["error"]
@@ -330,12 +445,15 @@ def test_state_offers_the_takeover_once():
     mw = SimpleNamespace(addonManager=FakeManager(fresh()))
     b = page.SettingsBridge(mw, restart=print, close=print, copy=print, offer_takeover=True)
     assert cmd(b, "state")["offer_takeover"] is True
-    assert cmd(b, "state")["offer_takeover"] is False  # a Save reloads state; no second offer
+    assert cmd(b, "state")["offer_takeover"] is False
 
 
 def test_state_carries_defaults_and_restoring_keeps_import_history():
-    cfg = {**fresh(), "apps": [{"name": "A", "key": "a" * 20, "role": "default"}],
-           "ankiconnect_imported_at": "2026-09-01T12:00:00+00:00"}
+    cfg = {
+        **fresh(),
+        "apps": [{"name": "A", "key": "a" * 20, "role": "default"}],
+        "ankiconnect_imported_at": "2026-09-01T12:00:00+00:00",
+    }
     b, _ = bridge(cfg)
     state = cmd(b, "state")
     assert state["apps"] and state["defaults"]["apps"] == []
@@ -348,7 +466,7 @@ def test_page_assets_are_inlined():
     html = page._page_html()
     assert "/*STYLE*/" not in html and "/*SCRIPT*/" not in html
     assert "pycmd(" in html and "--t-canvas" in html
-    assert DEFAULTS["gates"]  # the page renders at least the server switches
+    assert DEFAULTS["gates"]
 
 
 def test_server_field_errors_point_at_their_field():
@@ -357,7 +475,10 @@ def test_server_field_errors_point_at_their_field():
     draft["values"]["host"] = " "
     draft["values"]["op_timeout_seconds"] = 0
     _, _, errors = page.config_from_page(cfg, draft)
-    assert [(e.page, e.field) for e in errors] == [("server", "host"), ("server", "op_timeout_seconds")]
+    assert [(e.page, e.field) for e in errors] == [
+        ("server", "host"),
+        ("server", "op_timeout_seconds"),
+    ]
 
 
 def test_other_host_names_must_be_bare_host_names():
@@ -381,12 +502,15 @@ def test_bridge_reads_and_clears_the_request_log():
     res = cmd(b, "requests", {"client": "app:Yomitan", "failed": True, "text": ""})
     assert [e["path"] for e in res["entries"]] == ["/v1/notes"]
     assert [(c["label"], c["requests"], c["failed"]) for c in res["clients"]] == [("Yomitan", 2, 1)]
-    assert len(cmd(b, "requests")["entries"]) == 2  # no filters
+    assert len(cmd(b, "requests")["entries"]) == 2
     assert cmd(b, "clear_requests") is True and request_log.clients() == []
 
 
 def test_saved_approvals_with_an_old_impact_show_disabled_and_do_not_block_save():
-    cfg = {**fresh(), "addon_enabled": {"fsrs_helper/easy_days": "normal", "fsrs_helper/reschedule": "undoable"}}
+    cfg = {
+        **fresh(),
+        "addon_enabled": {"fsrs_helper/easy_days": "normal", "fsrs_helper/reschedule": "undoable"},
+    }
     assert page.page_state(cfg, {})["addon_enabled"] == {"fsrs_helper/reschedule": "undoable"}
     new_cfg, _, errors = page.config_from_page(cfg, draft_of(cfg))
     assert errors == [] and new_cfg["addon_enabled"] == {"fsrs_helper/reschedule": "undoable"}

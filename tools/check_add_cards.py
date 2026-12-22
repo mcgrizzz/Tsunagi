@@ -19,7 +19,10 @@ def check_add_cards(app, screenshot):
 
     gui = tsunagi("adapters.anki.gui")
     actions = tsunagi("http.compat.actions.gui")
-    GuiAddCardsParams, GuiAddNoteSetDataParams = actions.GuiAddCardsParams, actions.GuiAddNoteSetDataParams
+    GuiAddCardsParams, GuiAddNoteSetDataParams = (
+        actions.GuiAddCardsParams,
+        actions.GuiAddNoteSetDataParams,
+    )
     ac_guiAddCards, ac_guiAddNoteSetData = actions.ac_guiAddCards, actions.ac_guiAddNoteSetData
 
     col = aqt.mw.col
@@ -114,11 +117,8 @@ def check_add_cards(app, screenshot):
 
     wait(lambda: discard_prompt() is not None)
     prompt = discard_prompt()
-    # First exercise Keep Editing: refill must not discard the current draft.
     keep = next(
-        b
-        for b in prompt.buttons()
-        if prompt.buttonRole(b) == QMessageBox.ButtonRole.RejectRole
+        b for b in prompt.buttons() if prompt.buttonRole(b) == QMessageBox.ButtonRole.RejectRole
     )
     keep.click()
     wait(lambda: sip.isdeleted(prompt) or not prompt.isVisible())
@@ -149,10 +149,7 @@ def check_add_cards(app, screenshot):
     reopened.closeWithCallback(lambda: closed.append(True))
     wait(lambda: bool(closed))
     assert not gui.add_note_dialog_open()
-    assert (
-        ac_guiAddNoteSetData(GuiAddNoteSetDataParams(note=None))
-        == gui.ADD_DIALOG_CLOSED
-    )
+    assert ac_guiAddNoteSetData(GuiAddNoteSetDataParams(note=None)) == gui.ADD_DIALOG_CLOSED
     print("PASS clean close and closed-dialog response", flush=True)
 
 

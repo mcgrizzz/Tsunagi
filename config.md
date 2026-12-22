@@ -72,11 +72,21 @@ When AnkiConnect is installed, the Server page shows whether it's on, with
 Tsunagi starts with AnkiConnect installed, the settings window opens with the
 same offer. It lists what will change; **Take over** then copies AnkiConnect's
 port, key and allowed websites, turns AnkiConnect off and restarts Tsunagi on
-that port, so your tools keep working unchanged.
+that port. Tools on this computer that connect to `127.0.0.1` or `localhost`
+keep working unchanged.
 
 - AnkiConnect's key becomes the app **AnkiConnect key**. An empty key doesn't
   replace one you have.
 - Websites are added to yours; none are removed.
+- **Other devices.** If AnkiConnect let other devices connect
+  (`webBindAddress`), you choose whether Tsunagi does too. They need a key:
+  AnkiConnect's, or one Tsunagi creates if it had none. If you took over
+  before Tsunagi asked this, set **Host** to `0.0.0.0` and give each device a
+  key in **Apps & keys**.
+- **A tool on another device that can't send a key**, such as LinguaCafe, needs
+  a role for **Other devices** under [requests without a key](#requests-without-a-key).
+  That lets in everyone who can reach the port. LinguaCafe also needs
+  `host.docker.internal` under **Other host names**.
 - If the port is still taken, nothing changes and AnkiConnect keeps running.
 - If Tsunagi can't turn this AnkiConnect version off itself, it says so:
   disable AnkiConnect in **Tools → Add-ons**, restart Anki, then take over.
@@ -133,7 +143,8 @@ allowing gives it a new key.
   addressed to `127.0.0.1`, `localhost` or `[::1]`, with no proxy in between.
 - Set this computer to **No access** to make every tool use a key.
 - Anything other than **No access** for other devices lets anyone who can
-  reach the port in without a key; the page asks you to confirm.
+  reach the port in without a key; the page says what they could do and asks
+  you to confirm. If the tool only looks things up, choose **Read-only**.
 - A request without a key whose role is No access gets 401 (AnkiConnect:
   `"valid api key must be provided"`).
 

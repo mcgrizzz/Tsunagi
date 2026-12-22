@@ -26,7 +26,6 @@ html, body { height: 100%; margin: 0; }
 body { background: var(--t-canvas); color: var(--t-fg); font-size: 13.5px; line-height: 1.4; overflow: hidden; }
 #shell { display: grid; grid-template-columns: 232px 1fr; height: calc(100% - 52px); }
 
-/* Navigation */
 #nav { display: flex; flex-direction: column; gap: 0; border-right: 1px solid var(--t-border); padding: 12px 10px; overflow: hidden; }
 #nav .spacer { flex: 1; }
 #nav button {
@@ -42,7 +41,6 @@ body { background: var(--t-canvas); color: var(--t-fg); font-size: 13.5px; line-
 #nav .dot { font-weight: 700; color: var(--t-link); }
 #nav button[aria-current="true"] .dot { color: var(--t-accent-fg); }
 
-/* Page */
 main { overflow-y: auto; padding: 16px 20px 24px; }
 /* The title keeps a readable width; the actions wrap below it when both don't fit. */
 .page-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; margin: 0 0 12px; }
@@ -79,7 +77,6 @@ h2 { font-size: 13.5px; margin: 0 0 8px; }
 .grid4 .cell label { display: block; font-size: 12px; color: var(--t-muted); margin-bottom: 3px; }
 .unit { display: inline-flex; align-items: center; gap: 4px; color: var(--t-muted); }
 
-/* Controls */
 input[type=text], input[type=search], input[type=password], input[type=number], select, textarea {
   font: inherit; color: var(--t-fg); background: var(--t-inset);
   border: 1px solid var(--t-border); border-radius: 6px; padding: 4px 7px; box-sizing: border-box;
@@ -101,7 +98,6 @@ textarea { min-height: 84px; font-family: ui-monospace, Consolas, monospace; fon
 #main button.danger, #main button.link.danger { color: var(--t-danger); }
 button.primary { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }
 
-/* Tables */
 .table { width: 100%; border-collapse: collapse; }
 .table th { text-align: left; font-size: 12px; font-weight: 600; color: var(--t-muted); padding: 8px 8px; border-bottom: 1px solid var(--t-soft); }
 .table td { padding: 6px 8px; border-top: 1px solid var(--t-soft); vertical-align: middle; }
@@ -210,7 +206,6 @@ button.primary { background: var(--t-accent); border-color: var(--t-accent); col
 
 .warn { background: var(--t-warn-bg); border: 1px solid var(--t-danger); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
 
-/* Footer and dialog */
 footer {
   position: fixed; left: 0; right: 0; bottom: 0; height: 52px; box-sizing: border-box;
   display: flex; gap: 8px; align-items: center; padding: 0 16px;
@@ -255,7 +250,7 @@ footer button:disabled {
 .dialog li { margin: 3px 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 /* The AnkiConnect takeover: a lead line, then what changes as label/value rows. */
-.dialog.takeover { width: 480px; }
+.dialog.takeover { width: 480px; max-height: calc(100vh - 60px); overflow-y: auto; }
 .dialog.takeover h2 { margin: 0; line-height: 1.3; }
 .dialog.takeover .title { display: flex; gap: 10px; align-items: center; }
 .dialog.takeover .title .icon { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: var(--t-ok); stroke-width: 1.8;
@@ -266,6 +261,10 @@ footer button:disabled {
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .dialog.takeover .next { margin: 12px 0 0; }
+.dialog.takeover .choice { border: 0; margin: 14px 0 0; padding: 0; }
+.dialog.takeover .choice legend { font-weight: 600; padding: 0; }
+.dialog.takeover .choice p { margin: 2px 0 0; }
+.dialog.takeover .choice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
 .overlay .next button.link { padding: 0; }
 .dialog-actions .spacer { flex: 1; }
 .overlay button.primary { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }

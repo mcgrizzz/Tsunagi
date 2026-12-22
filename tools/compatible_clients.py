@@ -1,10 +1,3 @@
-"""
-Write docs/compatible_clients.md, the tested AnkiConnect tools (6.136), from
-their declarations (tests/clients/<name>/client.py). tests/test_clients.py
-fails when the page is out of date.
-
-    python tools/compatible_clients.py
-"""
 import sys
 from pathlib import Path
 
@@ -43,15 +36,27 @@ def render() -> str:
         c = module.CLIENT
         requests = sum(len(shapes) for shapes, _reads in module.SENDS.values())
         needs = c.get("needs")
-        notes = [f"Needs Tsunagi {needs[0]} or newer {needs[1]}" if needs else "", c.get("note", "")]
+        notes = [
+            f"Needs Tsunagi {needs[0]} or newer {needs[1]}" if needs else "",
+            c.get("note", ""),
+        ]
         note = ". ".join(n for n in notes if n)
-        rows.append(f"| [{c['name']}]({c['repo']}) | {c['about']} | "
-                    f"[`{c['commit']}`]({c['repo']}/tree/{c['commit']}), {c['read']} | {requests} | {note} |")
-    table = "\n".join(["| Tool | What it is | Checked | Requests checked | Notes |",
-                       "| --- | --- | --- | --- | --- |", *rows])
-    return (f"{INTRO}\n{table}\n\n"
-            f"Using another AnkiConnect tool? Try it, and [open an issue]({ISSUES}) to say how it went.\n\n"
-            "<!-- Written by tools/compatible_clients.py from tests/clients; edit those, not this page. -->\n")
+        rows.append(
+            f"| [{c['name']}]({c['repo']}) | {c['about']} | "
+            f"[`{c['commit']}`]({c['repo']}/tree/{c['commit']}), {c['read']} | {requests} | {note} |"
+        )
+    table = "\n".join(
+        [
+            "| Tool | What it is | Checked | Requests checked | Notes |",
+            "| --- | --- | --- | --- | --- |",
+            *rows,
+        ]
+    )
+    return (
+        f"{INTRO}\n{table}\n\n"
+        f"Using another AnkiConnect tool? Try it, and [open an issue]({ISSUES}) to say how it went.\n\n"
+        "<!-- Written by tools/compatible_clients.py from tests/clients; edit those, not this page. -->\n"
+    )
 
 
 if __name__ == "__main__":

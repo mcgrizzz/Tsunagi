@@ -42,8 +42,8 @@ CLIENT = {
     "name": "SubMiner",
     # For docs/compatible_clients.md (tools/compatible_clients.py).
     "about": "mpv overlay with Yomitan; mines subtitles into cards",
-    "kind": "mining",   # its heading on the site: mining, sync or other
-    "untested": ["guiBrowse", "sync"],   # actions it sends that aren't checked
+    "kind": "mining",  # its heading on the site: mining, sync or other
+    "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/ksyasuda/SubMiner",
     "commit": "846bda2",
     "read": "2026-12-20",
@@ -74,19 +74,21 @@ CLIENT = {
         "assets/plugins/anki-sync/main.js",
     ],
     "uses": "axios (fetch in the stats server), version 6, params always sent ({} when none), no key setting",
-    "notes": ("Requests that Yomitan sends through SubMiner's AnkiConnect proxy (port 8766) are Yomitan's "
-              "(a tested tool); the proxy passes their body and answer through unchanged but drops Origin, "
-              "so Anki sees a local program. The Yomitan bundled with SubMiner is a fork "
-              "(ksyasuda/subminer-yomitan) and Hachidori is a separate engine; neither is covered here. "
-              "Field names follow the user's settings (defaults Expression, Sentence, SentenceAudio, "
-              "Picture, MiscInfo); the cases use the seeded Basic note. Plugins can send any action "
-              "through the plugin API (src/main/assemblies/plugins.ts, no retries): the bundled "
-              "episode-tags plugin sends addTags, anki-sync sends sync. The Anki setup assistant "
-              "(anki-setup.ts) lists deckNames, modelNames and modelFieldNames through "
-              "AnkiConnectClient, same envelope; its check of the Yomitan backend "
-              "(anki-setup-backend.ts, run in Yomitan's hidden page, so Yomitan's own request) "
-              "sends those three as version 2 with the Yomitan apiKey as key when one is set, "
-              "and expects a bare list back: Yomitan's envelope, not declared here."),
+    "notes": (
+        "Requests that Yomitan sends through SubMiner's AnkiConnect proxy (port 8766) are Yomitan's "
+        "(a tested tool); the proxy passes their body and answer through unchanged but drops Origin, "
+        "so Anki sees a local program. The Yomitan bundled with SubMiner is a fork "
+        "(ksyasuda/subminer-yomitan) and Hachidori is a separate engine; neither is covered here. "
+        "Field names follow the user's settings (defaults Expression, Sentence, SentenceAudio, "
+        "Picture, MiscInfo); the cases use the seeded Basic note. Plugins can send any action "
+        "through the plugin API (src/main/assemblies/plugins.ts, no retries): the bundled "
+        "episode-tags plugin sends addTags, anki-sync sends sync. The Anki setup assistant "
+        "(anki-setup.ts) lists deckNames, modelNames and modelFieldNames through "
+        "AnkiConnectClient, same envelope; its check of the Yomitan backend "
+        "(anki-setup-backend.ts, run in Yomitan's hidden page, so Yomitan's own request) "
+        "sends those three as version 2 with the Yomitan apiKey as key when one is set, "
+        "and expects a bare list back: Yomitan's envelope, not declared here."
+    ),
 }
 
 ENVELOPE = {"version": 6, "params": "always", "key": "absent", "method": "POST"}
@@ -117,7 +119,13 @@ SENDS = {
     # Batches of 50 at most; never empty. The stats page passes noteId and fields on.
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "result[*].tags", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].fields.*.value",
+            "result[*].tags",
+            "error",
+        ),
     ),
     # A word audio file named in a field, to time an animated picture (animated-image-sync.ts).
     "retrieveMediaFile": ([{"filename": str}], ("result", "error")),
@@ -126,7 +134,10 @@ SENDS = {
     # Media and sentence fields; card-kind flags (card-kinds.ts) set one Is...Card to "x"
     # and clear the others to "".
     "updateNoteFields": (
-        [{"note": {"fields": {str: str}, "id": int}}, {"note": {"fields": {str: (str, "")}, "id": int}}],
+        [
+            {"note": {"fields": {str: str}, "id": int}},
+            {"note": {"fields": {str: (str, "")}, "id": int}},
+        ],
         ("error",),
     ),
 }

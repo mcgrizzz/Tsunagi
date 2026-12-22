@@ -1,12 +1,3 @@
-"""
-Statistics (6.6) as Anki's Statistics screen counts them. The review days come
-from its own graphs data (the backend call the screen makes); today's counts
-and the streak are read from the revlog with the same rules (6.170), since
-building every graph for them took ~90 ms on 283k reviews. The tests compare
-the two on every CI Anki (test_statistics.py), so a change in Anki's rules or
-tables fails there. `search` keeps the reviews of the cards it finds; the
-empty search is the whole collection.
-"""
 import time
 from typing import Any, Dict, List, Optional, Set
 
@@ -17,7 +8,6 @@ from .reviews import _find_cards, _in_clause
 
 
 def _total(counts: Any) -> int:
-    """One day's answers (or milliseconds), every kind together."""
     return counts.learn + counts.relearn + counts.young + counts.mature + counts.filtered
 
 
@@ -25,7 +15,6 @@ def _graphs(col: Collection, search: str) -> Any:
     try:
         return col._backend.graphs(search=search, days=0)  # 0: all history
     except Exception as e:
-        # A malformed search is the client's mistake, a 400, as in find_card_ids.
         if type(e).__name__ in ("SearchError", "InvalidInput"):
             raise ValueError(f"Invalid Anki search: {e}") from e
         raise
@@ -49,7 +38,6 @@ def _scope(col: Collection, search: str) -> Optional[str]:
 
 
 def _streak(studied: Set[int]) -> int:
-    """Days in a row with reviews up to today; while today has none yet, up to yesterday."""
     day = 0 if 0 in studied else -1
     streak = 0
     while day in studied:
@@ -63,16 +51,23 @@ def today_statistics(col: Collection, search: str) -> Dict[str, Any]:
     counts, studied = (0,) * 9, set()
     if scope is not None:
         cutoff = col.sched.day_cutoff
-        # Today: answers from the day's start on (today.rs).
         counts = col.db.first(
             f"select count(), sum(time), sum(ease > 1), sum(type = 0), sum(type = 1), sum(type = 2),"
             f" sum(type = 3), sum({_MATURE}), sum({_MATURE} and ease > 1)"
-            f" from revlog where id >= ? and {_COUNTED}{scope}", (cutoff - 86400) * 1000)
+            f" from revlog where id >= ? and {_COUNTED}{scope}",
+            (cutoff - 86400) * 1000,
+        )
         # Each review's day as the review graph numbers it (reviews.rs): seconds from the
         # next day's start over 86,400, truncated toward zero, as SQLite divides too.
-        studied = set(col.db.list(
-            f"select distinct (id / 1000 - ?) / 86400 from revlog where {_COUNTED}{scope}", cutoff))
-    reviews, ms, correct, learn, review, relearn, filtered, mature, mature_correct = (n or 0 for n in counts)
+        studied = set(
+            col.db.list(
+                f"select distinct (id / 1000 - ?) / 86400 from revlog where {_COUNTED}{scope}",
+                cutoff,
+            )
+        )
+    reviews, ms, correct, learn, review, relearn, filtered, mature, mature_correct = (
+        n or 0 for n in counts
+    )
     return {
         "reviews": reviews,
         "duration_ms": ms,
@@ -87,19 +82,26 @@ def today_statistics(col: Collection, search: str) -> Dict[str, Any]:
 
 
 def _date(col: Collection, offset: int) -> str:
-    """Day `offset` (0 today, -1 yesterday) as the date it started."""
     start = col.sched.day_cutoff - 86400 + offset * 86400
     return time.strftime("%Y-%m-%d", time.localtime(start))
 
 
 @as_query_op
-def review_days(col: Collection, search: str, wants: Optional[Set[str]] = None) -> List[Dict[str, Any]]:
-    """One row per Anki day with reviews, for GET /v1/review-days."""
+def review_days(
+    col: Collection, search: str, wants: Optional[Set[str]] = None
+) -> List[Dict[str, Any]]:
     reviews = _graphs(col, search).reviews
-    return [{
-        "date": _date(col, offset),
-        "reviews": _total(count),
-        "duration_ms": _total(reviews.time[offset]),
-        "learn": count.learn, "young": count.young, "mature": count.mature,
-        "relearn": count.relearn, "filtered": count.filtered,
-    } for offset, count in reviews.count.items() if _total(count)]
+    return [
+        {
+            "date": _date(col, offset),
+            "reviews": _total(count),
+            "duration_ms": _total(reviews.time[offset]),
+            "learn": count.learn,
+            "young": count.young,
+            "mature": count.mature,
+            "relearn": count.relearn,
+            "filtered": count.filtered,
+        }
+        for offset, count in reviews.count.items()
+        if _total(count)
+    ]

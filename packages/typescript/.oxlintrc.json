@@ -1,0 +1,107 @@
+{
+  "plugins": [
+    "typescript",
+    "oxc",
+    "import",
+    "promise"
+  ],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "src/generated.ts"
+  ],
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "error",
+    "typescript/ban-ts-comment": [
+      "error",
+      {
+        "ts-expect-error": true
+      }
+    ],
+    "typescript/no-base-to-string": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/require-array-sort-compare": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "ignoreVoid": false
+      }
+    ],
+    "typescript/no-misused-promises": "error",
+    "typescript/await-thenable": "error",
+    "import/named": "error"
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts"],
+      "rules": {
+        "import/no-cycle": "error",
+        "import/no-nodejs-modules": "error",
+        "typescript/no-import-type-side-effects": "error",
+        "no-restricted-imports": ["error", {
+          "patterns": [
+            {
+              "group": ["tsunagi-client", "**/index.js", "**/dist/**"],
+              "message": "Import the defining source module directly."
+            },
+            {
+              "group": ["*"],
+              "importNames": ["*"],
+              "message": "Use named imports and exports in client source."
+            }
+          ]
+        }],
+        "typescript/no-unsafe-assignment": "error",
+        "typescript/no-unsafe-argument": "error",
+        "typescript/no-unsafe-call": "error",
+        "typescript/no-unsafe-member-access": "error",
+        "typescript/no-unsafe-return": "error",
+        "typescript/no-unnecessary-type-assertion": "error",
+        "typescript/no-confusing-non-null-assertion": "error",
+        "typescript/no-non-null-asserted-nullish-coalescing": "error"
+      }
+    },
+    {
+      "files": [
+        "test/**/*.ts"
+      ],
+      "rules": {
+        "typescript/ban-ts-comment": "error",
+        "no-unused-expressions": "off",
+        "typescript/no-floating-promises": "off"
+      }
+    },
+    {
+      "files": [
+        "examples/**/*.mjs"
+      ],
+      "rules": {
+        "no-undef": "error"
+      },
+      "env": {
+        "browser": true
+      }
+    },
+    {
+      "files": [
+        "scripts/**/*.mjs",
+        "test/**/*.mjs"
+      ],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "no-undef": "error"
+      }
+    }
+  ]
+}

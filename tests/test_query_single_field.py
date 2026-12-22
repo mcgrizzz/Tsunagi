@@ -1,5 +1,3 @@
-"""The single-field shortcut in _finish matches the general projection path."""
-
 from __future__ import annotations
 
 import time
@@ -36,7 +34,9 @@ ROWS = [
 
 
 @pytest.mark.parametrize("rows", ROWS)
-@pytest.mark.parametrize("select", ["id", "name", "tags", "flag", "score", "name,id", "id,id", "score,flag,id"])
+@pytest.mark.parametrize(
+    "select", ["id", "name", "tags", "flag", "score", "name,id", "id,id", "score,flag,id"]
+)
 @pytest.mark.parametrize("shape", [None, "object"])
 def test_matches_general_projection(rows, select, shape):
     page = _finish(rows, None, select, shape, time.perf_counter())

@@ -7,6 +7,7 @@ the unsaved-changes prompt on X/Esc, and taking over from AnkiConnect (the
 Server page's button, and the first-start window). --screenshots DIR also saves images
 (check_settings_dialog-<name>.png), in light and dark themes.
 """
+
 import socket
 import sys
 import time
@@ -59,7 +60,7 @@ def open_page(app, **kw):
 
 
 def shoot(app, dlg, path, name):
-    deadline = time.monotonic() + 0.4  # let the page repaint before grabbing
+    deadline = time.monotonic() + 0.4
     while time.monotonic() < deadline:
         app.processEvents()
     dlg.grab().save(str(path.with_name(f"{path.stem}-{name}.png")))
@@ -67,14 +68,14 @@ def shoot(app, dlg, path, name):
 
 def close(app, dlg):
     if js(app, dlg, "!$('#cancel').disabled"):
-        js(app, dlg, "$('#cancel').click()")  # discards unsaved changes; stays open
+        js(app, dlg, "$('#cancel').click()")
         assert dlg.isVisible() and js(app, dlg, "$('#cancel').disabled && $('#save').disabled")
-    dlg.reject()  # X/Esc: closes at once when nothing is unsaved
+    dlg.reject()
     until(app, lambda: not dlg.isVisible())
 
 
 def save(app, dlg):
-    js(app, dlg, "$('#save').click()")  # saves every page; stays open
+    js(app, dlg, "$('#save').click()")
     until(app, lambda: js(app, dlg, "$('#status').textContent === 'Saved'"))
     assert dlg.isVisible() and js(app, dlg, "$('#save').disabled && $('#cancel').disabled")
     close(app, dlg)
@@ -84,43 +85,81 @@ def check(app, screenshot):
     addon_actions = tsunagi("adapters.addon_actions")
     request_log = tsunagi("adapters.request_log")
     settings_dialog = tsunagi("adapters.settings_dialog")
-    ADDON_PACKAGE, _migrate = tsunagi("adapters.config").ADDON_PACKAGE, tsunagi("adapters.config")._migrate
+    ADDON_PACKAGE, _migrate = (
+        tsunagi("adapters.config").ADDON_PACKAGE,
+        tsunagi("adapters.config")._migrate,
+    )
     ANKICONNECT_ID = tsunagi("adapters.dialogs").ANKICONNECT_ID
     apply_config = tsunagi("adapters.settings").apply_config
     store = {"cfg": _migrate({})[0]}
     manager = aqt.mw.addonManager
     real_get = manager.getConfig
     restarts = []
-    with patch.object(manager, "getConfig",
-                      lambda name: store["cfg"] if name == ADDON_PACKAGE else real_get(name)), \
-         patch.object(manager, "writeConfig",
-                      lambda name, cfg: store.update(cfg=dict(cfg)) if name == ADDON_PACKAGE else None), \
-         patch.object(settings_dialog, "_restart_server",
-                      lambda mw, enabled: restarts.append(enabled)):
-        # Load and render every page.
+    with (
+        patch.object(
+            manager,
+            "getConfig",
+            lambda name: store["cfg"] if name == ADDON_PACKAGE else real_get(name),
+        ),
+        patch.object(
+            manager,
+            "writeConfig",
+            lambda name, cfg: store.update(cfg=dict(cfg)) if name == ADDON_PACKAGE else None,
+        ),
+        patch.object(
+            settings_dialog, "_restart_server", lambda mw, enabled: restarts.append(enabled)
+        ),
+    ):
         dlg = open_page(app)
         assert js(app, dlg, "$('#version').textContent").startswith("Tsunagi ")
-        assert js(app, dlg, "$('#restoreAll') === null")  # no global reset
-        assert js(app, dlg, "$('#save').disabled && $('#cancel').disabled")  # nothing to save or discard
-        until(app, lambda: js(app, dlg, "$('#server').textContent") == "Server running on 127.0.0.1:7777")
+        assert js(app, dlg, "$('#restoreAll') === null")
+        assert js(app, dlg, "$('#save').disabled && $('#cancel').disabled")
+        until(
+            app,
+            lambda: js(app, dlg, "$('#server').textContent") == "Server running on 127.0.0.1:7777",
+        )
         request_log.clear()
         now = time.time()
-        request_log.add({"time": now - 5, "method": "GET", "path": "/v1/decks", "origin": None, "local": True,
-                         "app": "Yomitan", "action": None, "error": None, "status": 200, "ms": 12.3})
-        request_log.add({"time": now, "method": "POST", "path": "/", "origin": "https://spam.example", "local": True,
-                         "app": "No key, this computer", "action": "requestPermission", "error": None,
-                         "status": 403, "ms": 0.4})
+        request_log.add(
+            {
+                "time": now - 5,
+                "method": "GET",
+                "path": "/v1/decks",
+                "origin": None,
+                "local": True,
+                "app": "Yomitan",
+                "action": None,
+                "error": None,
+                "status": 200,
+                "ms": 12.3,
+            }
+        )
+        request_log.add(
+            {
+                "time": now,
+                "method": "POST",
+                "path": "/",
+                "origin": "https://spam.example",
+                "local": True,
+                "app": "No key, this computer",
+                "action": "requestPermission",
+                "error": None,
+                "status": 403,
+                "ms": 0.4,
+            }
+        )
         for page in ("server", "apps", "nokey", "web", "addons", "roles", "requests"):
             js(app, dlg, f"go('{page}')")
             assert js(app, dlg, "$('main h1') !== null")
             if page == "requests":
-                until(app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length === 2"))
+                until(
+                    app,
+                    lambda: js(app, dlg, "document.querySelectorAll('tr.request').length === 2"),
+                )
             if screenshot:
                 shoot(app, dlg, screenshot, page)
         print("PASS: page loads and renders every page", flush=True)
 
-        # Recent requests: one row per client, newest request first, failures
-        # marked, nothing to save; filters narrow the list; Clear empties it.
         assert js(app, dlg, "document.querySelectorAll('tr.client').length === 2")
         assert "requestPermission" in js(app, dlg, "$('tr.request .what').textContent")
         assert js(app, dlg, "$('tr.request').classList.contains('failed')")
@@ -128,14 +167,36 @@ def check(app, screenshot):
         js(app, dlg, "$('tr.client[data-client=\"app:Yomitan\"] button.link').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length === 1"))
         assert js(app, dlg, "$('#requestClient').value") == "app:Yomitan"
-        js(app, dlg, "$('#requestClient').value = ''; $('#requestClient').dispatchEvent(new Event('change'))")
+        js(
+            app,
+            dlg,
+            "$('#requestClient').value = ''; $('#requestClient').dispatchEvent(new Event('change'))",
+        )
         js(app, dlg, "$('#requestFailed').click()")
-        until(app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length === 1 "
-                                        "&& $('tr.request .what').textContent.includes('requestPermission')"))
-        js(app, dlg, "$('#requestFailed').click(); $('#requestText').focus(); setv('#requestText', 'decks')")
-        until(app, lambda: js(app, dlg, "document.querySelectorAll('tr.request').length === 1 "
-                                        "&& $('tr.request .what').textContent === 'GET /v1/decks'"))
-        js(app, dlg, "refreshRequests()")  # the 2 s refresh must not take the filter box's focus
+        until(
+            app,
+            lambda: js(
+                app,
+                dlg,
+                "document.querySelectorAll('tr.request').length === 1 "
+                "&& $('tr.request .what').textContent.includes('requestPermission')",
+            ),
+        )
+        js(
+            app,
+            dlg,
+            "$('#requestFailed').click(); $('#requestText').focus(); setv('#requestText', 'decks')",
+        )
+        until(
+            app,
+            lambda: js(
+                app,
+                dlg,
+                "document.querySelectorAll('tr.request').length === 1 "
+                "&& $('tr.request .what').textContent === 'GET /v1/decks'",
+            ),
+        )
+        js(app, dlg, "refreshRequests()")
         until(app, lambda: js(app, dlg, "document.activeElement.id") == "requestText")
         js(app, dlg, "setv('#requestText', 'nothing like this')")
         until(app, lambda: "match these filters" in js(app, dlg, "$('#requestsBody').textContent"))
@@ -143,14 +204,21 @@ def check(app, screenshot):
         if screenshot:
             shoot(app, dlg, screenshot, "requests-filtered")
         js(app, dlg, "$('#clearRequests').click()")
-        until(app, lambda: "No requests since Anki started" in js(app, dlg, "$('#requestsBody').textContent"))
+        until(
+            app,
+            lambda: (
+                "No requests since Anki started" in js(app, dlg, "$('#requestsBody').textContent")
+            ),
+        )
         assert request_log.clients() == []
         print("PASS: recent requests per client, filters and clear", flush=True)
 
-        # Typing in a field enables Save and Cancel and marks the page, and the
-        # field keeps its focus; checkboxes too.
         js(app, dlg, "go('server'); $('#host').focus(); setv('#host', '127.0.0.2')")
-        assert js(app, dlg, "!$('#save').disabled && !$('#cancel').disabled && $('[data-page=server] .dot') !== null")
+        assert js(
+            app,
+            dlg,
+            "!$('#save').disabled && !$('#cancel').disabled && $('[data-page=server] .dot') !== null",
+        )
         assert js(app, dlg, "document.activeElement.id") == "host"
         js(app, dlg, "setv('#host', '127.0.0.1')")
         assert js(app, dlg, "$('#save').disabled && $('[data-page=server] .dot') === null")
@@ -160,18 +228,29 @@ def check(app, screenshot):
         assert js(app, dlg, "$('#save').disabled")
         print("PASS: typing or ticking enables Save at once", flush=True)
 
-        # An app with a new key in Read-only; keyless local requests closed.
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 1"))
-        assert js(app, dlg, "$('.app-detail .key') !== null")  # a new app opens with its key shown
+        assert js(app, dlg, "$('.app-detail .key') !== null")
         assert js(app, dlg, "!$('#save').disabled")
         assert "works once you save" in js(app, dlg, "$('#status').textContent")
         js(app, dlg, "$('.app button.disclosure').click()")
-        assert js(app, dlg, "$('.app-detail') === null && $('.app button.disclosure').getAttribute('aria-expanded') === 'false'")
+        assert js(
+            app,
+            dlg,
+            "$('.app-detail') === null && $('.app button.disclosure').getAttribute('aria-expanded') === 'false'",
+        )
         js(app, dlg, "$('.app button.disclosure').click()")
         assert js(app, dlg, "$('.app-detail') !== null")
-        js(app, dlg, "[...document.querySelectorAll('.app button.link')].find((b) => b.textContent === 'Copy').click()")
-        assert js(app, dlg, "[...document.querySelectorAll('.app button.link')].some((b) => b.textContent === 'Copied')")
+        js(
+            app,
+            dlg,
+            "[...document.querySelectorAll('.app button.link')].find((b) => b.textContent === 'Copy').click()",
+        )
+        assert js(
+            app,
+            dlg,
+            "[...document.querySelectorAll('.app button.link')].some((b) => b.textContent === 'Copied')",
+        )
         js(app, dlg, "setv('.app .app-name', 'Phone'); setv('.app select', 'read_only', 'change')")
         assert js(app, dlg, "$('.app .app-on').checked")
         js(app, dlg, "$('.app .app-on').click()")
@@ -187,29 +266,38 @@ def check(app, screenshot):
         assert restarts == []
         print("PASS: apps (turned off) and no-key roles save", flush=True)
 
-        # A key error names both apps and opens the second's row at its key (6.91).
         dlg = open_page(app)
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 2"))
-        js(app, dlg, f"setv('[data-field=app-key-1]', {app_row['key']!r});"
-                     "document.querySelectorAll('.app button.disclosure')[1].click()")
+        js(
+            app,
+            dlg,
+            f"setv('[data-field=app-key-1]', {app_row['key']!r});"
+            "document.querySelectorAll('.app button.disclosure')[1].click()",
+        )
         assert js(app, dlg, "$('.app-detail') === null")
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
-        assert "'Phone' and 'New app 2' have the same key" in js(app, dlg, "$('#errors').textContent")
+        assert "'Phone' and 'New app 2' have the same key" in js(
+            app, dlg, "$('#errors').textContent"
+        )
         assert js(app, dlg, "$('[data-page=apps]').getAttribute('aria-current') === 'true'")
         assert js(app, dlg, "document.activeElement.dataset.field") == "app-key-1"
         close(app, dlg)
         assert len(store["cfg"]["apps"]) == 1
         print("PASS: an app error opens the app at its field", flush=True)
 
-        # Other devices without a key need the confirmation box; the page's
-        # own restore puts both sources back.
         dlg = open_page(app)
-        js(app, dlg, "go('nokey'); setv('#no_key_remote_role', 'read_only', 'change')")
-        if screenshot:
-            shoot(app, dlg, screenshot, "nokey-confirm")
-        # Save from another page: it stays open and goes to the field that needs attention.
+        for role, risk, tip in (
+            ("default", "read, change and delete your notes and decks", True),
+            ("everything", "and read files on this computer", True),
+            ("read_only", "read your whole collection", False),
+        ):
+            js(app, dlg, f"go('nokey'); setv('#no_key_remote_role', '{role}', 'change')")
+            warning = js(app, dlg, "$('.warn').textContent")
+            assert risk in warning and ("choose Read-only" in warning) == tip, warning
+            if screenshot:
+                shoot(app, dlg, screenshot, "nokey-confirm-" + role)
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
         assert "Confirm that other devices" in js(app, dlg, "$('#errors').textContent")
@@ -217,25 +305,41 @@ def check(app, screenshot):
         assert js(app, dlg, "$('[data-page=nokey]').getAttribute('aria-current') === 'true'")
         assert js(app, dlg, "document.activeElement.id") == "confirmRemote"
         assert js(app, dlg, "$('[data-page=nokey] .dot') !== null && $('#revertPage') !== null")
-        js(app, dlg, "go('server'); setv('#host', '0.0.0.0'); go('nokey'); $('#revertPage').click()")
-        # Revert brings back this page's saved values only; the Server edit stays.
-        assert js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()") == "none,none"
+        js(
+            app,
+            dlg,
+            "go('server'); setv('#host', '0.0.0.0'); go('nokey'); $('#revertPage').click()",
+        )
+        assert (
+            js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()")
+            == "none,none"
+        )
         assert js(app, dlg, "$('#revertPage') === null && $('[data-page=server] .dot') !== null")
         js(app, dlg, "$('#restorePage').click()")
-        assert js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()") == "default,none"
+        assert (
+            js(app, dlg, "[$('#no_key_local_role').value, $('#no_key_remote_role').value].join()")
+            == "default,none"
+        )
         js(app, dlg, "go('server'); $('#revertPage').click(); go('nokey')")
-        js(app, dlg, "setv('#no_key_local_role', 'none', 'change'); setv('#no_key_remote_role', 'read_only', 'change');"
-                     "$('#confirmRemote').click()")
+        js(
+            app,
+            dlg,
+            "setv('#no_key_local_role', 'none', 'change'); setv('#no_key_remote_role', 'read_only', 'change');"
+            "$('#confirmRemote').click()",
+        )
         save(app, dlg)
         assert store["cfg"]["no_key_remote_role"] == "read_only"
         assert store["cfg"]["host"] == "127.0.0.1"
         print("PASS: other devices need confirmation; page revert and restore", flush=True)
 
-        # Roles: the list shows usage; edit a built-in role, then reset it.
         dlg = open_page(app)
         js(app, dlg, "go('roles')")
         assert "Phone" in js(app, dlg, "$('[data-role=read_only]').textContent")
-        js(app, dlg, "$('[data-edit=default]').click(); $('#area_manage').click(); $('[data-area=read]').click()")
+        js(
+            app,
+            dlg,
+            "$('[data-edit=default]').click(); $('#area_manage').click(); $('[data-area=read]').click()",
+        )
         if screenshot:
             shoot(app, dlg, screenshot, "role-editor")
         save(app, dlg)
@@ -248,31 +352,72 @@ def check(app, screenshot):
         assert store["cfg"]["roles"] == {}
         print("PASS: role edit and reset", flush=True)
 
-        # Add-ons: approve on the Add-ons page; Default follows, destructive
-        # actions only in Everything; withdrawing takes it out of every role.
-        addon_actions.Registry().provide("check_addon", "Check Add-on", actions=[
-            {"name": "apply", "title": "Apply it", "impact": "undoable", "run": print, "shows_ui": True},
-            {"name": "later", "title": "Later", "impact": "undoable", "run": print},
-            {"name": "wipe", "title": "Wipe history", "impact": "destructive", "run": print, "backup": True},
-            {"name": "peek", "title": "Peek", "impact": "read", "run": print}])
-        # Add-on text is not ours: long names and descriptions, several add-ons.
-        long_text = ("Rebuilds every filtered deck in the collection, one after another, then re-sorts the "
-                     "cards in each by the options that deck was created with. ") * 6
-        addon_actions.Registry().provide("long_addon", "An Add-on With A Rather Long Name For Testing Layout",
-                                         actions=[
-            {"name": "rebuild", "impact": "undoable", "run": print, "description": long_text,
-             "title": "Rebuild all filtered decks and re-sort them by their original search order options"},
-            {"name": "purge", "title": "Purge", "impact": "destructive", "run": print, "shows_ui": True,
-             "description": "Deletes review history older than a year."},
-            {"name": "stats", "title": "Statistics for every deck including subdecks and filtered decks",
-             "impact": "read", "run": print, "description": long_text}])
-        addon_actions.Registry().provide("other_addon", "Other Add-on", actions=[
-            {"name": "tidy", "title": "Tidy", "impact": "undoable", "run": print}])
+        addon_actions.Registry().provide(
+            "check_addon",
+            "Check Add-on",
+            actions=[
+                {
+                    "name": "apply",
+                    "title": "Apply it",
+                    "impact": "undoable",
+                    "run": print,
+                    "shows_ui": True,
+                },
+                {"name": "later", "title": "Later", "impact": "undoable", "run": print},
+                {
+                    "name": "wipe",
+                    "title": "Wipe history",
+                    "impact": "destructive",
+                    "run": print,
+                    "backup": True,
+                },
+                {"name": "peek", "title": "Peek", "impact": "read", "run": print},
+            ],
+        )
+        long_text = (
+            "Rebuilds every filtered deck in the collection, one after another, then re-sorts the "
+            "cards in each by the options that deck was created with. "
+        ) * 6
+        addon_actions.Registry().provide(
+            "long_addon",
+            "An Add-on With A Rather Long Name For Testing Layout",
+            actions=[
+                {
+                    "name": "rebuild",
+                    "impact": "undoable",
+                    "run": print,
+                    "description": long_text,
+                    "title": "Rebuild all filtered decks and re-sort them by their original search order options",
+                },
+                {
+                    "name": "purge",
+                    "title": "Purge",
+                    "impact": "destructive",
+                    "run": print,
+                    "shows_ui": True,
+                    "description": "Deletes review history older than a year.",
+                },
+                {
+                    "name": "stats",
+                    "title": "Statistics for every deck including subdecks and filtered decks",
+                    "impact": "read",
+                    "run": print,
+                    "description": long_text,
+                },
+            ],
+        )
+        addon_actions.Registry().provide(
+            "other_addon",
+            "Other Add-on",
+            actions=[{"name": "tidy", "title": "Tidy", "impact": "undoable", "run": print}],
+        )
         byid = "document.getElementById"
         try:
             dlg = open_page(app)
             js(app, dlg, "go('addons')")
-            assert "Unavailable: FSRS Helper" in js(app, dlg, "$('[data-provider=fsrs_helper]').textContent")
+            assert "Unavailable: FSRS Helper" in js(
+                app, dlg, "$('[data-provider=fsrs_helper]').textContent"
+            )
             card = js(app, dlg, "$('[data-provider=check_addon]').textContent")
             assert "0 of 3 enabled" in card and "Can run it" not in card
             if screenshot:
@@ -282,9 +427,11 @@ def check(app, screenshot):
             js(app, dlg, f"{byid}('approve_check_addon__wipe').click()")
             text = js(app, dlg, "$('[data-provider=check_addon]').textContent")
             assert "3 of 3 enabled" in text
-            # Reads are always enabled: checked and locked.
-            assert js(app, dlg, f"{byid}('approve_check_addon__peek').checked && {byid}('approve_check_addon__peek').disabled")
-            # Long descriptions start folded, with a visible control for the full text.
+            assert js(
+                app,
+                dlg,
+                f"{byid}('approve_check_addon__peek').checked && {byid}('approve_check_addon__peek').disabled",
+            )
             long_row = "document.querySelector('[data-provider=long_addon] .action-desc')"
             assert js(app, dlg, f"{long_row}.querySelector('.folded') !== null")
             if screenshot:
@@ -298,29 +445,43 @@ def check(app, screenshot):
             js(app, dlg, "$('main').scrollTop = 0")
             if screenshot:
                 shoot(app, dlg, screenshot, "addons")
-            js(app, dlg, "go('roles'); $('[data-edit=default]').click(); $('[data-area=addon]').click()")
+            js(
+                app,
+                dlg,
+                "go('roles'); $('[data-edit=default]').click(); $('[data-area=addon]').click()",
+            )
             assert js(app, dlg, f"{byid}('perm_addon:check_addon/apply').checked") is True
             assert js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').checked") is False
-            # Allowing every enabled action by name shows a full check, but it is not
-            # the whole area: actions enabled later are not allowed by it.
             js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').click()")
             assert js(app, dlg, "$('#area_addon').checked && !$('#area_addon').indeterminate")
-            assert js(app, dlg, "draft.roles.find((r) => r.id === 'default').grants.includes('addon')") is False
+            assert (
+                js(app, dlg, "draft.roles.find((r) => r.id === 'default').grants.includes('addon')")
+                is False
+            )
             js(app, dlg, f"{byid}('perm_addon:check_addon/wipe').click()")
             assert js(app, dlg, "$('#area_addon').indeterminate")
-            assert js(app, dlg, "$('#resetRole') === null")  # approving left Default at its defaults
+            assert js(app, dlg, "$('#resetRole') === null")
             if screenshot:
                 js(app, dlg, "$('[data-area=addon]').scrollIntoView()")
                 shoot(app, dlg, screenshot, "role-addons")
             save(app, dlg)
-            assert store["cfg"]["addon_enabled"] == {"check_addon/apply": "undoable", "check_addon/later": "undoable",
-                                                      "check_addon/wipe": "destructive"}
+            assert store["cfg"]["addon_enabled"] == {
+                "check_addon/apply": "undoable",
+                "check_addon/later": "undoable",
+                "check_addon/wipe": "destructive",
+            }
             assert store["cfg"]["roles"] == {}
             dlg = open_page(app)
             js(app, dlg, f"go('addons'); {byid}('approve_check_addon__later').click()")
-            js(app, dlg, "go('roles'); $('[data-edit=default]').click(); $('[data-area=addon]').click()")
+            js(
+                app,
+                dlg,
+                "go('roles'); $('[data-edit=default]').click(); $('[data-area=addon]').click()",
+            )
             assert js(app, dlg, f"{byid}('perm_addon:check_addon/later').disabled") is True
-            assert "Disabled" in js(app, dlg, f"{byid}('row_perm_addon:check_addon/later').textContent")
+            assert "Disabled" in js(
+                app, dlg, f"{byid}('row_perm_addon:check_addon/later').textContent"
+            )
             js(app, dlg, "go('addons'); $('#revertPage').click()")
             assert js(app, dlg, f"{byid}('approve_check_addon__later').checked") is True
             js(app, dlg, "go('roles')")
@@ -331,8 +492,6 @@ def check(app, screenshot):
                 addon_actions.PROVIDERS.pop(pid, None)
         print("PASS: add-on approvals, Default's grants and revert", flush=True)
 
-        # X / Esc: closes at once when clean; with unsaved changes it asks
-        # Save / Discard / Keep editing.
         before = dict(store["cfg"])
         dlg = open_page(app)
         dlg.reject()
@@ -342,7 +501,9 @@ def check(app, screenshot):
         until(app, lambda: dlg.kiso_bridge.dirty)
         dlg.reject()
         until(app, lambda: js(app, dlg, "$('.dialog') !== null"))
-        assert dlg.isVisible() and "Requests without a key" in js(app, dlg, "$('.dialog').textContent")
+        assert dlg.isVisible() and "Requests without a key" in js(
+            app, dlg, "$('.dialog').textContent"
+        )
         if screenshot:
             shoot(app, dlg, screenshot, "close-prompt")
         js(app, dlg, "$('#keepEditing').click()")
@@ -360,69 +521,121 @@ def check(app, screenshot):
         js(app, dlg, "$('#saveClose').click()")
         until(app, lambda: not dlg.isVisible())
         assert store["cfg"]["no_key_local_role"] == "default"
-        print("PASS: X/Esc closes when clean, asks Save / Discard / Keep editing when not", flush=True)
+        print(
+            "PASS: X/Esc closes when clean, asks Save / Discard / Keep editing when not", flush=True
+        )
 
-        # AnkiConnect takeover: the Server page's button, then the first-start window.
         ac_cfg = {"apiKey": "from-ankiconnect", "webCorsOriginList": ["http://imported"]}
-        def take_over(startup):
+
+        def take_over(startup, other_devices=False):
             apply_config(aqt.mw, _migrate({})[0], write=True)
             restarts.clear()
             server, timer = ProbeServer(), aqt.qt.QTimer()
             timer.start(60_000)
-            sys.modules[ANKICONNECT_ID] = SimpleNamespace(ac=SimpleNamespace(server=server, timer=timer))
+            sys.modules[ANKICONNECT_ID] = SimpleNamespace(
+                ac=SimpleNamespace(server=server, timer=timer)
+            )
             ac_cfg["webBindPort"] = server.port
             toggled = []
             name = "takeover-startup" if startup else "takeover"
+            ac_cfg.pop("webBindAddress", None)
+            ac_cfg["apiKey"] = "from-ankiconnect"
+            if other_devices:
+                ac_cfg.update(webBindAddress="0.0.0.0", apiKey=None)
+                name += "-network"
             try:
-                with patch.object(manager, "allAddons", lambda: [ANKICONNECT_ID]), \
-                     patch.object(manager, "addon_meta", lambda name: SimpleNamespace(enabled=True)), \
-                     patch.object(manager, "toggleEnabled", lambda name, enable: toggled.append(enable)), \
-                     patch.object(manager, "getConfig",
-                                  lambda name: store["cfg"] if name == ADDON_PACKAGE else ac_cfg):
+                with (
+                    patch.object(manager, "allAddons", lambda: [ANKICONNECT_ID]),
+                    patch.object(manager, "addon_meta", lambda name: SimpleNamespace(enabled=True)),
+                    patch.object(
+                        manager, "toggleEnabled", lambda name, enable: toggled.append(enable)
+                    ),
+                    patch.object(
+                        manager,
+                        "getConfig",
+                        lambda name: store["cfg"] if name == ADDON_PACKAGE else ac_cfg,
+                    ),
+                ):
                     dlg = open_page(app, offer_takeover=startup)
                     if not startup:
                         assert js(app, dlg, "$('#ankiconnectStatus').textContent") == "Turned on"
                         js(app, dlg, "$('#takeoverOpen').click()")
                     until(app, lambda: js(app, dlg, "$('#takeoverYes') !== null"))
                     text = js(app, dlg, "$('.dialog').textContent")
-                    assert f"Port7777 → {server.port}" in text and "Websites1 addedhttp://imported" in text, text
+                    assert (
+                        f"Port7777 → {server.port}" in text
+                        and "Websites1 addedhttp://imported" in text
+                    ), text
+                    assert js(app, dlg, "$('.choice') !== null") == other_devices
+                    assert js(app, dlg, "$('#takeoverYes').disabled") == other_devices
+                    if other_devices:
+                        assert not js(app, dlg, "$('.choice input:checked') !== null")
+                        js(app, dlg, "$('#takeoverNetwork').click()")
                     if screenshot:
                         shoot(app, dlg, screenshot, name)
                     js(app, dlg, "$('#takeoverYes').click()")
                     until(app, lambda: js(app, dlg, "$('#takeoverDone') !== null"))
                     until(app, lambda: restarts)
-                    assert js(app, dlg, "$('#takeoverTitle').textContent") == \
-                        "Tsunagi is now running in place of AnkiConnect"
+                    assert (
+                        js(app, dlg, "$('#takeoverTitle').textContent")
+                        == "Tsunagi is now running in place of AnkiConnect"
+                    )
                     assert js(app, dlg, "$('#takeoverSettings') !== null") == startup
+                    if other_devices:
+                        key = js(app, dlg, "$('#takeoverKey').textContent")
+                        assert store["cfg"]["host"] == "0.0.0.0"
+                        assert [a["key"] for a in store["cfg"]["apps"]] == [key]
                     if screenshot:
                         shoot(app, dlg, screenshot, name + "-done")
-                    js(app, dlg, "$('#takeoverDone').click()")
-                    if startup:  # the window only opened for the takeover
+                    if other_devices:
+                        js(app, dlg, "$('#takeoverNoKey').click()")
+                        assert js(app, dlg, "$('#no_key_remote_role') !== null")
+                        js(app, dlg, "go('server')")
+                    else:
+                        js(app, dlg, "$('#takeoverDone').click()")
+                    if startup:
                         until(app, lambda: not dlg.isVisible())
                     else:
                         until(app, lambda: js(app, dlg, "$('.dialog') === null"))
-                        assert "Turned on" in js(app, dlg, "$('#main').textContent")  # the fake stays on
+                        assert "Turned on" in js(app, dlg, "$('#main').textContent")
                         close(app, dlg)
             finally:
                 sys.modules.pop(ANKICONNECT_ID, None)
                 timer.stop()
             cfg = store["cfg"]
-            assert cfg["port"] == cfg["prefer_port"] == server.port and cfg["ankiconnect_imported_at"]
-            assert {"name": "AnkiConnect key", "key": "from-ankiconnect", "role": "default"} in cfg["apps"]
+            assert (
+                cfg["port"] == cfg["prefer_port"] == server.port and cfg["ankiconnect_imported_at"]
+            )
+            if not other_devices:
+                assert cfg["host"] == "127.0.0.1"
+                assert {
+                    "name": "AnkiConnect key",
+                    "key": "from-ankiconnect",
+                    "role": "default",
+                } in cfg["apps"]
             assert "http://imported" in cfg["cors_allowlist"]
             assert toggled == [False] and server.sock is None and restarts == [True]
             server.close()
 
         take_over(startup=False)
         take_over(startup=True)
-        print("PASS: taking over from AnkiConnect, from the Server page and on first start", flush=True)
+        take_over(startup=False, other_devices=True)
+        print(
+            "PASS: taking over from AnkiConnect, from the Server page and on first start",
+            flush=True,
+        )
 
         if screenshot:
             from aqt.theme import Theme
 
             aqt.mw.set_theme(Theme.DARK)
             dlg = open_page(app)
-            until(app, lambda: js(app, dlg, "$('#server').textContent") == "Server running on 127.0.0.1:7777")
+            until(
+                app,
+                lambda: (
+                    js(app, dlg, "$('#server').textContent") == "Server running on 127.0.0.1:7777"
+                ),
+            )
             shoot(app, dlg, screenshot, "dark-running")
             close(app, dlg)
             dlg = open_page(app)

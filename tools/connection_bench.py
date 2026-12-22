@@ -1,11 +1,3 @@
-"""Bounded, unpooled HTTP clients for the live Anki connection benchmark.
-
-Each attempt opens one socket, sends one request, and makes no retry. The timer
-includes connecting, sending, receiving, and checking the complete response.
-These JSON endpoints use Content-Length; unexpected framing is reported rather
-than treated as a successful reply. No requests in this module modify Anki.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -31,9 +23,17 @@ class Endpoint:
     @classmethod
     def parse(cls, url):
         parts = urlsplit(url)
-        if (parts.scheme != "http" or not parts.hostname or parts.username
-                or parts.password or parts.query or parts.fragment
-                or parts.path not in ("", "/") or "\r" in url or "\n" in url):
+        if (
+            parts.scheme != "http"
+            or not parts.hostname
+            or parts.username
+            or parts.password
+            or parts.query
+            or parts.fragment
+            or parts.path not in ("", "/")
+            or "\r" in url
+            or "\n" in url
+        ):
             raise ValueError("Use an http://host:port base URL without credentials or a path")
         return cls(parts.hostname, parts.port or 80, parts.netloc)
 
@@ -41,9 +41,13 @@ class Endpoint:
 def wire_request(endpoint, path, payload=None, api_key=None, method=None):
     body = b"" if payload is None else json.dumps(payload).encode()
     method = method or ("GET" if payload is None else "POST")
-    headers = [f"{method} {path} HTTP/1.1",
-               f"Host: {endpoint.authority}", "Connection: close",
-               "Content-Type: application/json", f"Content-Length: {len(body)}"]
+    headers = [
+        f"{method} {path} HTTP/1.1",
+        f"Host: {endpoint.authority}",
+        "Connection: close",
+        "Content-Type: application/json",
+        f"Content-Length: {len(body)}",
+    ]
     if api_key:
         if "\r" in api_key or "\n" in api_key:
             raise ValueError("Invalid API key header")
@@ -68,7 +72,6 @@ def validate_ids(payload, native, expected_digest):
     if native:
         if payload.get("next_cursor") is not None:
             raise ValueError("Native response was paginated; omitted limit must return all IDs")
-        # A one-field projection may return the scalar values directly.
         ids = [item if type(item) is int else item["id"] for item in payload["items"]]
     else:
         ids = payload["result"]
@@ -121,8 +124,9 @@ async def exchange(endpoint, wire, timeout, validate=None, *, return_payload=Fal
         result["outcome"] = "timeout"
     except asyncio.IncompleteReadError as exc:
         result["response_bytes"] += len(exc.partial)
-        result["outcome"] = ("closed_without_response" if not result["response_bytes"]
-                             else "truncated_response")
+        result["outcome"] = (
+            "closed_without_response" if not result["response_bytes"] else "truncated_response"
+        )
     except ConnectionRefusedError:
         result["outcome"] = "connection_refused"
     except ConnectionResetError:
@@ -162,15 +166,17 @@ async def burst(endpoint, wire, concurrency, timeout, validate):
 
 def summarize(samples, elapsed_ms):
     successful = sorted(sample["elapsed_ms"] for sample in samples if sample["outcome"] == "ok")
-    return {"attempted": len(samples), "outcomes": dict(Counter(s["outcome"] for s in samples)),
-            "elapsed_ms": elapsed_ms,
-            "success_median_ms": statistics.median(successful) if successful else None,
-            "success_p95_ms": successful[math.ceil(len(successful) * .95) - 1] if successful else None,
-            "samples": samples}
+    return {
+        "attempted": len(samples),
+        "outcomes": dict(Counter(s["outcome"] for s in samples)),
+        "elapsed_ms": elapsed_ms,
+        "success_median_ms": statistics.median(successful) if successful else None,
+        "success_p95_ms": successful[math.ceil(len(successful) * 0.95) - 1] if successful else None,
+        "samples": samples,
+    }
 
 
 async def abandon(endpoint, wire, timeout):
-    """Send bytes and close with RST, without assuming the server received them."""
     writer = None
     started = time.perf_counter()
     result = {"outcome": "pending", "stage": "connect"}
@@ -202,14 +208,15 @@ async def abandon(endpoint, wire, timeout):
 
 
 async def stalled_upload(endpoint, partial_wire, probe_wire, timeout, validate):
-    """Keep one body incomplete while an independent, valid query is attempted."""
-    _, writer = await asyncio.wait_for(asyncio.open_connection(endpoint.host, endpoint.port), timeout)
+    _, writer = await asyncio.wait_for(
+        asyncio.open_connection(endpoint.host, endpoint.port), timeout
+    )
     try:
         writer.write(partial_wire)
         await writer.drain()
-        await asyncio.sleep(.1)  # allow the upstream 25 ms poller to accept it
+        await asyncio.sleep(0.1)  # allow the upstream 25 ms poller to accept it
         probe = asyncio.create_task(exchange(endpoint, probe_wire, 1, validate))
-        await asyncio.sleep(2)  # still open when the probe's one-second deadline expires
+        await asyncio.sleep(2)
         return await probe
     finally:
         writer.close()
@@ -221,6 +228,9 @@ async def stalled_upload(endpoint, partial_wire, probe_wire, timeout, validate):
 
 def query_request(endpoint, native, query, api_key):
     if native:
-        return wire_request(endpoint, "/v1/notes?" + urlencode({"select": "id", "shape": "scalar", "search": query}),
-                            api_key=api_key)
+        return wire_request(
+            endpoint,
+            "/v1/notes?" + urlencode({"select": "id", "shape": "scalar", "search": query}),
+            api_key=api_key,
+        )
     return action_request(endpoint, "findNotes", {"query": query}, api_key)

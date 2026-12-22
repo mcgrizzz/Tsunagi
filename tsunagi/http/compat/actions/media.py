@@ -1,10 +1,3 @@
-"""
-AnkiConnect compatibility handlers for media actions.
-
-Thin translations over the same adapters the native /v1/media routes use;
-the only compat-specific work is base64 and AnkiConnect's return quirks
-(null for a skipHash match, false for a missing file).
-"""
 import base64
 import hashlib
 import os
@@ -21,8 +14,9 @@ from ....adapters.anki.media import (
     resolve_media_path,
     store_media_as_named,
 )
+from ....shared.compat_errors import MEDIA_NO_SOURCE
+from ....shared.compat_options import on_or_off
 from ....shared.permissions import current_denial, permitted
-from ..errors import MEDIA_NO_SOURCE
 from ..registry import registry
 
 # Anki's legacy media.stripIllegal character class, which AnkiConnect applies
@@ -36,7 +30,6 @@ class StoreMediaFileParams(BaseModel):
     path: Any = None
     url: Any = None
     skipHash: Any = None
-    # Upstream uses Python truthiness, including nonempty strings and containers.
     deleteExisting: Any = True
 
 
@@ -50,6 +43,7 @@ class PatternParams(BaseModel):
 
 @registry.register("storeMediaFile", params=StoreMediaFileParams, permission="write:media")
 def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
+    replace = on_or_off(p.deleteExisting, "deleteExisting")
     try:
         if not (p.data or p.path or p.url):
             raise ValueError(MEDIA_NO_SOURCE)
@@ -58,22 +52,23 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
             data = base64.b64decode(p.data)
         elif p.path:
             if not permitted("local_files"):
-                raise ValueError("local 'path' uploads are disabled; "
-                                 + current_denial("local_files"))
+                raise ValueError(
+                    "local 'path' uploads are disabled; " + current_denial("local_files")
+                )
             with open(p.path, "rb") as fh:
                 data = fh.read()
         else:
-            from ..downloads import download_media
+            from ....adapters.downloads import download_media
+
             data = download_media(p.url)
 
         # skipHash: the caller already has this content, so store nothing.
         if p.skipHash is not None and hashlib.md5(data).hexdigest() == p.skipHash:
             return None
 
-        if p.deleteExisting and not isinstance(p.filename, str):
-            # Upstream's deletion protobuf rejects the type before writeData.
+        if replace and not isinstance(p.filename, str):
             raise TypeError("bad argument type for built-in operation")
-        return store_media_as_named(os.fspath(p.filename), data, bool(p.deleteExisting))
+        return store_media_as_named(os.fspath(p.filename), data, replace)
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
 
@@ -97,12 +92,12 @@ def ac_retrieveMediaFile(p: FilenameParams) -> Any:
 @registry.register("getMediaFilesNames", params=PatternParams, permission="read:media")
 def ac_getMediaFilesNames(p: PatternParams) -> List[str]:
     import fnmatch
-    if not any(c in p.pattern for c in "*?["):   # a name, often a check before storing
+
+    if not any(c in p.pattern for c in "*?["):
         found = match_media_name(p.pattern)
         if found is not None:
             return found
-    return sorted(name for name, _size, _mtime in list_media()
-                  if fnmatch.fnmatch(name, p.pattern))
+    return sorted(name for name, _size, _mtime in list_media() if fnmatch.fnmatch(name, p.pattern))
 
 
 @registry.register("deleteMediaFile", params=FilenameParams, permission="write:media")
@@ -112,5 +107,5 @@ def ac_deleteMediaFile(p: FilenameParams) -> None:
 
 
 @registry.register("getMediaDirPath", permission="read:media")
-def ac_getMediaDirPath(params: Any) -> str:
+def ac_getMediaDirPath(_params: Any) -> str:
     return media_dir_path()
