@@ -16,6 +16,7 @@ from .settings_dialog import (
     gate_rows,
     generate_api_key,
     import_history_text,
+    origin_problem,
     validate_values,
 )
 
@@ -314,7 +315,18 @@ def _roles_for_page(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
     return rows
 
 
-def providers_for_page() -> List[Dict[str, Any]]:
+BLOCKED_LISTS = {"website": "ankiconnect_ignore_origins", "program": "ignored_programs"}
+
+
+def _blocked_for_page(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    return [
+        {"kind": kind, "name": name, "blocked": True}
+        for kind, key in BLOCKED_LISTS.items()
+        for name in dict.fromkeys(n for n in cfg.get(key) or [] if isinstance(n, str))
+    ]
+
+
+def providers_for_page(installed: Collection[str]) -> List[Dict[str, Any]]:
     from . import addon_actions, providers  # noqa: F401
 
     return [
@@ -335,7 +347,7 @@ def providers_for_page() -> List[Dict[str, Any]]:
             ],
         }
         for p in sorted(addon_actions.PROVIDERS.values(), key=lambda p: p.title.lower())
-        if p.items
+        if p.items and (not p.bundled or p.addon_id in installed)
     ]
 
 
@@ -371,6 +383,7 @@ def page_state(cfg: Dict[str, Any], ankiconnect: Dict[str, Any]) -> Dict[str, An
         ],
         "roles": _roles_for_page(cfg),
         "addon_enabled": _approvals(cfg.get("addon_enabled")),
+        "blocked": _blocked_for_page(cfg),
         "catalog": permission_catalog(),
         "ankiconnect": {
             **ankiconnect,
@@ -406,7 +419,7 @@ def _value_error(message: str) -> PageError:
         if message.startswith("Host")
         else next((f.key for f in FIELDS if message.startswith(f.label)), None)
     )
-    return PageError(message, "web" if field == "cors_allowlist" else "server", field)
+    return PageError(message, "server", field)
 
 
 def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
@@ -476,11 +489,33 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
     return errors
 
 
+def validate_websites(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
+    text = draft["values"]["cors_allowlist"]
+    if text == form_values_from_config(cfg)["cors_allowlist"]:
+        return []
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    problems = filter(None, map(origin_problem, lines))
+    errors: List[str] = [PageError(p, "web", "cors_allowlist") for p in problems]
+    if (
+        "*" in lines
+        and "*" not in (cfg.get("cors_allowlist") or [])
+        and not draft.get("confirm_any_site")
+    ):
+        errors.append(
+            PageError("Confirm that every website may use Anki.", "web", "confirmAnySite")
+        )
+    return errors
+
+
 def config_from_page(
     cfg: Dict[str, Any], draft: Dict[str, Any]
 ) -> Tuple[Dict[str, Any], bool, List[str]]:
     values = {**draft["values"], "gates": draft["gates"]}
-    errors = [_value_error(e) for e in validate_values(values)] + validate_access(cfg, draft)
+    errors = [
+        *map(_value_error, validate_values(values)),
+        *validate_websites(cfg, draft),
+        *validate_access(cfg, draft),
+    ]
     if errors:
         return cfg, False, errors
     new_cfg, restart = config_from_form(cfg, values)
@@ -499,6 +534,10 @@ def config_from_page(
     approvals = _approvals(draft.get("addon_enabled", cfg.get("addon_enabled")))
     new_cfg["addon_enabled"] = approvals
     new_cfg["roles"] = _stored_roles(draft["roles"], approvals)
+    for kind, key in BLOCKED_LISTS.items():
+        removed = [b["name"] for b in draft["blocked"] if b["kind"] == kind and not b["blocked"]]
+        if removed:
+            new_cfg[key] = [name for name in cfg.get(key) or [] if name not in removed]
     return new_cfg, restart, []
 
 
@@ -509,7 +548,9 @@ def page_draft(state: Dict[str, Any]) -> Dict[str, Any]:
         "apps": [dict(a) for a in state["apps"]],
         "roles": [{k: g[k] for k in ("id", "name", "grants")} for g in state["roles"]],
         "addon_enabled": dict(state["addon_enabled"]),
+        "blocked": [dict(b) for b in state["blocked"]],
         "confirm_remote": False,
+        "confirm_any_site": False,
     }
     for row in state["no_key_rows"]:
         draft[row["setting"]] = row["role"]
@@ -558,7 +599,7 @@ class SettingsBridge(Bridge):
         return {
             **state,
             "cfg": page_draft(state),
-            "providers": providers_for_page(),
+            "providers": providers_for_page(self.mw.addonManager.allAddons()),
             "defaults": page_state(_migrate({})[0], status),
             "offer_takeover": offer,
         }

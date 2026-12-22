@@ -32,7 +32,7 @@ DEMO = {
         },
     ],
     "cors_allowlist": ["http://localhost", "https://app.asbplayer.dev"],
-    "addon_enabled": {"fsrs_helper/easy_days": "undoable", "fsrs_helper/reschedule": "undoable"},
+    "addon_enabled": {"card_tools/sort_new": "undoable"},
 }
 
 
@@ -110,6 +110,34 @@ def check(app, _screenshot):
         tsunagi("adapters.config")._migrate,
     )
     OUT.mkdir(parents=True, exist_ok=True)
+    addon_actions.Registry().provide(
+        "card_tools",
+        "Card Tools",
+        actions=[
+            {
+                "name": "sort_new",
+                "title": "Sort new cards by frequency",
+                "impact": "undoable",
+                "run": print,
+                "description": "Puts new cards in order of how common their word is.",
+            },
+            {
+                "name": "merge",
+                "title": "Merge duplicate notes",
+                "impact": "destructive",
+                "backup": True,
+                "run": print,
+                "description": "Joins notes with the same first field and deletes the extra ones.",
+            },
+            {
+                "name": "word_counts",
+                "title": "Word counts",
+                "impact": "read",
+                "run": print,
+                "description": "How many words you know in each deck.",
+            },
+        ],
+    )
     cfg = {**_migrate({})[0], **DEMO}
     manager = aqt.mw.addonManager
     real_get = manager.getConfig
@@ -120,7 +148,6 @@ def check(app, _screenshot):
         patch.object(
             manager, "getConfig", lambda name: cfg if name == ADDON_PACKAGE else real_get(name)
         ),
-        patch.object(addon_actions, "unavailable", lambda provider: None),
     ):
         dlg = open_page(app)
         dlg.resize(*SIZE)

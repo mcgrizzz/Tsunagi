@@ -236,6 +236,10 @@ button.primary { background: var(--t-accent); border-color: var(--t-accent); col
 .flash, .flash td { animation: t-flash 2.4s ease-out; }
 
 .warn { background: var(--t-warn-bg); border: 1px solid var(--t-danger); border-radius: 6px; padding: 8px 12px; margin: 0 0 12px; }
+#anySite { margin: 10px 0 0; }
+#blocked .help { margin: 0; }
+#blocked h2 { margin-bottom: 4px; }
+#blocked td { padding-left: 16px; padding-right: 16px; overflow-wrap: anywhere; }
 .warn.problem { display: flex; align-items: center; gap: 16px; }
 .warn.problem > div { flex: 1; }
 .warn.problem[hidden] { display: none; }
