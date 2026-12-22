@@ -14,13 +14,13 @@ CLIENT = {
     "about": "macOS dictionary and translator; adds looked-up words",
     "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
-    "commit": "af1dde1",
-    "read": "2026-12-20",
+    "commit": "c9b180d8",
+    "read": "2026-12-22",
     "files": [
-        "Easydict/Swift/Feature/AnkiConnect/AnkiConnectClient.swift",
-        "Easydict/Swift/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
-        "Easydict/Swift/Feature/Configuration/Defaults.Keys+Extension.swift",
-        "Easydict/objc/ViewController/View/WordResultView/EZWordResultView.m",
+        "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift",
+        "Easydict/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
+        "Easydict/Feature/Configuration/Defaults.Keys+Extension.swift",
+        "Easydict/View/Query/Results/ResultRowState.swift",
     ],
     "uses": "Alamofire with validate() (non-2xx fails), timeout 8 s; params always sent",
     "notes": (
