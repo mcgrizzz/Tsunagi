@@ -9,8 +9,8 @@ CLIENT = {
     "kind": "mining",  # its heading on the site: mining, sync or other
     "untested": ["guiAddCards", "guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/asbplayer/asbplayer",
-    "commit": "d096688",
-    "read": "2026-12-17",
+    "commit": "aa40d16",
+    "read": "2026-12-22",
     "files": [
         "common/integrations/anki/anki.ts",
         "common/dictionary-db/dictionary-db-anki.ts",
