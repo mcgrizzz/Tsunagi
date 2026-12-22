@@ -1,6 +1,6 @@
 """
-A 422 names fields as the API description does (backlog 6.78): pydantic
-reports locations by alias, so `add_tags` came back as `addTags`.
+A 422 names fields as the API description does, not by the alias pydantic reports (`add_tags`,
+not `addTags`).
 """
 
 import pytest

@@ -1,5 +1,7 @@
-"""POST /v1/permissions:request (6.26, 6.124): a website or program asks, you choose
-a role, and if you allow it, it becomes an app and gets its key in the answer."""
+"""
+POST /v1/permissions:request: a website or program asks, you choose a role, and if you allow it,
+it becomes an app and gets its key in the answer.
+"""
 
 import threading
 

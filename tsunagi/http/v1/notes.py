@@ -88,7 +88,7 @@ def fetch_note_files(req: NoteFiles) -> list:
 
 
 def _patch_note(note_id: int, updates: dict):
-    """PATCH: fields, tags and files in one update, as one undo step (backlog 6.58)."""
+    """PATCH: fields, tags and files in one update, as one undo step."""
     return patch_note(note_id, updates, fetch_note_files(NotePatch.parse_obj(updates)))
 
 

@@ -42,8 +42,8 @@ class TestIndexTier:
         assert plan.find_ids() == ["7"]
 
     def test_fetch_receives_coerced_deduped_values(self):
-        # Regression (P1): the index fetcher must receive the coerced+deduped
-        # values, not the raw parsed ones.
+        # The index fetcher must receive the coerced and deduplicated values, not the
+        # raw parsed ones.
         calls = []
         plan = make_plan(None, ['id in ["1", 1, 2, "abc"]'], make_caps(calls))
         assert plan.mode == "index"
@@ -83,9 +83,8 @@ class TestColumnsTier:
         assert plan.mode == "full"
 
     def test_where_needing_uncovered_field_falls_through(self):
-        # Regression: select=id,name picked the columns fetcher even when the
-        # where clause needed a field (fields[].name) the columns rows lack,
-        # so the predicate silently matched nothing.
+        # The columns rows lack fields[].name, so picking the columns fetcher here would
+        # silently match nothing.
         plan = make_plan("id,name", ["fields[].name==Front"], make_caps([]))
         assert plan.mode == "full"
 

@@ -58,12 +58,13 @@ _NAMES_IGNORE_CASE = os.name == "nt"
 
 @as_query_op
 def match_media_name(col: Collection, name: str) -> Optional[List[str]]:
-    """list_media()'s names that fnmatch.fnmatch matches with `name`, a pattern
-    without wildcards, without listing the folder when one check can tell
-    (6.174): [] when nothing has that name, [the stored name] for a file
-    found on Windows. None when only the listing can tell: a link, a folder,
-    or a name found elsewhere, where the stored case must match too (macOS'
-    file system finds any case; fnmatch there doesn't)."""
+    """
+    list_media()'s names that fnmatch.fnmatch matches with `name`, a pattern without
+    wildcards, without listing the folder when one check can tell: [] when nothing has that
+    name, [the stored name] for a file found on Windows. None when only the listing can
+    tell: a link, a folder, or a name found elsewhere, where the stored case must match too
+    (macOS' file system finds any case; fnmatch there doesn't).
+    """
     if not name or os.sep in name or (os.altsep and os.altsep in name):
         return []  # the listing's names never hold a separator
     path = os.path.join(col.media.dir(), name)

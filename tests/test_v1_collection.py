@@ -1,11 +1,8 @@
 """
 Collection-level routes and their AnkiConnect aliases.
 
-Only the parts that are honestly testable without a Qt main window: the
-export/import round trip, reload, and getActiveProfile (the fake aqt.mw
-carries a profile name because notesInfo reports it). GET /v1/profiles needs
-mw.pm.profiles(), and profile switching and sync need a live main window, so
-those are manual-checklist territory.
+GET /v1/profiles needs mw.pm.profiles(), which the fake aqt.mw lacks. Sync is in test_sync.py,
+profile switching in test_profile_switch.py.
 """
 
 import pytest
@@ -32,11 +29,6 @@ def seed(client):
 
 
 class TestExportImportRoundTrip:
-    """
-    The real test of both endpoints: export a deck, destroy it, import it back
-    and check the notes returned.
-    """
-
     def test_round_trip_restores_the_notes(self, client, col, tmp_path):
         seed(client)
         path = str(tmp_path / "jp.apkg")
@@ -84,7 +76,7 @@ class TestExportImportRoundTrip:
 
 class TestReload:
     def test_the_tsunagi_api_has_no_reload(self, client):
-        # A deprecated no-op, dropped in 0.7.0 (6.110): there is nothing to reload.
+        # There is nothing to reload; only AnkiConnect's action exists.
         assert client.post("/v1/collection:reload").status_code == 404
 
     def test_the_shims_reload_preserves_live_state_without_deprecated_reset(

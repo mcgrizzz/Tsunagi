@@ -27,7 +27,7 @@ FOREVER = float("inf")
 
 # Set while a stop that blocks Anki's main thread (closing the profile) shuts
 # the server down: requests waiting on that thread can't finish, so they end
-# at once with a 503, not as 500s cut off by uvicorn's shutdown limit (6.80).
+# at once with a 503, not as 500s cut off by uvicorn's shutdown limit.
 closing = threading.Event()
 
 
@@ -105,7 +105,7 @@ def _wait(
         and threading.current_thread() is threading.main_thread()
     ):
         # An Anki op reports back on this thread, so waiting here can only
-        # time out (backlog 8.13). The op has started and still finishes.
+        # time out. The op has started and still finishes.
         raise RuntimeError(
             f"{what} called on Anki's main thread, which can't wait for its "
             "result; call it from another thread, or use the *_run_async form"
@@ -130,7 +130,7 @@ def recorded(
     One step of a write: `begin(done, fail)` starts it and calls one of them
     when it ends, however late. Waits `timeout` like any write (503 past it,
     while the step carries on). Under an Idempotency-Key the step is recorded
-    in the request's journal (6.64, 6.74): a retry gets its result instead of
+    in the request's journal: a retry gets its result instead of
     running it again, or waits for it while it still runs. A step that failed
     runs again, as does one whose result `rerun_if` says failed later (a job).
     """

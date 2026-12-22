@@ -1,4 +1,4 @@
-"""Permissions: every route and action declares a fitting one, and roles enforce them (6.5a)."""
+"""Permissions: every route and action declares a fitting one, and roles enforce them."""
 
 import pytest
 from access import key_required

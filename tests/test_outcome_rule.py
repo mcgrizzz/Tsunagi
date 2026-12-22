@@ -1,5 +1,7 @@
-"""How an outcome is reported (backlog 6.116): a mistake is an HTTP error, `ok: false`
-only means Anki can't do it right now. The AnkiConnect Shim keeps AnkiConnect's answers."""
+"""
+How an outcome is reported: a mistake is an HTTP error, `ok: false` only means Anki can't do it
+right now. The AnkiConnect Shim keeps AnkiConnect's answers.
+"""
 
 import sys
 from types import SimpleNamespace
@@ -99,7 +101,7 @@ def test_reviews_for_missing_cards_are_404_and_nothing_is_inserted(client, col):
 def test_a_note_file_by_path_without_local_files_is_403(client, col, tmp_path):
     source = tmp_path / "a.mp3"
     source.write_bytes(b"x")
-    # From a web page: programs on this computer have local_files (6.131).
+    # From a web page: programs on this computer have local_files.
     response = client.post(
         "/v1/notes",
         json={
@@ -139,7 +141,7 @@ def test_undo_names_the_step_it_undid(client, col, undo_hook):
     assert [out.operation for out in undo_hook] == [answer["undone"]]
 
 
-# Add Cards prefilled as create takes a note (6.111): exact fields, and files stored and referenced.
+# Add Cards prefilled as create takes a note: exact fields, and files stored and referenced.
 
 
 def b64(data):
@@ -178,7 +180,7 @@ def test_add_cards_refuses_a_field_the_note_type_lacks(client, col, add_dialog):
         "/v1/gui:add-cards",
         json={"deck_name": "Default", "note_type_name": "Basic", "fields": {"Fornt": "x"}},
     )
-    assert response.status_code == 400 and "Fornt" in response.text  # it was dropped silently
+    assert response.status_code == 400 and "Fornt" in response.text
 
 
 def test_add_cards_with_a_file_by_path_needs_local_files(client, col, add_dialog, tmp_path):

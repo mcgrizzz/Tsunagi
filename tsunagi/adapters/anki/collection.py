@@ -152,13 +152,12 @@ def redraw_main_screen(mw: Any) -> None:
 @on_main
 def start_sync(on_done: Callable[[Optional[Dict[str, Any]], Optional[Exception]], None]) -> None:
     """
-    Anki's own sync path (mw._sync_collection_and_media) without its dialogs
-    (backlog 10.1, R17): sync_will_start and sync_did_finish fire, so add-ons
-    such as FSRS Helper react as to the Sync button; media syncs; the window
-    refreshes; the network work runs in the background, not on the main
-    thread. Where Anki would ask the user (a full sync) or show a warning,
-    this reports to `on_done(None, error)` instead. Main thread. Raises
-    at once when no sync account is set up.
+    Anki's own sync path (mw._sync_collection_and_media) without its dialogs:
+    sync_will_start and sync_did_finish fire, so add-ons such as FSRS Helper react as to the
+    Sync button; media syncs; the window refreshes; the network work runs in the background,
+    not on the main thread. Where Anki would ask the user (a full sync) or show a warning,
+    this reports to `on_done(None, error)` instead. Main thread. Raises at once when no sync
+    account is set up.
     """
     from aqt import gui_hooks, mw
 

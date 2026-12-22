@@ -1,7 +1,3 @@
-"""
-Unit tests for the job store - pure stdlib, no collection needed.
-"""
-
 import pytest
 
 from tsunagi.adapters.jobs import MAX_JOBS, JobStore

@@ -194,7 +194,7 @@ def _finish(
         if all(list(r) == names for r in page_rows):
             # Sources that read only the selected columns (reviews) already
             # built these rows, keys in this order: copying them again was a
-            # fifth of a large review read (backlog 6.157).
+            # fifth of a large review read.
             final_items = page_rows
         else:
             try:
@@ -463,7 +463,7 @@ def _column_order_scan(
 ) -> tuple:
     """
     Rows ordered by a column, a page at a time from SQL after the cursor's
-    (value, id) (backlog 8.1b); the predicate decides what SQL couldn't. The
+    (value, id); the predicate decides what SQL couldn't. The
     cursor is the last row sent; there is none once no row follows it.
     """
     after = decode_keyset_cursor(cursor)
@@ -492,7 +492,7 @@ def _column_order_scan(
 def _ordered_query(
     select, where, shape, limit, cursor, caps, id_getter, search, order, start, distinct_on=None
 ):
-    """`order` and `distinct_on` (backlog 8.1, 8.12): the rows in order, then
+    """`order` and `distinct_on`: the rows in order, then
     only the first of each value of `distinct_on`, like PostgreSQL's DISTINCT
     ON. Without `order`, ascending id."""
     name, descending = _parse_order(order) if order else (None, False)
@@ -517,7 +517,7 @@ def _ordered_query(
             if name not in names:
                 raise _cannot_order(name, names)
         if distinct_on is not None and name in (None, "id") and "id" in caps.sql.columns:
-            # Ordered by id: each value's first id, grouped in SQL (backlog 8.12).
+            # Ordered by id: each value's first id, grouped in SQL.
             condition: tuple = ("", ())
             found = None
             if search and caps.sql.search_condition is not None:
@@ -533,7 +533,7 @@ def _ordered_query(
                 *condition,
             )
         elif name is not None and distinct_on is None and caps.order.by_column:
-            # Each page starts after the last row sent, in SQL (backlog 8.1b).
+            # Each page starts after the last row sent, in SQL.
             condition: tuple = ("", ())
             if search:
                 condition = caps.sql.search_condition(search)
@@ -696,9 +696,9 @@ def _execute_query(
 ) -> Paginated[ModelRow]:
     """
     Core query execution logic shared between GET and POST routes. limit=0
-    skips the rows; include=total adds how many the query matches (8.1).
+    skips the rows; include=total adds how many the query matches.
     `fields`: the row's fields, when they are fixed; select and where may
-    name only those (6.77).
+    name only those.
     """
     if fields is not None:
         _check_fields(select, where, fields)
@@ -823,7 +823,7 @@ def _query_page(
         ):
             # Reviews: the search and the where clauses in one SQL query, walked by id as order=id
             # walks them (the same rows, ascending id), instead of every review id the search finds
-            # filtered in chunks: Tabbi's last 30 days, 333 -> 3 ms on 283k reviews (6.170).
+            # filtered in chunks: Tabbi's last 30 days, 333 -> 3 ms on 283k reviews.
             return _ordered_query(
                 select, where, shape, limit, cursor, caps, id_getter, search, "id", start
             )
@@ -882,12 +882,12 @@ def _query_page(
 
 def documented_rows(row_model: Type[BaseModel], resource_name: str) -> type[BaseModel]:
     """
-    The page a list documents (6.72): its row's fields under their field names,
+    The page a list documents: its row's fields under their field names,
     every one optional, since `select` keeps only the fields it names. Pages
     are sent by render_query_page, so this shapes the API description only.
     """
     title = "".join(part.capitalize() for part in re.split(r"[ _-]", resource_name)) + "Row"
-    # The row model's schema extras carry over (6.101): x-values says what a
+    # The row model's schema extras carry over: x-values says what a
     # coded field's numbers mean, x-nullable that a present field can be null,
     # since every field here is optional.
     # The names come from the row model at runtime. Pydantic accepts **field_definitions: Any.
@@ -968,7 +968,7 @@ def create_resource_routes(
     write_permission = requires(f"write:{permission_resource}", because=permission_because)
 
     response_model = documented_rows(row_model, resource_name)
-    # The sort names the API description lists (6.101): cards and notes take
+    # The sort names the API description lists: cards and notes take
     # Anki's Browser sorts, reviews their columns, the rest any plain field.
     order_spec = getattr(caps, "order", None)
     sorts = (
@@ -985,7 +985,7 @@ def create_resource_routes(
 
     # Rows that can't hold a float can't hold a NaN, so their pages may use the
     # faster encoder (render_query_page). Lists and nested models count too:
-    # note rows' fields and tags sent the 78 MB mined-words page to json (6.165).
+    # note rows' fields and tags sent the 78 MB mined-words page to json.
     floatless = _floatless(row_model)
 
     def query_response(page):
@@ -1043,7 +1043,7 @@ def create_resource_routes(
         where: Optional[List[str]] = Query(
             default=None, description="Filter clauses (can specify multiple)"
         ),
-        # Documented only where it works (6.103); elsewhere it is a 400.
+        # Documented only where it works; elsewhere it is a 400.
         search: Optional[str] = Query(
             default=None,
             include_in_schema=(

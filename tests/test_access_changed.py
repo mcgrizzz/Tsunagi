@@ -1,6 +1,7 @@
-"""access.changed: an app learns its access may have changed and fetches
-/v1/capabilities again (backlog 6.100), and the report says what the event
-stream would send it (6.83)."""
+"""
+access.changed: an app learns its access may have changed and fetches /v1/capabilities again,
+and the report says what the event stream would send it.
+"""
 
 import threading
 

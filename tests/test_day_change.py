@@ -1,5 +1,7 @@
-"""The server's own check for Anki's day changing (R22, 6.117): at each
-cutoff, after a config change, and on Anki's hook, each change sent once."""
+"""
+The server's own check for Anki's day changing: at each cutoff, after a config change, and on
+Anki's hook, each change sent once.
+"""
 
 import time
 from types import SimpleNamespace

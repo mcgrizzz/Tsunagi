@@ -39,7 +39,7 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
     login, or from a shortcut set to Run: Minimized, which Anki opens maximized
     behind the other windows) or was minimized straight after start counts as
     focused, and every write pays for a redraw: the mining benchmark took
-    589-633 ms that way against 295 (backlog 6.161). While the window is unseen
+    589-633 ms that way against 295. While the window is unseen
     (`unseen`), the screen is only marked out of date; once it is seen again,
     Anki's own focus handler redraws what is. Qt may not report that (it
     believes the window had the focus all along), so while a redraw is owed, a
@@ -91,7 +91,7 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
 
 
 def free_progress_timers(mw: Any) -> Callable[[], None]:
-    """Let Anki's progress timers go with their operation (backlog 6.175).
+    """Let Anki's progress timers go with their operation.
 
     For each operation run with progress (every `CollectionOp`, so every Tsunagi
     write), `ProgressManager.start()` makes two timers as children of the main

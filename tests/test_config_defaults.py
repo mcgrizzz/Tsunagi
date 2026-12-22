@@ -47,7 +47,7 @@ class TestMigrate:
         )
 
     def test_v6_renames_note_type_and_preset_grants(self):
-        # The API took Anki's names (6.115): a saved role keeps what it allowed.
+        # The API took Anki's names: a saved role keeps what it allowed.
         roles = {
             "miner": {
                 "name": "Miner",
@@ -89,14 +89,14 @@ class TestMigrate:
         assert cfg["api_key"] == "mine"
 
     def test_v3_flat_media_gate_moves_into_gates(self):
-        # v4 grouped the opt-in switches; a user who had enabled local-path
-        # uploads must stay enabled, and the dead flat key must go away.
+        # v4 grouped the opt-in switches. Local paths became the local_files permission
+        # instead, so the old flat key is dropped, not moved into gates.
         old = {k: v for k, v in DEFAULTS.items() if k != "gates"}
         old.update(media_allow_local_path=True, config_version=3)
         cfg, changed = _migrate(old)
         assert changed
         assert "media_allow_local_path" not in cfg
-        assert cfg["gates"] == DEFAULTS["gates"]  # now a permission (6.5a)
+        assert cfg["gates"] == DEFAULTS["gates"]
         assert cfg["config_version"] == DEFAULTS["config_version"]
 
     def test_migration_does_not_alias_defaults(self):

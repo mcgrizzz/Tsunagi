@@ -1,7 +1,6 @@
 """
-Add-on actions (backlog 2b, design in docs/backlog.md 2b-P): what an add-on's
-buttons and screens do, offered through providers. Reads return data; other
-actions run as jobs.
+Add-on actions: what an add-on's buttons and screens do, offered through
+providers. Reads return data; other actions run as jobs.
 
 Any add-on can be a provider without importing Tsunagi (its folder name
 differs between installs, and it may load later). It adds a legacy hook, and

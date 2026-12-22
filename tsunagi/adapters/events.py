@@ -48,9 +48,9 @@ DATA_EVENT_TYPES = (
     | {"reviews.created", "decks.counts"}
 )
 # access.changed is a connection message, like ready and gap: every stream
-# gets it, and types=access.changed asks for nothing else (6.100).
+# gets it, and types=access.changed asks for nothing else.
 ACCESS_CHANGED = "access.changed"
-# Anki's day changed (R22): searches like is:due now match other rows, with
+# Anki's day changed: searches like is:due now match other rows, with
 # no row written. Part of `change`, about no one resource.
 DAY_CHANGED = "day.changed"
 EVENT_TYPES = DATA_EVENT_TYPES | {"change", "cards.answered", "sync", ACCESS_CHANGED, DAY_CHANGED}
@@ -108,7 +108,7 @@ class ApiOp:
         self.details = dict(details or {})
         self.collection = collection
         self.changes: Dict[str, Any] = {}
-        self.client = client  # the app that sent the request (6.5a)
+        self.client = client  # the app that sent the request
 
 
 class _Subscriber:

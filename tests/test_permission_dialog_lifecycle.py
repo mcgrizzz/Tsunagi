@@ -163,7 +163,7 @@ def test_expired_queued_request_never_opens_a_dialog(qt_host):
     assert qt_host.dialogs == []
 
 
-# The access prompt (6.124), on real Qt widgets.
+# The access prompt, on real Qt widgets.
 def answer_access(qt, act, request=None):
     """Show the access prompt, run `act(dialog)` on the UI thread once it's up, return the answer."""
     from tsunagi.adapters.access_requests import AccessAsk

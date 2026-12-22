@@ -44,7 +44,7 @@ def test_cards_filter_their_note_fields_too(client):
 
 
 def test_an_empty_list_keeps_no_elements(client):
-    # An app's empty mapping (6.142): fields[name in []] keeps none, as where's `in []` matches none.
+    # An app's empty mapping: fields[name in []] keeps none, as where's `in []` matches none.
     note = add(client, "鳥", "bird")
     for path, where in (
         ("/v1/notes", f"id=={note['id']}"),

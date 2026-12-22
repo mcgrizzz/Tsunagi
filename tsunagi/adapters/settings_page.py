@@ -2,7 +2,7 @@
 The settings page: plain HTML/JS (tsunagi/web/settings.*) in an AnkiWebView
 dialog, the way Anki shows its own deck options. The page talks to Python only
 over Anki's pycmd bridge, never through Tsunagi's HTTP server, so no API
-client, extension or card template can reach it (backlog 6.5a, 8.5b).
+client, extension or card template can reach it.
 
 Module level is pure dict-in/dict-out logic, tested headless; the Qt shell
 (open_settings) keeps its aqt imports local so this module imports without Qt.
@@ -299,7 +299,7 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
     for rid in BUILTIN_ROLES:
         if rid not in ids:
             add(f"The built-in role {BUILTIN_ROLES[rid]['name']!r} cannot be deleted.", "roles")
-    # Each names its app and points at its field (app-name-<row>, app-key-<row>), 6.91.
+    # Each names its app and points at its field (app-name-<row>, app-key-<row>).
     names = [a["name"].strip() for a in draft["apps"]]
     keys = [a["key"] for a in draft["apps"]]
     for i, name in enumerate(names):
@@ -346,7 +346,7 @@ def config_from_page(
         return cfg, False, errors
     new_cfg, restart = config_from_form(cfg, values)
     # "enabled" is stored only when off, and "origin" only for a website that
-    # asked for access (6.124), so other apps keep their old shape.
+    # asked for access, so other apps keep their old shape.
     new_cfg["apps"] = [
         {
             "name": a["name"].strip(),

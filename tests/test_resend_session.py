@@ -1,4 +1,4 @@
-"""Resending a write safely (6.143): the server session on every /v1 response,
+"""Resending a write safely: the server session on every /v1 response,
 If-Session refused with a 412 once Anki restarted or switched profile, the
 key's retention in the API description, and keys kept for all of it."""
 

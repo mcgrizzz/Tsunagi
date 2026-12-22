@@ -1,4 +1,4 @@
-"""Recent requests for the settings page (backlog 6.4): memory only, no keys or bodies."""
+"""Recent requests for the settings page: memory only, no keys or bodies."""
 
 import pytest
 from access import key_required

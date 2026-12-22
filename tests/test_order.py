@@ -169,7 +169,7 @@ def test_what_cant_be_sorted_is_a_400(client, data, path, order, message):
 
 
 def test_every_documented_sort_is_taken(client, data):
-    # A field that is null on every row still sorts (6.101): no deck here has
+    # A field that is null on every row still sorts: no deck here has
     # its own limits or desired retention, yet the description lists them.
     spec = client.get("/openapi.json").json()
     for path, item in spec["paths"].items():

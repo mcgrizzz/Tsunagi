@@ -1,4 +1,4 @@
-"""include=total: how many rows the query matches, across all pages (backlog 8.1)."""
+"""include=total: how many rows the query matches, across all pages."""
 
 import pytest
 

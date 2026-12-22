@@ -1,4 +1,4 @@
-"""POST /v1/cards:delete-empty (6.119): Anki's Tools > Empty Cards, with a dry run."""
+"""POST /v1/cards:delete-empty: Anki's Tools > Empty Cards, with a dry run."""
 
 import pytest
 from access import key_required

@@ -1,4 +1,4 @@
-"""A minimized Anki doesn't redraw its deck list after every change (backlog 6.161).
+"""A minimized Anki doesn't redraw its deck list after every change.
 
 Anki redraws its screen after a change while its main window has the keyboard
 focus, and Qt keeps that focus while the window is minimized when Windows never

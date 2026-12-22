@@ -1,8 +1,9 @@
-"""Reloading Tsunagi (what `kiso sync --watch` triggers) while a request waits
-on Anki's main thread: the reload doesn't block Anki, the request gets its
-answer, and the new server is up afterwards. Before, the reload blocked the
-main thread until uvicorn cancelled the request (a 500), and on Linux and
-macOS the new server then found its port "busy" and didn't start."""
+"""
+Reloading Tsunagi (what `kiso sync --watch` triggers) while a request waits on Anki's main
+thread: the reload doesn't block Anki, the request gets its answer, and the new server is up
+afterwards. A reload that blocked the main thread would have uvicorn cancel the request (a 500),
+and on Linux and macOS the new server could find its port "busy" and not start.
+"""
 
 # isort: off
 # kiso_dev.harness sets Qt up for offscreen use before aqt loads, so it comes first.

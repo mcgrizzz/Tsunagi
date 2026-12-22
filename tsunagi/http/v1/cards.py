@@ -305,9 +305,9 @@ def answer(body: AnswerRequest = Body(...)) -> VerbResult:
     return _result(sum(1 for ok in results if ok), start)
 
 
-# The card columns Anki saves (Card._to_backend_card), each an integer. Not
-# id (it names the card), mod and usn (Anki sets them), data (custom data has
-# no raw form here): writing those answered 200 and changed nothing (6.75).
+# The card columns Anki saves (Card._to_backend_card), each an integer. Not id (it names the
+# card), mod and usn (Anki sets them), data (custom data has no raw form here): writing those
+# would answer 200 and change nothing.
 CARD_COLUMNS = frozenset(
     {
         "did",
@@ -385,7 +385,7 @@ def _invalid(loc: tuple, msg: str) -> RequestValidationError:
 def batch(body: BatchRequest = Body(...)) -> BatchResult:
     start = time.perf_counter()
     # Each step is checked against its verb's body here, so a bad one is the
-    # same 422 any body gets, located in `operations` (6.75).
+    # same 422 any body gets, located in `operations`.
     if not body.operations:
         raise _invalid(("body", "operations"), "at least one operation is required")
     parsed = []

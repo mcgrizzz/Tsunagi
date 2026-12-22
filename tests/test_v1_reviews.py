@@ -97,7 +97,7 @@ class TestSearch:
         assert reviewed.get("/v1/reviews", params={"search": "deck:Other"}).json()["items"] == []
 
     def test_search_with_where_is_one_sql_query(self, reviewed, monkeypatch):
-        # 6.170: a search with where clauses (Tabbi's last 30 days) walks the
+        # A search with where clauses (Tabbi's last 30 days) walks the
         # reviews in SQL as order=id does, not every review id the search finds.
         from tsunagi.shared import route_factory
 
@@ -158,11 +158,9 @@ class TestPagination:
 
 class TestPageHydratesAPage:
     """
-    Regression: /v1/reviews shipped with a `fetch_all`, which put the planner
-    on the "full" tier - it built a ReviewInfo for every row in the revlog to
-    return a page of five. On a real collection (120k reviews) a bare listing
-    took 1.2 SECONDS. Cards and notes supply no fetch_all for exactly this
-    reason; reviews must not either.
+    Reviews must not supply a `fetch_all`: the planner would take the "full" tier and build
+    a ReviewInfo for every row in the revlog to return a page of five (1.2 s on 120k
+    reviews).
     """
 
     def _parses_during(self, client, monkeypatch, url):
@@ -208,9 +206,8 @@ class TestNoDelete:
 
 class TestFsrs:
     def test_a_review_gives_the_card_fsrs_memory_state(self, client, col, answer_cards):
-        # Ties the two resources together: answering a card writes a revlog row
-        # AND gives the card the memory state /v1/cards reports. FSRS shipped
-        # in 23.10, our floor, and has been the default since 24.11.
+        # Ties the two resources together: answering a card writes a revlog row and
+        # gives the card the memory state /v1/cards reports.
         col.set_config("fsrs", True)
         add_note(client, "犬")
         assert answer_cards(1) == 1
@@ -322,8 +319,8 @@ class TestInsert:
 
 class TestKeysetListing:
     def test_bare_listing_never_reads_the_whole_revlog(self, reviewed, col):
-        # The scan tier walks the primary key with LIMIT; an unbounded
-        # "select id from revlog" would be the old materialize-everything path.
+        # The scan tier walks the primary key with LIMIT; an unbounded "select id from
+        # revlog" would read every review.
         captured = []
         original = col.db.list
         col.db.list = lambda sql, *a: captured.append(sql) or original(sql, *a)
@@ -392,7 +389,7 @@ class TestNativePageMeasurements:
         def measured_all(sql, *args, **kwargs):
             rows = original_all(sql, *args, **kwargs)
             if "extract_fsrs_retrievability" in sql:
-                retrievability.append(len(rows))  # the full card row's one batch (8.2a)
+                retrievability.append(len(rows))  # the full card row's one batch
             elif f"from {table}" in sql.lower():
                 hydrated.append((sql, len(rows)))
             return rows

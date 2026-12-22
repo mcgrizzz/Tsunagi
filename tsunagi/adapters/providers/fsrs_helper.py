@@ -1,9 +1,9 @@
 """
-FSRS Helper (AnkiWeb 759844606) as an add-on action provider (backlog 2b-P,
-R15). The add-on does not register itself, so this calls its modules
-directly: only once Anki has loaded it (never importing it ourselves), and
-only while each entry point has the parameters it was tested with. Anything
-else makes the provider unsupported; nothing half-runs.
+FSRS Helper (AnkiWeb 759844606) as an add-on action provider. The
+add-on does not register itself, so this calls its modules directly: only
+once Anki has loaded it (never importing it ourselves), and only while
+each entry point has the parameters it was tested with. Anything else makes
+the provider unsupported; nothing half-runs.
 
 Tested with the AnkiWeb build whose `mod` is 1778741397 (May 2026), which
 matches upstream main as of 2026-09-27.
@@ -90,7 +90,7 @@ def _available() -> Optional[str]:
 def _watch() -> Callable[[float], bool]:
     """Count mw.reset() calls from before the action: each entry point ends
     with one, plus one for the add-on's chained disperse when its
-    auto_disperse_after_reschedule is on (verified, 2b-P)."""
+    auto_disperse_after_reschedule is on (verified)."""
     global _resets
     from aqt import gui_hooks
 
@@ -166,7 +166,7 @@ def easy_dates() -> List[str]:
 def easy_days() -> Dict[str, Any]:
     mods = _require_fsrs()
     _expect_resets()
-    # Blocks the main thread until done, as from the menu (R15).
+    # Blocks the main thread until done, as from the menu.
     return _counted(mods["schedule.easy_days"].easy_days(None))
 
 

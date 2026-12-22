@@ -1,5 +1,5 @@
 """
-Tsunagi's log (backlog 5.3). Records from Tsunagi's modules and from uvicorn
+Tsunagi's log. Records from Tsunagi's modules and from uvicorn
 also go to Anki's per-add-on log file, logs/addons/<folder>/<folder>.log
 (Tools > Add-ons > View Files shows the folder's parent), which rotates daily
 and keeps ten days. The console still gets them through Anki's root logger.

@@ -399,7 +399,7 @@ def reorder_fields(col: Collection, model_id: int, order: List[str]) -> NoteType
 def template_cards(col: Collection, *model_ids: int) -> Any:
     """Note types' cards, for the event of a save that adds, removes, reorders
     templates or changes a front: Anki deletes the removed templates' cards,
-    renumbers moved ones' and generates any a front now makes (6.96, 6.134)."""
+    renumbers moved ones' and generates any a front now makes."""
     mids = ",".join(str(int(mid)) for mid in model_ids)
     return card_changes(col, f"nid in (select id from notes where mid in ({mids}))")
 

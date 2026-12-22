@@ -1,7 +1,3 @@
-"""
-Full-app tests for /v1/media over a real temp media directory.
-"""
-
 import base64
 import os
 
@@ -139,7 +135,7 @@ class TestUpload:
     def test_local_path_disabled_by_default(self, client, tmp_path):
         f = tmp_path / "local.png"
         f.write_bytes(PNG)
-        # From a web page: programs on this computer have local_files (6.131).
+        # From a web page: programs on this computer have local_files.
         resp = client.post(
             "/v1/media",
             json=[{"filename": "a.txt", "data": "eA=="}, {"path": str(f)}],
@@ -153,7 +149,7 @@ class TestUpload:
     def test_a_program_on_this_computer_may_send_a_local_path(
         self, client, reset_settings, tmp_path, origin
     ):
-        # 6.131: Obsidian_to_Anki and JL send media by path; a desktop app's
+        # Obsidian_to_Anki and JL send media by path; a desktop app's
         # own pages send its Origin, which no website can.
         reset_settings.update(cors_allowlist=["http://localhost", "app://obsidian.md"])
         f = tmp_path / "local.png"

@@ -1,6 +1,5 @@
 """
-Idempotency keys (backlog 6.2b for creating notes and media, 6.64 for every
-other write).
+Idempotency keys, for creating notes and media and for every other write.
 
 A write that outlasts op_timeout_seconds answers 503 but still runs once Anki
 is free, so a client that retries creates the note or file twice. With an
@@ -18,7 +17,7 @@ other write is covered by `Journal`: the middleware opens one per request with
 a key, and each step the request takes (ops.recorded: collection writes,
 main-thread calls, starting a job, an export) records its result when it
 ends. A retry runs the route again, and each step returns its recorded result
-instead of running a second time; a job's retry gets the same job (6.74).
+instead of running a second time; a job's retry gets the same job.
 """
 
 from __future__ import annotations
@@ -35,7 +34,7 @@ from ..shared.errors import AnkiBusyError, ValidationError
 from . import ops
 
 TTL = 600.0  # seconds a key is remembered after its request started (x-retention-seconds)
-MAX_ENTRIES = 10_000  # a memory guard only: clients count on TTL (6.143)
+MAX_ENTRIES = 10_000  # a memory guard only: clients count on TTL
 
 
 class _Entry:
@@ -118,7 +117,7 @@ store = IdempotencyStore()
 
 def collection() -> str:
     """The open collection. Keys belong to it too: after a profile switch, a
-    retry is a new request there, not the other profile's answer (6.120).
+    retry is a new request there, not the other profile's answer.
     Cursors name it as well (shared/pagination.py)."""
     from aqt import mw  # at call time: the main window Anki has now
 
@@ -169,7 +168,7 @@ def run(
     return entry.body or {}, not new
 
 
-# ----- Every other write: one journal per request with a key (backlog 6.64) -----
+# Every other write: one journal per request with a key.
 
 
 class _Write:

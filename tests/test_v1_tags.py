@@ -1,7 +1,3 @@
-"""
-Full-app tests for /v1/tags over the fake collection.
-"""
-
 import pytest
 
 

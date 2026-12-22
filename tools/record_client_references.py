@@ -1,6 +1,6 @@
 """
-Record AnkiConnect's answers to the catalog's entries (6.135,
-tests/clients/support.py), from AnkiConnect at the pinned commit, into
+Record AnkiConnect's answers to the catalog's entries
+(tests/clients/support.py), from AnkiConnect at the pinned commit, into
 tests/clients/catalog/reference.json.
 
     python tools/record_client_references.py [--checkout ~/refs/anki-connect]

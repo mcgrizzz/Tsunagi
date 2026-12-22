@@ -1,5 +1,5 @@
 """
-The messages of GET /v1/events (6.105). Server-Sent Events have no place in
+The messages of GET /v1/events. Server-Sent Events have no place in
 an OpenAPI schema, so these are added to the description's components and
 named per event type in the stream's `x-events` (tsunagi/app.py).
 """

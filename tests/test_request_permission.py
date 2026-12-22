@@ -26,15 +26,12 @@ OTHER = "https://unknown.test"
 @pytest.fixture(autouse=True, scope="module")
 def _test_echo_action():
     """
-    A stand-in action for the gate tests, added for this module only.
-
-    It used to be registered at import and left there, which leaked a
-    non-existent action into the global registry - test_parity_doc.py then saw
-    'testEcho' as implemented and failed depending on test order.
+    A stand-in action for this module only: left registered, test_parity_doc.py would count
+    it as implemented.
     """
     registry.register("testEcho", permission="public")(lambda params: {"echo": params or None})
     yield
-    registry._handlers.pop("testEcho", None)  # our mess, our cleanup
+    registry._handlers.pop("testEcho", None)
     registry._permissions.pop("testEcho", None)
 
 
@@ -102,9 +99,8 @@ class TestKeyGate:
 
 class TestOriginGate:
     """
-    Origin enforcement is HTTP-layer (403), matching AnkiConnect - see
-    origin_allowed_for. The dispatcher itself no longer inspects origins
-    except for requestPermission.
+    Origin enforcement is HTTP-layer (403), matching AnkiConnect - see origin_allowed_for.
+    The dispatcher looks at the origin only for requestPermission.
     """
 
     def test_no_origin_allowed(self):

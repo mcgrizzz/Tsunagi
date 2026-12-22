@@ -1,7 +1,6 @@
 """
-Pure-layer tests for the settings dialog. The Qt shell (open_settings) is
-deliberately untested here - a faithful widget-tree stub would test the stub,
-not the code - and is covered by the manual smoke checklist instead.
+Pure-layer tests for the settings dialog. tools/check_settings_dialog.py drives the page in real
+Anki.
 """
 
 from pathlib import Path
@@ -29,7 +28,7 @@ HIDDEN_KEYS = {
     "no_key_local_role",
     "no_key_remote_role",
     "roles",
-    # approved on the settings page's Add-ons section (backlog 2b-P)
+    # approved on the settings page's Add-ons section
     "addon_enabled",
 }
 
@@ -139,7 +138,7 @@ class TestCors:
 
 class TestGates:
     def test_only_server_switches_remain(self):
-        # What callers may do moved to roles (6.5a).
+        # What callers may do is set by roles, not gates.
         assert {key for key, *_ in gate_rows(DEFAULTS)} == {"anki_page_scripts"}
 
     def test_unknown_gate_renders_and_round_trips(self):

@@ -1,5 +1,7 @@
-"""The Tsunagi API names things as Anki's UI does, one name each (backlog 6.115).
-The names it used before are gone; Anki's own column names stay accepted as aliases."""
+"""
+The Tsunagi API names things as Anki's UI does, one name each: its older names are refused,
+Anki's own column names accepted as aliases.
+"""
 
 import pytest
 

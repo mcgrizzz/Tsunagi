@@ -1,4 +1,4 @@
-"""Idempotency-Key on every other write (backlog 6.64): a retry gets the recorded writes back."""
+"""Idempotency-Key on every other write: a retry gets the recorded writes back."""
 
 import pytest
 from access import key_required

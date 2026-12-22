@@ -1,5 +1,5 @@
 """
-Access requests (6.124): a website or a program asks for access, Anki asks you,
+Access requests: a website or a program asks for access, Anki asks you,
 and if you allow it, it becomes an app in Apps & keys with the role you chose
 and gets its key, once, in the answer.
 

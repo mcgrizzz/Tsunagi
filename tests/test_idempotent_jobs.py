@@ -1,7 +1,6 @@
 """
-Idempotency-Key beyond collection writes (backlog 6.74): a keyed retry of a
-job gets the same job, and an action on Anki's main thread runs once, even
-when it finished after the first attempt's 503.
+Idempotency-Key beyond collection writes: a keyed retry of a job gets the same job, and an
+action on Anki's main thread runs once, even when it finished after the first attempt's 503.
 """
 
 import threading

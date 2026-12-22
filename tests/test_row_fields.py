@@ -1,4 +1,4 @@
-"""Row fields say what they mean, not what Anki happens to store (backlog 6.102)."""
+"""Row fields say what they mean, not what Anki happens to store."""
 
 
 def _add_card(client, col):

@@ -1,5 +1,5 @@
 """
-Anki's day changing (R22, 6.117). Searches relative to today (`is:due`,
+Anki's day changing. Searches relative to today (`is:due`,
 `is:buried`, `rated:1`) then match other rows though none was written, so
 change streams get `day.changed`, and `decks.counts` follows.
 

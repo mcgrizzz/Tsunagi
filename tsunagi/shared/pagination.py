@@ -6,7 +6,7 @@ from typing import Any, Callable, Iterable, List, Optional, Tuple, TypeVar
 T = TypeVar("T")
 
 # The open collection, set by the app (tsunagi/app.py). A cursor names it, so
-# one from another profile is refused instead of paging that collection (6.120).
+# one from another profile is refused instead of paging that collection.
 collection: Callable[[], str] = lambda: ""
 
 
@@ -73,7 +73,7 @@ def encode_cursor(state: dict) -> str:
 
 
 def decode_keyset_cursor(cursor: Optional[str]) -> Optional[Tuple[Any, int]]:
-    """A column-ordered query's cursor (backlog 8.1b): the last row's value and id."""
+    """A column-ordered query's cursor: the last row's value and id."""
     if cursor is None:
         return None
     state = _decode(cursor)

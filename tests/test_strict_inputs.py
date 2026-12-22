@@ -1,6 +1,6 @@
 """
-Inputs that were accepted and then quietly did something else (backlog 6.75):
-a card column Anki doesn't save, a bad step in a batch, a tag with a space.
+Inputs that would quietly do something else are refused: a card column Anki doesn't save, a bad
+step in a batch, a tag with a space.
 """
 
 import pytest
@@ -26,11 +26,11 @@ def cid(col, note):
 @pytest.mark.parametrize(
     "values,force",
     [
-        ({"nope": 1}, False),  # not a column: answered 200 and wrote nothing
-        ({"mod": 5}, True),  # columns Anki sets itself: silently ignored
+        ({"nope": 1}, False),  # not a column
+        ({"mod": 5}, True),  # columns Anki sets itself
         ({"usn": 5}, True),
         ({"data": "{}"}, False),
-        ({"id": 0}, True),  # identifies the card: the write went to card 0
+        ({"id": 0}, True),  # identifies the card
     ],
 )
 def test_set_values_takes_only_the_columns_anki_saves(client, col, cid, values, force):

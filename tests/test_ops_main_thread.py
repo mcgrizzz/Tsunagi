@@ -1,8 +1,6 @@
 """
-A blocking op call made on Anki's main thread (backlog 8.13). The op's result
-arrives on that thread, so waiting there can only time out: it took the whole
-op_timeout_seconds (forever with FOREVER) and then reported Anki as busy. It
-now fails at once and says why.
+A blocking op call made on Anki's main thread fails at once and says why. The op's result
+arrives on that thread, so waiting there could only time out, or never end with FOREVER.
 """
 
 import time

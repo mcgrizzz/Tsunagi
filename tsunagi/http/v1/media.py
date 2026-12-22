@@ -43,7 +43,7 @@ from ...shared.schemas.media import (
 from ...shared.version import ADDON_VERSION
 
 # Query: GET /v1/media, POST /v1/media/query, with the parameters every list
-# takes (backlog 6.71); rows keyed by filename. Uploads and files are below.
+# takes; rows keyed by filename. Uploads and files are below.
 router = create_resource_routes(
     path="/v1/media",
     caps=SourceCaps(

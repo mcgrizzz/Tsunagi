@@ -1,7 +1,7 @@
 """
-Statistics (6.6) as Anki's Statistics screen counts them. The review days come
+Statistics as Anki's Statistics screen counts them. The review days come
 from its own graphs data (the backend call the screen makes); today's counts
-and the streak are read from the revlog with the same rules (6.170), since
+and the streak are read from the revlog with the same rules, since
 building every graph for them took ~90 ms on 283k reviews. The tests compare
 the two on every CI Anki (test_statistics.py), so a change in Anki's rules or
 tables fails there. `search` keeps the reviews of the cards it finds; the

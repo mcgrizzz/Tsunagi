@@ -1,4 +1,4 @@
-"""POST /v1/notes:change-note-type (6.118): Anki's Change Note Type, with a dry run
+"""POST /v1/notes:change-note-type: Anki's Change Note Type, with a dry run
 that answers what the change would do."""
 
 import pytest
@@ -25,8 +25,10 @@ def add(client, note_type="Basic", **fields):
 
 
 def add_in_anki(col, note_type, **fields):
-    """A note the API would refuse to create, such as a cloze in Basic (6.85),
-    added as an import or another add-on could."""
+    """
+    A note the API would refuse to create, such as a cloze in Basic, added as an import or
+    another add-on could.
+    """
     note = col.new_note(col.models.by_name(note_type))
     for name, value in fields.items():
         note[name] = value

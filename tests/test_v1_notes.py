@@ -1,7 +1,3 @@
-"""
-Full-app tests for /v1/notes over the fake collection.
-"""
-
 import pytest
 
 
@@ -179,7 +175,7 @@ class TestCreate:
         ],
     )
     def test_a_cloze_where_anki_refuses_one_is_refused_as_checked(self, client, fields, state):
-        # Anki's Add window refuses both (6.85); the check and create agree.
+        # Anki's Add window refuses both; the check and create agree.
         body = {"deckName": "Default", **fields}
         check = client.post("/v1/notes:check", json=body).json()["results"][0]
         assert (check["state"], check["can_add"], check["reason"]) == ("unknown", False, state)

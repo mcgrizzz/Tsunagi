@@ -58,7 +58,7 @@ ROW_RESOURCES = frozenset(
 
 def event_catalog() -> Dict[str, Dict[str, Any]]:
     """Each message the stream sends: its schema, and the resource or events
-    option that carries it (6.105). Connection messages have neither."""
+    option that carries it. Connection messages have neither."""
     from ...shared.schemas import events as messages
 
     catalog: Dict[str, Dict[str, Any]] = {}
@@ -92,7 +92,7 @@ def event_catalog() -> Dict[str, Dict[str, Any]]:
 
 def describe_events(spec: Dict[str, Any]) -> None:
     """Put the messages in the API description: their schemas as components,
-    and `x-events` on GET /v1/events naming each one's schema (6.105)."""
+    and `x-events` on GET /v1/events naming each one's schema."""
     components = spec.setdefault("components", {}).setdefault("schemas", {})
     described: Dict[str, Any] = {}
     for name, entry in event_catalog().items():
@@ -248,7 +248,7 @@ def _close_frame(reason: str) -> str:
 
 def _closing(reason: str) -> List[str]:
     """The last frames, one per chunk. Losing access says so first, so the app
-    fetches /v1/capabilities again (6.100)."""
+    fetches /v1/capabilities again."""
     return ([_sse_frame(_access_changed())] if reason == "auth" else []) + [_close_frame(reason)]
 
 
@@ -319,7 +319,7 @@ def _parse_filter(
 
 @router.get(
     "/v1/events",
-    # Any accepted app may watch for access.changed alone (6.100), as it may
+    # Any accepted app may watch for access.changed alone, as it may
     # read the capabilities report; everything else needs read:collection.
     openapi_extra=requires(PUBLIC, because="The handler checks what each caller may receive"),
     response_model=None,

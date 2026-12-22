@@ -1,4 +1,4 @@
-"""Config fragments for tests of apps and roles (backlog 6.5a)."""
+"""Config fragments for tests of apps and roles."""
 
 
 def key_required(key, role="default", name="Test app"):

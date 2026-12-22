@@ -1,6 +1,6 @@
 """
-Ordered review pages resume from the last row sent (backlog 8.1b): each page
-asks SQL for the rows after it, instead of sorting every review again.
+Ordered review pages resume from the last row sent: each page asks SQL for the rows after it,
+instead of sorting every review again.
 """
 
 import base64
@@ -92,7 +92,7 @@ def test_ties_come_in_ascending_id(client, cards):
 
 
 def test_a_page_reads_only_its_rows(client, col, cards, monkeypatch):
-    # The old way sorted every review on each page: no limit in the SQL.
+    # Without a limit in the SQL, each page would sort every review.
     seen = []
     for name in ("list", "all"):
         real = getattr(col.db, name)

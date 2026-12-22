@@ -274,7 +274,7 @@ def check(app, screenshot):
         assert restarts == []
         print("PASS: apps (turned off) and no-key roles save", flush=True)
 
-        # A key error names both apps and opens the second's row at its key (6.91).
+        # A key error names both apps and opens the second's row at its key.
         dlg = open_page(app)
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "document.querySelectorAll('.app').length === 2"))

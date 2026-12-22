@@ -1,5 +1,5 @@
 """
-Qt dialogs for access requests (AnkiConnect's requestPermission and 6.124's),
+Qt dialogs for access requests (AnkiConnect's requestPermission and Tsunagi's own),
 and the AnkiConnect takeover helpers.
 All aqt imports are function-local so this module stays importable headless.
 """
@@ -99,7 +99,7 @@ def ask_permission_dialog(
         )
         msg.setIcon(QMessageBox.Icon.Question)
         msg.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
-        # Deny is the default: Enter or a stray click doesn't allow a website (6.26).
+        # Deny is the default: Enter or a stray click doesn't allow a website.
         msg.button(QMessageBox.StandardButton.Yes).setText("Allow")
         msg.button(QMessageBox.StandardButton.No).setText("Don't allow")
         msg.setDefaultButton(QMessageBox.StandardButton.No)
@@ -121,7 +121,7 @@ ROLE_BLURBS = {
 
 def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
     """
-    POST /v1/permissions:request (6.124): who is asking, a role to give it,
+    POST /v1/permissions:request: who is asking, a role to give it,
     Allow / Don't allow (the default). `request` is an AccessAsk.
     """
     from aqt.qt import (
@@ -225,7 +225,7 @@ def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
         buttons = QDialogButtonBox()
         allow = buttons.addButton("Allow", QDialogButtonBox.ButtonRole.AcceptRole)
         deny = buttons.addButton("Don't allow", QDialogButtonBox.ButtonRole.RejectRole)
-        # Deny is the default: Enter or a stray click doesn't allow anything (6.26).
+        # Deny is the default: Enter or a stray click doesn't allow anything.
         allow.setAutoDefault(False)
         deny.setDefault(True)
         buttons.accepted.connect(dialog.accept)

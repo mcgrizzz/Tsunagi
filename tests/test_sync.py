@@ -1,5 +1,7 @@
-"""API sync through Anki's sync path without its dialogs (backlog 10.1, R17),
-against stand-ins for AnkiWeb, the GUI hooks and Anki's task manager."""
+"""
+API sync through Anki's sync path without its dialogs, against stand-ins for AnkiWeb, the GUI
+hooks and Anki's task manager.
+"""
 
 import threading
 import time
@@ -185,7 +187,7 @@ def test_ankiconnect_sync_waits_for_the_end(client, web, monkeypatch):
 
 
 def test_a_keyed_retry_syncs_once(client, web):
-    # A keyed retry gets the same job, so AnkiWeb is asked once (6.74).
+    # A keyed retry gets the same job, so AnkiWeb is asked once.
     from tsunagi.adapters import idempotency
 
     idempotency._journals.reset()
