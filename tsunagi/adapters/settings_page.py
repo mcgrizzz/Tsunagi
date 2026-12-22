@@ -242,14 +242,14 @@ def role_sentence(grants: Collection[str], enabled: Mapping[str, str]) -> str:
 NO_KEY_ROWS = [
     (
         "no_key_local_role",
-        "Programs on this computer",
-        "This computer",
-        "Requests without a key from this computer, such as Yomitan or a script.",
+        "On this computer",
+        "Programs, extensions, allowed websites",
+        "Tools on this computer that send no key, or a key no app has, such as Yomitan or a script.",
     ),
     (
         "no_key_remote_role",
-        "Other devices",
-        "Other devices",
+        "On other devices",
+        "Phones and other computers",
         (
             "Requests without a key from anywhere else, including through Tailscale or "
             "another proxy. Anyone who can reach the port gets this role."
@@ -363,11 +363,11 @@ def page_state(cfg: Dict[str, Any], ankiconnect: Dict[str, Any]) -> Dict[str, An
             {
                 "setting": k,
                 "label": label,
-                "short": short,
+                "who": who,
                 "help": help_text,
                 "role": str(cfg.get(k, DEFAULTS[k])),
             }
-            for k, label, short, help_text in NO_KEY_ROWS
+            for k, label, who, help_text in NO_KEY_ROWS
         ],
         "roles": _roles_for_page(cfg),
         "addon_enabled": _approvals(cfg.get("addon_enabled")),
@@ -450,10 +450,10 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
     for i, key in enumerate(keys):
         app = repr(names[i]) if names[i] else "An app"
         if not key:
-            add(f"{app} needs a key; use New key.", "apps", f"app-key-{i}")
+            add(f"{app} needs a key; use Replace.", "apps", f"app-key-{i}")
         elif key in keys[:i]:
             add(
-                f"{names[keys.index(key)]!r} and {app} have the same key; use New key on one.",
+                f"{names[keys.index(key)]!r} and {app} have the same key; use Replace on one.",
                 "apps",
                 f"app-key-{i}",
             )
@@ -472,7 +472,7 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
         and remote != cfg.get("no_key_remote_role", DEFAULTS["no_key_remote_role"])
         and not draft.get("confirm_remote")
     ):
-        add("Confirm that other devices may connect without a key.", "nokey", "confirmRemote")
+        add("Confirm that other devices may connect without a key.", "apps", "confirmRemote")
     return errors
 
 

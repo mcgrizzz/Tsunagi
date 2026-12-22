@@ -12,9 +12,9 @@ reviewed 2026-10-03 against Tsunagi 0.5.1 and Anki 26.09.
 - Public websites are blocked unless you allow them. Browser extensions and
   pages served from this computer are allowed, as in AnkiConnect.
 - Other devices are blocked unless you set up access: an app's key, or a role
-  for other devices under **Requests without a key**.
-- Each app's key and role decide what it may do. Untick an app's **On** box or
-  give it a **New key** to stop it.
+  for other devices under **Tools without a key**.
+- Each app's key and role decide what it may do. Untick an app or
+  **Replace** its key to stop it.
 - A tool you haven't given a role of its own gets the Default role. It allows
   what AnkiConnect allows, except letting websites and browser extensions name
   files on this computer, and leaves out a few other risky things ([what's off by default](#whats-off-by-default)).
@@ -44,12 +44,12 @@ reviewed 2026-10-03 against Tsunagi 0.5.1 and Anki 26.09.
 
 | Caller | Default access | Why |
 | --- | --- | --- |
-| Program on this computer (script, desktop tool) | Default role, and reading files by their path | It already runs as you and could open the collection, or the file, directly. A request counts as a program's when it has no `Origin` header, or one no browser sends (Obsidian's `app://obsidian.md`). **Requests without a key → Programs on this computer** can be set to another role; with No access it gets nothing. |
+| Program on this computer (script, desktop tool) | Default role, and reading files by their path | It already runs as you and could open the collection, or the file, directly. A request counts as a program's when it has no `Origin` header, or one no browser sends (Obsidian's `app://obsidian.md`). **Tools without a key → On this computer** can be set to another role; with No access it gets nothing. |
 | Browser extension | Default role, without reading files by their path | The default allowed origin `http://localhost` also allows every extension, as in AnkiConnect, so Yomitan works with no setup. |
 | Web page served from `127.0.0.1`, any port | Default role, without reading files by their path | Same rule. Includes local dev servers and other apps' web pages. |
 | Anki's own pages (reviewer, previewer, add-on pages) | None, unless **Allow card templates and add-on pages** is on | Card templates run JavaScript there. See [check 4](#how-the-checks-work). |
 | Web page on another site | None, unless you allow it | Refused before anything runs. You allow a site by adding it under **Allowed website origins**, or by allowing it when it asks. Through `POST /v1/permissions:request` it gets its own app, key and role, and is let in with that key while that app is on. Through AnkiConnect's `requestPermission`, or the allowed list, its requests come from your browser on this computer, so without a key it gets the "No key, this computer" role (Default), like a local page. |
-| Another device on the network | Only with an app's key | The default host `127.0.0.1` isn't reachable from it. With another host, keyless requests get the role for other devices under **Requests without a key**: No access unless you change it. Tsunagi serves plain HTTP, so the connection doesn't encrypt the key or your data; someone able to intercept that traffic could read them. |
+| Another device on the network | Only with an app's key | The default host `127.0.0.1` isn't reachable from it. With another host, keyless requests get the role for other devices under **Tools without a key**: No access unless you change it. Tsunagi serves plain HTTP, so the connection doesn't encrypt the key or your data; someone able to intercept that traffic could read them. |
 | Another device through a proxy on this computer (Tailscale Serve) | Only with an app's key | The proxy's name must be under **Other host names**, and forwarded requests always count as other devices. Tailscale encrypts the traffic between devices, so this is the safer way to connect from elsewhere. |
 
 ## What's off by default
@@ -171,8 +171,8 @@ response without CORS headers.
   (from the code; not tested from inside a card).
 - **Keys are stored in plain text** in the add-on's `meta.json`, as
   AnkiConnect's are. Anything that can read your Anki folder can read them.
-- **To stop a key working,** untick the app's **On** box, click **New key**,
-  or remove the app on **Apps & keys**.
+- **To stop a key working,** untick the app, click **Replace** next to
+  its key, or remove the app on **Apps & keys**.
 - **Recent requests** shows which apps, websites and devices have called
   Tsunagi since Anki started, including refused requests. It's kept in memory
   only, records no keys or request contents, and isn't reachable over HTTP.
@@ -240,8 +240,8 @@ Most likely to matter first.
    `127.0.0.1` on any port, and any installed browser extension, gets the
    Default role without a key, so it can read and change your collection.
    It's the AnkiConnect-compatible default that makes Yomitan work. To narrow
-   it, give each tool its own key and set **Requests without a key → Programs
-   on this computer** to a smaller role or No access.
+   it, give each tool its own key and set **Tools without a key → On this
+   computer** to a smaller role or No access.
 3. **Proxies and "this computer".** A request counts as local only when it
    comes from this computer, is addressed to a loopback name, and carries no
    proxy header (`Tailscale-User-Login`, `Forwarded`, `X-Forwarded-For`,
@@ -260,7 +260,7 @@ Most likely to matter first.
    logged in to this computer runs reach Tsunagi on `127.0.0.1` too, and count
    as this computer: with the Default role they can change your collection
    and read your files by their path, as with AnkiConnect. On such a
-   computer, set **Requests without a key → Programs on this computer** to No
+   computer, set **Tools without a key → On this computer** to No
    access and give your own programs keys.
 6. **Keys in plain sight.** Over plain HTTP between devices, keys travel
    unencrypted; use Tailscale Serve (or another encrypting proxy) rather than

@@ -70,7 +70,7 @@ tailscale serve --https=443 off
 ```
 
 You can also remove the name from **Other host names**. To stop the phone's
-key from working, untick the app's **On** box, click **New key**, or remove
+key from working, untick the app, click **Replace** next to its key, or remove
 the app on **Apps & keys**.
 
 ## Other ways, and what not to do

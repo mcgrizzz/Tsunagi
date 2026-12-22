@@ -122,7 +122,7 @@ def check(app, _screenshot):
         dlg = open_page(app)
         dlg.resize(*SIZE)
         until(app, lambda: "Server running" in js(app, dlg, "$('#server').textContent"))
-        for page in ("server", "apps", "nokey", "web", "addons", "roles", "requests"):
+        for page in ("server", "apps", "web", "addons", "roles", "requests"):
             js(app, dlg, f"go('{page}')")
             if page == "requests":
                 until(

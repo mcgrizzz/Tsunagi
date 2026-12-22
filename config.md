@@ -84,7 +84,7 @@ keep working unchanged.
   before Tsunagi asked this, set **Host** to `0.0.0.0` and give each device a
   key in **Apps & keys**.
 - **A tool on another device that can't send a key**, such as LinguaCafe, needs
-  a role for **Other devices** under [requests without a key](#requests-without-a-key).
+  a role for **On other devices** under [tools without a key](#tools-without-a-key).
   That lets in everyone who can reach the port. LinguaCafe also needs
   `host.docker.internal` under **Other host names**.
 - If the port is still taken, nothing changes and AnkiConnect keeps running.
@@ -97,9 +97,14 @@ keep working unchanged.
 
 ![The Apps & keys page](docs/images/settings-apps.png)
 
-Give each tool its own key and role. **Add app** creates a random key and
-copies it; **New key** replaces one; untick **On** to turn an app off without
-losing its key or role.
+Each line is an app: whether it's on, its role and what that role lets it do,
+in a few words. **Copy key** copies its key. Click a line to rename the app,
+change its role, see what it can and can't do, replace its key or remove it.
+
+- **Add app** creates a random key and copies it. The key works once you save.
+- Untick an app to turn it off without losing its key or role.
+- Several apps can share a role, and editing the role changes all of them.
+  **Give this app its own** copies the role for one app and opens the copy.
 
 A tool sends its key:
 
@@ -117,7 +122,7 @@ Saved as `apps`:
 - A turned-off app's requests are refused with 403, saying it's turned off.
   That stops its key working, not the program: without the key, it counts as
   any request without a key. To stop a program connecting at all, also set
-  **Requests without a key → Programs on this computer** to **No access**.
+  **Tools without a key → On this computer** to **No access**.
 - A key that matches no app counts as no key, as in AnkiConnect. To check a
   key, send it to `GET /v1/health`: `caller.key` is `valid` or `unknown`.
 
@@ -125,19 +130,20 @@ Saved as `apps`:
 (`POST /v1/permissions:request`). Anki shows who is asking, a website by its
 address or a program by the name it gives (which Tsunagi can't check), and a
 role to give it. **Allow** adds it here with that role and sends it its key,
-once. A website's app shows its address under its name, and the site can call
-Tsunagi only with that key, while the app is on: without it, the site is
-refused, so it can't skip the role you chose. If it asks again, Anki asks you again, and
-allowing gives it a new key.
+once. A website's app is marked **Website** and shows its address when you open
+it. The site can call Tsunagi only with that key, while the app is on: without
+it, the site is refused, so it can't skip the role you chose. If it asks again,
+Anki asks you again, and allowing gives it a new key.
 
-## Requests without a key
+### Tools without a key
 
-![The Requests without a key page](docs/images/settings-nokey.png)
+Most tools, like Yomitan, connect without a key. A request with no key, or a
+key no app has, gets the role of where it comes from:
 
 | From | Key | Default role |
 | --- | --- | --- |
-| Programs on this computer | `no_key_local_role` | Default |
-| Other devices | `no_key_remote_role` | No access |
+| On this computer | `no_key_local_role` | Default |
+| On other devices | `no_key_remote_role` | No access |
 
 - **This computer** means the connection comes from this computer and is
   addressed to `127.0.0.1`, `localhost` or `[::1]`, with no proxy in between.
