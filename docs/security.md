@@ -175,7 +175,8 @@ response without CORS headers.
   its key, or remove the app on **Apps & keys**.
 - **Recent requests** shows which apps, websites and devices have called
   Tsunagi since Anki started, including refused requests. It's kept in memory
-  only, records no keys or request contents, and isn't reachable over HTTP.
+  only and isn't reachable over HTTP. It records no keys and no request
+  contents, but an error can quote a part, such as a mistyped search.
 - **A request for access** shows a dialog in Anki with **Don't allow** as the
   default.
   - `POST /v1/permissions:request` names a website by its origin, or a

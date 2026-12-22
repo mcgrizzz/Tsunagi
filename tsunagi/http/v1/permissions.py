@@ -6,7 +6,7 @@ from ...adapters.access_requests import AccessAsk, AccessDecision, request_acces
 from ...adapters.settings import settings
 from ...shared.permissions import PUBLIC, requires
 from ...shared.schemas.capabilities import AccessRequest, PermissionRequestResult
-from ..middleware import is_local_request
+from ..middleware import is_local_request, log_refusal
 
 router = APIRouter()
 
@@ -50,6 +50,8 @@ def request_access_route(
         name=body.name,
         role=body.role,
     )
+    if answer["permission"] == "denied":
+        log_refusal(request.scope, "asked")
     return PermissionRequestResult(
         **answer, key_required=not settings.resolve_caller(None, local).grants
     )

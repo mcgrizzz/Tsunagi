@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
-from .adapters import idempotency
+from .adapters import idempotency, request_log
 from .adapters.anki import collection as anki_collection
 from .adapters.config import CannotStart, choose_port, load_config
 from .adapters.settings import make_persist, settings
@@ -20,6 +20,7 @@ from .http.compat import (
 from .http.compat.ankiconnect import (
     get_available_actions,
     handle_ankiconnect_rpc,
+    log_reply,
     origin_allowed_for,
 )
 from .http.middleware import (
@@ -32,6 +33,7 @@ from .http.middleware import (
     SessionMiddleware,
     check_route_permission,
     is_local_request,
+    log_refused_site,
     provided_key,
 )
 from .http.playground import API_DESCRIPTION
@@ -394,22 +396,26 @@ async def ankiconnect_rpc_endpoint(request: Request) -> Any:
     entry = request.scope.get(LOG_ENTRY)
     if entry is not None and error is None:
         entry["action"] = action
-        entry["app"] = settings.resolve_caller(body.get("key"), local).name
+        key = body.get("key")
+        request_log.set_caller(entry, settings.resolve_caller(key, local), key)
     if not origin_allowed_for(action, origin, key=body.get("key") if error is None else None):
         # Same wire response AnkiConnect gives a disallowed origin
         from fastapi import Response
 
+        log_refused_site(request.scope, settings, origin)
         return Response(status_code=403)
 
     if error is not None:
         if not raw_body:
             return {"apiVersion": "AnkiConnect v.6"}
+        if entry is not None:
+            request_log.set_error(entry, error)
         return {"result": None, "error": error}
 
     def dispatch_response() -> JSONResponse:
         result = handle_ankiconnect_rpc(body, origin=origin, local=local)
-        if entry is not None and isinstance(result, dict) and isinstance(result.get("error"), str):
-            entry["error"] = result["error"][:200]  # AnkiConnect errors come back as 200
+        if entry is not None:
+            log_reply(entry, body, result)
         return JSONResponse(result)
 
     return await run_in_threadpool(dispatch_response)

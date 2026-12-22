@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import time
 from ipaddress import ip_address
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, Request
@@ -71,6 +72,26 @@ def is_local_request(scope) -> bool:
 LOG_ENTRY = "tsunagi.log_entry"
 
 
+def log_refusal(scope: Any, why: str, **facts: Any) -> None:
+    if LOG_ENTRY in scope:
+        scope[LOG_ENTRY].update(refused=why, **facts)
+
+
+def log_refused_site(scope: Any, settings: Any, origin: str) -> None:
+    if settings.is_blocked_anki_page(origin):
+        log_refusal(scope, "anki_page")
+    else:
+        log_refusal(scope, "site" if settings.site_app(origin) is None else "site_key")
+
+
+def _error_detail(body: bytes) -> Optional[str]:
+    try:
+        detail = json.loads(body)["detail"]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return detail if isinstance(detail, str) else None
+
+
 def provided_key(scope) -> Any:
     headers = Headers(scope=scope)
     provided = headers.get("x-api-key")
@@ -117,10 +138,14 @@ class RequestLogMiddleware:
             if message["type"] == "http.response.start":
                 entry["status"] = message["status"]
                 if entry["app"] is None and scope["path"] != "/":
-                    entry["app"] = self.settings.resolve_caller(
-                        provided_key(scope), entry["local"]
-                    ).name
+                    key = provided_key(scope)
+                    caller = self.settings.resolve_caller(key, entry["local"])
+                    request_log.set_caller(entry, caller, key)
                 request_log.add(entry)
+            elif entry["status"] >= 400 and not entry["error"] and not entry.get("refused"):
+                detail = _error_detail(message.get("body", b""))
+                if detail:
+                    request_log.set_error(entry, detail)
             await send(message)
 
         try:
@@ -145,14 +170,16 @@ class ApiKeyAuthMiddleware:
         if scope["method"] == "OPTIONS" or scope["path"] in AUTH_EXEMPT_PATHS:
             return await self.app(scope, receive, send)
 
+        key = provided_key(scope)
         caller = self.settings.resolve_caller(
-            provided_key(scope),
+            key,
             is_local_request(scope),
             from_program(Headers(scope=scope).get("origin")),
         )
         if LOG_ENTRY in scope:
-            scope[LOG_ENTRY]["app"] = caller.name
+            request_log.set_caller(scope[LOG_ENTRY], caller, key)
         if caller.key is None and not caller.grants:
+            log_refusal(scope, "key")
             resp = JSONResponse({"detail": "Invalid or missing API key"}, status_code=401)
             return await resp(scope, receive, send)
         token = current_caller.set(caller)
@@ -337,6 +364,7 @@ class DynamicCORSMiddleware:
             self.settings.get("host", "127.0.0.1"),
             self.settings.get("allowed_hosts") or [],
         ):
+            log_refusal(scope, "host", host=headers.get("host", "")[:100])
             return await PlainTextResponse("Disallowed Host header", status_code=403)(
                 scope,
                 receive,
@@ -370,6 +398,7 @@ class DynamicCORSMiddleware:
                     },
                 )
             else:
+                log_refused_site(scope, self.settings, origin)
                 resp = PlainTextResponse(
                     "Disallowed CORS origin", status_code=403, headers={"Vary": "Origin"}
                 )
@@ -388,6 +417,7 @@ class DynamicCORSMiddleware:
 
             return await self.app(scope, receive, send_with_cors)
 
+        log_refused_site(scope, self.settings, origin)
         detail = (
             "This website has its own key in Tsunagi: send it as X-Api-Key, or ask for access again"
             if site_app

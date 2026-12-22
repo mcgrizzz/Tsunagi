@@ -656,8 +656,8 @@ const PAGE = {
 
   requests() {
     return [
-      header("Recent requests", "Requests to Tsunagi since Anki started, including ones it refused, kept per client " +
-             "so a busy one cannot hide another. Memory only; keys and request contents are never recorded."),
+      header("Recent requests", "What your tools asked for since Anki started, and why any of it was refused. " +
+             "Kept in memory only, without keys."),
       h("div", { id: "requestsBody" }, requestsBody()),
     ];
   },
@@ -667,19 +667,43 @@ let requests = null;  // {clients, entries, per_client, max_shown} from the log,
 const requestFilter = { client: "", failed: false, text: "" };
 
 const clockTime = (t) => new Date(t * 1000).toLocaleTimeString();
-const clientLabel = (id) => (requests.clients.find((c) => c.id === id) || { label: id.replace(/^\w+:/, "") }).label;
+const RESULTS = { ok: "OK", refused: "Refused", error: "Error" };
+function clientLabel(c) {
+  const alike = c.kind === "extension" && requests.clients.filter((x) => x.kind === c.kind).length > 1;
+  return alike ? `${c.label} (${c.id.split("://")[1].slice(0, 6)}…)` : c.label;
+}
+
+// A link to the setting that refused a request, if one did.
+function fixFor(e) {
+  switch (e.refused === "site_key" && e.app_off ? "off" : e.refused) {
+    case "role":
+      if (e.role !== "none") return roleById(e.role) && link("Open role", () => go("roles", e.role));
+      // falls through: No access can't be edited, so the app needs another role
+    case "off": {
+      const at = draft.apps.findIndex((a) => a.name === e.app);
+      return at >= 0 && link("Open app", () => showRow(at));
+    }
+    case "key": case "site_key": return link("Open Apps & keys", () => go("apps"));
+    case "site": case "anki_page": return link("Open Websites & Anki pages", () => go("web"));
+    case "host": return link("Open Connection", () => {
+      sections.set("advanced", true);
+      go("server");
+      document.getElementById("allowed_hosts").focus();
+    });
+  }
+  return null;
+}
 
 function clientsCard() {
   const pick = (id) => { requestFilter.client = requestFilter.client === id ? "" : id; refreshRequests(); };
   return h("section", { class: "card flush" },
     h("table", { class: "table clients" },
-      h("thead", {}, h("tr", {}, h("th", {}, "Client"), h("th", { class: "num" }, "Requests"),
+      h("thead", {}, h("tr", {}, h("th", {}, "Tool"), h("th", { class: "num" }, "Requests"),
                         h("th", { class: "num" }, "Failed"), h("th", { class: "num" }, "Last seen"))),
       h("tbody", {}, requests.clients.map((c) =>
         h("tr", { class: "client" + (c.id === requestFilter.client ? " picked" : ""), "data-client": c.id },
-          h("td", {}, link(c.label, () => pick(c.id), { title: c.id === requestFilter.client ? "Show every client" : "Show only this client" }),
-            c.kind === "website" && h("span", { class: "tag" }, "website, no key"),
-            c.kind === "no_key" && h("span", { class: "tag" }, "no key")),
+          h("td", {}, link(clientLabel(c), () => pick(c.id), { title: c.id === requestFilter.client ? "Show every tool" : "Show only this tool" }),
+            (c.kind === "website" || c.kind === "extension") && h("span", { class: "tag" }, "no key")),
           h("td", { class: "num" }, String(c.requests)),
           h("td", { class: "num" + (c.failed ? " warn-text" : "") }, String(c.failed)),
           h("td", { class: "num muted" }, clockTime(c.last)))))));
@@ -687,37 +711,40 @@ function clientsCard() {
 
 function requestFilters() {
   return h("div", { class: "filters" },
-    h("select", { id: "requestClient", "aria-label": "Client",
+    h("select", { id: "requestClient", "aria-label": "Tool",
                   onchange: (e) => { requestFilter.client = e.target.value; refreshRequests(); } },
-      h("option", { value: "" }, "All clients"),
-      requests.clients.map((c) => h("option", { value: c.id, selected: c.id === requestFilter.client }, c.label))),
+      h("option", { value: "" }, "All tools"),
+      requests.clients.map((c) => h("option", { value: c.id, selected: c.id === requestFilter.client }, clientLabel(c)))),
     h("label", { class: "check" }, h("input", { type: "checkbox", id: "requestFailed", checked: requestFilter.failed,
       onchange: (e) => { requestFilter.failed = e.target.checked; refreshRequests(); } }), " Failed only"),
-    h("input", { type: "search", id: "requestText", placeholder: "Search path, action, origin, error",
+    h("input", { type: "search", id: "requestText", placeholder: "Search", "aria-label": "Search requests",
                  value: requestFilter.text, oninput: (e) => { requestFilter.text = e.target.value; refreshRequests(); } }),
-    h("button", { type: "button", id: "clearRequests", class: "push-end", title: "Forget every request and total, for all clients", disabled: !requests.clients.length,
+    h("button", { type: "button", id: "clearRequests", class: "push-end", title: "Forget every request and total, for all tools", disabled: !requests.clients.length,
                   onclick: async () => { await call("clear_requests"); requestFilter.client = ""; await refreshRequests(); } }, "Clear log"));
 }
 
 function requestRows() {
+  const byId = new Map(requests.clients.map((c) => [c.id, c]));
   return requests.entries.map((e) => {
-    const what = e.action ? [e.action, h("span", { class: "tag" }, "AnkiConnect")] : [e.method + " " + e.path];
+    const client = byId.get(e.client);
+    if (!client) return [];  // arrived after the clients were listed; the next refresh has it
+    const from = client.kind === "app" && /^https?:/.test(e.origin) && new URL(e.origin).host;
     return [
-      h("tr", { class: "request" + (e.status >= 400 || e.error ? " failed" : "") },
+      h("tr", { class: "request" + (e.result === "ok" ? "" : " failed") },
         h("td", { class: "muted nowrap" }, clockTime(e.time)),
-        h("td", {}, clientLabel(e.client)),
-        h("td", { class: "origin" }, e.origin || h("span", { class: "muted" }, "none")),
-        h("td", { class: "what" }, ...what),
-        h("td", { class: "num status" }, String(e.status)),
-        h("td", { class: "num muted" }, e.ms === null ? "open" : e.ms + " ms")),
-      e.error && h("tr", { class: "request-more" }, h("td", {}), h("td", { colspan: 5 }, h("div", { class: "desc warn-text" }, e.error))),
+        h("td", { class: "tool", title: e.origin }, clientLabel(client),
+          from && from !== client.label && h("span", { class: "muted" }, ` from ${from}`)),
+        h("td", { class: "what" }, e.action || e.method + " " + e.path),
+        h("td", { class: "status", title: `HTTP ${e.status}, ${e.ms === null ? "still open" : e.ms + " ms"}` }, RESULTS[e.result])),
+      e.reason && h("tr", { class: "request-more" }, h("td", {}), h("td", { colspan: 3 }, e.reason, " ", fixFor(e))),
     ];
   });
 }
 
 function requestsBody() {
   if (!requests) return [h("section", { class: "card" }, h("p", { class: "empty" }, "Loading…"))];
-  if (!requests.clients.length) return [h("section", { class: "card flush" }, h("p", { class: "empty" }, "No requests since Anki started."))];
+  if (!requests.clients.length) return [h("section", { class: "card flush" }, h("p", { class: "empty" },
+    `Nothing has connected since Anki started. Check that the tool uses ${addressOf(saved)}.`))];
   const filtered = requestFilter.client || requestFilter.failed || requestFilter.text.trim();
   return [
     clientsCard(),
@@ -725,17 +752,17 @@ function requestsBody() {
       h("div", { class: "card-head" }, requestFilters()),
       requests.entries.length
         ? h("table", { class: "table requests" },
-            h("thead", {}, h("tr", {}, h("th", {}, "Time"), h("th", {}, "Client"), h("th", {}, "Origin"),
-                              h("th", {}, "Request"), h("th", { class: "num" }, "Status"), h("th", { class: "num" }, "Time taken"))),
+            h("thead", {}, h("tr", {}, h("th", {}, "Time"), h("th", {}, "Tool"), h("th", {}, "Asked for"), h("th", {}, "Result"))),
             h("tbody", {}, requestRows()))
         : h("p", { class: "empty" }, filtered ? "No requests match these filters." : "No requests."),
-      h("p", { class: "help foot-note" }, `Each client keeps its last ${requests.per_client} requests; ` +
+      h("p", { class: "help foot-note" }, `Each tool keeps its last ${requests.per_client} requests; ` +
         `up to ${requests.max_shown} are listed, newest first.`)),
   ];
 }
 
-// The request log changes on its own, so its page refreshes while shown. Only
-// the part below the heading is replaced; the filter box keeps its focus.
+// The request log changes on its own, so its page refreshes while shown. The part below
+// the heading is replaced only when it would look different: replacing it loses a click
+// under way. The filter box keeps its focus.
 async function refreshRequests() {
   requests = await call("requests", requestFilter);
   if (page !== "requests") return;
@@ -743,7 +770,9 @@ async function refreshRequests() {
   if (!body) return render();
   const focused = document.activeElement && document.activeElement.id;
   const caret = focused === "requestText" ? document.activeElement.selectionStart : null;
-  body.replaceChildren(...requestsBody().flat(Infinity).filter(Boolean));
+  const next = requestsBody();
+  if (next.length === body.children.length && next.every((el, i) => el.isEqualNode(body.children[i]))) return;
+  body.replaceChildren(...next);
   const again = focused && document.getElementById(focused);
   if (again) { again.focus(); if (caret !== null) again.setSelectionRange(caret, caret); }
 }
@@ -924,7 +953,7 @@ function lastConnectionText() {
   const c = lastConnection;
   if (!c) return h("span", { id: "lastConnection" }, c === null ? "None since Anki started." : "");
   const who = c.kind === "no_key" ? (c.local ? "A tool on this computer" : "A tool on another device")
-    : /^[\w-]+-extension:/.test(c.label) ? "A browser extension" : c.label;
+    : c.kind === "extension" ? "A browser extension" : c.label;
   return h("span", { id: "lastConnection" }, `${who}, ${timeAgo(c.time)}${c.refused ? ", refused" : ""}. `,
     link("Recent requests", () => go("requests")));
 }

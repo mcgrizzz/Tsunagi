@@ -144,9 +144,10 @@ button.primary { background: var(--t-accent); border-color: var(--t-accent); col
 .table .num { text-align: right; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
 .requests td { font-size: 12.5px; }
-.requests td.origin, .requests td.what { word-break: break-all; }
+.requests td.tool, .requests td.what { overflow-wrap: anywhere; }
+.requests td.tool { width: 45%; }
 .requests tr.failed td.status { color: var(--t-danger); font-weight: 600; }
-.requests tr.request-more td { border-top: 0; padding-top: 0; }
+.requests tr.request-more td { border-top: 0; padding-top: 0; color: var(--t-muted); }
 .card-head { padding: 10px 16px; border-bottom: 1px solid var(--t-soft); }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .filters select { width: auto; max-width: 220px; }
