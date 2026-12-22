@@ -46,6 +46,8 @@ body {
 a { color: var(--accent); }
 code { font: .88em var(--mono); background: color-mix(in srgb, var(--muted) 13%, transparent); padding: 1px 5px; border-radius: 4px; }
 [hidden] { display: none !important; }
+/* Written at build time for readers without scripts; a script puts it behind a click (tools/site_static.py). */
+.js .no-js { display: none; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .muted { color: var(--muted); }
 .skip {
@@ -101,6 +103,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .hub h2 { font-size: 1.05rem; }
 .hub p { margin: 0; font-size: 14px; color: var(--muted); }
 .hub .stat { margin-top: auto; padding-top: 6px; font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hub .stat small.more { display: block; margin-top: 2px; }
 .hub .stat small { font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
 
 /* Panels */

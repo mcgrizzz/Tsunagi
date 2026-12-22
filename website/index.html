@@ -9,7 +9,7 @@
 <meta property="og:description" content="An Anki add-on that answers AnkiConnect's requests and adds a faster, event-driven API of its own.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
@@ -51,22 +51,22 @@
     <a class="card" href="parity.html">
       <h2>AnkiConnect parity</h2>
       <p>Every AnkiConnect action: how Tsunagi answers it, what it needs, the Tsunagi API way, and where AnkiConnect itself is broken.</p>
-      <div class="stat" id="hub-parity">–</div>
+      <div class="stat" id="hub-parity"><!--static:hub-parity--></div>
     </a>
     <a class="card" href="tools.html">
       <h2>Tested tools</h2>
       <p>AnkiConnect tools whose code was read, request by request, and each request checked against Tsunagi.</p>
-      <div class="stat" id="hub-tools">–</div>
+      <div class="stat" id="hub-tools"><!--static:hub-tools--></div>
     </a>
     <a class="card" href="benchmarks.html">
       <h2>Benchmarks</h2>
       <p>Real tools' work timed through AnkiConnect, Tsunagi's AnkiConnect shim and the Tsunagi API.</p>
-      <div class="stat" id="hub-bench">–</div>
+      <div class="stat" id="hub-bench"><!--static:hub-bench--></div>
     </a>
     <a class="card" href="roadmap.html">
       <h2>Roadmap &amp; releases</h2>
       <p>What's being built now, what's next, and every release so far.</p>
-      <div class="stat" id="hub-roadmap">–</div>
+      <div class="stat" id="hub-roadmap"><!--static:hub-roadmap--></div>
     </a>
   </nav>
 
@@ -85,7 +85,7 @@
     </div>
     <div class="readers" id="s-readers"></div>
     <div class="replay" id="s-replay"></div>
-    <div class="explain" id="s-explain" aria-live="polite"></div>
+    <div class="explain" id="s-explain" aria-live="polite"><!--static:session--></div>
   </section>
 
   <section class="panel" id="popup">
@@ -163,6 +163,8 @@
     <div class="extras" id="r-extras"></div>
     <div class="keys" id="r-keys"></div>
     <div class="explain" id="r-explain" aria-live="polite"></div>
+    <div class="no-js"><h3>What each role allows</h3>
+    <!--static:roles--></div>
   </section>
 
   <section class="panel" id="start">
@@ -173,8 +175,9 @@
         <div class="branch">
           <h3>You use AnkiConnect tools</h3>
           <ol class="steps">
-            <li><a href="https://ankiweb.net/shared/info/666370974">Install Tsunagi</a><span>from AnkiWeb, like any add-on</span></li>
-            <li><a href="https://github.com/mcgrizzz/Tsunagi#replace-ankiconnect">Switch from AnkiConnect</a><span>Tsunagi takes over its port and its settings</span></li>
+            <li><a href="https://ankiweb.net/shared/info/666370974">Install Tsunagi</a><span>from AnkiWeb, like any add-on; needs Anki <!--static:anki--> or newer</span></li>
+            <li><a href="https://github.com/mcgrizzz/Tsunagi#replace-ankiconnect">Switch from AnkiConnect</a><span>Tsunagi takes over its port and its settings, and you can <a href="https://github.com/mcgrizzz/Tsunagi#go-back-to-ankiconnect">go back</a></span>
+              <span>Never had it? Set your tool's AnkiConnect address to <code>http://127.0.0.1:7777</code></span></li>
             <li><a href="tools.html">Check your tools</a><span>each one tested, request by request</span></li>
             <li><strong>Keep using them</strong><span>no change to any tool</span></li>
           </ol>

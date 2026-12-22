@@ -9,7 +9,7 @@
 <meta property="og:description" content="Real AnkiConnect tools' work timed through AnkiConnect, Tsunagi's shim, and the Tsunagi API.">
 <meta property="og:type" content="website">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2324478f'/%3E%3Ctext x='16' y='23' text-anchor='middle' font-size='20' fill='%23fff' font-family='sans-serif'%3E繋%3C/text%3E%3C/svg%3E">
-<script>try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>document.documentElement.classList.add("js");try{var t=localStorage.getItem("tsunagi-theme");if(t)document.documentElement.dataset.theme=t;}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@300;500&display=swap">
@@ -80,6 +80,42 @@
   .run-notes p { margin: 3px 0 0; }
   .run-notes p:first-child { margin-top: 0; }
   .run-notes b { color: var(--ink); font-weight: 600; }
+  .waits { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 10px; }
+  .waits th { font-size: 13px; font-weight: 600; color: var(--muted); text-align: right; padding: 0 0 4px 14px; vertical-align: bottom; white-space: nowrap; }
+  .waits th:first-child, .waits .job { text-align: left; padding-left: 0; font-weight: 400; }
+  .waits td, .waits tbody th { padding: 5px 0 5px 14px; border-top: 1px solid var(--line); vertical-align: middle; color: var(--ink); font-size: 14px; }
+  .waits .job { width: 31%; white-space: normal; line-height: 1.35; }
+  .waits .job a { color: inherit; text-decoration: none; font-weight: 600; }
+  .waits .job a:hover { color: var(--accent); text-decoration: underline; }
+  .waits .job small { display: block; font-size: 12.5px; color: var(--muted); }
+  .waits .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .waits .plot { width: 38%; padding: 5px 14px 5px 22px; }
+  .waits .scale, .waits .line { position: relative; display: block; }
+  .waits .scale { height: 18px; }
+  .waits .scale i { position: absolute; transform: translateX(-50%); font-style: normal; font-weight: 400; font-size: 12px; }
+  .waits .line { height: 30px; background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc((100% - 1px) / 6)); }
+  .waits .line s { position: absolute; top: 14px; height: 2px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  /* A shape as well as a colour for each API: the filled mark still shows inside the ring where two land together. */
+  .waits .m { display: inline-block; box-sizing: border-box; flex: none; }
+  .waits .line .m { position: absolute; top: 15px; transform: translate(-50%, -50%); }
+  .waits .m-ac { width: 12px; height: 12px; border-radius: 50%; background: var(--api-ac); }
+  .waits .m-shim { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--api-shim); background: var(--surface); }
+  .waits .m-ts { width: 8px; height: 8px; border-radius: 2px; background: var(--api-ts); transform: rotate(45deg); }
+  .waits .line .m-ts { transform: translate(-50%, -50%) rotate(45deg); }
+  .waits th .m { margin-right: 6px; vertical-align: -1px; }
+  @media (max-width: 700px) {
+    .waits, .waits thead, .waits tbody { display: block; }
+    .waits tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; padding: 9px 0; border-top: 1px solid var(--line); }
+    .waits td, .waits tbody th, .waits th { border: 0; padding: 0; }
+    .waits .job, .waits .plot { grid-column: 1 / -1; width: auto; padding: 0 8px; }
+    .waits .job { padding: 0; }
+    .waits .plot { padding: 0 20px 0 14px; }
+    .waits thead { position: sticky; top: 0; z-index: 4; background: var(--surface); }
+    .waits thead tr { border: 0; padding-bottom: 4px; }
+    .waits thead .job { display: none; }
+    .waits thead .plot { order: 4; margin-top: 8px; }
+    .waits .n { text-align: left; font-size: 13px; }
+  }
   .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px 22px; margin: 12px 0 0; }
   .facts div { min-width: 0; }
   .facts dt { font-weight: 600; font-size: 14.5px; }
@@ -112,12 +148,22 @@
   </div>
   <div class="cards" id="stats"></div>
 
+  <section class="panel" id="overview">
+    <div class="panel-head">
+      <h2>How long you wait</h2>
+      <p class="hint">Each row is one job a real tool does, longest first: the middle of ten runs, in the newest measurement. Further left is faster, and each
+        gridline is ten times the one before. The shim is the same tool with nothing changed; the Tsunagi API is the job
+        written for it.</p>
+    </div>
+    <!--static:overview-->
+  </section>
+
   <section class="panel run-panel">
     <div class="run-head">
       <h2>What was measured</h2>
       <p class="hint">A real Japanese mining collection · compare APIs within a run</p>
     </div>
-    <div id="run"></div>
+    <div id="run"><!--static:run--></div>
   </section>
 
   <section class="panel">
@@ -138,7 +184,7 @@
     <div class="keys" id="keys"></div>
     </div>
     <p class="only" id="only" hidden></p>
-    <div id="workloads"></div>
+    <div id="workloads"><!--static:workloads--></div>
   </section>
 
   <section class="panel">
@@ -183,7 +229,7 @@
     const runsN = W[0].results["Tsunagi API"].trials_ms.length;
     const best = compared("Tsunagi API").filter(w => !w.scales_with).reduce((a, w) => (gain(w, "Tsunagi API") > gain(a, "Tsunagi API") ? w : a));
     $("stats").innerHTML = [
-      ["Mining session, Tsunagi API", fmt.x(gain(session, "Tsunagi API")), `${fmt.ms(session.results["Tsunagi API"].median_ms)} vs ${fmt.ms(session.results.AnkiConnect.median_ms)} through AnkiConnect`, true],
+      ["Mining ten words", fmt.x(gain(session, "AnkiConnect Shim")), `faster for free, with the same tool; ${fmt.x(gain(session, "Tsunagi API"))} in apps that use Tsunagi's API`, true],
       ["Same tools, through the shim", fmt.x(geo("AnkiConnect Shim")), `faster than AnkiConnect, typically (geometric mean of ${compared("AnkiConnect Shim").length})` +
         (failedAC.length ? `; AnkiConnect didn't answer ${failedAC.length} at all` : "")],
       ["Through the Tsunagi API", fmt.x(geo("Tsunagi API")), `faster than AnkiConnect, typically; ${slowerTs ? `slower in ${slowerTs}` : `faster in all ${compared("Tsunagi API").length}`}`],
@@ -276,7 +322,7 @@
     });
     const rows = API.map(([label, color], i) => {
       const r = w.results[label], top = i * G.rowH, y = top + G.bar, row = { label, color, r, y };
-      const hit = s("rect", { class: "hit", x: 0, y: top + 1, width: G.W, height: G.rowH, tabindex: 0, "aria-label": `${label}: details` });
+      const hit = s("rect", { class: "hit", x: 0, y: top + 1, width: G.W, height: G.rowH, tabindex: 0, role: "img", "aria-label": `${label}: details` });
       bindTip(hit, () => summary(w, label));
       svg.append(hit);
       const name = s("text", { class: label === "Tsunagi API" ? "lbl ts" : "lbl", x: 0, y: top + G.text }, label);

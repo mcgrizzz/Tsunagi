@@ -22,6 +22,9 @@ import sys
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import site_static
+
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "website"
 PARITY = ROOT / "docs/ankiconnect_parity.md"
@@ -358,6 +361,22 @@ def build(out: Path):
     )
     write("releases", release_rows)
     write("summary", summary(groups, tool_rows, release_rows))
+
+    def read(name):
+        return json.loads((data / f"{name}.json").read_text(encoding="utf-8"))
+
+    site_static.write(
+        out,
+        {
+            "summary": read("summary"),
+            "parity": read("parity"),
+            "tools": tool_rows,
+            "run": newest,
+            "session": mine_session,
+            "releases": release_rows,
+            "roadmap": read("roadmap")["items"],
+        },
+    )
 
 
 if __name__ == "__main__":

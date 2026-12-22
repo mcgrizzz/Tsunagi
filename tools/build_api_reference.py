@@ -15,7 +15,11 @@ allowed. The description's introduction says so and where to send them instead.
 import argparse
 import importlib.util
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import site_static
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCAL_LINKS = "[Swagger](/docs) · [ReDoc](/redoc) · [OpenAPI JSON](/openapi.json)"
@@ -54,6 +58,8 @@ def build(snapshot: Path, version: str, out: Path) -> None:
     html = playground().PLAYGROUND_HTML
     site_bar_style = (
         "body { margin: 0; } #loading { padding: 24px; font: 16px system-ui; }\n"
+        "    #plain { max-width: 70ch; padding: 0 24px 48px; font: 16px/1.55 system-ui; overflow-wrap: anywhere; } #plain pre { overflow-x: auto; }\n"
+        "    :root { color-scheme: light dark; } :root[data-theme='light'] { color-scheme: light; } :root[data-theme='dark'] { color-scheme: dark; }\n"
         "    .tsunagi-bar { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; "
         "padding: 8px 16px; font: 14px/1.4 system-ui, -apple-system, sans-serif; "
         "border-bottom: 1px solid #dde3ec; background: #f3f5f8; color: #59647a; }\n"
@@ -99,6 +105,11 @@ def build(snapshot: Path, version: str, out: Path) -> None:
         "<title>Tsunagi API reference</title>": theme_init,
         "body { margin: 0; } #loading { padding: 24px; font: 16px system-ui; }": site_bar_style,
         '  <div id="loading">': site_bar_html,
+        '  <div id="app"></div>': f'  <main id="plain">\n{site_static.reference(schema)}\n  </main>\n  <div id="app"></div>',
+        "if (window.Scalar) {": "if (window.Scalar) {\n      document.getElementById('plain').hidden = true;",
+        "</head>": '  <meta name="description" content="Every route of Tsunagi\'s local HTTP API for Anki: parameters, answers, permissions and examples.">\n'
+        f'  <link rel="canonical" href="{site_static.URL}reference/">\n'
+        '  <link rel="alternate" type="application/vnd.oai.openapi+json" href="openapi.json" title="OpenAPI description">\n</head>',
     }
     for old, new in replacements.items():
         if old not in html:

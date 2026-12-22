@@ -165,6 +165,7 @@ i.api { display: inline-block; width: 12px; height: 12px; border-radius: 3px; ba
 #r-waffle.named .wcells button span { display: inline; }
 #r-waffle.named .wcells button.on { color: var(--surface); }
 #r-waffle.named .wcells button.half { background: var(--accent-soft); color: var(--ink); box-shadow: none; border: 1.5px dashed var(--accent); padding: 1px 6px; }
+.roles-note { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
 .extras { margin-top: 14px; }
 .extras h4 { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
 .extras .pills { display: flex; flex-wrap: wrap; gap: 6px; }
