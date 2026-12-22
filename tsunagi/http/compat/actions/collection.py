@@ -9,6 +9,7 @@ from ....adapters.anki.collection import (
     reload_collection,
     sync_collection,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -57,7 +58,7 @@ def ac_reloadCollection(_params: Optional[Dict[str, Any]] = None) -> None:
 def ac_exportPackage(p: ExportPackageParams) -> bool:
     from ....adapters.anki.compat import export_package_legacy
 
-    return export_package_legacy(p.deck, p.path, p.includeSched)
+    return export_package_legacy(p.deck, p.path, on_or_off(p.includeSched, "includeSched"))
 
 
 @registry.register("importPackage", params=ImportPackageParams, permission="manage")

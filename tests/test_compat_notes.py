@@ -10,9 +10,6 @@ from tsunagi.shared.compat_errors import (
     NOTE_EMPTY,
     NOTE_NOT_FOUND,
     NOTES_INFO_NO_INPUT,
-    OPTION_ALLOW_DUPLICATE_BOOL,
-    OPTION_CHECK_ALL_MODELS_BOOL,
-    OPTION_CHECK_CHILDREN_BOOL,
 )
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"img"
@@ -189,18 +186,24 @@ class TestDuplicateScope:
         assert self.can_add(client, front="{{c1::犬}}", deck="X", options=diff) is True
 
     @pytest.mark.parametrize(
-        "options,message",
+        "options,name",
         [
-            ({"allowDuplicate": 1}, OPTION_ALLOW_DUPLICATE_BOOL),
-            ({"duplicateScopeOptions": {"checkChildren": "yes"}}, OPTION_CHECK_CHILDREN_BOOL),
-            ({"duplicateScopeOptions": {"checkAllModels": 0}}, OPTION_CHECK_ALL_MODELS_BOOL),
+            ({"allowDuplicate": 2}, "allowDuplicate"),
+            (
+                {"duplicateScopeOptions": {"checkChildren": "yes"}},
+                "duplicateScopeOptions.checkChildren",
+            ),
+            (
+                {"duplicateScopeOptions": {"checkAllModels": []}},
+                "duplicateScopeOptions.checkAllModels",
+            ),
         ],
     )
-    def test_non_bool_options_rejected(self, client, options, message):
+    def test_non_bool_options_rejected(self, client, options, name):
         (res,) = rpc(client, "canAddNotesWithErrorDetail", {"notes": [note_spec(options=options)]})[
             "result"
         ]
-        assert res["error"] == message
+        assert res["error"] == f'option parameter "{name}" must be boolean'
 
     def test_allow_duplicate_permits(self, client):
         rpc(client, "addNote", {"note": note_spec()})

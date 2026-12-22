@@ -376,15 +376,6 @@ class TestSetSpecificValueOfCard:
         assert result == [True]
         assert rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 5
 
-    def test_null_warning_check_slips_the_guard(self, cards):
-        client, cids = cards
-        result = rpc(
-            client,
-            "setSpecificValueOfCard",
-            {"card": cids[0], "keys": ["reps"], "newValues": [7], "warning_check": None},
-        )["result"]
-        assert result == [True]
-
     def test_plain_key_writes_without_the_flag(self, cards):
         client, cids = cards
         result = rpc(

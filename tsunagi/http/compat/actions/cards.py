@@ -17,6 +17,7 @@ from ....adapters.anki.reviews import (
     current_intervals,
     missing_card_ids,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -90,7 +91,7 @@ def ac_setEaseFactors(p: SetEaseFactorsParams) -> List[bool]:
 def ac_suspend(p: SuspendParams) -> bool:
     from ....adapters.anki.compat import suspend_cards_raw
 
-    return suspend_cards_raw(p.cards, p.suspend)
+    return suspend_cards_raw(p.cards, on_or_off(p.suspend, "suspend", null=True))
 
 
 @registry.register("unsuspend", params=CardsInfoParams, permission="write:cards")
@@ -141,14 +142,15 @@ def _refuse_missing(ids: List[int]) -> None:
 
 @registry.register("getIntervals", params=GetIntervalsParams, permission="read:cards")
 def ac_getIntervals(p: GetIntervalsParams) -> List[Any]:
+    complete = on_or_off(p.complete, "complete")
     try:
         ids = raw_id_list(p.cards)
         if any(type(cid) is not int or not 0 <= cid < 2**63 for cid in ids):
             from ....adapters.anki.compat import raw_card_schedule
 
-            return raw_card_schedule(ids, complete=p.complete)
+            return raw_card_schedule(ids, complete=complete)
         histories = card_intervals(ids, True)
-        if p.complete:
+        if complete:
             return histories
         _refuse_missing(ids)
         now = current_intervals(
@@ -302,7 +304,7 @@ def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
         return False
     if len(new_values) != len(keys):
         return False
-    if params.get("warning_check", False) is False:
+    if not on_or_off(params.get("warning_check"), "warning_check"):
         if any(key in RISKY_CARD_COLUMNS for key in keys):
             return False
     try:

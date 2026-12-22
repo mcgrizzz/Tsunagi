@@ -10,6 +10,7 @@ from ....shared.compat_errors import (
     FIELD_NOT_FOUND,
     TEMPLATE_NOT_FOUND,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 _FIELD_REF = re.compile("{{[^#/}]+?}}")
@@ -238,7 +239,9 @@ def ac_modelStyling(p: ModelFieldNamesParams) -> Dict[str, str]:
 def ac_createModel(p: CreateModelParams) -> Dict[str, Any]:
     from ....adapters.anki.compat import create_model_raw
 
-    return create_model_raw(p.modelName, p.inOrderFields, p.cardTemplates, p.css, p.isCloze)
+    return create_model_raw(
+        p.modelName, p.inOrderFields, p.cardTemplates, p.css, on_or_off(p.isCloze, "isCloze")
+    )
 
 
 @registry.register("findAndReplaceInModels", params=FindAndReplaceParams, permission="write:notes")
@@ -246,7 +249,12 @@ def ac_findAndReplaceInModels(p: FindAndReplaceParams) -> int:
     from ....adapters.anki.compat import replace_in_models_raw
 
     count, error = replace_in_models_raw(
-        p.modelName, p.findText, p.replaceText, p.front, p.back, p.css
+        p.modelName,
+        p.findText,
+        p.replaceText,
+        on_or_off(p.front, "front", null=True),
+        on_or_off(p.back, "back", null=True),
+        on_or_off(p.css, "css", null=True),
     )
     if error is not None:
         raise ValueError(error)

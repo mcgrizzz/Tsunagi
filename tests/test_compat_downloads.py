@@ -155,15 +155,13 @@ def test_note_downloads_follow_attachment_order(
 @pytest.mark.parametrize(
     "replacement,skip_hash,expected_files",
     [
-        ("false", False, {b"audio"}),
-        ([], False, {b"original", b"audio"}),
-        ([1], False, {b"audio"}),
-        ({}, False, {b"original", b"audio"}),
+        ("true", False, {b"audio"}),
+        ("false", False, {b"original", b"audio"}),
         ("false", True, {b"original"}),
     ],
 )
 @pytest.mark.parametrize("action", ["storeMediaFile", "addNote"])
-def test_media_replacement_preserves_raw_option_values(
+def test_media_replacement(
     client,
     col,
     action,

@@ -95,7 +95,7 @@ def test_late_note_checks_keep_download_side_effects(
         },
     }
     if invalid == "options":
-        note["options"] = {"allowDuplicate": 1}
+        note["options"] = {"allowDuplicate": "yes"}
     assert_rejected(submit(client, action, note), action)
     assert download_requests == ["/200/declared"]
     assert Path(col.media.dir(), "late.mp3").read_bytes() == b"payload"

@@ -117,10 +117,12 @@ def test_gui_replacement_tags_stay_raw(client, add_dialog, action, tags):
     assert add_dialog.editor.note.tags == tags
 
 
-@pytest.mark.parametrize("append", ["false", [], {"truthy": True}])
-def test_gui_append_uses_python_truthiness(client, add_dialog, append):
+@pytest.mark.parametrize(
+    "value,append", [("false", False), (0, False), (None, False), ("true", True)]
+)
+def test_gui_append(client, add_dialog, value, append):
     reply = rpc(
-        client, "guiAddNoteSetData", note={"fields": {"Front": 7}, "tags": ["new"]}, append=append
+        client, "guiAddNoteSetData", note={"fields": {"Front": 7}, "tags": ["new"]}, append=value
     )
     assert reply == {"result": True, "error": None}
     assert add_dialog.editor.note["Front"] == ("original7" if append else 7)
