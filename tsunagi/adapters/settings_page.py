@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Callable, Collection, Dict, List, Mapping, NamedTuple, Optional, Tuple
+from typing import Any, Callable, Collection, Dict, List, Mapping, NamedTuple, Optional, Set, Tuple
 
 from .._kiso.settings import Bridge
 from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS, allows, is_grant
@@ -50,6 +50,15 @@ AREAS: List[Tuple[str, str, str, str]] = [
         ),
     ),
     (
+        "events",
+        "Live updates",
+        "Live updates",
+        (
+            "Tell an app as soon as something changes, so it doesn't have to keep asking. Needs "
+            "Read → Collection info and tasks."
+        ),
+    ),
+    (
         "manage",
         "Manage the collection",
         "Manage",
@@ -57,15 +66,6 @@ AREAS: List[Tuple[str, str, str, str]] = [
             "Import and export decks, check the database, switch profile and close Anki. Import can "
             "change notes you already have. Websites, extensions and other devices also need “Read "
             "and save files on this computer” to import, or to choose where an export goes."
-        ),
-    ),
-    (
-        "events",
-        "Live updates",
-        "Live updates",
-        (
-            "Tell an app as soon as something changes, so it doesn't have to keep asking. Needs "
-            "Read → Collection info and tasks."
         ),
     ),
     (
@@ -419,11 +419,20 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
     ids = [g["id"] for g in roles]
     if len(set(ids)) != len(ids):
         add("Two roles have the same id.", "roles")
+    role_names: Set[str] = set()
     for g in roles:
         if not re.fullmatch(r"[a-z0-9_]{1,40}", g["id"]):
             add(f"Role id {g['id']!r} may only use a-z, 0-9 and _.", "roles")
-        if not g["name"].strip():
-            add("Every role needs a name.", "roles")
+        name = g["name"].strip()
+        if not name:
+            add("Every role needs a name.", "roles", f"role-name-{g['id']}")
+        elif name in role_names:
+            add(
+                f"Two roles have the same name, {name!r}; rename one.",
+                "roles",
+                f"role-name-{g['id']}",
+            )
+        role_names.add(name)
         if not all(is_grant(x) for x in g["grants"]):
             add(f"{g['name']}: unknown permission.", "roles")
         if g["id"] == NO_ACCESS and g["grants"]:

@@ -250,6 +250,20 @@ def test_invalid_drafts_are_refused(change, message):
     assert any(message in e for e in errors), errors
 
 
+def test_roles_need_different_names():
+    cfg = fresh()
+    draft = draft_of(cfg)
+    draft["roles"] += [
+        {"id": "custom_1", "name": " Read-only ", "grants": ["read"]},
+        {"id": "custom_2", "name": " ", "grants": ["read"]},
+    ]
+    _, _, errors = page.config_from_page(cfg, draft)
+    assert [(str(e), e.page, e.field) for e in errors] == [
+        ("Two roles have the same name, 'Read-only'; rename one.", "roles", "role-name-custom_1"),
+        ("Every role needs a name.", "roles", "role-name-custom_2"),
+    ]
+
+
 def test_app_errors_name_the_app_and_point_at_its_field():
     cfg = fresh()
     draft = draft_of(cfg)

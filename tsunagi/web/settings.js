@@ -344,6 +344,38 @@ function roleSelect(value, onchange, id, label) {
     link("View", () => go("roles", value), { title: "Open this role" }));
 }
 
+// The two questions people open a role for, answered from what it allows now.
+function roleAnswers({ grants }) {
+  const has = (name) => grants.includes(name) || grants.includes(name.split(":")[0]);
+  const writes = S.catalog.find((a) => a.area === "write").names;
+  // Review history can only be added to.
+  const deletes = writes.filter((n) => has(n.name) && n.name !== "write:reviews")
+    .map((n) => n.name === "write:notes" ? "notes and their cards" : n.noun);
+  if (Object.entries(draft.addon_enabled).some(([key, impact]) => impact === "destructive" && has("addon:" + key)))
+    deletes.push("whatever destructive add-on actions remove");
+  const saves = grants.includes("manage") ? ", and save over them with Export" : "";
+  return [
+    ["Can it delete things?", writes.every((n) => has(n.name)) ? "Yes: notes, cards, decks and everything else"
+      : deletes.length ? "Yes: " + deletes.join(", ") : "No"],
+    ["Can it use your files?", grants.includes("local_files") ? `Yes, read any file you can open${saves}`
+      : grants.length ? "Programs on this computer: yes. Websites, extensions and other devices: no." : "No"],
+  ];
+}
+
+function freeRoleName(name) {
+  let n = 1, free = name;
+  while (draft.roles.some((r) => r.name.trim() === free)) free = `${name} ${++n}`;
+  return free;
+}
+
+function addRole(name, grants) {
+  let n = 1;
+  while (roleById("custom_" + n)) n++;
+  draft.roles.push({ id: "custom_" + n, name: freeRoleName(name), grants });
+  go("roles", "custom_" + n);
+  document.getElementById("roleName").select();
+}
+
 const userLinks = (users) => users.map((u, i) => [i ? ", " : "", link(u.label, () => go(u.page))]);
 
 const PAGE = {
@@ -508,12 +540,7 @@ const PAGE = {
               h("td", { class: "end" }, link(r.id === "none" ? "View" : "Edit", () => go("roles", r.id), { "data-edit": r.id })));
           }))),
         h("div", { class: "card-foot" },
-          h("button", { type: "button", id: "newRole", onclick: () => {
-            let n = 1;
-            while (roleById("custom_" + n)) n++;
-            draft.roles.push({ id: "custom_" + n, name: "New role " + n, grants: ["read"] });
-            go("roles", "custom_" + n);
-          } }, "New role"))),
+          h("button", { type: "button", id: "newRole", onclick: () => addRole("New role", ["read"]) }, "New role"))),
     ];
   },
 
@@ -627,7 +654,9 @@ function roleEditor(r) {
         .concat(!e.target.checked ? [] : area.area === "addon" ? names : [area.area])) });
     box.indeterminate = st.level === "some";
     const open = openAreas.has(area.area);
-    const out = [h("tr", { class: "area" },
+    const out = [area.area === "manage" && h("tr", { class: "section" },
+      h("td", { colspan: 3 }, "Give these only to apps you trust fully")),
+    h("tr", { class: "area" },
       h("td", { class: "area-box" }, box),
       h("td", {}, h("label", { for: "area_" + area.area }, h("b", {}, area.label)), h("div", { class: "help" }, area.description)),
       h("td", { class: "end" }, names.length
@@ -657,22 +686,21 @@ function roleEditor(r) {
     h("header", { class: "page-head" },
       h("div", {},
         h("nav", { class: "crumbs", "aria-label": "Breadcrumb" }, link("Roles", () => go("roles"), { id: "backToRoles" }), h("span", {}, "/")),
-        h("h1", {}, r.name || "(unnamed role)"),
-        h("p", { class: "lead" }, users.length ? ["Used by ", userLinks(users)] : "Not used by any app or source yet.")),
+        h("h1", { id: "roleTitle" }, r.name || "(unnamed role)"),
+        h("p", { class: "lead" }, users.length ? ["Used by ", userLinks(users), users.length > 1 && ". A change here affects all of them."]
+                                               : "Not used by any app or source yet.")),
       roleActions(savedRole && !sameRole(savedRole, r) && (() => { r.name = savedRole.name; r.grants = [...savedRole.grants]; }),
                   def && !locked && !isDefault && (() => { r.name = def.name; r.grants = [...def.grants]; }))),
+    h("section", { class: "card", id: "roleAnswers" }, roleAnswers(r).map(([question, answer]) =>
+      h("div", { class: "answer" }, h("b", {}, question), h("span", {}, answer)))),
     h("section", { class: "card flush" },
       h("div", { class: "role-name" }, h("label", { for: "roleName" }, "Name"),
-        h("input", { type: "text", id: "roleName", value: r.name, disabled: locked, oninput: (e) => { r.name = e.target.value; } })),
+        h("input", { type: "text", id: "roleName", "data-field": "role-name-" + r.id, value: r.name, disabled: locked,
+          oninput: (e) => { r.name = e.target.value; document.getElementById("roleTitle").textContent = r.name || "(unnamed role)"; } })),
       locked ? h("p", { class: "empty" }, "No access allows nothing and cannot be changed.")
              : h("table", { class: "table areas" }, h("tbody", {}, rows))),
     !locked && h("div", { class: "object-actions" },
-      h("button", { type: "button", id: "copyRole", onclick: () => {
-        let n = 1;
-        while (roleById("custom_" + n)) n++;
-        draft.roles.push({ id: "custom_" + n, name: r.name + " (copy)", grants: [...r.grants] });
-        go("roles", "custom_" + n);
-      } }, "Duplicate role"),
+      h("button", { type: "button", id: "copyRole", onclick: () => addRole(r.name + " (copy)", [...r.grants]) }, "Duplicate role"),
       !def && h("button", { type: "button", class: "danger", id: "deleteRole", disabled: users.length > 0,
         onclick: () => { draft.roles = draft.roles.filter((x) => x !== r); go("roles"); } }, "Delete role"),
       !def && users.length > 0 && h("span", { class: "help inline" }, "To delete it, give its apps and sources another role first.")),
@@ -958,6 +986,7 @@ Kiso.setup({
   onSaveError: (err) => {
     const row = /^app-key-(\d+)$/.exec(err.field || "");
     if (row) openApps.add(Number(row[1]));
+    if ((err.field || "").startsWith("role-name-")) editing = err.field.slice("role-name-".length);
   },
   // Cancel drops unsaved edits on every page; what was open for them goes too.
   onCancel: () => {
