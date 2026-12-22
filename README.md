@@ -76,6 +76,17 @@ AnkiConnect…**
 [33 more](https://mcgrizzz.github.io/Tsunagi/tools.html) are checked against Tsunagi request by
 request on every change.
 
+### Go back to AnkiConnect
+
+Taking over copies AnkiConnect's settings and doesn't change them.
+
+1. In **Tools → Add-ons**, turn **AnkiConnect** on and **Tsunagi** off, each
+   with **Toggle Enabled**.
+2. Restart Anki.
+
+Tools that kept AnkiConnect's address work again as they are. To run both
+instead, set another **Port**, such as 7777, on Tsunagi's Server page.
+
 ### Connect a tool without AnkiConnect
 
 1. Check that the server is on in **Tools → 🔗 Tsunagi → Server**.
@@ -121,8 +132,10 @@ curl --get 'http://127.0.0.1:7777/v1/note-types' \
 Each note type comes back with its ID, name and field names. Notes, cards,
 reviews and decks are queried the same way.
 
-Fewer requests add up: in one measured Yomitan workflow, mining ten words, the
-Tsunagi API made 40 requests in 331 ms where AnkiConnect made 80 in 7,176 ms
+Fewer requests add up. In one measured Yomitan workflow, mining ten words took
+6,127 ms with AnkiConnect. Tsunagi answers the same requests in 929 ms, 6.6×
+faster for free, and an app that uses the Tsunagi API needs half as many
+requests and 302 ms, 20× faster
 ([benchmarks](https://mcgrizzz.github.io/Tsunagi/benchmarks.html)).
 
 | | |

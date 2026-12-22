@@ -11,7 +11,8 @@
     const m = sum.mine_session;
     $("hub-parity").innerHTML = `${sum.parity.implemented} <small>of ${sum.parity.actions} actions</small>`;
     $("hub-tools").innerHTML = `${sum.tools.count} <small>tools · ${fmt.int(sum.tools.requests)} requests checked</small>`;
-    $("hub-bench").innerHTML = `${fmt.x(m.AnkiConnect.median_ms / m["Tsunagi API"].median_ms)} <small>faster mining</small>`;
+    $("hub-bench").innerHTML = `${fmt.x(m.AnkiConnect.median_ms / m["AnkiConnect Shim"].median_ms)} <small>faster mining for free</small>` +
+      `<small class="more">${fmt.x(m.AnkiConnect.median_ms / m["Tsunagi API"].median_ms)} in apps that use Tsunagi's API</small>`;
     $("hub-roadmap").innerHTML = `${esc(sum.version)} <small>released ${new Date(sum.released + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</small>`;
   });
 
@@ -722,18 +723,18 @@
     website: { label: "A website you allowed", keyless: "default", paths: false,
                about: "A website is refused before anything runs unless you allow it. Through the Tsunagi API, it asks for access, and once you allow it, it gets its own app, key and role. Through AnkiConnect, its requests count as coming from your browser on this computer, so without a key it gets that role." },
     device: { label: "Another device", keyless: "none", paths: false,
-              about: "Another device on your network gets No access without a key, unless you change that under Requests without a key. With an app's key, it gets that app's role." },
+              about: "Another device on your network gets No access without a key, unless you change that in Tsunagi's settings. With an app's key, it gets that app's role." },
   };
   const PATHS = new Set(["storeMediaFile", "addNote", "addNotes"]);   // take a file `path`: local_files
   // Permissions no AnkiConnect action needs: Everything grants them, Default doesn't (docs/api_design.md).
   const EXTRAS = [
     ["local_files", "Name files on this computer by path", "From a browser, a website or another device. A program on this computer may anyway: it already runs as you."],
-    ["memory_state", "Rewrite FSRS memory state", "Set a card's stability and difficulty directly, as an import from another scheduler would."],
+    ["memory_state", "Overwrite FSRS memory", "Set a card's stability and difficulty directly, as an import from another scheduler would."],
     ["addon", "Run other add-ons' actions", "Actions other add-ons offer through Tsunagi; each one also has to be turned on in Tsunagi's settings."],
     ["events:reviews", "Hear each answer live", "One message on the event stream for every card answered, with its rating and new schedule."],
   ];
   load("parity").then(({ actions }) => {
-    let caller = "program", role = "default";
+    let caller = "program", role = "read_only";   // Default allows every action, so its squares all look the same
     const groups = [...new Set(actions.map(a => a.group))];
     const cells = new Map();
     $("r-waffle").replaceChildren(...groups.map(g => {

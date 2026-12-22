@@ -17,10 +17,13 @@ on:
     paths:
       - "website/**"
       - "tools/build_site.py"
+      - "tools/site_static.py"
       - "tools/build_api_reference.py"
       - "tools/check_clients.py"
       - "tests/clients/**"
       - "docs/ankiconnect_parity.md"
+      - "docs/README.md"
+      - "config.md"
       - "tsunagi/http/compat/**"
       - ".github/workflows/site.yml"
   schedule:
