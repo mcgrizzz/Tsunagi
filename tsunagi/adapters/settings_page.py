@@ -8,7 +8,7 @@ from .._kiso.settings import Bridge
 from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS, allows, is_grant
 from ..shared.version import ADDON_VERSION
 from .config import ADDON_PACKAGE, DEFAULTS, _migrate
-from .settings import approved_defaults
+from .settings import approved_defaults, is_loopback_host
 from .settings_dialog import (
     FIELDS,
     config_from_form,
@@ -480,12 +480,14 @@ def validate_access(cfg: Dict[str, Any], draft: Dict[str, Any]) -> List[str]:
         ):
             add(f"Add-on setting {key!r} is not valid.", "addons")
     remote = draft["no_key_remote_role"]
-    if (
-        remote != NO_ACCESS
-        and remote != cfg.get("no_key_remote_role", DEFAULTS["no_key_remote_role"])
-        and not draft.get("confirm_remote")
-    ):
-        add("Confirm that other devices may connect without a key.", "apps", "confirmRemote")
+    role_changed = remote != cfg.get("no_key_remote_role", DEFAULTS["no_key_remote_role"])
+    opened = is_loopback_host(cfg.get("host")) and not is_loopback_host(draft["values"]["host"])
+    if remote != NO_ACCESS and (role_changed or opened) and not draft.get("confirm_remote"):
+        add(
+            "Confirm that other devices may connect without a key.",
+            "apps" if role_changed else "server",
+            "confirmRemote",
+        )
     return errors
 
 
@@ -709,6 +711,7 @@ class SettingsBridge(Bridge):
     def op_server_status(self, _arg: Any) -> Dict[str, Any]:
         from ..app import server_url, start_problem
         from . import request_log
+        from .config import network_address
 
         url = server_url()
         return {
@@ -716,6 +719,7 @@ class SettingsBridge(Bridge):
             "url": url,
             "problem": start_problem(),
             "last": request_log.last(),
+            "network_address": network_address(),
         }
 
     def op_try_again(self, _arg: Any) -> Dict[str, Any]:

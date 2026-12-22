@@ -32,7 +32,7 @@ def test_a_port_with_closed_connections_is_free():
 def test_a_wrong_host_is_not_called_a_busy_port(host):
     with pytest.raises(CannotStart, match="isn't an address of this computer") as caught:
         choose_port({"host": host, "port": 0, "prefer_port": 7777})
-    assert "Set Host to 127.0.0.1" in caught.value.advice
+    assert "Who can connect" in caught.value.advice
 
 
 @pytest.mark.parametrize(

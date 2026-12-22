@@ -78,7 +78,8 @@ the app on **Apps & keys**.
 - **WireGuard or an SSH tunnel** work like Serve: the tunnel ends on this
   computer and forwards to `127.0.0.1`. Add the name you connect with to
   **Other host names**, and give the phone a key.
-- **Binding to your network** (Connection → Host `0.0.0.0`) lets devices on your
+- **Binding to your network** (Connection → Who can connect → **This computer
+  and other devices**) lets devices on your
   Wi-Fi connect over plain HTTP. They need a key, but anyone on that network
   can see the traffic, key included. Prefer a tunnel.
 - **Do not forward a router port to Tsunagi, and do not use Tailscale

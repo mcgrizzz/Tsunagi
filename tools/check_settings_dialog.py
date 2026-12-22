@@ -272,7 +272,8 @@ def check(app, screenshot):
         request_log.clear()
         print("PASS: a refused request says why and links to its setting", flush=True)
 
-        js(app, dlg, "go('server'); $('#host').focus(); setv('#host', '127.0.0.2')")
+        js(app, dlg, "go('server'); $('.disclosure').open = true; $('#host').focus()")
+        js(app, dlg, "setv('#host', '127.0.0.2')")
         assert js(
             app,
             dlg,
@@ -295,12 +296,35 @@ def check(app, screenshot):
         js(app, dlg, "setv('#port', '7777'); setv('#host', '0.0.0.0')")
         text = js(app, dlg, "$('#connect').textContent")
         assert "http://127.0.0.1:7777" in text and "Other devices need one." in text, text
-        if screenshot:
-            shoot(app, dlg, screenshot, "server-network")
+        assert js(app, dlg, "$('#who_all').checked && $('#who_one') === null")
         js(app, dlg, "setv('#host', '192.168.1.5')")
+        assert js(app, dlg, "$('#who_one').checked && $('#networkAddress') === null")
         text = js(app, dlg, "$('#connect').textContent")
         assert "http://192.168.1.5:7777" in text and "Every tool needs one." in text, text
-        js(app, dlg, "setv('#host', '127.0.0.1')")
+        js(app, dlg, "$('.disclosure').open = false; $('#who_all').click()")
+        assert js(app, dlg, "draft.values.host + ' ' + document.activeElement.id") == (
+            "0.0.0.0 who_all"
+        )
+        js(app, dlg, "showServer({running: true, url: serverUrl, network_address: '192.168.1.20'})")
+        text = js(app, dlg, "$('#connect').textContent")
+        assert "http://192.168.1.20:7777CopyWorks once you save." in text, text
+        if screenshot:
+            shoot(app, dlg, screenshot, "server-network")
+        closed = store["cfg"]
+        store["cfg"] = {**closed, "no_key_remote_role": "read_only"}
+        js(app, dlg, "draft.no_key_remote_role = saved.no_key_remote_role = 'read_only'")
+        js(app, dlg, "changed(true); $('#save').click()")
+        until(app, lambda: js(app, dlg, "document.activeElement.id") == "confirmRemote")
+        assert js(app, dlg, "page") == "server"
+        warning = js(app, dlg, "$('#openedWarning').textContent")
+        assert "every device" in warning and "Can see your whole collection" in warning, warning
+        assert "Each device needs a key" not in js(app, dlg, "$('#whoCan').textContent")
+        if screenshot:
+            shoot(app, dlg, screenshot, "server-network-open")
+        store["cfg"] = closed
+        js(app, dlg, "draft.no_key_remote_role = saved.no_key_remote_role = 'none'")
+        js(app, dlg, "$('#who_here').click()")
+        assert js(app, dlg, "$('#save').disabled && $('#openedWarning').textContent === ''")
         until(
             app,
             lambda: js(app, dlg, "$('#lastConnection').textContent") == "None since Anki started.",
@@ -855,10 +879,10 @@ def check(app, screenshot):
                         f"Port7777 → {server.port}" in text
                         and "Websites1 addedhttp://imported" in text
                     ), text
-                    assert js(app, dlg, "$('.choice') !== null") == other_devices
+                    assert js(app, dlg, "$('.dialog .choice') !== null") == other_devices
                     assert js(app, dlg, "$('#takeoverYes').disabled") == other_devices
                     if other_devices:
-                        assert not js(app, dlg, "$('.choice input:checked') !== null")
+                        assert not js(app, dlg, "$('.dialog .choice input:checked') !== null")
                         assert "Choose who" in js(app, dlg, "$('#takeoverHint').textContent")
                         if screenshot:
                             shoot(app, dlg, screenshot, name + "-unanswered")
