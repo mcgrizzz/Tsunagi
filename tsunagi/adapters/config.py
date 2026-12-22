@@ -1,7 +1,7 @@
 import errno
 import socket
 import sys
-from typing import Tuple
+from typing import Optional, Tuple
 
 from .._kiso import config as kiso_config
 
@@ -118,6 +118,17 @@ class CannotStart(RuntimeError):
         self.advice = advice
 
 
+def network_address() -> Optional[str]:
+    """This computer's address on its network. Connecting a UDP socket sends nothing."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        try:
+            s.connect(("192.0.2.1", 9))
+            address = s.getsockname()[0]
+        except OSError:
+            return None
+    return None if address.startswith(("127.", "0.")) else address
+
+
 def _check_bind(host: str, port: int) -> None:
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     # As uvicorn binds (asyncio sets SO_REUSEADDR on POSIX only): without it,
@@ -131,7 +142,7 @@ def _check_bind(host: str, port: int) -> None:
         if isinstance(exc, socket.gaierror) or exc.errno == errno.EADDRNOTAVAIL:
             raise CannotStart(
                 f"{host} isn't an address of this computer",
-                "Set Host to 127.0.0.1, or to 0.0.0.0 to let other devices connect too.",
+                "Under Who can connect, choose this computer only, or other devices too.",
             ) from exc
         if exc.errno == errno.EADDRINUSE:
             raise CannotStart(

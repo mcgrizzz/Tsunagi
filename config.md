@@ -29,7 +29,7 @@ key, and which tool connected last. The settings below it:
 | --- | --- | --- | --- |
 | Let tools connect to Anki | `enabled` | on | When off, the server doesn't run and no tool can connect. |
 | Port | `port`, `prefer_port` | 7777 | If the port is busy, Tsunagi doesn't start, and this page says why, with **Try again**. It never picks another port. The page sets both keys; a nonzero `port` wins. |
-| Host | `host` | `127.0.0.1` | This computer only. `0.0.0.0` lets other devices connect too; they need a key. |
+| Who can connect | `host` | `127.0.0.1` | **Only this computer**, or **This computer and other devices** (`0.0.0.0`): the page then shows the address to enter on them, and each needs a key. |
 | Other host names | `allowed_hosts` | none | Names this computer is reached by through a proxy on it, such as Tailscale Serve. Bare names: no `http://`, no port. |
 | Log level | `log_level` | `warning` | How much Tsunagi writes to its log files. |
 | Operation timeout | `op_timeout_seconds` | 15 s | How long a request waits for a busy Anki before answering 503. |
@@ -37,7 +37,8 @@ key, and which tool connected last. The settings below it:
 | Download timeout | `media_fetch_timeout_seconds` | 30 s | For media downloaded from a URL. |
 | Skip redrawing Anki while it's out of sight | `defer_unseen_redraws` | on | While Anki is minimized or behind other windows, a change an app makes marks the deck list out of date instead of redrawing it; Anki redraws it when you come back. Anki redraws after every change while it counts itself focused, and an Anki started in the background or minimized right after start still does: a mining session took about 600 ms that way, 300 without. Off: Anki's own behaviour. |
 
-**Other host names** and every setting after it are under **Advanced**.
+**Other host names** and every setting after it are under **Advanced**. So is
+**Host**, for listening only on one of this computer's own addresses.
 
 <details>
 <summary>More about these settings</summary>
@@ -86,8 +87,8 @@ keep working unchanged.
 - **Other devices.** If AnkiConnect let other devices connect
   (`webBindAddress`), you choose whether Tsunagi does too. They need a key:
   AnkiConnect's, or one Tsunagi creates if it had none. If you took over
-  before Tsunagi asked this, set **Host** to `0.0.0.0` and give each device a
-  key in **Apps & keys**.
+  before Tsunagi asked this, choose **This computer and other devices** and
+  give each device a key in **Apps & keys**.
 - **A tool on another device that can't send a key**, such as LinguaCafe, needs
   a role for **On other devices** under [tools without a key](#tools-without-a-key).
   That lets in everyone who can reach the port. LinguaCafe also needs

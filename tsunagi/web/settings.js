@@ -536,6 +536,48 @@ function addRole(name, grants, give) {
   document.getElementById("roleName").select();
 }
 
+const ANY_HOST = ["0.0.0.0", "::"];
+const isLoopback = (host) => /^(127\.|localhost$|::1$)/.test(host.trim());
+const opensToDevices = () => isLoopback(saved.values.host) && !isLoopback(draft.values.host);
+const devicesNeedKey = () => !roleById(draft.no_key_remote_role)?.grants.length;
+
+function whoCanConnect() {
+  const reaches = (host) => isLoopback(host) ? "here" : ANY_HOST.includes(host.trim()) ? "all" : "one";
+  const [now, before] = [draft.values.host, saved.values.host];
+  const picked = now.trim() ? reaches(now) : null;
+  const single = [now, before].find((host) => host.trim() && reaches(host) === "one");
+  const option = (reach, host, title, help) => {
+    const id = "who_" + reach;
+    return h("label", {},
+      h("input", { type: "radio", name: "whoCan", id, checked: picked === reach, onchange: () => {
+        draft.values.host = reaches(before) === reach ? before : host;
+        draft.confirm_remote = false;
+        changed(true);
+        document.getElementById(id).focus();
+      } }),
+      h("div", {}, title, help && h("div", { class: "help" }, help)));
+  };
+  return h("div", { id: "whoCan", class: "choice", role: "radiogroup", "aria-label": "Who can connect", "data-picked": picked },
+    option("here", "127.0.0.1", "Only this computer"),
+    option("all", "0.0.0.0", "This computer and other devices",
+      (devicesNeedKey() ? "Each device needs a key. " : "") + "The connection isn't encrypted, so use this only on a network you trust."),
+    single && option("one", single, `Only through ${single.trim()}`, "The Host set under Advanced."));
+}
+
+function remoteWarning() {
+  const role = roleById(draft.no_key_remote_role) || { grants: [] };
+  return h("div", { class: "warn" },
+    h("div", { class: "check" },
+      h("input", { type: "checkbox", id: "confirmRemote", "data-field": "confirmRemote", checked: draft.confirm_remote,
+                   onchange: (e) => { draft.confirm_remote = e.target.checked; } }),
+      h("label", { for: "confirmRemote" }, "I understand that this goes for every device that can reach this computer's port, without a key: ",
+        h("b", {}, roleSentence(role)))),
+    role.grants.includes("write") &&
+      h("div", { class: "help" }, `If the tool only looks things up, choose ${roleName("read_only")} instead.`));
+}
+// Other devices may already have a role without a key, which starts to matter once they can connect.
+const openedWarning = () => h("div", { id: "openedWarning" }, opensToDevices() && !devicesNeedKey() && remoteWarning());
+
 const listsAnySite = (d) => d.values.cors_allowlist.split("\n").some((line) => line.trim() === "*");
 function anySiteWarning() {
   if (!listsAnySite(draft)) return h("div", { id: "anySite", hidden: true });
@@ -567,7 +609,10 @@ const PAGE = {
   server() {
     // One port: a set `port` wins over `prefer_port`, and neither falls back to
     // another port, so the page edits both together.
-    const setPort = (e) => { setNum(draft.values, "port")(e); setNum(draft.values, "prefer_port")(e); };
+    const setPort = (e) => {
+      for (const key of ["port", "prefer_port"]) setNum(draft.values, key)(e);
+      if (portOf(draft) === portOf(saved)) Object.assign(draft.values, { port: saved.values.port, prefer_port: saved.values.prefer_port });
+    };
     const ac = S.ankiconnect;
     return [
       header("Connection", "How your tools reach Anki."),
@@ -577,14 +622,16 @@ const PAGE = {
         h("div", { class: "check" }, input(field("enabled")),
           h("label", { for: "enabled" }, h("b", {}, "Let tools connect to Anki"),
             h("span", { class: "help inline" }, " When off, no tool can connect."))),
+        row("Who can connect", whoCanConnect()),
+        openedWarning(),
         row("Port", h("input", { type: "number", id: "port", "data-field": "port", min: 1, max: 65535, value: portOf(draft), oninput: setPort }),
           "The last part of the address. If you change it, change it in your tools too.", "port"),
-        row("Host", input(field("host")),
-          "127.0.0.1: this computer only. 0.0.0.0: other devices too; they need a key from Apps & keys.", "host"),
         ac.installed && !canTakeOver() &&
           row("AnkiConnect", h("span", { id: "ankiconnectStatus" }, `Turned off. Tsunagi took over on ${ac.history}.`))),
       h("section", { class: "card" },
-        disclosure("advanced", "Advanced: other host names, redrawing, limits and logging", [
+        disclosure("advanced", "Advanced: host, other host names, redrawing, limits and logging", [
+          row("Host", input(field("host")), "The address Tsunagi listens on. Who can connect sets it: 127.0.0.1 for this computer only, " +
+            "0.0.0.0 for other devices too. With one of this computer's own addresses, tools can connect only through that one.", "host"),
           row("Other host names", input(field("allowed_hosts")),
             "Names this computer is reached by through a proxy on it, such as Tailscale Serve (pc.tailnet.ts.net). " +
             "One per line, without http:// or a port. Requests through a proxy count as other devices.", "allowed_hosts"),
@@ -599,7 +646,6 @@ const PAGE = {
   },
 
   apps() {
-    const remoteChanged = draft.no_key_remote_role !== "none" && draft.no_key_remote_role !== saved.no_key_remote_role;
     const restoreNoKey = S.defaults.no_key_rows.some((r) => draft[r.setting] !== r.role);
     return [
       header("Apps & keys", "Which tools can use Anki, and what each may do.",
@@ -618,14 +664,8 @@ const PAGE = {
             changed(true);
           } }, "Restore defaults")),
       h("section", { class: "card flush access" }, S.no_key_rows.map(noKeyRow)),
-      remoteChanged && h("div", { class: "warn" },
-        h("div", { class: "check" },
-          h("input", { type: "checkbox", id: "confirmRemote", "data-field": "confirmRemote", checked: draft.confirm_remote,
-                       onchange: (e) => { draft.confirm_remote = e.target.checked; } }),
-          h("label", { for: "confirmRemote" }, "I understand that this goes for every device that can reach this computer's port, without a key: ",
-            h("b", {}, roleSentence(roleById(draft.no_key_remote_role) || { grants: [] })))),
-        roleById(draft.no_key_remote_role)?.grants.includes("write") &&
-          h("div", { class: "help" }, `If the tool only looks things up, choose ${roleName("read_only")} instead.`)),
+      draft.no_key_remote_role !== "none" && (draft.no_key_remote_role !== saved.no_key_remote_role || opensToDevices()) &&
+        remoteWarning(),
     ];
   },
 
@@ -920,7 +960,6 @@ function addonParts(r, area, st, locked, setGrants) {
 }
 
 const portOf = (d) => d.values.port || d.values.prefer_port;
-const ANY_HOST = ["0.0.0.0", "::"];
 function addressOf(d) {
   const host = d.values.host.trim();
   const shown = ANY_HOST.includes(host) ? "127.0.0.1" : host.includes(":") ? `[${host}]` : host;
@@ -943,14 +982,25 @@ function addressHelp() {
 
 function keyNeeds() {
   const host = draft.values.host.trim();
-  const loopback = /^(127\.|localhost$|::1$)/.test(host);
+  const loopback = isLoopback(host);
   const opens = (setting) => !!roleById(draft[setting])?.grants.length;
   // A request to this computer's network address counts as another device, even from this computer.
   const here = opens(loopback || ANY_HOST.includes(host) ? "no_key_local_role" : "no_key_remote_role");
   const elsewhere = loopback || opens("no_key_remote_role");
-  if (here && elsewhere) return "Not needed for tools on this computer.";
+  if (here && elsewhere) return loopback ? "Not needed for tools on this computer." : "Not needed.";
   return [here ? "Not needed for tools on this computer. Other devices need one. " : "Every tool needs one. ",
     link("Apps & keys", () => go("apps"))];
+}
+
+let networkAddress = null;   // this computer's address on its network, from the status poll
+function networkRow() {
+  if (!networkAddress) return row("From other devices", h("span", { id: "networkAddress", class: "muted" }, "This computer doesn't seem to be on a network."));
+  const address = `http://${networkAddress}:${portOf(draft)}`;
+  const works = saved.values.enabled && ANY_HOST.includes(saved.values.host.trim()) && portOf(draft) === portOf(saved);
+  return row("From other devices", h("div", { class: "address" }, h("code", { id: "networkAddress" }, address),
+    link("Copy", (e) => copyKey(address, e.currentTarget), { "aria-label": "Copy the address for other devices" }),
+    draft.values.enabled && !works && h("span", { class: "muted" }, "Works once you save.")),
+    "For devices on the same network. If one can't connect, check this computer's firewall.");
 }
 
 function connectCard() {
@@ -962,6 +1012,7 @@ function connectCard() {
     row("Address", h("div", { class: "address" }, h("code", { id: "address" }, address),
       link("Copy", (e) => copyKey(address, e.currentTarget), { "aria-label": "Copy the address" }),
       note && h("span", { class: "muted" }, note)), addressHelp()),
+    ANY_HOST.includes(draft.values.host.trim()) && networkRow(),
     row("Key", h("span", { id: "keyNeeds" }, keyNeeds())),
     row("Last connection", lastConnectionText()));
 }
@@ -1061,7 +1112,7 @@ function otherDevicesChoice(p) {
 function takeoverResult(p) {
   if (!p.network_host) return h("p", { class: "lead" }, "Apps that used AnkiConnect keep working without changes.");
   if (!takeover.otherDevices) {
-    return h("p", { class: "lead" }, "Only this computer can connect. To let other devices in later, change Host on the Connection page and give each a key.");
+    return h("p", { class: "lead" }, "Only this computer can connect. To let other devices in later, change Who can connect on the Connection page and give each a key.");
   }
   return [
     takeover.newKey
@@ -1192,12 +1243,18 @@ let serverUrl;   // undefined until the first poll, then the URL or null
 async function pollServer() {
   showServer(await call("server_status"));
 }
+function serverReach(url) {
+  const { hostname, host } = new URL(url);
+  return ANY_HOST.includes(hostname) ? " for this computer and other devices" : " on " + host;
+}
 function showServer(st) {
   const url = st && st.running ? st.url : null;
   lastConnection = st && st.last;
   refresh("lastConnection", lastConnectionText);
   startProblem = (st && st.problem) || null;
   refresh("startProblem", startProblemBox);
+  const network = (st && st.network_address) || null;
+  if (network !== networkAddress) { networkAddress = network; refresh("connect", connectCard); }
   if (url === serverUrl) return;
   const el = document.getElementById("server");
   const first = serverUrl === undefined;
@@ -1211,7 +1268,7 @@ function showServer(st) {
   if (first) easeFlow(el.firstChild, url ? 1 : 0, 0);
   else if (url) easeFlow(el.firstChild, 1, 2200, easeInOut);
   else easeFlow(el.firstChild, 0, 2400, easeOut);
-  el.lastChild.replaceChildren(...(url ? ["Server running", h("span", { class: "muted" }, " on " + url.replace("http://", ""))]
+  el.lastChild.replaceChildren(...(url ? ["Server running", h("span", { class: "muted" }, serverReach(url))]
                                        : ["Server off"]));
   if (first) requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("instant")));
 }
@@ -1237,12 +1294,13 @@ Kiso.setup({
     shownPage = page;
   },
   afterRender: renderTakeover,
-  onChange: () => { refresh("connect", connectCard); refresh("startProblem", startProblemBox); refresh("anySite", anySiteWarning); },
+  onChange: () => { refresh("connect", connectCard); refresh("startProblem", startProblemBox); refresh("anySite", anySiteWarning);
+                    refresh("whoCan", whoCanConnect); refresh("openedWarning", openedWarning); },
   // An error opens what its field is folded in, so Save can focus the field.
   onSaveError: (err) => {
     const row = /^app-(?:key|name)-(\d+)$/.exec(err.field || "");
     if (row) openRows.add(Number(row[1]));
-    if (err.page === "server" && !["enabled", "port", "prefer_port", "host"].includes(err.field)) sections.set("advanced", true);
+    if (err.page === "server" && !["enabled", "port", "prefer_port", "confirmRemote"].includes(err.field)) sections.set("advanced", true);
     if ((err.field || "").startsWith("role-name-")) editing = err.field.slice("role-name-".length);
   },
   // Cancel drops unsaved edits on every page; what was open for them goes too.

@@ -1,4 +1,5 @@
 import json
+import socket
 from types import SimpleNamespace
 
 import pytest
@@ -450,12 +451,14 @@ def test_bridge_state_new_key_copy_and_close():
 def test_bridge_reports_whether_the_server_runs(monkeypatch):
     b, _ = bridge()
     monkeypatch.setattr("tsunagi.app.server_url", lambda: "http://127.0.0.1:7777")
+    monkeypatch.setattr("tsunagi.adapters.config.network_address", lambda: "192.168.1.20")
     request_log.clear()
     assert cmd(b, "server_status") == {
         "running": True,
         "url": "http://127.0.0.1:7777",
         "problem": None,
         "last": None,
+        "network_address": "192.168.1.20",
     }
     monkeypatch.setattr("tsunagi.app.server_url", lambda: None)
     problem = {"message": "Tools can't connect: port 7777 is already in use.", "advice": "…"}
@@ -465,6 +468,7 @@ def test_bridge_reports_whether_the_server_runs(monkeypatch):
         "url": None,
         "problem": problem,
         "last": None,
+        "network_address": "192.168.1.20",
     }
 
 
@@ -558,6 +562,44 @@ def test_bridge_save_errors_keep_the_page_open(monkeypatch):
         "field": "confirmRemote",
     } in errors
     assert events == []
+
+
+@pytest.mark.parametrize(
+    "host, role, asks",
+    [
+        ("0.0.0.0", "read_only", True),
+        ("192.168.1.5", "read_only", True),
+        ("0.0.0.0", "none", False),
+        ("localhost", "read_only", False),
+    ],
+)
+def test_letting_other_devices_in_asks_about_the_role_they_have_without_a_key(host, role, asks):
+    cfg = {**fresh(), "no_key_remote_role": role}
+    draft = draft_of(cfg)
+    draft["values"]["host"] = host
+    _, _, errors = page.config_from_page(cfg, draft)
+    assert [(e.page, e.field) for e in errors] == ([("server", "confirmRemote")] if asks else [])
+    new_cfg, _, errors = page.config_from_page(cfg, {**draft, "confirm_remote": True})
+    assert errors == [] and new_cfg["host"] == host
+    draft = draft_of(new_cfg)
+    draft["values"]["log_level"] = "info"
+    assert page.config_from_page(new_cfg, draft)[2] == []
+
+
+@pytest.mark.parametrize(
+    "found, address", [("192.168.1.20", "192.168.1.20"), ("127.0.0.1", None), (OSError(), None)]
+)
+def test_the_status_has_this_computers_network_address(monkeypatch, found, address):
+    class Probe(socket.socket):
+        def connect(self, _address):
+            if isinstance(found, OSError):
+                raise found
+
+        def getsockname(self):
+            return (found, 1)
+
+    monkeypatch.setattr(socket, "socket", Probe)
+    assert cmd(bridge()[0], "server_status")["network_address"] == address
 
 
 def test_bridge_previews_the_ankiconnect_takeover():

@@ -302,7 +302,9 @@ footer button:disabled {
 .dialog.takeover .choice { border: 0; margin: 14px 0 0; padding: 0; }
 .dialog.takeover .choice legend { font-weight: 600; padding: 0; }
 .dialog.takeover .choice p { margin: 2px 0 0; }
-.dialog.takeover .choice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+.choice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
+#whoCan label:first-child { margin-top: 0; }
+#openedWarning:empty { display: none; }
 .overlay .next button.link { padding: 0; margin: 0; }
 .dialog-actions .spacer { flex: 1; align-self: center; }
 .overlay button.primary:not(:disabled) { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }
