@@ -66,7 +66,7 @@ def _ask_on_main(
 
 
 def ask_permission_dialog(
-    origin: Any, role: str = "Default", *, timeout: float = 120.0
+    origin: Any, role: str = "Default", access: str = "", *, timeout: float = 120.0
 ) -> PermissionDecision:
     from aqt.qt import QCheckBox, QMessageBox
 
@@ -75,7 +75,8 @@ def ask_permission_dialog(
         msg.setWindowTitle("Tsunagi")
         msg.setText(f'The website "{origin}" wants to use Anki through Tsunagi.')
         msg.setInformativeText(
-            f'Without a key, it has the role of "No key, this computer": {role}. '
+            f"If you allow it: {access} That is the role {role}, which tools on this computer "
+            "have without a key. "
             "Allow only websites you trust."
         )
         msg.setIcon(QMessageBox.Icon.Question)
@@ -90,13 +91,6 @@ def ask_permission_dialog(
         )
 
     return _ask_on_main(build, PermissionDecision(), timeout=timeout)
-
-
-ROLE_BLURBS = {
-    "default": "Read and change your collection, including deleting notes and decks, and open Anki's windows.",
-    "read_only": "Read your collection; change nothing.",
-    "everything": "Everything Tsunagi can do, including reading any file you can.",
-}
 
 
 def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
@@ -166,14 +160,7 @@ def ask_access_dialog(request: Any, *, timeout: float = 120.0) -> Any:
         layout.addWidget(blurb)
 
         def describe() -> None:
-            blurb.setText(
-                escape(
-                    ROLE_BLURBS.get(
-                        roles.currentData(),
-                        "A role you made: Roles in Tsunagi's settings shows what it allows.",
-                    )
-                )
-            )
+            blurb.setText(escape(request.access[roles.currentData()]))
 
         roles.currentIndexChanged.connect(lambda _i: describe())
         describe()

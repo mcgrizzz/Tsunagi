@@ -289,15 +289,30 @@ def check(app, screenshot):
 
         dlg = open_page(app)
         for role, risk, tip in (
-            ("default", "read, change and delete your notes and decks", True),
-            ("everything", "and read and save files on this computer", True),
-            ("read_only", "read your whole collection", False),
+            ("default", "Can see, change and delete everything in your collection.", True),
+            ("everything", "Can read any file you can open and save over your files.", True),
+            ("read_only", "Can see your whole collection. Can't change or delete", False),
         ):
             js(app, dlg, f"go('nokey'); setv('#no_key_remote_role', '{role}', 'change')")
             warning = js(app, dlg, "$('.warn').textContent")
             assert risk in warning and ("choose Read-only" in warning) == tip, warning
             if screenshot:
                 shoot(app, dlg, screenshot, "nokey-confirm-" + role)
+        page = tsunagi("adapters.settings_page")
+        enabled = {"cards/tidy": "undoable", "cards/wipe": "destructive"}
+        names = [n["name"] for area in page.permission_catalog() for n in area["names"]]
+        areas = [area["area"] for area in page.permission_catalog()]
+        for grants in (
+            [],
+            areas,
+            *([g] for g in areas + names),
+            *(areas[:i] for i in range(1, len(areas))),
+            *(names[i : i + 3] for i in range(len(names) - 2)),
+            ["addon:cards/tidy"],
+            ["addon:cards/wipe", "read"],
+        ):
+            shown = js(app, dlg, f"roleSentence({{grants: {grants}}}, {enabled})")
+            assert shown == page.role_sentence(grants, enabled), (grants, shown)
         js(app, dlg, "go('server'); $('#save').click()")
         until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
         assert "Confirm that other devices" in js(app, dlg, "$('#errors').textContent")

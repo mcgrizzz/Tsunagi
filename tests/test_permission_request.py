@@ -263,3 +263,12 @@ def test_on_ankiconnects_endpoint_too_a_website_app_needs_its_key(client, prompt
     )
     assert keyless.status_code == 403
     assert keyed.status_code == 200 and keyed.json()["error"] is None
+
+
+def test_an_edited_role_is_described_as_it_is_now(client, prompt):
+    shown, _answers, settings = prompt
+    settings.update(roles={"default": {"name": "Default", "grants": ["read"]}})
+    ask_access(client)
+    assert shown[0].access["default"] == (
+        "Can see your whole collection. Can't change or delete anything."
+    )

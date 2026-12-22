@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Collection, Dict, List, Mapping, NamedTuple, Optional, Tuple
 
 from .._kiso.settings import Bridge
-from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS, PERMISSIONS, is_grant
+from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS, allows, is_grant
 from ..shared.version import ADDON_VERSION
 from .config import ADDON_PACKAGE, DEFAULTS, _migrate
 from .settings import approved_defaults
@@ -24,71 +24,220 @@ _GEOM_KEY = "tsunagiSettingsPage"
 _PREFIX = "tsunagi:"
 
 AREAS: List[Tuple[str, str, str, str]] = [
+    ("read", "Read", "Read", "See what is in your collection."),
     (
-        "read",
-        "Read",
-        "Read",
-        "See notes, cards, decks, note types, tags, review history and media.",
+        "write",
+        "Change",
+        "Change",
+        "Add, edit and delete. An app needs all of these to use Undo.",
     ),
-    ("write", "Change", "Change", "Add, edit and delete. Undo needs every kind of change."),
     (
         "gui",
         "Use Anki's windows",
         "Windows",
-        "Open the Browser, Add and Edit windows and the reviewer on this computer.",
+        (
+            "Open Anki's windows and start reviews on this computer. An app with this can also see "
+            "the card you are reviewing and the notes you select, and add files to your media folder."
+        ),
     ),
-    ("sync", "Sync", "Sync", "Sync with AnkiWeb."),
+    (
+        "sync",
+        "Sync",
+        "Sync",
+        (
+            "Sync with AnkiWeb, like the Sync button. Changes made by apps then reach your other "
+            "devices."
+        ),
+    ),
     (
         "manage",
         "Manage the collection",
         "Manage",
         (
-            "Import and export decks, check the database, switch profile and close Anki. "
-            "Websites, extensions and other devices also need “Read and save files on this "
-            "computer” to import, or to choose where an export goes."
+            "Import and export decks, check the database, switch profile and close Anki. Import can "
+            "change notes you already have. Websites, extensions and other devices also need “Read "
+            "and save files on this computer” to import, or to choose where an export goes."
         ),
     ),
-    ("events", "Live updates", "Live updates", "What the event stream sends as it happens."),
+    (
+        "events",
+        "Live updates",
+        "Live updates",
+        (
+            "Tell an app as soon as something changes, so it doesn't have to keep asking. Needs "
+            "Read → Collection info and tasks."
+        ),
+    ),
     (
         "local_files",
         "Read and save files on this computer",
         "Local files",
         (
-            "Add media, import and export by naming a file on this computer. Anything with "
-            "this can make Anki read any file your account can read. With “Manage the "
-            "collection” it can also export over any file your account can change. Programs on "
-            "this computer have it with any role but No access; this is for websites, browser "
-            "extensions and other devices."
+            "Add media, import and export by naming a file on this computer. An app with this can "
+            "read any file you can open, not only pictures and sounds. With “Manage the collection” "
+            "it can also export over any file you can change. This is for websites, browser "
+            "extensions and other devices: programs on this computer can do it with any role that "
+            "allows something."
         ),
     ),
     (
         "memory_state",
-        "Rewrite FSRS memory state",
-        "FSRS state",
-        "Overwrite what FSRS knows about cards. A faulty tool could quietly damage your scheduling.",
+        "Overwrite FSRS memory",
+        "FSRS memory",
+        (
+            "Replace what FSRS has learned about each card. A faulty tool could quietly damage your "
+            "scheduling."
+        ),
     ),
     (
         "addon",
         "Run add-on actions",
         "Add-ons",
-        "Run the add-on actions enabled on the Add-ons page, including destructive ones.",
+        (
+            "Run the actions you enabled on the Add-ons page. Ones marked Destructive can delete "
+            "things."
+        ),
     ),
 ]
-NAMES: Dict[str, str] = {
-    "notes": "Notes",
-    "cards": "Cards",
-    "decks": "Decks",
-    "deck_presets": "Deck presets",
-    "note_types": "Note types",
-    "tags": "Tags",
-    "reviews": "Review history",
-    "media": "Media",
-    "collection": "Collection info, jobs and the event stream",
-    "addons": "Installed add-ons",
-    "changes": "Changes to your collection",
-    "reviews_live": "Each card you answer",
+
+
+class PermissionText(NamedTuple):
+    label: str
+    noun: str
+    description: str
+
+
+PERMISSION_TEXTS: Dict[str, PermissionText] = {
+    "read:notes": PermissionText("Notes", "notes", "The text and tags of your notes."),
+    "read:cards": PermissionText(
+        "Cards",
+        "cards with their text",
+        "Your cards and when they are due. Also shows their notes' text.",
+    ),
+    "read:decks": PermissionText("Decks", "decks", "Deck names and card counts."),
+    "read:note_types": PermissionText(
+        "Note types", "note types", "Fields, card templates and styling."
+    ),
+    "read:tags": PermissionText("Tags", "tags", "The list of tags."),
+    "read:media": PermissionText(
+        "Media", "media", "Pictures, sounds and other files used by your cards."
+    ),
+    "read:reviews": PermissionText(
+        "Review history", "review history", "Every answer you gave, and FSRS statistics."
+    ),
+    "read:deck_presets": PermissionText(
+        "Deck presets", "deck presets", "Study options, such as daily limits."
+    ),
+    "read:collection": PermissionText(
+        "Collection info and tasks",
+        "collection info",
+        "Profile names, overall statistics and long tasks, which it can also stop. Live updates "
+        "needs this.",
+    ),
+    "read:addons": PermissionText(
+        "Installed add-ons",
+        "installed add-ons",
+        "Which add-ons you have, and the data they share.",
+    ),
+    "write:notes": PermissionText(
+        "Notes",
+        "notes",
+        "Add, edit and delete notes, with their tags and attached files. Deleting a note deletes "
+        "its cards.",
+    ),
+    "write:cards": PermissionText(
+        "Cards",
+        "cards",
+        "Answer, reschedule, reset, suspend and move cards, set any scheduling value, and delete "
+        "empty cards.",
+    ),
+    "write:decks": PermissionText(
+        "Decks",
+        "decks",
+        "Add, rename and delete decks. Deleting a deck deletes the cards in it.",
+    ),
+    "write:note_types": PermissionText(
+        "Note types",
+        "note types",
+        "Change fields, card templates and styling. Deleting a note type deletes its notes.",
+    ),
+    "write:tags": PermissionText("Tags", "tags", "Add, rename and remove tags."),
+    "write:media": PermissionText(
+        "Media",
+        "media",
+        "Add and delete pictures, sounds and other files. It can fetch them from web addresses, "
+        "including on your home network.",
+    ),
+    "write:reviews": PermissionText(
+        "Review history", "review history", "Add entries to your review history."
+    ),
+    "write:deck_presets": PermissionText(
+        "Deck presets", "deck presets", "Change study options, or delete a preset."
+    ),
+    "events:changes": PermissionText(
+        "Changes to your collection",
+        "changes",
+        "When notes, cards, decks or anything else changes.",
+    ),
+    "events:reviews": PermissionText(
+        "Each card you answer", "reviews", "Every answer you give, as you review."
+    ),
 }
-_NAME_LABEL = {"events:reviews": NAMES["reviews_live"]}
+
+
+def _listed(words: List[str]) -> str:
+    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
+
+
+def role_sentence(grants: Collection[str], enabled: Mapping[str, str]) -> str:
+    def nouns(area: str) -> List[str]:
+        return [
+            text.noun
+            for name, text in PERMISSION_TEXTS.items()
+            if name.startswith(area + ":") and allows(grants, name)
+        ]
+
+    def whole(area: str) -> bool:
+        return all(allows(grants, n) for n in PERMISSION_TEXTS if n.startswith(area + ":"))
+
+    grants = frozenset(grants)
+    sees, changes = nouns("read"), nouns("write")
+    manages, files = "manage" in grants, "local_files" in grants
+    actions = [impact for key, impact in enabled.items() if allows(grants, f"addon:{key}")]
+    said = []
+    if whole("read") and whole("write"):
+        said.append("Can see, change and delete everything in your collection.")
+    else:
+        if sees:
+            what = "your whole collection" if whole("read") else _listed(sees)
+            said.append(f"Can see {what}.")
+        deletes = [noun for noun in changes if noun != "review history"]
+        if whole("write"):
+            said.append("Can change and delete everything in your collection.")
+        elif deletes:
+            said.append(f"Can change and delete {_listed(deletes)}.")
+        if "review history" in changes and not whole("write"):
+            said.append("Can add to your review history.")
+    more = ["open Anki's windows"] if "gui" in grants else []
+    more += ["sync"] if "sync" in grants else []
+    more += ["import and export decks", "switch profile", "close Anki"] if manages else []
+    if more:
+        said.append(f"Can {_listed(more)}.")
+    if files:
+        said.append(
+            "Can read any file you can open" + (" and save over your files." if manages else ".")
+        )
+    if "memory_state" in grants:
+        said.append("Can overwrite FSRS memory.")
+    if actions:
+        destructive = ", including destructive ones" if "destructive" in actions else ""
+        said.append(f"Can run add-on actions{destructive}.")
+    if not said:
+        return "Can't do anything."
+    if not (changes or actions or grants & {"gui", "manage", "memory_state"}):
+        said.append("Can't change or delete anything.")
+    return " ".join(said)
+
 
 NO_KEY_ROWS = [
     (
@@ -112,9 +261,10 @@ NO_KEY_ROWS = [
 def permission_catalog() -> List[Dict[str, Any]]:
     out = []
     for area, label, short, description in AREAS:
-        names = sorted(p for p in PERMISSIONS if p.startswith(area + ":"))
-        labelled = [
-            {"name": n, "label": _NAME_LABEL.get(n, NAMES[n.split(":", 1)[1]])} for n in names
+        names = [
+            {"name": name, **text._asdict()}
+            for name, text in PERMISSION_TEXTS.items()
+            if name.startswith(area + ":")
         ]
         out.append(
             {
@@ -122,7 +272,7 @@ def permission_catalog() -> List[Dict[str, Any]]:
                 "label": label,
                 "short": short,
                 "description": description,
-                "names": sorted(labelled, key=lambda n: n["label"]),
+                "names": names,
             }
         )
     return out

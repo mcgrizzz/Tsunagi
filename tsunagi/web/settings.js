@@ -165,13 +165,32 @@ function row(label, control, help, forId) {
 
 const roleById = (id) => draft.roles.find((r) => r.id === id);
 const roleName = (id) => (roleById(id) || { name: id + " (missing)" }).name;
-// What someone with this role can do, for the warning about access without a key.
-function roleRisk(id) {
-  const { grants } = roleById(id) || { grants: [] };
-  const what = grants.includes("write") ? "read, change and delete your notes and decks"
-    : grants.includes("read") && grants.every((g) => /^(read|events)(:|$)/.test(g)) ? "read your whole collection"
-    : `do everything the role “${roleName(id)}” allows`;
-  return what + (grants.includes("local_files") ? ", and read and save files on this computer" : "");
+// The same sentence as role_sentence in adapters/settings_page.py, for a role not saved yet.
+function roleSentence({ grants }, enabled = draft.addon_enabled) {
+  const has = (name) => grants.includes(name) || grants.includes(name.split(":")[0]);
+  const listed = (words) => words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0];
+  const namesIn = (area) => S.catalog.find((a) => a.area === area).names;
+  const nouns = (area) => namesIn(area).filter((n) => has(n.name)).map((n) => n.noun);
+  const whole = (area) => namesIn(area).every((n) => has(n.name));
+  const sees = nouns("read"), changes = nouns("write");
+  const deletes = changes.filter((noun) => noun !== "review history");
+  const actions = Object.entries(enabled).filter(([key]) => has("addon:" + key)).map(([, impact]) => impact);
+  const more = [["gui", "open Anki's windows"], ["sync", "sync"], ["manage", "import and export decks"],
+                ["manage", "switch profile"], ["manage", "close Anki"]].filter(([g]) => grants.includes(g)).map(([, what]) => what);
+  const said = whole("read") && whole("write") ? ["Can see, change and delete everything in your collection."] : [
+    sees.length && `Can see ${whole("read") ? "your whole collection" : listed(sees)}.`,
+    whole("write") ? "Can change and delete everything in your collection."
+      : deletes.length && `Can change and delete ${listed(deletes)}.`,
+    !whole("write") && changes.length > deletes.length && "Can add to your review history.",
+  ].filter(Boolean);
+  if (more.length) said.push(`Can ${listed(more)}.`);
+  if (grants.includes("local_files")) said.push("Can read any file you can open" + (grants.includes("manage") ? " and save over your files." : "."));
+  if (grants.includes("memory_state")) said.push("Can overwrite FSRS memory.");
+  if (actions.length) said.push(`Can run add-on actions${actions.includes("destructive") ? ", including destructive ones" : ""}.`);
+  if (!said.length) return "Can't do anything.";
+  if (!changes.length && !actions.length && !["gui", "manage", "memory_state"].some((g) => grants.includes(g)))
+    said.push("Can't change or delete anything.");
+  return said.join(" ");
 }
 const areaNames = (area) => namesOf(area).map((n) => n.name);
 const sameGrants = (a, b) => [...a].sort().join() === [...b].sort().join();
@@ -431,8 +450,8 @@ const PAGE = {
         h("div", { class: "check" },
           h("input", { type: "checkbox", id: "confirmRemote", "data-field": "confirmRemote", checked: draft.confirm_remote,
                        onchange: (e) => { draft.confirm_remote = e.target.checked; } }),
-          h("label", { for: "confirmRemote" }, "I understand that anyone who can reach this computer's port, including every device on your network, can ",
-            h("b", {}, roleRisk(draft.no_key_remote_role)), " without a key.")),
+          h("label", { for: "confirmRemote" }, "I understand that this goes for every device that can reach this computer's port, without a key: ",
+            h("b", {}, roleSentence(roleById(draft.no_key_remote_role) || { grants: [] })))),
         roleById(draft.no_key_remote_role)?.grants.includes("write") &&
           h("div", { class: "help" }, `If the tool only looks things up, choose ${roleName("read_only")} instead.`)),
     ];
@@ -630,7 +649,7 @@ function roleEditor(r) {
               const rest = r.grants.filter((x) => x !== area.area && !names.includes(x));
               setGrants(chosen.length === names.length ? rest.concat([area.area]) : rest.concat(chosen));
             } }),
-          n.label))))));
+          h("span", {}, n.label, h("div", { class: "help" }, n.description))))))));
     }
     return out;
   });

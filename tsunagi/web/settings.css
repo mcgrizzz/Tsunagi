@@ -157,8 +157,9 @@ button.primary { background: var(--t-accent); border-color: var(--t-accent); col
 .areas { table-layout: fixed; }
 .areas td.end { width: 130px; }
 .areas .parts td { border-top: 0; padding-top: 0; }
-.names { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 12px; }
+.names { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
 .names .check { margin: 3px 0; font-size: 12.5px; }
+.names .help { margin-top: 0; font-size: 12px; }
 
 /* Add-ons: one card per add-on; behaviour all its actions share is said once
    under the heading. */
