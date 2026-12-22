@@ -174,12 +174,11 @@ def ac_removeDeckConfigId(p: RemoveDeckConfigIdParams) -> bool:
 
 @registry.register("getDeckStats", params=DeckStatsParams, permission="read:decks")
 def ac_getDeckStats(p: DeckStatsParams) -> Dict[int, Dict[str, Any]]:
-    from ....adapters.anki.compat import deck_tree_names, resolve_deck_names
+    from ....adapters.anki.compat import deck_tree_names
 
-    decks = resolve_deck_names(p.decks)
     names = deck_tree_names()
     return {
         did: dict(stats, name=names[did])
-        for did, stats in get_deck_stats(decks).items()
+        for did, stats in get_deck_stats(p.decks).items()
         if did in names
     }

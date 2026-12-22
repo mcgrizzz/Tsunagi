@@ -294,8 +294,7 @@ def reviews_of_deck(
     """
     Rows for one existing deck, as arrays, excluding its subdecks.
 
-    Missing decks return no rows. The compatibility caller separately owns
-    AnkiConnect's create-on-lookup behavior.
+    A missing deck returns no rows.
     """
     deck = col.decks.by_name(deck_name)
     if deck is None:

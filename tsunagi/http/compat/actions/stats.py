@@ -61,19 +61,15 @@ def ac_getCollectionStatsHTML(p: CollectionStatsParams) -> str:
 
 @registry.register("cardReviews", params=CardReviewsParams, permission="read:reviews")
 def ac_cardReviews(p: CardReviewsParams) -> List[List[Any]]:
-    from ....adapters.anki.compat import resolve_deck_names
-
     try:
-        return reviews_of_deck(resolve_deck_names([p.deck])[0], p.startID, _compat=True)
+        return reviews_of_deck(p.deck, p.startID, _compat=True)
     except Exception as exc:
         raise ValueError(str(exc)) from exc
 
 
 @registry.register("getLatestReviewID", params=DeckParams, permission="read:reviews")
 def ac_getLatestReviewID(p: DeckParams) -> int:
-    from ....adapters.anki.compat import resolve_deck_names
-
-    return latest_review_id(resolve_deck_names([p.deck])[0])
+    return latest_review_id(p.deck)
 
 
 @registry.register("getReviewsOfCards", params=GetReviewsOfCardsParams, permission="read:reviews")

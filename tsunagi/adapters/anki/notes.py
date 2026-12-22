@@ -1106,12 +1106,10 @@ def ac_add_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> 
         raise ValueError(str(exc)) from exc
 
 
-@as_collection_op
+@as_query_op
 def ac_check_note(col: Collection, spec, media: Sequence[Dict[str, Any]] = ()) -> bool:
-    """Prepare a probe, including upstream media side effects, without adding it."""
-    from anki.collection import OpChanges
-
-    return ValueWithChanges(_ac_check(col, spec, media), OpChanges())
+    """Check a note with its attachments' markup, storing nothing."""
+    return _ac_check(col, spec, media)
 
 
 def _ac_check(col, spec, media=(), lookups=None):
@@ -1124,11 +1122,9 @@ def _ac_check(col, spec, media=(), lookups=None):
         raise ValueError(str(exc)) from exc
 
 
-@as_collection_op
+@as_query_op
 def ac_check_notes(col: Collection, specs):
     """Check a bounded, attachment-free batch using fresh Notes and shared setup."""
-    from anki.collection import OpChanges
-
     lookups = _CheckLookups()
     results = []
     for spec in specs:
@@ -1137,7 +1133,7 @@ def ac_check_notes(col: Collection, specs):
             results.append((True, None))
         except Exception as exc:
             results.append((False, str(exc)))
-    return ValueWithChanges(results, OpChanges())
+    return results
 
 
 def _ac_prepare_update(col: Collection, note_id: Any, fields: Any, *, fields_missing=False):

@@ -7,7 +7,7 @@ from test_compat_downloads import download_requests as download_requests
 from test_compat_downloads import download_url as download_url
 
 
-@pytest.mark.parametrize("action", ["addNote", "updateNoteFields", "canAddNoteWithErrorDetail"])
+@pytest.mark.parametrize("action", ["addNote", "updateNoteFields"])
 @pytest.mark.parametrize("fields", [None, [], {"Back": 1}])
 def test_storage_result_precedes_next_download(
     client,
@@ -67,25 +67,18 @@ def test_storage_result_precedes_next_download(
     assert suffix.exists() == (fields is not None)
     if fields is None:
         error = "'NoneType' object is not iterable"
-        if action == "canAddNoteWithErrorDetail":
-            assert reply == {"result": {"canAdd": False, "error": error}, "error": None}
-        else:
-            assert reply == {"result": None, "error": error}
+        assert reply == {"result": None, "error": error}
         assert col.find_notes("") == before
         if action == "updateNoteFields":
             assert col.get_note(note.id)["Back"] == "original"
     else:
         assert reply["error"] is None
         assert suffix.read_bytes() == b"payload"
-        if action == "canAddNoteWithErrorDetail":
-            assert reply["result"] == {"canAdd": True}
-            assert col.find_notes("") == before
-        else:
-            note_id = reply["result"] if action == "addNote" else note.id
-            message = "storage &lt;failed&gt; &amp; unavailable" if fields else ""
-            assert col.get_note(note_id)["Back"] == (
-                "updated[sound:prefix.mp3]" + message + "[sound:suffix.mp3]"
-            )
+        note_id = reply["result"] if action == "addNote" else note.id
+        message = "storage &lt;failed&gt; &amp; unavailable" if fields else ""
+        assert col.get_note(note_id)["Back"] == (
+            "updated[sound:prefix.mp3]" + message + "[sound:suffix.mp3]"
+        )
 
 
 def test_field_append_failure_stops_download_after_storing_file(
@@ -97,7 +90,7 @@ def test_field_append_failure_stops_download_after_storing_file(
     reply = client.post(
         "/",
         json={
-            "action": "canAddNoteWithErrorDetail",
+            "action": "addNote",
             "version": 6,
             "params": {
                 "note": {
@@ -116,9 +109,8 @@ def test_field_append_failure_stops_download_after_storing_file(
             },
         },
     ).json()
-    assert reply["error"] is None
-    assert reply["result"]["canAdd"] is False
-    assert "NoneType" in reply["result"]["error"]
+    assert reply["result"] is None
+    assert "NoneType" in reply["error"]
     assert download_requests == []
     assert Path(col.media.dir(), "stored.mp3").read_bytes() == b"audio"
     assert not Path(col.media.dir(), "suffix.mp3").exists()

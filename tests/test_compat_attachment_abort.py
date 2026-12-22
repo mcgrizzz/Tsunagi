@@ -7,7 +7,6 @@ from test_compat_downloads import download_requests as download_requests
 from test_compat_downloads import download_url as download_url
 
 
-@pytest.mark.parametrize("action", ["updateNoteFields", "canAddNoteWithErrorDetail"])
 @pytest.mark.parametrize("fault", ["decode", "download"])
 @pytest.mark.parametrize(
     "selection,error,repeats",
@@ -27,7 +26,6 @@ def test_attachment_error_download_order(
     col,
     download_url,
     download_requests,
-    action,
     fault,
     selection,
     error,
@@ -38,11 +36,10 @@ def test_attachment_error_download_order(
         "modelName": "Basic",
         "fields": {"Front": "attachment abort probe", "Back": "updated"},
     }
-    if action == "updateNoteFields":
-        note = col.new_note(col.models.by_name("Basic"))
-        note["Front"], note["Back"] = "attachment abort probe", "original"
-        col.add_note(note, col.decks.id("Default"))
-        spec["id"] = note.id
+    note = col.new_note(col.models.by_name("Basic"))
+    note["Front"], note["Back"] = "attachment abort probe", "original"
+    col.add_note(note, col.decks.id("Default"))
+    spec["id"] = note.id
     before = col.find_notes("")
     failed = {"filename": "failed.mp3", **selection}
     message = "Incorrect padding"
@@ -65,18 +62,14 @@ def test_attachment_error_download_order(
             "fields": ["Back"],
         }
     ]
-    reply = client.post("/", json={"action": action, "version": 6, "params": {"note": spec}}).json()
-    if action == "updateNoteFields":
-        assert reply == {"result": None, "error": error}
-        expected_back = (
-            "original"
-            if error
-            else ("updated[sound:prefix.mp3]" + message * repeats + "[sound:suffix.mp3]")
-        )
-        assert col.get_note(note.id)["Back"] == expected_back
-    else:
-        result = {"canAdd": False, "error": error} if error else {"canAdd": True}
-        assert reply == {"result": result, "error": None}
+    request = {"action": "updateNoteFields", "version": 6, "params": {"note": spec}}
+    assert client.post("/", json=request).json() == {"result": None, "error": error}
+    expected_back = (
+        "original"
+        if error
+        else ("updated[sound:prefix.mp3]" + message * repeats + "[sound:suffix.mp3]")
+    )
+    assert col.get_note(note.id)["Back"] == expected_back
     if error is None:
         expected_requests.append("/200/declared")
     assert download_requests == expected_requests

@@ -40,6 +40,9 @@ Tsunagi handles it.
 - **Anki's own pages.** Card templates and other add-ons' pages inside Anki
   are refused unless you turn on **Allow card templates and add-on pages**.
   AnkiConnect lets any card template use it.
+- **Looking up a deck doesn't create it.** AnkiConnect creates a deck that
+  `cardReviews`, `getLatestReviewID` or `getDeckStats` is asked about. Tsunagi
+  answers `[]` and `0`, and leaves the deck out of `getDeckStats`.
 - **Raw review inserts** accept plain values, not SQL expressions.
 
 Arguments and error messages match AnkiConnect wherever the compatibility
@@ -119,6 +122,8 @@ can't be relying on, and keeps the rest so existing clients behave the same.
 - **`insertReviews` runs values as SQL.** Each value is pasted into the
   insert, so a value can be any SQL expression. Tsunagi accepts plain values
   only.
+- **Reads create decks.** `getDeckStats`, `cardReviews` and `getLatestReviewID`
+  create a deck they're asked about if it doesn't exist. Tsunagi doesn't.
 
 **Kept as AnkiConnect does it:**
 
@@ -138,14 +143,9 @@ can't be relying on, and keeps the rest so existing clients behave the same.
   - `getDeckStats` names each deck by its last part (`JLPT N5`), not its full
     name (`Japanese::JLPT N5`).
   - `reloadCollection` does nothing on supported Anki versions.
-- **Reads that change things:**
-  - `getDeckStats`, `cardReviews` and `getLatestReviewID` create a deck they're
-    asked about if it doesn't exist.
-  - `canAddNote`, `canAddNotes` and their `WithErrorDetail` forms store the
-    note's media files before checking whether the note can be added.
+- **Other quirks:**
   - `modelTemplateAdd` with an existing template's name changes the cached
     template without saving it.
-- **Other quirks:**
   - `getDecks` lists unknown card IDs under `Default`.
   - `notesInfo` repeats a note's card IDs once for each batch of 999 note IDs
     it was found in.
@@ -195,7 +195,7 @@ supported behaviour. Actions checked by hand only are marked.
 | `deckNamesAndIds` | implemented |  |
 | `deleteDecks` | implemented |  |
 | `getDeckConfig` | implemented |  |
-| `getDeckStats` | implemented | The AnkiConnect Shim creates missing decks before reading stats, including normalized blank/padded and nested names. Tsunagi API stats reads create nothing. |
+| `getDeckStats` | implemented | Deviation: a missing deck is left out, not created. |
 | `getDecks` | implemented | Preserves order/duplicates and groups missing card IDs through Anki's default-deck fallback, matching upstream. |
 | `removeDeckConfigId` | implemented |  |
 | `saveDeckConfig` | implemented |  |
@@ -241,8 +241,8 @@ supported behaviour. Actions checked by hand only are marked.
 | `addTags` | implemented | Supports upstream's undocumented `add=false` argument to remove tags. |
 | `canAddNote` | implemented | Not in the upstream README. |
 | `canAddNoteWithErrorDetail` | implemented | Not in the upstream README. |
-| `canAddNotes` | implemented | Matches upstream media writes during probes, including rejected duplicate/empty notes; no note is inserted. |
-| `canAddNotesWithErrorDetail` | implemented | Same media side effects as upstream; errors remain per-note. |
+| `canAddNotes` | implemented | Attachments are neither fetched nor saved, as in AnkiConnect since its rewrite, so a bad file or link isn't reported. |
+| `canAddNotesWithErrorDetail` | implemented | Attachments as in `canAddNotes`; errors remain per-note. |
 | `clearUnusedTags` | implemented |  |
 | `deleteNotes` | implemented |  |
 | `findNotes` | implemented |  |
@@ -262,8 +262,7 @@ supported behaviour. Actions checked by hand only are marked.
 Plain-note batches sent to `canAddNotes` or `canAddNotesWithErrorDetail` share
 note-type and deck lookups within bounded groups of 64 candidates. Every
 candidate still gets its own validation and result; no lookup cache survives
-that operation. Requests containing media keep the individual validation path
-and its existing media side effects.
+that operation. Requests containing media are checked one note at a time.
 
 ### Media Actions
 
@@ -321,9 +320,9 @@ and its existing media side effects.
 
 | Action | Status | Notes |
 | --- | --- | --- |
-| `cardReviews` | implemented | Arrays in revlog column order. The AnkiConnect Shim creates a missing deck and returns no rows. Both `deck` and `startID` are required. The cutoff is bound unchanged through Anki’s database API; strings are values, never SQL expressions. Tsunagi API reads create nothing. |
+| `cardReviews` | implemented | Arrays in revlog column order. Deviation: a missing deck returns no rows and isn't created. Both `deck` and `startID` are required. The cutoff is bound unchanged through Anki’s database API; strings are values, never SQL expressions. |
 | `getCollectionStatsHTML` | implemented | Anki's own stats report. |
-| `getLatestReviewID` | implemented | The AnkiConnect Shim creates a missing deck and returns 0; Tsunagi API reads create nothing. |
+| `getLatestReviewID` | implemented | Deviation: a missing deck returns 0 and isn't created. |
 | `getNumCardsReviewedByDay` | implemented | Counted as Anki's review graph counts: each day runs from one rollover to the next, and set due date, forget and reschedule entries aren't reviews (AnkiConnect counted them before its rewrite). Tsunagi API: GET /v1/review-days (by kind, with time; filter, sort and page like any list). |
 | `getNumCardsReviewedToday` | implemented | Counted from the day's rollover, as Anki's "Studied today" counts: set due date, forget and reschedule entries aren't reviews (AnkiConnect counted them before its rewrite). Tsunagi API: GET /v1/statistics/today (by kind, with time and correct answers). |
 | `getReviewsOfCards` | implemented | Map of card id to reviews; every requested card gets an entry. |
