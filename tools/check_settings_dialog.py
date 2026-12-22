@@ -367,6 +367,37 @@ def check(app, screenshot):
         assert store["cfg"]["roles"] == {}
         print("PASS: role edit and reset", flush=True)
 
+        dlg = open_page(app)
+        answers = "[...document.querySelectorAll('#roleAnswers span')].map((e) => e.textContent)"
+        js(app, dlg, "go('roles', 'default')")
+        assert js(app, dlg, answers) == [
+            "Yes: notes, cards, decks and everything else",
+            "Programs on this computer: yes. Websites, extensions and other devices: no.",
+        ]
+        js(app, dlg, "$('#copyRole').click(); go('roles', 'default'); $('#copyRole').click()")
+        assert js(app, dlg, "[$('#roleName').value, document.activeElement.id].join()") == (
+            "Default (copy) 2,roleName"
+        )
+        js(app, dlg, "go('roles'); $('#newRole').click()")
+        assert js(app, dlg, answers)[0] == "No"
+        js(app, dlg, "$('[data-area=write]').click(); $('[id=\"perm_write:notes\"]').click()")
+        js(app, dlg, "$('[id=\"perm_write:reviews\"]').click()")
+        assert js(app, dlg, answers)[0] == "Yes: notes and their cards"
+        if screenshot:
+            shoot(app, dlg, screenshot, "role-custom")
+        js(app, dlg, "setv('#roleName', 'Read-only', 'input')")
+        assert js(app, dlg, "$('#roleTitle').textContent") == "Read-only"
+        js(app, dlg, "go('server'); $('#save').click()")
+        until(app, lambda: js(app, dlg, "$('#errors').textContent !== ''"))
+        assert "Two roles have the same name" in js(app, dlg, "$('#errors').textContent")
+        assert js(app, dlg, "document.activeElement.id") == "roleName"
+        js(app, dlg, "setv('#roleName', 'Notes', 'input')")
+        save(app, dlg)
+        names = [r["name"] for r in store["cfg"]["roles"].values()]
+        assert names == ["Default (copy)", "Default (copy) 2", "Notes"], names
+        store["cfg"]["roles"] = {}
+        print("PASS: a role's answers, new and copied roles, and names used twice", flush=True)
+
         addon_actions.Registry().provide(
             "check_addon",
             "Check Add-on",
