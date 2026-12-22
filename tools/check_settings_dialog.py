@@ -4,7 +4,7 @@ Covers load, apps and no-key roles, the other-devices confirmation (Save going
 to the field that needs it), a page's own revert and restore, role edit and
 reset, add-on enabling and role grants, Save and Cancel keeping the window open,
 the unsaved-changes prompt on X/Esc, and taking over from AnkiConnect (the
-Server page's button, and the first-start window). --screenshots DIR also saves images
+Connection page's link, and the first-start window). --screenshots DIR also saves images
 (check_settings_dialog-<name>.png), in light and dark themes.
 """
 
@@ -227,6 +227,44 @@ def check(app, screenshot):
         js(app, dlg, "$('#enabled').click()")
         assert js(app, dlg, "$('#save').disabled")
         print("PASS: typing or ticking enables Save at once", flush=True)
+
+        assert js(app, dlg, "$('#address').textContent") == "http://127.0.0.1:7777"
+        js(app, dlg, "$('#port').focus(); setv('#port', '8765')")
+        text = js(app, dlg, "$('#connect').textContent")
+        assert "http://127.0.0.1:8765" in text and "Works once you save." in text, text
+        assert "need no change" in text and js(app, dlg, "document.activeElement.id") == "port"
+        js(app, dlg, "setv('#port', '7777'); setv('#host', '0.0.0.0')")
+        text = js(app, dlg, "$('#connect').textContent")
+        assert "http://127.0.0.1:7777" in text and "Other devices need one." in text, text
+        if screenshot:
+            shoot(app, dlg, screenshot, "server-network")
+        js(app, dlg, "setv('#host', '192.168.1.5')")
+        text = js(app, dlg, "$('#connect').textContent")
+        assert "http://192.168.1.5:7777" in text and "Every tool needs one." in text, text
+        js(app, dlg, "setv('#host', '127.0.0.1')")
+        until(
+            app,
+            lambda: js(app, dlg, "$('#lastConnection').textContent") == "None since Anki started.",
+        )
+        request_log.add({"time": time.time() - 130, "app": "Yomitan", "local": True, "status": 200})
+        until(
+            app,
+            lambda: js(app, dlg, "$('#lastConnection').textContent").startswith(
+                "Yomitan, 2 minutes ago."
+            ),
+        )
+        if screenshot:
+            shoot(app, dlg, screenshot, "server-connected")
+        js(app, dlg, "setv('#op_timeout_seconds', '0'); $('#save').click()")
+        until(app, lambda: js(app, dlg, "document.activeElement.id") == "op_timeout_seconds")
+        assert js(app, dlg, "$('.disclosure').open")
+        if screenshot:
+            shoot(app, dlg, screenshot, "server-advanced")
+        js(app, dlg, "$('#cancel').click()")
+        assert js(app, dlg, "$('#save').disabled")
+        print(
+            "PASS: the address follows the port and host, and the last connection shows", flush=True
+        )
 
         js(app, dlg, "go('apps'); $('#addApp').click()")
         until(app, lambda: js(app, dlg, "$('#row_0') !== null"))
@@ -682,7 +720,9 @@ def check(app, screenshot):
                 ):
                     dlg = open_page(app, offer_takeover=startup)
                     if not startup:
-                        assert js(app, dlg, "$('#ankiconnectStatus').textContent") == "Turned on"
+                        assert js(app, dlg, "$('#ankiconnectStatus') === null")
+                        if screenshot and not other_devices:
+                            shoot(app, dlg, screenshot, "server-ankiconnect")
                         js(app, dlg, "$('#takeoverOpen').click()")
                     until(app, lambda: js(app, dlg, "$('#takeoverYes') !== null"))
                     text = js(app, dlg, "$('.dialog').textContent")
@@ -694,7 +734,12 @@ def check(app, screenshot):
                     assert js(app, dlg, "$('#takeoverYes').disabled") == other_devices
                     if other_devices:
                         assert not js(app, dlg, "$('.choice input:checked') !== null")
+                        assert "Choose who" in js(app, dlg, "$('#takeoverHint').textContent")
+                        if screenshot:
+                            shoot(app, dlg, screenshot, name + "-unanswered")
                         js(app, dlg, "$('#takeoverNetwork').click()")
+                        assert not js(app, dlg, "$('#takeoverYes').disabled")
+                        assert js(app, dlg, "document.activeElement.id") == "takeoverNetwork"
                     if screenshot:
                         shoot(app, dlg, screenshot, name)
                     js(app, dlg, "$('#takeoverYes').click()")
@@ -721,7 +766,7 @@ def check(app, screenshot):
                         until(app, lambda: not dlg.isVisible())
                     else:
                         until(app, lambda: js(app, dlg, "$('.dialog') === null"))
-                        assert "Turned on" in js(app, dlg, "$('#main').textContent")
+                        assert js(app, dlg, "$('#takeoverOpen') !== null")
                         close(app, dlg)
             finally:
                 sys.modules.pop(ANKICONNECT_ID, None)
@@ -745,7 +790,7 @@ def check(app, screenshot):
         take_over(startup=True)
         take_over(startup=False, other_devices=True)
         print(
-            "PASS: taking over from AnkiConnect, from the Server page and on first start",
+            "PASS: taking over from AnkiConnect, from the Connection page and on first start",
             flush=True,
         )
 
@@ -761,6 +806,8 @@ def check(app, screenshot):
                 ),
             )
             shoot(app, dlg, screenshot, "dark-running")
+            dlg.resize(620, 680)
+            shoot(app, dlg, screenshot, "dark-narrow")
             close(app, dlg)
             dlg = open_page(app)
             for page in ("apps", "addons", "roles"):

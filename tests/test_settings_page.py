@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tsunagi.adapters import request_log
 from tsunagi.adapters import settings_page as page
 from tsunagi.adapters.config import DEFAULTS, _migrate
 from tsunagi.adapters.settings import Settings
@@ -348,9 +349,34 @@ def test_bridge_state_new_key_copy_and_close():
 def test_bridge_reports_whether_the_server_runs(monkeypatch):
     b, _ = bridge()
     monkeypatch.setattr("tsunagi.app.server_url", lambda: "http://127.0.0.1:7777")
-    assert cmd(b, "server_status") == {"running": True, "url": "http://127.0.0.1:7777"}
+    request_log.clear()
+    assert cmd(b, "server_status") == {
+        "running": True,
+        "url": "http://127.0.0.1:7777",
+        "last": None,
+    }
     monkeypatch.setattr("tsunagi.app.server_url", lambda: None)
-    assert cmd(b, "server_status") == {"running": False, "url": None}
+    assert cmd(b, "server_status") == {"running": False, "url": None, "last": None}
+
+
+def test_server_status_names_who_connected_last():
+    b, _ = bridge()
+    request_log.clear()
+    try:
+        request_log.add({"time": 1.0, "app": "Yomitan", "local": True, "status": 200})
+        request_log.add({"time": 2.0, "origin": "https://a.example", "local": True, "status": 403})
+        assert cmd(b, "server_status")["last"] == {
+            "label": "https://a.example",
+            "kind": "website",
+            "local": True,
+            "time": 2.0,
+            "refused": True,
+        }
+        request_log.add({"time": 3.0, "app": "Yomitan", "local": True, "status": 200})
+        last = cmd(b, "server_status")["last"]
+        assert (last["label"], last["refused"]) == ("Yomitan", False)
+    finally:
+        request_log.clear()
 
 
 def test_bridge_save_applies_and_stays_open(monkeypatch):

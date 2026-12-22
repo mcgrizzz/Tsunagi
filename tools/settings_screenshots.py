@@ -40,24 +40,6 @@ def demo_requests(request_log):
     now = time.time()
     rows = [
         (-42, "GET", "/v1/decks", None, "AnkiStats", None, 200),
-        (
-            -30,
-            "POST",
-            "/",
-            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
-            "Yomitan",
-            "addNote",
-            200,
-        ),
-        (
-            -29,
-            "POST",
-            "/",
-            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
-            "Yomitan",
-            "canAddNotes",
-            200,
-        ),
         (-20, "POST", "/", "https://app.asbplayer.dev", "No key, this computer", "addNote", 200),
         (
             -12,
@@ -68,7 +50,25 @@ def demo_requests(request_log):
             "requestPermission",
             403,
         ),
-        (-5, "POST", "/v1/notes", None, "Old script", None, 403),
+        (-9, "POST", "/v1/notes", None, "Old script", None, 403),
+        (
+            -6,
+            "POST",
+            "/",
+            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
+            "Yomitan",
+            "addNote",
+            200,
+        ),
+        (
+            -5,
+            "POST",
+            "/",
+            "chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn",
+            "Yomitan",
+            "canAddNotes",
+            200,
+        ),
     ]
     for dt, method, path, origin, app, action, status in rows:
         request_log.add(

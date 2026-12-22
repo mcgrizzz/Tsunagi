@@ -6,7 +6,7 @@
 // (adapters/settings_page.py, SettingsBridge). No build step.
 
 const PAGES = [
-  ["server", "Server"],
+  ["server", "Connection"],
   ["apps", "Apps & keys"],
   ["web", "Websites & Anki pages"],
   ["addons", "Add-ons"],
@@ -537,31 +537,33 @@ const PAGE = {
   server() {
     // One port: a set `port` wins over `prefer_port`, and neither falls back to
     // another port, so the page edits both together.
-    const port = draft.values.port || draft.values.prefer_port;
     const setPort = (e) => { setNum(draft.values, "port")(e); setNum(draft.values, "prefer_port")(e); };
+    const ac = S.ankiconnect;
     return [
-      header("Server", "Whether the API runs and where. Server changes restart it when you save."),
+      header("Connection", "How your tools reach Anki."),
+      connectCard(),
       h("section", { class: "card" },
         h("div", { class: "check" }, input(field("enabled")),
-          h("label", { for: "enabled" }, h("b", {}, "Run the Tsunagi server"),
-            h("span", { class: "help inline" }, " When off, the API does not start with Anki."))),
-        row("Port", h("input", { type: "number", id: "port", "data-field": "port", min: 1, max: 65535, value: port, oninput: setPort }),
-          "Must be free: if another program is using it, Tsunagi doesn't start.", "port"),
+          h("label", { for: "enabled" }, h("b", {}, "Let tools connect to Anki"),
+            h("span", { class: "help inline" }, " When off, no tool can connect."))),
+        row("Port", h("input", { type: "number", id: "port", "data-field": "port", min: 1, max: 65535, value: portOf(draft), oninput: setPort }),
+          "The last part of the address. If you change it, change it in your tools too.", "port"),
         row("Host", input(field("host")),
-          "127.0.0.1: this computer only. Any other address lets other devices connect; they need a key (see Apps & keys).", "host"),
-        row("Other host names", input(field("allowed_hosts")),
-          "Names this computer is reached by through a proxy on it, such as Tailscale Serve (pc.tailnet.ts.net). " +
-          "One per line, without http:// or a port. Requests through a proxy count as other devices.", "allowed_hosts"),
-        S.ankiconnect.installed && ankiConnectRow(),
-        h("div", { class: "check" }, input(field("defer_unseen_redraws")),
-          h("label", { for: "defer_unseen_redraws" }, h("b", {}, "Skip redrawing Anki while it's out of sight"),
-            h("span", { class: "help inline" }, " While Anki is minimized or behind other windows, a change an app makes " +
-              "marks the deck list out of date instead of redrawing it, and Anki redraws it when you come back. " +
-              "Off: Anki redraws after every change, as it does without Tsunagi.")))),
+          "127.0.0.1: this computer only. 0.0.0.0: other devices too; they need a key from Apps & keys.", "host"),
+        ac.installed && !canTakeOver() &&
+          row("AnkiConnect", h("span", { id: "ankiconnectStatus" }, `Turned off. Tsunagi took over on ${ac.history}.`))),
       h("section", { class: "card" },
-        h("h2", {}, "Limits and logging"),
-        h("div", { class: "grid4" }, S.fields.filter((f) => f.section === "Advanced").map((f) =>
-          h("div", { class: "cell" }, h("label", { for: f.key, title: f.tooltip }, f.label), input(f))))),
+        disclosure("advanced", "Advanced: other host names, redrawing, limits and logging", [
+          row("Other host names", input(field("allowed_hosts")),
+            "Names this computer is reached by through a proxy on it, such as Tailscale Serve (pc.tailnet.ts.net). " +
+            "One per line, without http:// or a port. Requests through a proxy count as other devices.", "allowed_hosts"),
+          h("div", { class: "check" }, input(field("defer_unseen_redraws")),
+            h("label", { for: "defer_unseen_redraws" }, h("b", {}, "Skip redrawing Anki while it's out of sight"),
+              h("div", { class: "help" }, "While Anki is minimized or behind other windows, a change an app makes " +
+                "marks the deck list out of date instead of redrawing it, and Anki redraws it when you come back. " +
+                "Off: Anki redraws after every change, as it does without Tsunagi."))),
+          S.fields.filter((f) => f.section === "Advanced").map((f) => row(f.label, input(f), f.tooltip, f.key)),
+        ])),
     ];
   },
 
@@ -853,20 +855,77 @@ function addonParts(r, area, st, locked, setGrants) {
   })];
 }
 
-// Server page: AnkiConnect's state and the way to take over from it. The
-// takeover saves at once, so it waits until nothing else is unsaved.
-function ankiConnectRow() {
-  const ac = S.ankiconnect;
-  const dirty = anyUnsaved();
-  const why = !ac.config_available ? "AnkiConnect has no settings to import."
-    : dirty ? "Save or discard your changes first." : null;
-  const tookOver = !ac.enabled && ac.imported;
-  // Nothing left to do once Tsunagi runs in its place: one sentence, no link or help.
-  if (tookOver) return row("AnkiConnect", h("span", { id: "ankiconnectStatus" }, `Turned off. Tsunagi took over on ${ac.history}.`));
-  return row("AnkiConnect", [
-    h("span", { id: "ankiconnectStatus" }, ac.enabled ? "Turned on" : "Turned off"), " ",
-    link("Take over from AnkiConnect…", () => openTakeover(false), { id: "takeoverOpen", disabled: !!why, title: why })],
-    "Tsunagi can run in AnkiConnect's place, on its port, so apps built for AnkiConnect keep working.");
+const portOf = (d) => d.values.port || d.values.prefer_port;
+const ANY_HOST = ["0.0.0.0", "::"];
+function addressOf(d) {
+  const host = d.values.host.trim();
+  const shown = ANY_HOST.includes(host) ? "127.0.0.1" : host.includes(":") ? `[${host}]` : host;
+  return `http://${shown}:${portOf(d)}`;
+}
+
+const canTakeOver = () => S.ankiconnect.installed && (S.ankiconnect.enabled || !S.ankiconnect.imported);
+
+function addressHelp() {
+  if (canTakeOver()) {
+    // The takeover saves at once, so it waits until nothing else is unsaved.
+    const why = !S.ankiconnect.config_available ? "AnkiConnect has no settings to import."
+      : anyUnsaved() ? "Save or discard your changes first." : null;
+    return ["Tools set up for AnkiConnect use port 8765. To keep them working without changes: ",
+      link("Take over from AnkiConnect…", () => openTakeover(false), { id: "takeoverOpen", disabled: !!why }), why && ` ${why}`];
+  }
+  return portOf(draft) === 8765 ? "The address AnkiConnect uses, so tools set up for AnkiConnect need no change."
+    : "If a tool shows an address ending in 8765, replace it with this one. If it can't be changed, set Port below to 8765.";
+}
+
+function keyNeeds() {
+  const host = draft.values.host.trim();
+  const loopback = /^(127\.|localhost$|::1$)/.test(host);
+  const opens = (setting) => !!roleById(draft[setting])?.grants.length;
+  // A request to this computer's network address counts as another device, even from this computer.
+  const here = opens(loopback || ANY_HOST.includes(host) ? "no_key_local_role" : "no_key_remote_role");
+  const elsewhere = loopback || opens("no_key_remote_role");
+  if (here && elsewhere) return "Not needed for tools on this computer.";
+  return [here ? "Not needed for tools on this computer. Other devices need one. " : "Every tool needs one. ",
+    link("Apps & keys", () => go("apps"))];
+}
+
+function connectCard() {
+  const address = addressOf(draft);
+  const note = !draft.values.enabled ? "Off: no tool can connect."
+    : address !== addressOf(saved) || !saved.values.enabled ? "Works once you save." : null;
+  return h("section", { class: "card", id: "connect" },
+    h("h2", {}, "Connect a tool"),
+    row("Address", h("div", { class: "address" }, h("code", { id: "address" }, address),
+      link("Copy", (e) => copyKey(address, e.currentTarget), { "aria-label": "Copy the address" }),
+      note && h("span", { class: "muted" }, note)), addressHelp()),
+    row("Key", h("span", { id: "keyNeeds" }, keyNeeds())),
+    row("Last connection", lastConnectionText()));
+}
+
+let lastConnection;   // undefined until the first poll, then the newest request's client or null
+function lastConnectionText() {
+  const c = lastConnection;
+  if (!c) return h("span", { id: "lastConnection" }, c === null ? "None since Anki started." : "");
+  const who = c.kind === "no_key" ? (c.local ? "A tool on this computer" : "A tool on another device")
+    : /^[\w-]+-extension:/.test(c.label) ? "A browser extension" : c.label;
+  return h("span", { id: "lastConnection" }, `${who}, ${timeAgo(c.time)}${c.refused ? ", refused" : ""}. `,
+    link("Recent requests", () => go("requests")));
+}
+
+function timeAgo(time) {
+  const minutes = Math.floor((Date.now() / 1000 - time) / 60);
+  if (minutes < 1) return "just now";
+  const [n, unit] = minutes < 60 ? [minutes, "minute"] : minutes < 1440 ? [Math.floor(minutes / 60), "hour"]
+    : [Math.floor(minutes / 1440), "day"];
+  return `${n} ${unit}${n === 1 ? "" : "s"} ago`;
+}
+
+// Replaces an element only when it would look different: replacing one under the pointer loses the click.
+function refresh(id, build) {
+  const old = document.getElementById(id);
+  if (!old) return;
+  const next = build();
+  if (!old.isEqualNode(next)) old.replaceWith(next);
 }
 
 async function openTakeover(startup) {
@@ -906,7 +965,7 @@ function otherDevicesChoice(p) {
   const oneAddress = p.network_host !== "0.0.0.0";
   const option = (value, id, title, ...help) => h("label", {},
     h("input", { type: "radio", name: "otherDevices", id, checked: takeover.otherDevices === value, disabled: takeover.busy,
-                 onchange: () => { takeover.otherDevices = value; document.getElementById("takeoverYes").disabled = false; } }),
+                 onchange: () => { takeover.otherDevices = value; renderTakeover(); document.getElementById(id).focus(); } }),
     h("div", {}, h("strong", {}, title), help.filter(Boolean).map((text) => h("div", { class: "muted" }, text))));
   return h("fieldset", { class: "choice" },
     h("legend", {}, "Who should be able to connect to Tsunagi?"),
@@ -922,7 +981,7 @@ function otherDevicesChoice(p) {
 function takeoverResult(p) {
   if (!p.network_host) return h("p", { class: "lead" }, "Apps that used AnkiConnect keep working without changes.");
   if (!takeover.otherDevices) {
-    return h("p", { class: "lead" }, "Only this computer can connect. To let other devices in later, change Host on the Server page and give each a key.");
+    return h("p", { class: "lead" }, "Only this computer can connect. To let other devices in later, change Host on the Connection page and give each a key.");
   }
   return [
     takeover.newKey
@@ -930,7 +989,7 @@ function takeoverResult(p) {
       : h("p", { class: "lead" }, "Devices that send AnkiConnect's key can keep using it. Any others need a key from Apps & keys."),
     takeover.newKey && h("p", { class: "next" }, h("code", { id: "takeoverKey" }, takeover.newKey), " ",
       link("Copy", (e) => copyKey(takeover.newKey, e.currentTarget), { title: "Copy the key" })),
-    h("p", { class: "lead" }, "If a device connects to this computer by name instead of IP address, add the name under Server → Other host names."),
+    h("p", { class: "lead" }, "If a device connects to this computer by name instead of IP address, add the name under Connection → Advanced → Other host names."),
     h("p", { class: "next" }, "Using a tool that can't send a key? See ",
       link("Tools without a key", () => { takeover = null; showRow("no_key_remote_role"); }, { id: "takeoverNoKey" })),
   ];
@@ -945,6 +1004,7 @@ function takeoverDialog() {
       h("div", { class: "title" }, icon("done"), h("h2", { id: "takeoverTitle" }, "Tsunagi is now running in place of AnkiConnect")),
       takeoverResult(p),
       facts([["Port", String(p.port)], ["AnkiConnect", "Turned off"]]),
+      h("p", { class: "next muted" }, "To go back, turn Tsunagi off and AnkiConnect on in Tools → Add-ons, then restart Anki."),
       h("p", { class: "next" }, link("Recent requests", () => { takeover = null; go("requests"); }, { id: "takeoverRequests" }),
         " shows which apps connect, and anything refused."),
       h("div", { class: "dialog-actions" },
@@ -954,10 +1014,11 @@ function takeoverDialog() {
   }
   const MAX_SITES = 4;
   const sites = p.new_origins.length;
+  const unanswered = !!p.network_host && takeover.otherDevices === null;
   const siteList = p.new_origins.slice(0, MAX_SITES).map((o) => h("div", {}, o))
     .concat(sites > MAX_SITES ? [h("div", { class: "muted" }, `and ${sites - MAX_SITES} more`)] : []);
   return dialog(
-    h("h2", { id: "takeoverTitle" }, "Take over from AnkiConnect?"),
+    h("h2", { id: "takeoverTitle" }, "Use Tsunagi instead of AnkiConnect?"),
     h("p", { class: "lead" }, (takeover.startup ? "AnkiConnect is installed. " : "") +
       (p.network_host ? "Tsunagi can run in its place, on its port."
         : "Tsunagi can run in its place, so apps that use AnkiConnect keep working without changes.")),
@@ -970,9 +1031,10 @@ function takeoverDialog() {
     ]),
     p.network_host && otherDevicesChoice(p),
     h("div", { class: "dialog-actions" },
-      h("span", { class: "spacer" }),
+      h("span", { class: "spacer muted small", id: "takeoverHint" }, unanswered ? "Choose who can connect first."
+        : takeover.startup && "You can do this later in Tsunagi's settings."),
       h("button", { type: "button", id: "takeoverNo", disabled: takeover.busy, onclick: endTakeover }, "Not now"),
-      h("button", { type: "button", class: "primary", id: "takeoverYes", disabled: takeover.busy || (!!p.network_host && takeover.otherDevices === null), onclick: applyTakeover },
+      h("button", { type: "button", class: "primary", id: "takeoverYes", disabled: takeover.busy || unanswered, onclick: applyTakeover },
         takeover.busy ? "Taking over…" : "Take over")));
 }
 
@@ -1050,6 +1112,8 @@ let serverUrl;   // undefined until the first poll, then the URL or null
 async function pollServer() {
   const st = await call("server_status");
   const url = st && st.running ? st.url : null;
+  lastConnection = st && st.last;
+  refresh("lastConnection", lastConnectionText);
   if (url === serverUrl) return;
   const el = document.getElementById("server");
   const first = serverUrl === undefined;
@@ -1089,10 +1153,12 @@ Kiso.setup({
     shownPage = page;
   },
   afterRender: renderTakeover,
-  // An app's error opens its row, so Save can focus the field.
+  onChange: () => refresh("connect", connectCard),
+  // An error opens what its field is folded in, so Save can focus the field.
   onSaveError: (err) => {
     const row = /^app-(?:key|name)-(\d+)$/.exec(err.field || "");
     if (row) openRows.add(Number(row[1]));
+    if (err.page === "server" && !["enabled", "port", "prefer_port", "host"].includes(err.field)) sections.set("advanced", true);
     if ((err.field || "").startsWith("role-name-")) editing = err.field.slice("role-name-".length);
   },
   // Cancel drops unsaved edits on every page; what was open for them goes too.

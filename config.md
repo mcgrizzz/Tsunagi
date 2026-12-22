@@ -18,24 +18,29 @@ key in the add-on's saved configuration for reference.
 - Closing the window (X or Esc) with unsaved changes asks first and names the
   pages: keep editing, discard the changes, or save and close.
 
-## Server
+## Connection
 
-![The Server page](docs/images/settings-server.png)
+![The Connection page](docs/images/settings-server.png)
+
+**Connect a tool** shows the address to enter in a tool, whether it needs a
+key, and which tool connected last. The settings below it:
 
 | Setting | Key | Default | |
 | --- | --- | --- | --- |
-| Run the Tsunagi server | `enabled` | on | |
+| Let tools connect to Anki | `enabled` | on | When off, the server doesn't run and no tool can connect. |
 | Port | `port`, `prefer_port` | 7777 | If the port is busy, Tsunagi says so and doesn't start. It never picks another port. The page sets both keys; a nonzero `port` wins. |
-| Host | `host` | `127.0.0.1` | This computer only. Any other address lets other devices connect; they need a key. |
+| Host | `host` | `127.0.0.1` | This computer only. `0.0.0.0` lets other devices connect too; they need a key. |
 | Other host names | `allowed_hosts` | none | Names this computer is reached by through a proxy on it, such as Tailscale Serve. Bare names: no `http://`, no port. |
-| Log level | `log_level` | `warning` | |
+| Log level | `log_level` | `warning` | How much Tsunagi writes to its log files. |
 | Operation timeout | `op_timeout_seconds` | 15 s | How long a request waits for a busy Anki before answering 503. |
 | Max upload size | `media_max_bytes` | 64 MiB | For each media file, however it's sent. |
 | Download timeout | `media_fetch_timeout_seconds` | 30 s | For media downloaded from a URL. |
 | Skip redrawing Anki while it's out of sight | `defer_unseen_redraws` | on | While Anki is minimized or behind other windows, a change an app makes marks the deck list out of date instead of redrawing it; Anki redraws it when you come back. Anki redraws after every change while it counts itself focused, and an Anki started in the background or minimized right after start still does: a mining session took about 600 ms that way, 300 without. Off: Anki's own behaviour. |
 
+**Other host names** and every setting after it are under **Advanced**.
+
 <details>
-<summary>More about the server settings</summary>
+<summary>More about these settings</summary>
 
 - **Host names.** A request must be addressed to `localhost`, a loopback
   address, the configured host, a name under **Other host names**, or (with a
@@ -67,8 +72,8 @@ key in the add-on's saved configuration for reference.
 
 ### AnkiConnect
 
-When AnkiConnect is installed, the Server page shows whether it's on, with
-**Take over from AnkiConnect…** until Tsunagi has taken over. The first time
+When AnkiConnect is installed, the Connection page offers **Take over from
+AnkiConnect…** under the address until Tsunagi has taken over. The first time
 Tsunagi starts with AnkiConnect installed, the settings window opens with the
 same offer. It lists what will change; **Take over** then copies AnkiConnect's
 port, key and allowed websites, turns AnkiConnect off and restarts Tsunagi on
@@ -90,7 +95,7 @@ keep working unchanged.
 - If the port is still taken, nothing changes and AnkiConnect keeps running.
 - If Tsunagi can't turn this AnkiConnect version off itself, it says so:
   disable AnkiConnect in **Tools → Add-ons**, restart Anki, then take over.
-- The button waits until your other changes, on any page, are saved or
+- The link waits until your other changes, on any page, are saved or
   discarded.
 
 ## Apps & keys
