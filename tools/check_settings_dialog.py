@@ -477,12 +477,12 @@ def check(app, screenshot):
         dlg = open_page(app)
         js(app, dlg, "go('web')")
         assert js(app, dlg, "$('#anySite').hidden && $('#blocked') === null")
-        js(app, dlg, "setv('#cors_allowlist', 'app.asbplayer.dev'); $('#save').click()")
-        until(app, lambda: "needs https://" in js(app, dlg, "$('#errors').textContent"))
+        js(app, dlg, "setv('#cors_allowlist', 'https://*.asbplayer.dev'); $('#save').click()")
+        until(app, lambda: "is not a website address" in js(app, dlg, "$('#errors').textContent"))
         assert js(app, dlg, "document.activeElement.id") == "cors_allowlist"
         if screenshot:
             shoot(app, dlg, screenshot, "web-format")
-        js(app, dlg, "setv('#cors_allowlist', 'https://App.asbplayer.dev/\\n*')")
+        js(app, dlg, "setv('#cors_allowlist', 'App.asbplayer.dev/\\n*')")
         warning = js(app, dlg, "$('#anySite').textContent")
         assert "every website I open" in warning and "change and delete" in warning, warning
         if screenshot:

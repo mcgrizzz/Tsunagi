@@ -157,25 +157,26 @@ _ORIGIN = re.compile(r"file://|[a-z][a-z0-9+.-]*://([\w.-]+|\[[0-9a-f:.]+\])(:\d
 
 def clean_origin(line: str) -> str:
     """As a browser sends it in Origin, which is compared exactly."""
-    scheme, sep, host = line.partition("://")
-    if not sep:
+    # "null" is what sandboxed pages send.
+    if line in ("*", "null"):
         return line
-    scheme, host = scheme.lower(), host.removesuffix("/")
+    scheme, sep, address = line.partition("://")
+    host = re.split(r"[/?#]", address if sep else line, maxsplit=1)[0]
+    if not sep:
+        # Local addresses rarely have a certificate.
+        name = host.rsplit(":", 1)[0]
+        local = "." not in name or re.fullmatch(r"[\d.]+", name) or name.endswith(".local")
+        scheme = "http" if local else "https"
+    scheme = scheme.lower()
     if scheme in ("http", "https"):
         host = host.lower().removesuffix(":80" if scheme == "http" else ":443")
     return f"{scheme}://{host}"
 
 
 def origin_problem(line: str) -> Optional[str]:
-    # "null" is what sandboxed pages send.
     origin = clean_origin(line)
     if origin in ("*", "null") or _ORIGIN.fullmatch(origin):
         return None
-    if "://" not in line:
-        return f"{line!r} needs https:// in front (or http://)."
-    site = _ORIGIN.match(origin)
-    if site and origin[site.end()] in "/?#":
-        return f"{line!r} has more than the website's address. Use {site.group()!r}."
     return f"{line!r} is not a website address, such as 'https://app.asbplayer.dev'."
 
 

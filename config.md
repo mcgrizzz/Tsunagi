@@ -169,8 +169,9 @@ call Tsunagi from a browser. Tools outside a browser aren't affected.
 - The default `http://localhost` works as in AnkiConnect: it also allows
   `127.0.0.1` pages and **every browser extension**, which is why Yomitan
   works with no setup. Remove it to list extensions one by one.
-- Add a site as `https://app.asbplayer.dev` (with any port). Saving tidies a
-  final slash or capitals, and refuses a line that could never match.
+- Add a site as `https://app.asbplayer.dev` (with any port). `app.asbplayer.dev`
+  or a page's whole address works too: saving turns it into the site's address,
+  with `https://`, or `http://` for `localhost`, an IP address or a `.local` name.
 - `*` allows every website you open, without asking you. The page says what
   they could do, and asks you to confirm.
 - Clicking **Yes** on an AnkiConnect permission request adds the site here.

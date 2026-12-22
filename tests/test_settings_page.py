@@ -225,6 +225,13 @@ def with_websites(text, cfg=None, **changes):
         ("http://pc_1.lan:80/", "http://pc_1.lan"),
         ("http://192.168.1.5:3000", "http://192.168.1.5:3000"),
         ("http://[::1]:8080", "http://[::1]:8080"),
+        ("app.asbplayer.dev", "https://app.asbplayer.dev"),
+        ("App.asbplayer.dev:8443/player?x=1", "https://app.asbplayer.dev:8443"),
+        ("https://a.example/app/", "https://a.example"),
+        ("localhost:3000", "http://localhost:3000"),
+        ("192.168.1.5:8080", "http://192.168.1.5:8080"),
+        ("pc.local", "http://pc.local"),
+        ("[::1]:3000", "http://[::1]:3000"),
         ("chrome-extension://likgccmbimhjbgkjambclfkhldnlhbnn/", None),
         ("safari-web-extension://4F2A-B1", "safari-web-extension://4F2A-B1"),
         ("app://obsidian.md", "app://obsidian.md"),
@@ -239,21 +246,22 @@ def test_a_website_is_stored_as_the_browser_sends_it(typed, stored):
 
 
 @pytest.mark.parametrize(
-    "typed, says",
+    "typed",
     [
-        ("app.asbplayer.dev", "'app.asbplayer.dev' needs https:// in front (or http://)."),
-        ("localhost:3000", "needs https://"),
-        ("https://a.example/app/", "Use 'https://a.example'."),
-        ("https://a.example:3000?x=1", "Use 'https://a.example:3000'."),
-        ("https://*.example.com", "is not a website address"),
-        ("https://", "is not a website address"),
-        ("https://a.example, https://b.example", "is not a website address"),
+        "https://*.example.com",
+        "https://",
+        "https://a.example, https://b.example",
+        "a.example b.example",
+        "my site",
     ],
 )
-def test_a_website_that_could_never_match_is_refused(typed, says):
+def test_a_line_that_is_no_website_is_refused(typed):
     _, _, errors = with_websites(typed)
     [error] = errors
-    assert says in error and (error.page, error.field) == ("web", "cors_allowlist")
+    assert "is not a website address" in error and (error.page, error.field) == (
+        "web",
+        "cors_allowlist",
+    )
 
 
 def test_a_website_saved_before_the_check_does_not_block_other_changes():
