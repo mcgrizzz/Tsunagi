@@ -1,5 +1,3 @@
-"""Render an already validated, standard query page without rewalking its schema."""
-
 import json
 from typing import Any
 
@@ -23,12 +21,6 @@ def _unsupported(_value: Any) -> Any:
 
 
 def render_query_page(page: Any, floatless: bool = False) -> bytes:
-    # Called only for the standard Paginated[ModelRow] envelope. Its rows were
-    # validated and projected by the query engine; field names are already final.
-    # Most pages contain only JSON values, which the C encoder renders exactly as
-    # JSONResponse would after FastAPI's conversion; it calls _unsupported for
-    # anything else, and rejects keys it cannot convert.
-    # `total` is only sent when it was asked for (include=total).
     body = (
         page.__dict__
         if page.__dict__.get("total") is not None

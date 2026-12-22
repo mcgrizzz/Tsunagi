@@ -1,5 +1,3 @@
-"""Model/scheduler regressions that do not require an upstream checkout."""
-
 import pytest
 
 from tsunagi.adapters.anki.models import find_and_replace_in_models, patch_field
@@ -137,7 +135,6 @@ def test_model_replacement_retains_order_and_saved_prefix(col, client, monkeypat
     def forbidden_alias():
         raise AssertionError("deprecated model-name alias used")
 
-    # Mask both the old method and its camel-case alias without resolving them.
     monkeypatch.setitem(col.models.__dict__, "allNames", forbidden_alias)
     monkeypatch.setitem(col.models.__dict__, "all_names", forbidden_alias)
     monkeypatch.setattr(col.models, "update_dict", fail_second_save)

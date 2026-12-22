@@ -1,9 +1,3 @@
-"""Deck scope and check_all_note_types on the Tsunagi API's duplicate checks.
-
-The scoped checks report the notes AnkiConnect would; the Shim's
-canAddNotesWithErrorDetail is the reference for the duplicate decision.
-"""
-
 import pytest
 
 
@@ -16,7 +10,6 @@ def ac_note(front, deck):
     return {"modelName": "Basic", "deckName": deck, "fields": {"Front": front, "Back": "x"}}
 
 
-# CASES use AnkiConnect's option names; the Tsunagi API names note types its own way.
 V1_OPTION = {"checkAllModels": "checkAllNoteTypes"}
 
 
@@ -51,7 +44,6 @@ def check(client, candidate):
 
 
 CASES = [
-    # candidate front, deck, scope, options -> expected matching notes
     ("犬", "Default", None, {}, ["basic_a"]),
     ("犬", "Default", None, {"checkAllModels": True}, ["basic_a", "reversed_b"]),
     ("犬", "A", "deck", {}, ["basic_a"]),
@@ -97,7 +89,6 @@ def test_creation_honors_the_scope(client, col, seeded):
         ),
     )
     assert blocked.json()["failed"][0]["code"] == "duplicate"
-    # With the IDs asked for, the scope decides them, as the check reports them.
     ids = client.post(
         "/v1/notes",
         params={"include": "duplicate_ids"},

@@ -1,6 +1,3 @@
-"""select=<resource>:<columns> on GET /v1/events: the events naming rows carry
-them, read when the event is sent (issue #23)."""
-
 import pytest
 from test_v1_events import get_stream_with_events, parse_frames
 
@@ -92,9 +89,7 @@ def test_only_events_naming_existing_rows_carry_them(client, note):
         {"reviews": {"created": [1]}},
         {"cards": {"updated": [cid]}},
     )
-    assert frames["notes.updated"]["notes"] == [
-        {"id": nid, "first_field": "犬"}
-    ]  # 999 doesn't exist
+    assert frames["notes.updated"]["notes"] == [{"id": nid, "first_field": "犬"}]
     assert "notes" not in frames["notes.deleted"]
     assert frames["reviews.created"]["reviews"] == []
     assert "cards" not in frames["cards.updated"]

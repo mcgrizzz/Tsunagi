@@ -46,7 +46,6 @@ class TestSimpleRequests:
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == ORIGIN
         assert "Origin" in resp.headers.get("vary", "")
-        # A browser app may read the server session, to resend a write.
         assert resp.headers["access-control-expose-headers"] == "Tsunagi-Session"
 
     def test_unknown_origin_is_403_without_cors_headers(self, client):
@@ -64,7 +63,7 @@ class TestSimpleRequests:
         client = make_app(Settings({"cors_allowlist": ["*"]}))
         resp = client.get("/v1/thing", headers={"Origin": OTHER})
         assert resp.status_code == 200
-        assert resp.headers["access-control-allow-origin"] == OTHER  # not "*"
+        assert resp.headers["access-control-allow-origin"] == OTHER
 
 
 class TestPreflight:
@@ -109,7 +108,7 @@ class TestPreflight:
 class TestLiveAllowlist:
     def test_grant_takes_effect_without_restart(self, settings, client):
         assert client.get("/v1/thing", headers={"Origin": OTHER}).status_code == 403
-        settings.add_cors_origin(OTHER)  # what requestPermission does on accept
+        settings.add_cors_origin(OTHER)
         resp = client.get("/v1/thing", headers={"Origin": OTHER})
         assert resp.status_code == 200
         assert resp.headers["access-control-allow-origin"] == OTHER

@@ -32,7 +32,6 @@ export class HttpError extends TsunagiError {
     readonly path: string,
     readonly idempotencyKey: string | undefined,
   ) {
-    // Keep server text in .body: it may contain private field content.
     super(`Tsunagi returned HTTP ${status} for ${path}`);
     const data =
       typeof body === "object" && body !== null && !Array.isArray(body)

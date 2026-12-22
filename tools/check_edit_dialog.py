@@ -1,5 +1,3 @@
-"""Run with an aqt/PyQt environment; real Qt windows, simulated editor save callbacks."""
-
 import importlib
 import os
 import sys
@@ -94,7 +92,6 @@ def main():
             assert window.next_action.isEnabled()
             print("PASS: standalone window, reuse, saved switching and history.")
 
-            # Simulate the addon's module purge/reimport while a window is open.
             importlib.reload(dialog)
             configure_module(dialog)
             assert dialog.open_editor(notes[1].id) is window

@@ -1,8 +1,4 @@
-"""A key a request body doesn't have is a 422 naming it, not quietly dropped."""
-
-
 def body_schemas(api):
-    """Every schema a request body reaches through $ref, nested ones included."""
     schemas, found, stack = api["components"]["schemas"], set(), []
 
     def refs(node):

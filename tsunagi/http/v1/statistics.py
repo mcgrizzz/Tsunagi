@@ -1,9 +1,3 @@
-"""
-Statistics: today's numbers, and the days studied as a list resource, as
-Anki's Statistics screen counts them. Read-only; they come from review history,
-so read:reviews.
-"""
-
 import time
 
 from fastapi import Query
@@ -15,7 +9,6 @@ from ...shared.planning import SourceCaps
 from ...shared.route_factory import create_resource_routes
 from ...shared.schemas.statistics import ReviewDay, TodayStatistics
 
-# `search` decides what the rows count, so the source is `searched`.
 router = create_resource_routes(
     path="/v1/review-days",
     caps=SourceCaps(searched=review_days, key_type=str),

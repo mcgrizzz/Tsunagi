@@ -1,12 +1,4 @@
-"""
-Pure-ASGI auth and CORS middleware.
-
-Both read from an injected Settings object on every request so config changes
-(API key edits, origins granted at runtime via requestPermission) apply live.
-Pure ASGI instead of BaseHTTPMiddleware: neither needs the request body or a
-buffered response, and starlette's BaseHTTPMiddleware adds task-group
-overhead and streaming quirks.
-"""
+"""Pure ASGI: starlette's BaseHTTPMiddleware adds task-group overhead and streaming quirks."""
 
 from __future__ import annotations
 
@@ -34,13 +26,7 @@ from ..shared.permissions import (
     read_only,
 )
 
-# Paths the auth middleware lets through without resolving a caller:
-# - "/"        : GET is the API reference; POST is the AnkiConnect RPC, which
-#                checks the AnkiConnect-style top-level "key" body field in
-#                the dispatcher instead of headers.
-# - docs       : opened in a browser, where custom headers can't be sent. The
-#                schema leaks structure, not data, on a loopback-bound server.
-# - /v1/health : liveness probe; leaks nothing an open port doesn't already.
+# docs: opened in a browser, where custom headers can't be sent.
 AUTH_EXEMPT_PATHS = {
     "/",
     "/docs",
@@ -50,15 +36,11 @@ AUTH_EXEMPT_PATHS = {
     "/v1/health",
     "/v1/permissions:request",
 }
-# Where a website not yet allowed asks to be: any origin may reach them.
 PERMISSION_PATHS = {"/", "/v1/permissions:request"}
-# The server session on every /v1 response, sent back on a resend as If-Session.
 SESSION_HEADER = "Tsunagi-Session"
 
 
-# Set by a proxy in front of Tsunagi. Tailscale Serve always adds
-# Tailscale-User-Login and strips it from what clients send; the others are the
-# usual reverse-proxy headers. A local program sending one only loses access.
+# Tailscale Serve adds Tailscale-User-Login and strips it from what clients send.
 PROXY_HEADERS = (
     "tailscale-user-login",
     "forwarded",
@@ -69,11 +51,7 @@ PROXY_HEADERS = (
 
 
 def is_local_request(scope) -> bool:
-    """
-    From this computer: the peer is loopback, the Host names loopback, and no
-    proxy says it forwarded the request. Behind a local proxy such as
-    Tailscale Serve the peer is always 127.0.0.1, so the other two decide.
-    """
+    """Behind a local proxy such as Tailscale Serve the peer is always 127.0.0.1."""
     headers = Headers(scope=scope)
     if any(name in headers for name in PROXY_HEADERS):
         return False
@@ -90,13 +68,10 @@ def is_local_request(scope) -> bool:
     return hostname is not None and is_loopback_host(hostname)
 
 
-# Where RequestLogMiddleware puts the request's log entry, for the auth
-# middleware (app) and the AnkiConnect endpoint (action, error) to fill in.
 LOG_ENTRY = "tsunagi.log_entry"
 
 
 def provided_key(scope) -> Any:
-    """The key a v1 request sends: X-Api-Key, a Bearer token, or ?api_key= on /v1/events."""
     headers = Headers(scope=scope)
     provided = headers.get("x-api-key")
     if provided is None:
@@ -115,14 +90,6 @@ def provided_key(scope) -> Any:
 
 
 class RequestLogMiddleware:
-    """
-    Outermost: records every request, including ones the Host, origin and key
-    checks refuse, in adapters.request_log. Never the query string (the event
-    stream accepts api_key there) or bodies. A request that never reached the
-    key check (refused earlier, or a path without one such as /v1/health) is
-    still listed under the app its key belongs to.
-    """
-
     def __init__(self, app, settings):
         self.app = app
         self.settings = settings
@@ -148,9 +115,8 @@ class RequestLogMiddleware:
 
         async def send_logged(message):
             if message["type"] == "http.response.start":
-                # Listed once the answer starts, so an event stream shows while open.
                 entry["status"] = message["status"]
-                if entry["app"] is None and scope["path"] != "/":  # "/" names it from the body
+                if entry["app"] is None and scope["path"] != "/":
                     entry["app"] = self.settings.resolve_caller(
                         provided_key(scope), entry["local"]
                     ).name
@@ -169,12 +135,6 @@ class RequestLogMiddleware:
 
 
 class ApiKeyAuthMiddleware:
-    """
-    Resolves who is calling (an app by its key, else a "No key" row) and makes
-    it the request's current_caller. A keyless request whose row is No access
-    gets 401; what each route needs is checked by check_route_permission.
-    """
-
     def __init__(self, app, settings):
         self.app = app
         self.settings = settings
@@ -203,16 +163,6 @@ class ApiKeyAuthMiddleware:
 
 
 class SessionMiddleware:
-    """
-    The server's session (a new one each time a profile opens) on every /v1
-    response, `Tsunagi-Session`, and `If-Session` checked against it.
-    A client resending a write sends the session it saw before the first
-    attempt: when Anki restarted since, the key is forgotten, and after a
-    profile switch the write would land in the other collection, so a
-    different session is a 412 and nothing runs. Inside the key check (the
-    session is for callers), outside the idempotency journal.
-    """
-
     def __init__(self, app):
         self.app = app
 
@@ -242,15 +192,6 @@ class SessionMiddleware:
 
 
 class IdempotencyMiddleware:
-    """
-    `Idempotency-Key` on every /v1 write. Inside the key check,
-    so the key is scoped to the caller. A request with a key gets a journal
-    (adapters/idempotency.py) that records its collection writes; a retry with
-    the same key, method, path, query and body gets them back instead of
-    writing again, marked `Idempotent-Replayed: true`. POST /v1/notes and
-    POST /v1/media record their whole response themselves.
-    """
-
     OWN = frozenset({("POST", "/v1/notes"), ("POST", "/v1/media")})
 
     def __init__(self, app):
@@ -315,7 +256,6 @@ class IdempotencyMiddleware:
 
 
 async def check_route_permission(request: Request) -> None:
-    """App-wide dependency: the caller must have the route's x-permission."""
     extra = getattr(request.scope.get("route"), "openapi_extra", None) or {}
     permission = extra.get("x-permission")
     read_only.set(
@@ -328,10 +268,10 @@ async def check_route_permission(request: Request) -> None:
     caller = current_caller.get()
     if caller is None:
         raise HTTPException(status_code=401, detail="Invalid or missing API key")
-    if permission is None:  # app.py refuses to load such a route
+    if permission is None:
         raise HTTPException(status_code=403, detail="This route declares no permission")
     if permission == ADDON:
-        return  # the handler checks addon:<provider>/<item>
+        return
     if not allows(caller.grants, permission):
         raise HTTPException(status_code=403, detail=denied_message(caller, permission))
 
@@ -345,8 +285,6 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
         return False
     try:
         parsed = urlsplit("//" + authority)
-        # Reject userinfo, paths and malformed ports instead of extracting a
-        # trusted name from an invalid HTTP authority.
         if (
             parsed.netloc != authority
             or parsed.username is not None
@@ -360,8 +298,6 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
         return False
     if hostname == "localhost":
         return True
-    # Names this computer is reached by through a proxy (allowed_hosts), e.g.
-    # the tailnet name in front of Tailscale Serve.
     if isinstance(allowed_hosts, list) and hostname.lower() in (
         str(h).strip().lower() for h in allowed_hosts
     ):
@@ -371,8 +307,7 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
         if address.is_loopback:
             return True
         # Rebinding needs a domain name, so a plain IP is safe to accept once
-        # other devices may connect (they need an API key). A phone then
-        # reaches a 0.0.0.0 bind at this computer's LAN address.
+        # other devices may connect (they need an API key).
         if not is_loopback_host(bind_host):
             return True
         hostname = str(address)
@@ -383,20 +318,10 @@ def _host_allowed(headers: Headers, bind_host: str, allowed_hosts: Any = ()) -> 
         configured = str(ip_address(configured))
     except ValueError:
         pass
-    # Wildcard bind addresses are compared literally, never as allow-all rules.
     return hostname == configured
 
 
 class DynamicCORSMiddleware:
-    """
-    CORS against the live cors_allowlist ("*" allowed). Unknown origins get a
-    hard 403 - that's the actual enforcement for keyless local requests (blocks
-    cross-origin side effects, not just response reads). Exception: the
-    AnkiConnect root path "/" and POST /v1/permissions:request stay reachable
-    from any origin so that a website can ask for access and read the answer;
-    origin enforcement there happens in the handler (as AnkiConnect does it).
-    """
-
     def __init__(self, app, settings):
         self.app = app
         self.settings = settings
@@ -418,7 +343,7 @@ class DynamicCORSMiddleware:
                 send,
             )
         origin = headers.get("origin")
-        if origin is None:  # not a cross-origin browser request
+        if origin is None:
             return await self.app(scope, receive, send)
 
         # Browser POSTs from our own API reference carry Origin too. They are
@@ -435,7 +360,6 @@ class DynamicCORSMiddleware:
                 resp = PlainTextResponse(
                     "OK",
                     headers={
-                        # Echo the concrete origin, never the literal "*"
                         "Access-Control-Allow-Origin": origin,
                         "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
                         "Access-Control-Allow-Headers": headers.get(

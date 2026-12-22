@@ -1,5 +1,3 @@
-"""A complete, unfiltered search reads rows once; everything else pages ids."""
-
 from __future__ import annotations
 
 import pytest
@@ -21,7 +19,7 @@ def source():
 
     def find_ids(query):
         calls["find"] += 1
-        return list(reversed(matching(query)))  # enumeration order is not the result order
+        return list(reversed(matching(query)))
 
     def hydrate(ids, wants=None):
         calls["hydrate"] += 1

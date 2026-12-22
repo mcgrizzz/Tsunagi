@@ -1,5 +1,3 @@
-"""The query shortcut must preserve FastAPI's response contract."""
-
 from datetime import datetime, timezone
 from decimal import Decimal
 from types import SimpleNamespace
@@ -59,7 +57,7 @@ def test_query_encoding_matches_framework(method, monkeypatch):
         response_model=Paginated[ModelRow],
         response_model_by_alias=False,
         response_model_exclude={"total"},
-    )  # sent only with include=total
+    )
     def reference():
         return page
 

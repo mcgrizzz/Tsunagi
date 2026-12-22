@@ -1,5 +1,3 @@
-"""The FSRS adapter forwards request options to Anki's backend unchanged."""
-
 from types import SimpleNamespace
 
 from tsunagi.adapters.anki.fsrs import compute_params, evaluate_params

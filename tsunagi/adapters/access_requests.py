@@ -1,15 +1,3 @@
-"""
-Access requests: a website or a program asks for access, Anki asks you,
-and if you allow it, it becomes an app in Apps & keys with the role you chose
-and gets its key, once, in the answer.
-
-A website is told apart by its origin, which only a browser can't fake; a
-program by the name it gives, which can't be checked, so the prompt says so.
-Asking again always prompts (anything that can claim a site's origin could
-otherwise collect its key), and allowing gives the requester's app a new key.
-One prompt per requester at a time: requests that arrive meanwhile get its answer.
-"""
-
 from __future__ import annotations
 
 import secrets
@@ -20,19 +8,17 @@ from urllib.parse import urlsplit
 
 from ..shared.permissions import BUILTIN_ROLES, NO_ACCESS
 
-TIMEOUT = 130.0  # a little over the prompt's own two minutes
+TIMEOUT = 130.0
 
 
 @dataclass(frozen=True)
 class AccessAsk:
-    """What the prompt shows."""
-
-    origin: Optional[str]  # a website; None for a program
-    name: str  # the app's name if allowed
-    address: Optional[str]  # another device's address; None on this computer
-    existing: Optional[Tuple[str, str, bool]]  # (app name, role name, on) if it has an app already
-    roles: List[Tuple[str, str]]  # (id, name), every role but No access
-    role: str  # preselected role id
+    origin: Optional[str]
+    name: str
+    address: Optional[str]
+    existing: Optional[Tuple[str, str, bool]]
+    roles: List[Tuple[str, str]]
+    role: str
 
 
 @dataclass
@@ -61,7 +47,6 @@ def _roles(settings: Any) -> List[Tuple[str, str]]:
 
 
 def _suggested_role(roles: List[Tuple[str, str]], wanted: Optional[str]) -> str:
-    """A role the request suggests, by id or name; Default otherwise."""
     if wanted:
         for rid, name in roles:
             if wanted in (rid, name) or wanted.casefold() == name.casefold():
@@ -78,7 +63,6 @@ def _app_name(origin: Optional[str], name: Optional[str], address: Optional[str]
 
 
 def _existing(apps: List[Dict[str, Any]], origin: Optional[str], name: str) -> Optional[int]:
-    """The requester's app: by origin for a website, by name for a program."""
     for i, app in enumerate(apps):
         if origin and app.get("origin") == origin:
             return i
@@ -105,10 +89,8 @@ def request_access(
     name: Optional[str] = None,
     role: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """The answer for POST /v1/permissions:request: {permission} or, allowed,
-    {permission, key, app, role}."""
     if settings.is_blocked_anki_page(origin):
-        return {"permission": "denied"}  # a card template can't talk you into it
+        return {"permission": "denied"}
     if origin:
         if origin in (settings.get("ankiconnect_ignore_origins") or []):
             return {"permission": "denied"}
@@ -178,7 +160,6 @@ def _ask_and_apply(
 
     chosen = decision.role if decision.role in {rid for rid, _ in roles} else "default"
     key = secrets.token_urlsafe(24)
-    # Read again: the prompt waited, and settings may have been saved meanwhile.
     apps = [dict(a) for a in settings.get("apps") or [] if isinstance(a, dict)]
     found = _existing(apps, origin, app_name)
     if found is None:
@@ -189,7 +170,7 @@ def _ask_and_apply(
     else:
         app = apps[found]
         app.update(key=key, role=chosen)
-        app.pop("enabled", None)  # allowing again turns it back on
+        app.pop("enabled", None)
     settings.update(apps=apps)
     return {
         "permission": "granted",

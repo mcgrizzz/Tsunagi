@@ -1,5 +1,3 @@
-"""Queries: the requests a query sends, and how answers decode. Built into ../queries.json by build.py."""
-
 import json
 from pathlib import Path
 
@@ -445,7 +443,6 @@ cases = [
         "result": 3,
     },
 ]
-# narrow(): its step is {"$steps": [[method, args...], ...]}, called on the element query.
 steps = lambda *calls: {"$steps": [list(c) for c in calls]}
 _api = json.loads(
     (Path(__file__).resolve().parents[4] / "tests/snapshots/openapi.json").read_text(
@@ -455,7 +452,6 @@ _api = json.loads(
 _names = json.loads(
     (Path(__file__).resolve().parents[2] / "names.json").read_text(encoding="utf-8")
 )
-# Every field of a note row in wire names, in the description's order (a narrow without select sends them all).
 note_wires = [
     w
     for w in _api["components"]["schemas"]["NoteRow"]["properties"]

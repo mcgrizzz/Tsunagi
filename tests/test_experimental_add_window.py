@@ -1,5 +1,3 @@
-"""Protect experimental drafts until their update interface is supported."""
-
 import sys
 from types import SimpleNamespace
 

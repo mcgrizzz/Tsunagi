@@ -1,5 +1,3 @@
-"""Idempotency-Key on every other write: a retry gets the recorded writes back."""
-
 import pytest
 from access import key_required
 
@@ -87,8 +85,6 @@ def test_keys_belong_to_each_app(client, col, cid, reset_settings):
 
 
 def test_a_write_that_completes_after_a_503_is_returned_to_the_retry(client, col, cid, monkeypatch):
-    # The first attempt outlasts op_timeout_seconds: 503, but Anki still runs
-    # the write later. The retry must get that result, not answer again.
     queued, run_async = [], ops.collection_op_run_async
     monkeypatch.setattr(
         ops,
@@ -102,14 +98,12 @@ def test_a_write_that_completes_after_a_503_is_returned_to_the_retry(client, col
     assert (
         first.status_code == 503 and "retry with the same Idempotency-Key" in first.json()["detail"]
     )
-    assert answer(client, cid, "late").status_code == 503  # still running: waits, starts nothing
+    assert answer(client, cid, "late").status_code == 503
     assert len(queued) == 1
 
     fn, args, kwargs, on_success, on_failure = queued[0]
     monkeypatch.setattr(ops, "collection_op_run_async", run_async)
-    run_async(
-        fn, *args, on_success=on_success, on_failure=on_failure, **kwargs
-    )  # Anki finally runs it
+    run_async(fn, *args, on_success=on_success, on_failure=on_failure, **kwargs)
     retry = answer(client, cid, "late")
     assert retry.status_code == 200 and retry.headers["idempotent-replayed"] == "true"
     assert retry.json()["affected"] == 1 and reviews(col, cid) == 1
@@ -140,4 +134,4 @@ def test_patch_and_reads_take_a_key_too(client, col, cid):
         assert r.status_code == 200
     assert r.headers["idempotent-replayed"] == "true"
     q = client.post("/v1/notes/query", json={"select": "id"}, headers={"Idempotency-Key": "q"})
-    assert q.status_code == 200 and "idempotent-replayed" not in q.headers  # nothing to record
+    assert q.status_code == 200 and "idempotent-replayed" not in q.headers

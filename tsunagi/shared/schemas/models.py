@@ -64,7 +64,6 @@ class CardTemplate(BaseModel):
         description="Template position, from 0; cards record it as their template_index.",
     )
 
-    # Keep Anki's template format naming as they're domain-specific
     qfmt: Optional[str] = Field(None, description="Front template.")
     afmt: Optional[str] = Field(None, description="Back template.")
     bqfmt: Optional[str] = Field(
@@ -147,9 +146,7 @@ class NoteTypeCreate(AliasedRequestBody):
     templates: List[TemplateCreate] = Field(alias="tmpls")
     css: Optional[str] = None
     sort_field: Optional[int] = Field(alias="sortf", default=0)
-    # 0 standard, 1 cloze. Fixed at creation - NoteTypePatch deliberately can't
-    # change it. Without this key, normalize_field_names dropped it and cloze
-    # note types were impossible to create.
+    # 0 standard, 1 cloze.
     type: Optional[int] = None
 
 
@@ -158,7 +155,6 @@ class FindReplaceRequest(AliasedRequestBody):
 
     find: str
     replace: str
-    # One note type by name or id (the id when both are sent); omit both to sweep every one.
     note_type_id: Optional[int] = Field(alias="noteTypeId", default=None)
     note_type_name: Optional[str] = Field(alias="noteTypeName", default=None)
     front: bool = True

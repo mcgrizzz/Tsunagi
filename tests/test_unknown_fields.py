@@ -1,9 +1,3 @@
-"""
-A field a list doesn't have is a 400 naming the ones it does. Otherwise `select=ivl` on cards
-would give {"ivl": null} and `where=ivl>=0` match nothing, so a guessed name would look like an
-empty result.
-"""
-
 import pytest
 
 

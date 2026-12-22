@@ -1,6 +1,3 @@
-"""Watching a query, as scripted scenarios. Built into ../watch.json by build.py."""
-
-
 def events(resources, select=()):
     q = {"resources": ",".join(sorted(resources)), "types": "change,sync"}
     if select:
@@ -8,7 +5,6 @@ def events(resources, select=()):
     return {"method": "GET", "path": "/v1/events", "query": q}
 
 
-# The columns a plain watch asks the stream to send with its messages (behavior.md, Rows with the message).
 NOTES = ["notes:first_field,id"]
 
 
@@ -56,7 +52,6 @@ def send(*messages):
 ALL = ["cards", "decks", "note_types", "notes", "tags"]
 
 
-# A notes watch on a search, selecting firstField: the id is added to the select.
 def nread(where=(), search="deck:Mining", cursor=None):
     q = {"select": "first_field,id", "shape": "object", "limit": "2000"}
     if where:
@@ -98,7 +93,6 @@ def start(rows=((1, "apple"), (2, "banana"))):
     ]
 
 
-# A narrowed watch (6.142): only the Word field's text, kept current like any selection.
 narrowed = {
     "query": "notes",
     "method": "watch",

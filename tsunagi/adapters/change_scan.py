@@ -1,15 +1,6 @@
 """
-Exact IDs for changes made inside Anki.
-
-Anki reports which kinds of data an operation changed, not which rows. API
-writes know their own IDs; everything else (the Browser, the editor, the Add
-dialog, the reviewer, other add-ons) is collected into a burst. When the burst
-goes quiet, one scan finds the rows: notes and cards by `mod`, review log rows
-by ID, deletions from `graves`. A resource Anki flagged but the scan could not
-itemize, such as rows an undo restored with their old `mod`, stays `.stale`.
-
-The same quiet point sends `decks.counts` for decks whose due counts moved,
-after answers, suspends, deck changes, syncs and day rollover.
+Anki reports which kinds of data an operation changed, not which rows. A resource Anki flagged but
+the scan could not itemize, such as rows an undo restored with their old `mod`, stays `.stale`.
 """
 
 from __future__ import annotations
@@ -21,8 +12,8 @@ from typing import Any, Callable, Dict, Iterable, Optional, Set, Tuple
 from .event_results import freeze_changes
 from .events import affected_resources, broker
 
-OP_DELAY = 0.5  # seconds of quiet before scanning after an operation
-TYPING_DELAY = 2.0  # editor saves arrive while typing; wait for a pause
+OP_DELAY = 0.5
+TYPING_DELAY = 2.0
 _GRAVE_RESOURCES = {0: "cards", 1: "notes"}
 _GRAVE_TYPES = {name: kind for kind, name in _GRAVE_RESOURCES.items()}
 
@@ -30,17 +21,14 @@ _GRAVE_TYPES = {name: kind for kind, name in _GRAVE_RESOURCES.items()}
 class ChangeScan:
     def __init__(self, col: Any, restart_timer: Callable[[float], None]) -> None:
         self.col = col
-        self.restart_timer = restart_timer  # (seconds); the timer calls flush()
+        self.restart_timer = restart_timer
         self.flags: Set[str] = set()
-        # (resource, id) -> newest mod already reported
         self.seen: Dict[Tuple[str, int], int] = {}
         self.counts_due = False
-        # deck_id -> counts last compared, so only moved decks are sent
         self.counts = self._counts() or {}
         self.rebase()
 
     def rebase(self) -> None:
-        """Start from now: at session start and after a sync."""
         self.since = int(time.time())
         self.graves = self._graves()
 
@@ -51,7 +39,7 @@ class ChangeScan:
 
     def mark(self, flags: Iterable[str], *, typing: bool = False, counts: bool = False) -> None:
         if not (broker.wants("notes.stale") or broker.wants("reviews.stale")):
-            return  # nothing a scan finds would be sent
+            return
         self.flags.update(flags)
         self.counts_due |= counts
         self.restart_timer(TYPING_DELAY if typing else OP_DELAY)
@@ -61,7 +49,6 @@ class ChangeScan:
         self.restart_timer(OP_DELAY)
 
     def reported(self, changes: Dict[str, Dict[str, list]]) -> None:
-        """Rows an API write already announced; scans skip them unless changed again."""
         now = int(time.time())
         for resource, kinds in changes.items():
             for kind, ids in kinds.items():
@@ -99,7 +86,6 @@ class ChangeScan:
         return found
 
     def flush(self) -> None:
-        """Publish one burst. Called by the timer on the main thread."""
         flags, self.flags = sorted(self.flags), set()
         counts_due, self.counts_due = self.counts_due, False
         if broker.scanner is not self:
@@ -108,7 +94,7 @@ class ChangeScan:
             try:
                 found = freeze_changes(self.scan())
             except Exception:
-                found = {}  # collection closing: fall back to the flags alone
+                found = {}
                 logging.getLogger(__name__).debug("Change scan failed", exc_info=True)
             broker.publish(
                 "change",
@@ -130,7 +116,6 @@ class ChangeScan:
             return None
 
     def publish_counts(self) -> None:
-        """Decks whose counts differ from the last comparison."""
         counts = self._counts()
         if counts is None:
             return

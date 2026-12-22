@@ -1,15 +1,4 @@
 #!/usr/bin/env bash
-# Hands the tools the local AI check held for a person (the JSON file
-# tools/review_tool_changes.py --held writes) to Claude, headless: it runs
-# /recheck-tool on them in its own worktree (dist/recheck) at the latest
-# main, pushes a recheck-<tools> branch and opens a pull request for you to
-# merge, a draft when it changes Tsunagi's own code. A tool is handed over
-# once per pin (~/.cache/tsunagi/tool-rechecks.txt): while its pull request is
-# open, newer code isn't handed over again; once it's merged, the next change
-# is. It may only use git, the PR and issue reads of gh, the repo's own
-# scripts, a few read-only commands and its file tools (commands, below), and
-# never runs a tool's code. TSUNAGI_RECHECK=0 turns it off; TSUNAGI_RECHECK_MODEL
-# (default sonnet) and TSUNAGI_RECHECK_BUDGET (dollars, default 5) set the run.
 # It needs a lasting sign-in: `claude setup-token`, then CLAUDE_CODE_OAUTH_TOKEN
 # in ~/.config/tsunagi/llm.env, which tools/tool_checks.sh reads.
 set -euo pipefail
@@ -18,7 +7,6 @@ repo=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
 [ "${TSUNAGI_RECHECK:-1}" = 0 ] && exit 0
 handed="$HOME/.cache/tsunagi/tool-rechecks.txt"
 touch "$handed"
-# "name read" for each held tool not handed over at the pin it's at on main.
 new=$(python3 -c '
 import json, sys
 held = json.load(open(sys.argv[1]))["tools"]
@@ -34,18 +22,15 @@ agent="$repo/dist/recheck"   # a Python name: pytest imports the repo's __init__
 git -C "$repo" fetch --quiet origin main
 git -C "$repo" worktree remove --force "$agent" 2>/dev/null || true
 git -C "$repo" worktree add --quiet --detach "$agent" origin/main
-# The skills and instructions aren't in git; the checks find kiso beside the repo.
 ln -sfn "$repo/.claude" "$agent/.claude"
 ln -sfn "$repo/CLAUDE.md" "$agent/CLAUDE.md"
-mkdir -p "$agent/dist" && cp "$held" "$agent/dist/held.json"   # dist/ is ignored
+mkdir -p "$agent/dist" && cp "$held" "$agent/dist/held.json"
 export KISO_SRC="$repo/../kiso/src"
 claude=$(command -v claude || echo "$HOME/.local/bin/claude")   # a scheduled task's PATH may not have it
-# Its report and what it used (turns, tokens, the cost at API prices), kept and logged.
 out="$HOME/.cache/tsunagi/tool-rechecks/$(date +%Y%m%d-%H%M%S).json"
 mkdir -p "$(dirname "$out")"
 cd "$agent"
 status=0
-# The commands it may run; anything else is refused without asking. It's told the same list.
 commands=("git" "gh issue view" "gh pr create" "gh pr list" "gh pr view" "python3 tools/scan_client.py"
           "python3 tools/compatible_clients.py" "python3 tools/check_clients.py" ".claude/skills/verify/verify.sh"
           "cat" "grep" "ls" "head" "tail" "wc" "mkdir")
@@ -60,7 +45,6 @@ Your shell commands must each start with one of: ${listed%, }. Run one command p
   --model "${TSUNAGI_RECHECK_MODEL:-sonnet}" --max-budget-usd "${TSUNAGI_RECHECK_BUDGET:-5}" \
   --permission-mode dontAsk --allowedTools "${allowed[@]}" \
   --output-format json >"$out" || status=$?
-# A run that ended, done or stopped at the budget, counts as handed over; one that never started doesn't.
 if python3 - "$out" <<'EOF'
 import json, sys
 d = json.load(open(sys.argv[1]))

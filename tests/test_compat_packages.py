@@ -1,5 +1,3 @@
-"""Package compatibility across Anki's old implementation and replacement API."""
-
 import importlib
 import sys
 from pathlib import Path
@@ -49,8 +47,6 @@ def test_broken_package_dependency_is_not_hidden(monkeypatch):
 
 @pytest.fixture
 def modern_package_api(monkeypatch):
-    # Exercise future removal of both legacy modules, even on older test wheels.
-    # These option objects have the same relevant public shape as Anki's proto.
     module = ModuleType("anki.import_export_pb2")
     module.ExportAnkiPackageOptions = SimpleNamespace
     module.ImportAnkiPackageOptions = SimpleNamespace
@@ -93,7 +89,6 @@ def test_modern_compat_import_uses_fixed_options_and_real_changes(modern_package
         requests.append(request)
         return SimpleNamespace(changes=changes)
 
-    # No preferences backend: compatibility must not read saved native choices.
     col = SimpleNamespace(import_anki_package=import_package)
     result = compat.import_package_legacy.__wrapped__(col, "in.apkg")
     assert result.value is True and result.changes is changes

@@ -1,11 +1,3 @@
-"""
-AnkiConnect compatibility handlers for media actions.
-
-Thin translations over the same adapters the native /v1/media routes use;
-the only compat-specific work is base64 and AnkiConnect's return quirks
-(null for a skipHash match, false for a missing file).
-"""
-
 import base64
 import hashlib
 import os
@@ -37,7 +29,6 @@ class StoreMediaFileParams(BaseModel):
     path: Any = None
     url: Any = None
     skipHash: Any = None
-    # Upstream uses Python truthiness, including nonempty strings and containers.
     deleteExisting: Any = True
 
 
@@ -74,7 +65,6 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
             return None
 
         if p.deleteExisting and not isinstance(p.filename, str):
-            # Upstream's deletion protobuf rejects the type before writeData.
             raise TypeError("bad argument type for built-in operation")
         return store_media_as_named(os.fspath(p.filename), data, bool(p.deleteExisting))
     except TypeError as exc:
@@ -101,7 +91,7 @@ def ac_retrieveMediaFile(p: FilenameParams) -> Any:
 def ac_getMediaFilesNames(p: PatternParams) -> List[str]:
     import fnmatch
 
-    if not any(c in p.pattern for c in "*?["):  # a name, often a check before storing
+    if not any(c in p.pattern for c in "*?["):
         found = match_media_name(p.pattern)
         if found is not None:
             return found

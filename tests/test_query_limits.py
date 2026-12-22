@@ -1,5 +1,3 @@
-"""Unlimited reads by default, explicit pages, and consistent GET/POST discovery."""
-
 import pytest
 
 from tsunagi.shared.pagination import encode_cursor, paginate_keyset
@@ -22,7 +20,6 @@ def test_query_limit_still_rejects_a_negative_value(client, method):
 
 @pytest.mark.parametrize("method", ["GET", "POST"])
 def test_limit_zero_is_an_empty_page(client, method):
-    # With include=total, the count alone (test_include_total.py).
     response = (
         client.get("/v1/cards", params={"limit": 0})
         if method == "GET"
@@ -63,7 +60,7 @@ def test_query_limit_discovery_has_no_numeric_default_or_maximum(client):
         strict=True,
     ):
         assert limit.get("default") is None
-        assert limit["minimum"] == 0, path  # 0: the count alone, with include=total
+        assert limit["minimum"] == 0, path
         assert "maximum" not in limit
 
 

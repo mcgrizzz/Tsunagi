@@ -1,9 +1,3 @@
-"""
-The settings form model and saving, used by the settings page
-(settings_page.py): pure dict-in/dict-out logic for the plain fields, tested
-headless, plus the save/AnkiConnect-handover path that runs on the main thread.
-"""
-
 from __future__ import annotations
 
 import re
@@ -18,17 +12,14 @@ MIB = 1024 * 1024
 
 
 def generate_api_key() -> str:
-    """A random URL-safe key: 32 characters, 192 bits."""
     return secrets.token_urlsafe(24)
 
 
 class Field(NamedTuple):
     key: str
     section: str
-    kind: str  # "bool" | "text" | "int" | "mib" | "choice" | "cors_list" (one per line)
+    kind: str
     label: str
-    # Only read at server startup; saving such a change makes the dialog
-    # restart the embedded server so it still applies immediately.
     restart: bool = False
     tooltip: str = ""
     minimum: int = 0
@@ -36,9 +27,6 @@ class Field(NamedTuple):
     choices: Tuple[str, ...] = ()
 
 
-# The form, in display order. Keys not listed here (gates aside, which render
-# as their own section) never appear in the dialog and pass through saves
-# untouched: import history, config_version.
 FIELDS: Tuple[Field, ...] = (
     Field(
         "enabled",
@@ -48,7 +36,6 @@ FIELDS: Tuple[Field, ...] = (
         restart=True,
         tooltip="When off, the API server does not start with Anki.",
     ),
-    # One Port field on the page sets both; a nonzero `port` wins (config.md).
     Field(
         "port",
         "Connection",
@@ -141,9 +128,6 @@ FIELDS: Tuple[Field, ...] = (
 
 RESTART_KEYS = frozenset(f.key for f in FIELDS if f.restart)
 
-# Labels/tooltips for known gates. Unknown keys (a newer config seen by older
-# code) still render, using the raw key as label. Long-form docs live in
-# config.md; a test keeps the two in lockstep.
 GATE_INFO: Dict[str, Tuple[str, str]] = {
     "anki_page_scripts": (
         "Allow card templates and add-on pages",
@@ -168,7 +152,6 @@ def _parse_cors(text: str) -> List[str]:
 
 
 def form_values_from_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
-    """Widget-ready values for every field, plus a "gates" sub-dict."""
     values: Dict[str, Any] = {}
     for f in FIELDS:
         raw = cfg.get(f.key, DEFAULTS[f.key])
@@ -180,7 +163,7 @@ def form_values_from_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
             values[f.key] = max(1, round(int(raw) / MIB))
         elif f.kind == "cors_list":
             values[f.key] = "\n".join(raw or [])
-        else:  # "text" | "choice"
+        else:
             values[f.key] = str(raw)
     values["gates"] = {
         k: bool(v) for k, v in {**DEFAULTS["gates"], **(cfg.get("gates") or {})}.items()
@@ -189,13 +172,6 @@ def form_values_from_config(cfg: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def config_from_form(cfg: Dict[str, Any], values: Dict[str, Any]) -> Tuple[Dict[str, Any], bool]:
-    """
-    Apply form values on top of `cfg`. A key is overwritten only when its form
-    value differs from what the form would show for `cfg` - untouched fields
-    (including a media_max_bytes that isn't a whole MiB) survive byte-for-byte,
-    and hidden keys pass through because they were never in the form.
-    Returns (new_cfg, restart_needed).
-    """
     baseline = form_values_from_config(cfg)
     new_cfg = dict(cfg)
     restart = False
@@ -207,18 +183,16 @@ def config_from_form(cfg: Dict[str, Any], values: Dict[str, Any]) -> Tuple[Dict[
         elif f.kind == "cors_list":
             parsed = _parse_cors(values[f.key])
             if parsed == list(cfg.get(f.key) or []):
-                continue  # whitespace-only edit
+                continue
         elif f.kind == "text":
             parsed = str(values[f.key]).strip()
             if parsed == baseline[f.key]:
-                continue  # whitespace-only edit
+                continue
         else:
             parsed = values[f.key]
         new_cfg[f.key] = parsed
         restart = restart or f.restart
     if values.get("gates", {}) != baseline["gates"]:
-        # Always a fresh dict: the settings singleton's gates can alias
-        # DEFAULTS["gates"] before the first configure().
         new_cfg["gates"] = {k: bool(v) for k, v in values["gates"].items()}
     return new_cfg, restart
 
@@ -239,7 +213,6 @@ def validate_values(values: Dict[str, Any]) -> List[str]:
 
 
 def gate_rows(cfg: Dict[str, Any]) -> List[Tuple[str, str, str, bool]]:
-    """(key, label, tooltip, enabled) per gate - unknown gates included."""
     rows = []
     for key, value in sorted({**DEFAULTS["gates"], **(cfg.get("gates") or {})}.items()):
         label, tooltip = GATE_INFO.get(key, (key, _UNKNOWN_GATE_TOOLTIP))
@@ -247,16 +220,7 @@ def gate_rows(cfg: Dict[str, Any]) -> List[Tuple[str, str, str, bool]]:
     return rows
 
 
-# Saving: on the main thread, called by the settings page.
-
-
 def _restart_server(mw: Any, *, enabled: bool) -> None:
-    """
-    Apply server-level keys live: stop uvicorn and start it again on the just-saved config
-    (start_server re-reads everything, including log_level). The stop doesn't block Anki, so
-    requests in progress finish first. The one case that still needs an Anki restart is a
-    server thread that won't die - its port may still be held.
-    """
     from aqt.utils import showWarning, tooltip
 
     from ..app import server_url, start_server, stop_server_then
@@ -269,15 +233,13 @@ def _restart_server(mw: Any, *, enabled: bool) -> None:
                 "apply the server settings."
             )
             return
-        start_server(mw)  # no-op (with a log line) when enabled is off
+        start_server(mw)
         url = server_url()
         if url:
             tooltip(f"Tsunagi server restarted on {url}")
         elif not enabled:
             tooltip("Tsunagi server stopped")
         else:
-            # start_server caught the failure and will show its own delayed
-            # tooltip with the reason; give immediate feedback too.
             showWarning("The Tsunagi server did not restart - see the console for details.")
 
     stop_server_then(mw, stopped)
@@ -294,7 +256,6 @@ def _check_handover_port(cfg: Dict[str, Any]) -> None:
         return
     from ..app import server_url
 
-    # Tsunagi itself may own the port: at this address, or at one that 0.0.0.0 includes.
     own = server_url()
     if own == f"http://{host}:{port}" or (host == "0.0.0.0" and own == f"http://127.0.0.1:{port}"):
         return
@@ -302,7 +263,6 @@ def _check_handover_port(cfg: Dict[str, Any]) -> None:
 
 
 def save_settings(mw: Any, new_cfg: Dict[str, Any], *, disable_ankiconnect: bool = False) -> None:
-    """Disable/stop AnkiConnect before committing settings for the port handover."""
     from .dialogs import (
         ANKICONNECT_ID,
         ankiconnect_import_record,

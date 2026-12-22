@@ -1,8 +1,3 @@
-"""
-The Tsunagi API names things as Anki's UI does, one name each: its older names are refused,
-Anki's own column names accepted as aliases.
-"""
-
 import pytest
 
 from tsunagi.shared.permissions import GRANTS

@@ -1,5 +1,3 @@
-"""HTTP and multi request boundaries, without an upstream checkout dependency."""
-
 import pytest
 
 

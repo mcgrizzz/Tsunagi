@@ -1,11 +1,8 @@
-"""POST /v1/notes:upsert: create, or merge into the one match."""
-
 import pytest
 
 
 @pytest.fixture()
 def vocab(col):
-    """A note type shaped like a mining card."""
     mm = col.models
     nt = mm.new("Mining")
     for name in ("Expression", "Sentence", "Audio"):
@@ -123,7 +120,7 @@ def test_match_field_is_exact_and_case_insensitive(client, vocab):
     nid = existing(vocab, expression="x", Sentence="Hello*World")
     existing(vocab, expression="y", Sentence="HelloXWorld")
     out = upsert(client, {**item("z", Sentence="hello*world"), "match": {"field": "Sentence"}})
-    assert [u["id"] for u in out["updated"]] == [nid]  # "*" is literal, case ignored
+    assert [u["id"] for u in out["updated"]] == [nid]
 
 
 def test_several_matches_fail_that_item_only(client, vocab):

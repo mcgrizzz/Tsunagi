@@ -102,8 +102,7 @@ class TestBulk:
         body = seeded.post("/v1/tags:bulk-remove", json={"note_ids": nids, "tags": "vocab"}).json()
         assert body["affected"] == 2
         # Anki's tag registry keeps a tag after the last note drops it; only
-        # clear-unused retires it. GET /v1/tags reports the registry, so the
-        # tag is still listed until then.
+        # clear-unused retires it.
         assert "vocab" in tag_names(seeded)
         notes = seeded.get("/v1/notes", params={"select": "id,tags", "shape": "object"}).json()[
             "items"
@@ -129,5 +128,4 @@ class TestBulk:
         assert body["affected"] == 1
 
     def test_clear_unused(self, seeded):
-        # Nothing is orphaned here, so the honest answer is zero.
         assert seeded.post("/v1/tags:clear-unused").json()["affected"] == 0

@@ -1,6 +1,5 @@
 import { Tsunagi } from "../src/index.js";
 
-/** Call explicitly with a test collection: this example creates a note and syncs. */
 export async function workflow(baseUrl: string, apiKey: string, signal?: AbortSignal) {
   const anki = new Tsunagi({ baseUrl, apiKey });
   const note = await anki.notes.create(

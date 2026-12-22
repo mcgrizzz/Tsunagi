@@ -1,5 +1,3 @@
-"""HTTP boundary regressions that also run without the upstream checkout."""
-
 import pytest
 
 

@@ -1,5 +1,3 @@
-"""A deck or note type is named by its name or its id in every request."""
-
 import pytest
 
 
@@ -41,7 +39,6 @@ def test_find_replace_takes_a_note_type_id(client, col):
 
 @pytest.fixture()
 def opened(monkeypatch):
-    """The names the GUI adapter is called with, without a window."""
     from tsunagi.adapters.anki import gui
 
     calls = []
@@ -57,7 +54,7 @@ def test_deck_verbs_take_a_deck_id(client, col, opened):
         client.post("/v1/gui:deck-review", json={"deck_id": 1, "deck_name": "Other"}).status_code
         == 200
     )
-    assert opened == ["Default", "Default"]  # the id wins when both are sent
+    assert opened == ["Default", "Default"]
     assert client.post("/v1/gui:deck-review", json={}).status_code == 422
 
 
@@ -91,7 +88,7 @@ def test_add_cards_prefills_only_with_a_deck_and_a_note_type(client, opened):
         "/v1/gui:add-cards", json={"note_type_name": "Basic", "fields": {"Front": "x"}}
     )
     assert response.status_code == 422 and "deck and its note type" in response.text
-    assert client.post("/v1/gui:add-cards").status_code == 200  # an empty dialog
+    assert client.post("/v1/gui:add-cards").status_code == 200
     assert opened == [None]
 
 

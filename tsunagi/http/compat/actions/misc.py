@@ -6,7 +6,6 @@ from ..registry import registry
 
 
 class ApiReflectParams(BaseModel):
-    # Keep JSON values intact; upstream validates containers before dispatch.
     scopes: Any = None
     actions: Any = None
 
@@ -21,11 +20,6 @@ def ac_version(params: Dict[str, Any]) -> int:
 
 @registry.register("apiReflect", params=ApiReflectParams, permission="public")
 def ac_apiReflect(p: ApiReflectParams) -> Dict[str, Any]:
-    """
-    Capability discovery. Clients call this to learn which actions exist;
-    answering "unsupported action" makes them read fields off an error
-    envelope instead.
-    """
     from ..ankiconnect import get_available_actions
 
     if not isinstance(p.scopes, list):
@@ -39,7 +33,6 @@ def ac_apiReflect(p: ApiReflectParams) -> Dict[str, Any]:
     if wanted is not None:
         for action in wanted:
             if not isinstance(action, str):
-                # Canonical passes every element to getattr(), which raises.
                 raise ValueError(f"attribute name must be string, not '{type(action).__name__}'")
     actions = available if wanted is None else [a for a in wanted if a in available]
     return {"scopes": ["actions"], "actions": actions}

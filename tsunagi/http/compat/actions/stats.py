@@ -1,10 +1,7 @@
 """
-AnkiConnect compatibility handlers for review statistics.
-
-Every one is a translation over adapters/anki/reviews.py - the same module
-GET /v1/reviews reads through. Two shapes to be careful with, because clients
-depend on both: cardReviews returns ARRAYS in a fixed column order, while
-getReviewsOfCards returns a map of card id to objects.
+Two shapes to be careful with, because clients depend on both: cardReviews
+returns ARRAYS in a fixed column order, while getReviewsOfCards returns a map
+of card id to objects.
 """
 
 import re

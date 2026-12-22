@@ -86,8 +86,6 @@ def ac_createDeck(p: CreateDeckParams) -> int:
 
 @registry.register("deckNameFromId", params=DeckIdParams, permission="read:decks")
 def ac_deckNameFromId(p: DeckIdParams) -> str:
-    # Narrow wants: without it the deck fetcher builds due counts, which
-    # costs a full scheduler pass over every card - to read one name.
     decks = get_decks_by_ids([p.deckId], {"id", "name"})
     if not decks:
         raise ValueError(DECK_NOT_FOUND.format(p.deckId))
@@ -103,8 +101,7 @@ def ac_getDecks(p: CardsParams) -> Dict[str, List[int]]:
 
 @registry.register("changeDeck", params=ChangeDeckParams, permission="write:cards")
 def ac_changeDeck(p: ChangeDeckParams) -> None:
-    # Canonical creates the target deck if it doesn't exist (decks.id), unlike
-    # the native POST /v1/cards:change-deck, which refuses.
+    # Canonical creates the target deck if it doesn't exist (decks.id).
     deck_id = create_deck_if_missing(p.deck)
     change_deck(p.cards, deck_id=deck_id)
 
@@ -116,8 +113,6 @@ def ac_deleteDecks(p: DeleteDecksParams) -> None:
         # since 2.1.28, and passing cardsToo=False to the deprecated API is
         # silently ignored - so canonical refuses rather than destroying data.
         raise ValueError(DECKS_NEED_CARDS_TOO)
-    # Each name is looked up after the deletions before it, as AnkiConnect
-    # does: a child listed after its parent is already gone.
     for name in p.decks:
         for deck in get_decks_by_names([name], {"id"}):
             delete_deck(deck.id)

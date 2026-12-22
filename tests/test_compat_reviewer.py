@@ -1,5 +1,3 @@
-"""Reviewer compatibility regressions using disposable cards and a fake UI."""
-
 from types import SimpleNamespace
 
 import pytest

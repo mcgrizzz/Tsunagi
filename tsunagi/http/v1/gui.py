@@ -1,15 +1,3 @@
-"""
-Routes that drive Anki's user interface.
-
-Verb routes rather than resources - `POST /v1/gui:browse` opens a window, it
-does not create one - following the same `resource:verb` convention as
-/v1/cards:suspend and /v1/note-types:find-replace.
-
-Everything here needs a live Qt main window, so tools/check_*.py test it in
-an offscreen Anki. The handlers stay thin: the logic they call lives in
-adapters/anki/gui.py, which the AnkiConnect shim uses too.
-"""
-
 import time
 from typing import Callable, Optional, Tuple
 
@@ -77,8 +65,6 @@ def _verb(
 def browse(body: Optional[BrowseRequest] = Body(None)) -> BrowseResult:
     start = time.perf_counter()
     body = body or BrowseRequest()
-    # Dialog first, then the ids, so the result reflects the state after the
-    # search ran - canonical's order.
     g.open_browser(body.query, body.reorder)
     ids = find_card_ids(body.query) if body.query is not None else []
     return BrowseResult(card_ids=ids, stats=_stats(start))
@@ -128,7 +114,6 @@ def _names(
     note_type_id: Optional[int] = None,
     note_type_name: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """The deck and note type by name, for the GUI actions: an id wins, and is looked up."""
     if deck_id is None and note_type_id is None:
         return deck_name, note_type_name
     deck, note_type = g.reference_names(deck_id, note_type_id)
@@ -149,7 +134,7 @@ def add_cards(body: Optional[AddCardsRequest] = Body(None)) -> AddCardsResult:
     body = body or AddCardsRequest()
     if body.deck_id is None and not body.deck_name:
         return AddCardsResult(note_id=g.add_cards(None), stats=_stats(start))
-    files = fetch_note_files(body)  # before the dialog: a file that can't be read opens nothing
+    files = fetch_note_files(body)
     deck, note_type = _names(body.deck_id, body.deck_name, body.note_type_id, body.note_type_name)
     spec = {
         "deckName": deck,

@@ -22,8 +22,6 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-# Not the client's own behaviour: dependencies, build output, its CI, tests,
-# docs and translations, and copies of AnkiConnect itself (its AnkiWeb id is in the path).
 SKIP_DIRS = {
     ".git",
     ".github",
@@ -48,7 +46,7 @@ SKIP_DIRS = {
     "spec",
     "fixtures",
     "docs",
-    "2055492159",
+    "2055492159",  # AnkiConnect's AnkiWeb id
     "locales",
     "_locales",
     "locale",
@@ -62,22 +60,16 @@ SKIP_FILES = re.compile(
     r"[._](test|spec)\.[a-z]+|^test_.*\.py)$",
     re.I,
 )
-CONTEXT = 3  # lines either side that count as the call site
-# Action names that are also ordinary words: counted only in files that look
-# like AnkiConnect code (two other actions named, or its port).
+CONTEXT = 3
 COMMON = {"version", "multi", "sync", "suspend", "unsuspend", "suspended"}
 
 
 def actions():
-    """AnkiConnect's action names, from the parity doc's table (tests/test_parity_doc.py keeps it current)."""
     text = (ROOT / "docs/ankiconnect_parity.md").read_text(encoding="utf-8")
     return sorted(set(re.findall(r"^\| `([a-zA-Z]+)` \|", text, re.M)))
 
 
 def skipped(rel: str, skip=()) -> bool:
-    """Whether a file (its path in the checkout) is left out of the scan: the
-    folders and files above, and a tool's own `skip` (CLIENT["skip"]: folders
-    holding other tools' code, such as a bundled copy of another client)."""
     parts = rel.split("/")
     return (
         any(part in SKIP_DIRS for part in parts)
@@ -152,7 +144,6 @@ def commit(checkout: Path):
 
 
 def compare(old, new):
-    """Each action whose call sites changed, appeared or went."""
     out = []
     for action in sorted(set(old) | set(new)):
         before = sorted(s["hash"] for s in old.get(action, []))
@@ -178,7 +169,6 @@ def client(name):
 
 
 def covered(name):
-    """The actions a client's SENDS names, and those its multi batches."""
     sends = client(name).SENDS
     shapes = sends.get("multi", ([], ()))[0]
     return set(sends) | {

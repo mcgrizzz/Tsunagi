@@ -1,12 +1,3 @@
-"""Open every page of a built site in Chromium and fail on what a broken page shows.
-
-    python tools/check_site.py SITE_DIR
-
-Each page is served from SITE_DIR, given time to draw, and every <details>
-opened. It fails on a page error, a console error, or "[object " in the
-page's text: a list of elements turned into text instead of inserted.
-"""
-
 import functools
 import sys
 import threading
@@ -33,7 +24,6 @@ def main():
         for name in PAGES:
             page = browser.new_page()
             page.on("pageerror", lambda e, name=name: problems.append(f"{name}: {e}"))
-            # A font or icon a sandbox can't fetch isn't the page's fault; its own scripts' errors are.
             page.on(
                 "console",
                 lambda m, name=name: (

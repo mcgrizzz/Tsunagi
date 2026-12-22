@@ -1,5 +1,3 @@
-"""Guard against saved test filters and tests that silently do nothing."""
-
 import json
 import shutil
 import subprocess
@@ -59,7 +57,6 @@ class TestValue:
 )
 def test_pytest_warning_policy(tmp_path, source, warning):
     path = tmp_path / "test_sample.py"
-    # A passing neighbour keeps "no tests collected" from causing the failure.
     path.write_text(source + "\ndef test_neighbour(): pass\n")
     command = [sys.executable, "-m", "pytest", "-q", "-o", "addopts="]
     command += ["-c", str(check.ROOT / "pyproject.toml"), "--rootdir", str(tmp_path), str(path)]
@@ -84,7 +81,6 @@ def test_pytest_warning_policy(tmp_path, source, warning):
     ],
 )
 def test_client_run_cannot_skip_its_tests(tmp_path, monkeypatch, script, options, empty):
-    # A space in the path must survive npm and NODE_OPTIONS.
     client = tmp_path / "client files"
     for folder in ("node_modules", "test", "dist"):
         (client / folder).mkdir(parents=True)

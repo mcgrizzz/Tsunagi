@@ -183,8 +183,8 @@ an `IdPlan` for paged reads. An `IdPlan` requires both ID lookup and row loading
 For example, `IdPlan("scan", find_ids=lookup)` fails until you supply `hydrate`.
 
 Use ordinary Python syntax for dynamic framework operations. The
-[route factory](../tsunagi/shared/route_factory.py) explains two rule-specific
-`ty: ignore` comments beside the runtime signature and generated page model.
+[route factory](../tsunagi/shared/route_factory.py) has two rule-specific
+`ty: ignore` comments, for the runtime signature and the generated page model.
 Blanket and unused ty ignores fail the local check. Keep the OpenAPI snapshot test
 for behavior that depends on those generated signatures and models.
 

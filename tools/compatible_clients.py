@@ -1,11 +1,3 @@
-"""
-Write docs/compatible_clients.md, the tested AnkiConnect tools, from
-their declarations (tests/clients/<name>/client.py). tests/test_clients.py
-fails when the page is out of date.
-
-    python tools/compatible_clients.py
-"""
-
 import sys
 from pathlib import Path
 

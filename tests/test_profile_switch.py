@@ -1,5 +1,3 @@
-"""Profile lifecycle ordering without a live Qt event loop or HTTP server."""
-
 import sys
 from collections import deque
 from types import ModuleType, SimpleNamespace
@@ -21,7 +19,6 @@ def profile_ui(monkeypatch):
         return result
 
     def unload():
-        # A server drain here must not be waiting on this main-thread call.
         assert state.returned, "profile unload began before caller was released"
         events.append("unload")
         if not state.delayed_unload:

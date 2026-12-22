@@ -19,7 +19,6 @@ PROSE = ("description", "summary")
 
 
 def shape(node: Any) -> Any:
-    """The description without its prose: what a client can depend on."""
     if isinstance(node, dict):
         return {key: shape(value) for key, value in node.items() if key not in PROSE}
     if isinstance(node, list):
@@ -28,8 +27,6 @@ def shape(node: Any) -> Any:
 
 
 def unversioned(description: dict) -> dict:
-    """Without what every release changes: `info` and the add-on version that
-    Versions.addon defaults to."""
     description = copy.deepcopy({**description, "info": None})
     versions = description.get("components", {}).get("schemas", {}).get("Versions", {})
     versions.get("properties", {}).get("addon", {}).pop("default", None)

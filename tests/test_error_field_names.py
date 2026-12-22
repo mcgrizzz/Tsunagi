@@ -1,8 +1,3 @@
-"""
-A 422 names fields as the API description does, not by the alias pydantic reports (`add_tags`,
-not `addTags`).
-"""
-
 import pytest
 
 
@@ -22,7 +17,7 @@ def note(client):
     "method,path,body,loc",
     [
         ("PATCH", "/v1/notes/{nid}", {"add_tags": ["a b"]}, ["body", "add_tags"]),
-        ("POST", "/v1/cards:suspend", {"cardIds": "x"}, ["body", "card_ids"]),  # the alias, sent
+        ("POST", "/v1/cards:suspend", {"cardIds": "x"}, ["body", "card_ids"]),
         (
             "POST",
             "/v1/reviews",

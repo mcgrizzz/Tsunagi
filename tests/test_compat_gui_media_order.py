@@ -1,5 +1,3 @@
-"""GUI validation and storage must precede unreachable network requests."""
-
 from pathlib import Path
 
 import pytest

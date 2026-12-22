@@ -90,28 +90,19 @@ Row = Union[Mapping[str, Any], Any]
 ModelRow = Union[Any, ProjectedObject, Scalar]
 _SCALAR_TYPESET = frozenset(get_args(Scalar))
 
-# Hydration runs inside a QueryOp with a wall-clock timeout, so a page is
-# fetched in bounded slices rather than one call: each slice gets its own
-# budget, and a large `limit` can't turn a slow page into a 503.
 HYDRATE_CHUNK = 250
 
 
 class RowReader(NamedTuple):
-    """A resource's rows by id, selected as its GET's select would: the event
-    stream sends them with the events naming them (?select=notes:fields)."""
-
     permission: str
-    prepare: Callable[[str], str]  # checks a select; returns it with id first
+    prepare: Callable[[str], str]
     read: Callable[[List[int], str], List[Any]]
 
 
-# Filled by create_resource_routes, by resource_plural.
 ROW_READERS: Dict[str, RowReader] = {}
 
 
 def _floatless(tp: Any) -> bool:
-    """Whether a value of this type can't hold a float: an int, str or bool, a
-    list or Optional of them, or a model whose every field is one."""
     if tp in (int, str, bool):
         return True
     if get_origin(tp) in (list, Union):
@@ -129,23 +120,16 @@ def _stats(start_time: float) -> dict:
 
 
 def _plain(x: Any) -> Any:
-    # Serialize schema rows to human field names ourselves. FastAPI's
-    # _prepare_response_content calls .dict(by_alias=True) on BaseModels
+    # FastAPI's _prepare_response_content calls .dict(by_alias=True) on BaseModels
     # BEFORE response validation, so response_model_by_alias=False never
     # reaches rows typed as Any - Anki wire aliases would leak through.
     return model_row_dict(x) if isinstance(x, BaseModel) else x
 
 
 def _as_dict(x: Any, include: Optional[Union[set, dict]] = None) -> Mapping[str, Any]:
-    # Use the schema's human-readable field names (fields, templates,
-    # sort_field) as the canonical keys for select/where. Aliases (flds,
-    # tmpls, ...) remain available via `select` aliasing if a caller wants
-    # Anki's wire names. This matches the non-aliased response output.
     if isinstance(x, Mapping):
         return x
     if isinstance(include, dict):
-        # An array selector can target an irregular value. Do not reshape it
-        # before glom has a chance to apply its existing fallback behavior.
         include = dict(include)
         for key, mask in include.items():
             if isinstance(mask, dict) and "__all__" in mask:
@@ -164,7 +148,6 @@ def _finish(
     shape: Optional[str],
     start: float,
 ) -> Paginated[ModelRow]:
-    """Project (if select) and wrap a page. Shared by all planner tiers."""
     # Items are typed Union[Any, ...]: validating them returns the same objects,
     # so construct() skips a per-item pass without changing the response.
     if not select:
@@ -177,24 +160,16 @@ def _finish(
     names = [n.path[0] for n in nodes if isinstance(n, SelectScalar) and len(n.path) == 1]
     top_level = len(names) == len(nodes) and {type(r) for r in page_rows} <= {dict}
     if top_level and len(names) == 1 and shape_name == "scalar":
-        # One top-level field from plain rows, e.g. select=id: read it directly
-        # instead of building a projected dict per row and flattening it back.
-        # Exact scalar types only; anything else takes the general path.
         values = [r.get(names[0]) for r in page_rows]
         if {type(v) for v in values} <= _SCALAR_TYPESET:
             final_items = values
     elif top_level and shape_name == "object":
-        # Top-level fields: copy them in one C-level pass per row. A row
-        # missing a field takes the general path, which fills it with None.
         if len(names) == 1:
             one = names[0]
             get = lambda r: (r[one],)  # itemgetter of one key returns the value, not a tuple
         else:
             get = itemgetter(*names)
         if all(list(r) == names for r in page_rows):
-            # Sources that read only the selected columns (reviews) already
-            # built these rows, keys in this order: copying them again was a
-            # fifth of a large review read.
             final_items = page_rows
         else:
             try:
@@ -216,12 +191,6 @@ def _rehydrate(
     id_getter: Callable[[Row], int],
     wants: Optional[set],
 ) -> List[Row]:
-    """
-    Second phase of a two-phase filtered scan: the loop hydrated rows with
-    only the fields the predicate needed; re-fetch the SURVIVING page with
-    the caller's real want-set. A row deleted between phases just drops out -
-    the same read-consistency non-guarantee pagination already has.
-    """
     if not rows:
         return rows
     ids = [id_getter(r) for r in rows]
@@ -242,13 +211,6 @@ def _keyset_scan(
     pred: Optional[Callable[[Mapping[str, Any]], bool]],
     pred_wants: Optional[set] = None,
 ) -> tuple:
-    """
-    _paged_scan for a plan whose source enumerates ids keyset-style
-    (plan.page_ids): same pages, same cursors, same completeness guarantee,
-    but the full id list is never materialized. A limited, unfiltered page is
-    one id query. Filtered and unlimited reads pull id chunks until the page
-    fills (if limited) or the ids run out.
-    """
     last_key = decode_cursor(cursor).get("last_key")
 
     if pred is None and limit is not None:
@@ -259,7 +221,6 @@ def _keyset_scan(
             rows.extend(hydrate(page_ids[i : i + HYDRATE_CHUNK], wants))
         return rows, (encode_cursor({"last_key": page_ids[-1]}) if more and page_ids else None)
 
-    # Build deferred fields for the surviving page, not every rejected row.
     two_phase = pred_wants is not None
     scan_wants = pred_wants if two_phase else wants
 
@@ -297,16 +258,6 @@ def _paged_scan(
     pred: Optional[Callable[[Mapping[str, Any]], bool]],
     pred_wants: Optional[set] = None,
 ) -> tuple:
-    """
-    Walk the id list, hydrating a batch at a time until `limit` rows survive
-    the filter or the ids run out.
-
-    The guarantee is completeness: if a matching row exists anywhere in the
-    collection, it is returned. `where` can't be pushed into Anki's search, so
-    the only honest way to keep that promise is to keep scanning - a partial
-    scan would mean "no results" for rows that do exist, and would force
-    clients into retry loops. `limit` bounds the results, not the search.
-    """
     if plan.page_ids is not None:
         return _keyset_scan(
             plan.page_ids, plan.hydrate, limit, cursor, wants, id_getter, pred, pred_wants
@@ -315,7 +266,7 @@ def _paged_scan(
     last_key = decode_cursor(cursor).get("last_key")
     ids = sorted({int(i) for i in plan.find_ids()})
     if last_key is not None:
-        ids = ids[bisect_right(ids, last_key) :]  # sorted, so no linear scan
+        ids = ids[bisect_right(ids, last_key) :]
 
     if pred is None:
         page_ids, more = ids[:limit], limit is not None and len(ids) > limit
@@ -337,8 +288,6 @@ def _paged_scan(
         out.extend(r for r in plan.hydrate(chunk, scan_wants) if pred(_as_dict(r)))
 
     if limit is not None and len(out) > limit:
-        # Over-collected within a batch: cut to the page and resume from the
-        # last INCLUDED row, so the surplus isn't skipped next time.
         out = out[:limit]
         cur = encode_cursor({"last_key": id_getter(out[-1])})
     elif examined < len(ids):
@@ -352,13 +301,11 @@ def _paged_scan(
 
 def _set_parameters(fn: Callable, parameters: list[inspect.Parameter]) -> None:
     """FastAPI reads this signature when registering the route."""
-    # Callable omits the signature override that inspect reads on Python functions.
     signature = inspect.signature(fn).replace(parameters=parameters)
     fn.__signature__ = signature  # ty: ignore[missing-attribute]
 
 
 def _declare_body(fn: Callable, model: Optional[type], name: str = "updates") -> None:
-    """Type fn's body parameter as `model`, so OpenAPI shows it and FastAPI validates it."""
     if model is None:
         return
     _set_parameters(
@@ -371,8 +318,6 @@ def _declare_body(fn: Callable, model: Optional[type], name: str = "updates") ->
 
 
 def _sent(updates: Any) -> Any:
-    """A validated body as the dict the adapters take: only the keys sent (an
-    explicit null stays), by alias, which every patch schema accepts."""
     return (
         updates.dict(by_alias=True, exclude_unset=True)
         if isinstance(updates, BaseModel)
@@ -402,8 +347,6 @@ def _cannot_distinct(name: str, names: Any) -> ValueError:
 
 
 def _order_start(keys: List[Any], cursor: Optional[str]) -> int:
-    """Where the next page starts: after the last row sent, if it is still in
-    the sorted list, else at the same position."""
     state = decode_order_cursor(cursor)
     if not state:
         return 0
@@ -428,14 +371,13 @@ def _ordered_scan(
     id_getter: Callable[[Row], Any],
     pred: Optional[Callable[[Mapping[str, Any]], bool]],
 ) -> tuple:
-    """Walk ids in their sorted order, a chunk at a time, until the page fills."""
     i = _order_start(ids, cursor)
     batch = HYDRATE_CHUNK if limit is None else max(min(limit, HYDRATE_CHUNK), 50)
     out: List[Row] = []
     next_pos = None
     while i < len(ids) and next_pos is None:
         chunk = ids[i : i + batch]
-        by_id = {id_getter(r): r for r in hydrate(chunk, wants)}  # hydration needn't keep the order
+        by_id = {id_getter(r): r for r in hydrate(chunk, wants)}
         for j, rid in enumerate(chunk):
             row = by_id.get(rid)
             if row is None or (pred is not None and not pred(_as_dict(row))):
@@ -461,11 +403,6 @@ def _column_order_scan(
     id_getter: Callable[[Row], Any],
     pred: Optional[Callable[[Mapping[str, Any]], bool]],
 ) -> tuple:
-    """
-    Rows ordered by a column, a page at a time from SQL after the cursor's
-    (value, id); the predicate decides what SQL couldn't. The
-    cursor is the last row sent; there is none once no row follows it.
-    """
     after = decode_keyset_cursor(cursor)
     batch = HYDRATE_CHUNK if limit is None else max(min(limit, HYDRATE_CHUNK), 50)
     out: List[Row] = []
@@ -492,21 +429,14 @@ def _column_order_scan(
 def _ordered_query(
     select, where, shape, limit, cursor, caps, id_getter, search, order, start, distinct_on=None
 ):
-    """`order` and `distinct_on`: the rows in order, then
-    only the first of each value of `distinct_on`, like PostgreSQL's DISTINCT
-    ON. Without `order`, ascending id."""
     name, descending = _parse_order(order) if order else (None, False)
     wants = _wanted_fields(select, where)
     pred = build_predicate(where) if where else None
     if caps.order is not None:
-        # Cards and notes: Anki's own sort; reviews: SQL. Then the same where
-        # handling as unordered queries: SQL narrows, the predicate decides.
         compiled = compile_where(caps.sql, where) if caps.sql is not None and where else None
         if distinct_on is not None:
             if caps.sql is None or caps.sql.rows is None or distinct_on not in caps.sql.columns:
                 raise _cannot_distinct(distinct_on, caps.sql.columns if caps.sql else [])
-            # The pick happens before the rest of the page is built, so every
-            # where clause must be answered exactly in SQL first.
             if where and (compiled is None or compiled.exact < len(where)):
                 raise ValueError(
                     "distinct_on can't be combined with a where clause on a field that isn't "
@@ -517,7 +447,6 @@ def _ordered_query(
             if name not in names:
                 raise _cannot_order(name, names)
         if distinct_on is not None and name in (None, "id") and "id" in caps.sql.columns:
-            # Ordered by id: each value's first id, grouped in SQL.
             condition: tuple = ("", ())
             found = None
             if search and caps.sql.search_condition is not None:
@@ -533,7 +462,6 @@ def _ordered_query(
                 *condition,
             )
         elif name is not None and distinct_on is None and caps.order.by_column:
-            # Each page starts after the last row sent, in SQL.
             condition: tuple = ("", ())
             if search:
                 condition = caps.sql.search_condition(search)
@@ -568,7 +496,6 @@ def _ordered_query(
         )
         return _finish(rows, cur, select, shape, start)
 
-    # Small resources (decks, note types, presets): every matching row, sorted here.
     plan = make_plan(select, where, caps, search)
     need = None if wants is None else wants | {n for n in (name, distinct_on) if n}
     if isinstance(plan, FetchPlan):
@@ -582,8 +509,6 @@ def _ordered_query(
         ]
     if pred is not None:
         rows = [r for r in rows if pred(_as_dict(r))]
-    # A field sorts when its values are plain or null, null on every row
-    # included (nulls sort last), as the API description lists it.
     fields = {k for r in rows for k in _as_dict(r)} - {
         k
         for r in rows
@@ -602,7 +527,7 @@ def _ordered_query(
     rows.sort(key=id_getter)
     if name is not None:
         try:
-            rows.sort(key=value, reverse=descending)  # stable: ties keep ascending id
+            rows.sort(key=value, reverse=descending)
         except TypeError:
             raise ValueError(f"Can't order by {name}: its values have different types") from None
     if distinct_on is not None:
@@ -626,10 +551,6 @@ def _ordered_query(
 
 
 def _wanted_fields(select: Optional[str], where: Optional[List[str]]) -> Optional[set]:
-    """
-    Top-level fields the caller actually referenced, so fetchers can skip
-    building expensive ones. None means "the whole record".
-    """
     wants = referenced_top_fields(select)
     text = _text_wants(select, where)
     if wants is None:
@@ -638,9 +559,6 @@ def _wanted_fields(select: Optional[str], where: Optional[List[str]]) -> Optiona
 
 
 def _text_wants(select: Optional[str], where: Optional[List[str]]) -> Set[str]:
-    """The fields[].text that select and where name, which is built only then:
-    FIELD_TEXT for every field's, a marker per element filter that keeps some
-    (fields[name in ["Word"]].text), or nothing."""
     if any(parse_where(w).tokens == ("fields", "[]", "text") for w in where or []):
         return {FIELD_TEXT}
     some = set()
@@ -648,7 +566,7 @@ def _text_wants(select: Optional[str], where: Optional[List[str]]) -> Set[str]:
         if not isinstance(node, (SelectArrayPluck, SelectArrayMulti)) or node.base != ("fields",):
             continue
         if node.where is not None and node.where[0] == "text":
-            return {FIELD_TEXT}  # the filter itself reads every field's text
+            return {FIELD_TEXT}
         children = node.children if isinstance(node, SelectArrayMulti) else (node.child,)
         if ("text",) in children:
             if node.where is None:
@@ -660,9 +578,6 @@ def _text_wants(select: Optional[str], where: Optional[List[str]]) -> Set[str]:
 def _check_fields(
     select: Optional[str], where: Optional[List[str]], fields: FrozenSet[str]
 ) -> None:
-    """A name the rows don't have is a 400 naming the ones they do: a guessed
-    name would otherwise look like an empty result. Text that doesn't parse
-    is left to the query, which says why."""
     try:
         named = set(referenced_top_fields(select) or ())
     except ValueError:
@@ -694,19 +609,11 @@ def _execute_query(
     include: Optional[str] = None,
     fields: Optional[FrozenSet[str]] = None,
 ) -> Paginated[ModelRow]:
-    """
-    Core query execution logic shared between GET and POST routes. limit=0
-    skips the rows; include=total adds how many the query matches.
-    `fields`: the row's fields, when they are fixed; select and where may
-    name only those.
-    """
     if fields is not None:
         _check_fields(select, where, fields)
     start = time.perf_counter()
     total = "total" in parse_include(include, ["total"])
     if total and caps.fetch_all is not None:
-        # A small list read in full: the page and the count share one read
-        # within this request (a media folder scan is ~100 ms at 45k files).
         caps = replace(caps, fetch_all=_read_once(caps.fetch_all))
     if limit == 0:
         page = _finish([], None, select, shape, start)
@@ -724,8 +631,6 @@ def _execute_query(
 
 
 def _read_once(fetch_all: Callable) -> Callable:
-    """fetch_all for one request: every row once, whatever fields each caller
-    wants (small lists' rows are complete anyway). Callers get their own list."""
     rows: List[Row] = []
     done = False
 
@@ -745,11 +650,6 @@ def _total(
     search: Optional[str],
     distinct_on: Optional[str],
 ) -> int:
-    """
-    Every row the query matches. In SQL when it answers every where clause
-    exactly (cards, notes, reviews): a count, the search's ids, or the
-    distinct_on pick; otherwise the query itself, unpaged and ids only.
-    """
     if caps.sql is not None and caps.search is not None:
         compiled = compile_where(caps.sql, where) if where else Compiled("", (), 0)
         if not where or compiled.exact == len(where):
@@ -769,7 +669,6 @@ def _total(
                     if compiled.pushed
                     else len(set(found))
                 )
-    # Ids only where rows are expensive; small lists have no id field to select.
     page = _query_page(
         "id" if caps.sql is not None else None,
         where,
@@ -821,9 +720,6 @@ def _query_page(
             and caps.order is not None
             and caps.order.by_column
         ):
-            # Reviews: the search and the where clauses in one SQL query, walked by id as order=id
-            # walks them (the same rows, ascending id), instead of every review id the search finds
-            # filtered in chunks: Tabbi's last 30 days, 333 -> 3 ms on 283k reviews.
             return _ordered_query(
                 select, where, shape, limit, cursor, caps, id_getter, search, "id", start
             )
@@ -832,11 +728,7 @@ def _query_page(
 
         if isinstance(plan, IdPlan):
             if plan.rows is not None and not where and limit is None and cursor is None:
-                # The complete, unfiltered result: one read instead of
-                # collecting ids and then hydrating them in slices.
                 return _finish(plan.rows(wants), None, select, shape, start)
-            # pred_wants: the fields the where predicate reads, plus the row
-            # key - what phase one of a two-phase filtered scan hydrates.
             pred_wants = None
             if where:
                 required = {parse_where(w).tokens[0] for w in where} | {"id"}
@@ -871,7 +763,6 @@ def _query_page(
     except HTTPException:
         raise
     except (AnkiBusyError, CollectionUnavailableError):
-        # Handled app-level (register_exception_handlers) -> 503
         raise
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve)) from ve
@@ -881,16 +772,7 @@ def _query_page(
 
 
 def documented_rows(row_model: Type[BaseModel], resource_name: str) -> type[BaseModel]:
-    """
-    The page a list documents: its row's fields under their field names,
-    every one optional, since `select` keeps only the fields it names. Pages
-    are sent by render_query_page, so this shapes the API description only.
-    """
     title = "".join(part.capitalize() for part in re.split(r"[ _-]", resource_name)) + "Row"
-    # The row model's schema extras carry over: x-values says what a
-    # coded field's numbers mean, x-nullable that a present field can be null,
-    # since every field here is optional.
-    # The names come from the row model at runtime. Pydantic accepts **field_definitions: Any.
     fields: dict[str, Any] = {
         f.name: (
             Optional[f.outer_type_],
@@ -906,7 +788,6 @@ def documented_rows(row_model: Type[BaseModel], resource_name: str) -> type[Base
     )
     if row_model.__config__.extra == "allow":
         row.__config__.extra = row_model.__config__.extra
-    # The projected row class only exists at runtime.
     return Paginated[row]  # ty: ignore[invalid-type-form]
 
 
@@ -924,39 +805,11 @@ def create_resource_routes(
     description: str = "",
     post_path: Optional[str] = None,
 ) -> APIRouter:
-    """
-    Create complete REST routes for a resource (queries + mutations).
-
-    Args:
-        path: Base path for resource (e.g., "/v1/note-types")
-        caps: Source capabilities (queries + optional mutations)
-        row_model: the model of one row, documented as the list's items
-        id_getter: Function to extract ID from row for sorting/pagination
-        resource_name: Singular resource name (e.g., "note_type", "deck", "card")
-        resource_plural: Plural resource name (e.g., "note_types", "decks", "cards")
-        tag: OpenAPI tag for grouping (e.g., "Note Types", "Decks", "Cards")
-        permission_resource: Queries need read:<this>, mutations write:<this>
-            (shared/permissions.py)
-        permission_because: Why permission_resource isn't the one `path` names
-        description: Brief description of the resource (included in operation descriptions)
-        post_path: Optional custom path for POST query endpoint (default: path + "/query")
-
-    Returns:
-        Single APIRouter with all endpoints registered:
-        - GET {path} - Query with URL params
-        - POST {path}/query - Query with body params
-        - POST {path} - Create (if mutations.create provided)
-        - PATCH {path}/{id} - Partial update (if mutations.patch provided)
-        - DELETE {path}/{id} - Delete (if mutations.delete provided)
-        - Subresource operations (if mutations.subresources provided)
-    """
     router = APIRouter()
 
-    # Determine POST path
     if post_path is None:
         post_path = f"{path}/query"
 
-    # Capitalize for operation IDs (note_type -> NoteType); words for summaries and messages
     resource_name_title = "".join(part.capitalize() for part in resource_name.split("_"))
     resource_plural_title = "".join(part.capitalize() for part in resource_plural.split("_"))
     resource_words, plural_words = (
@@ -968,8 +821,6 @@ def create_resource_routes(
     write_permission = requires(f"write:{permission_resource}", because=permission_because)
 
     response_model = documented_rows(row_model, resource_name)
-    # The sort names the API description lists: cards and notes take
-    # Anki's Browser sorts, reviews their columns, the rest any plain field.
     order_spec = getattr(caps, "order", None)
     sorts = (
         list(order_spec.documented)
@@ -980,17 +831,11 @@ def create_resource_routes(
             if f.outer_type_ in (int, float, str, bool)
         )
     )
-    # Anki's deck presets keep keys this API doesn't list; their names aren't checked.
     fields = None if row_model.__config__.extra == "allow" else frozenset(row_model.__fields__)
 
-    # Rows that can't hold a float can't hold a NaN, so their pages may use the
-    # faster encoder (render_query_page). Lists and nested models count too:
-    # note rows' fields and tags sent the 78 MB mined-words page to json.
     floatless = _floatless(row_model)
 
     def query_response(page):
-        # The shared query engine already validated and projected this
-        # envelope; response_model only documents the rows.
         if type(page) is Paginated[ModelRow]:
             return Response(render_query_page(page, floatless), media_type="application/json")
         return page
@@ -1023,7 +868,7 @@ def create_resource_routes(
     @router.get(
         path,
         response_model=response_model,
-        response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+        response_model_by_alias=False,
         summary=f"List {plural_words}",
         description=f"Query {plural_words} with filtering, field selection, and pagination. {description}",
         tags=[tag],
@@ -1043,7 +888,6 @@ def create_resource_routes(
         where: Optional[List[str]] = Query(
             default=None, description="Filter clauses (can specify multiple)"
         ),
-        # Documented only where it works; elsewhere it is a 400.
         search: Optional[str] = Query(
             default=None,
             include_in_schema=(
@@ -1098,8 +942,6 @@ def create_resource_routes(
             description="Opaque next_cursor from the previous response. Omit to start at page one; malformed or empty cursors return 400.",
         ),
     ) -> Any:
-        # Keyword args: _execute_query's positional order must never be
-        # assumed here - a silent shift would land `shape` in `search`.
         return query_response(
             _execute_query(
                 select=select,
@@ -1120,7 +962,7 @@ def create_resource_routes(
     @router.post(
         post_path,
         response_model=response_model,
-        response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+        response_model_by_alias=False,
         summary=f"Query {plural_words} (POST)",
         description=f"Query {plural_words} using request body. Supports complex queries with filtering and field selection. Omit cursor or use null to start at page one; malformed or empty cursors return 400.",
         tags=[tag],
@@ -1161,7 +1003,7 @@ def create_resource_routes(
             router.post(
                 path,
                 response_model=MutationResult[Any],
-                response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+                response_model_by_alias=False,
                 status_code=201,
                 summary=f"Create {resource_words}",
                 description=f"Create a new {resource_words}. {description}",
@@ -1188,7 +1030,7 @@ def create_resource_routes(
             router.patch(
                 f"{path}/{{id}}",
                 response_model=MutationResult[Any],
-                response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+                response_model_by_alias=False,
                 summary=f"Update {resource_words}",
                 description=f"Partially update a {resource_words}. Only provided fields will be updated.",
                 tags=[tag],
@@ -1239,14 +1081,12 @@ def _add_subresource_routes(
     parent_path: str,
     parent_resource_name: str,
     subres_name: str,
-    caps: Any,  # SubresourceMutations
+    caps: Any,
     response_model: Any,
     parent_tag: str,
     openapi_extra: Dict[str, Any],
 ):
-    """Add routes for a subresource such as fields or templates.
-
-    FastAPI matches path parameters by name, and the names (note_type_id, field_id) depend
+    """FastAPI matches path parameters by name, and the names (note_type_id, field_id) depend
     on the resource, so each handler takes **kwargs and gets a signature that names them.
     """
     path_name = caps.path_name or subres_name
@@ -1255,7 +1095,6 @@ def _add_subresource_routes(
 
     parent_id_param = f"{parent_resource_name}_id"
     parent_words = parent_resource_name.replace("_", " ")
-    # Remove trailing 's' for singular subresource name (fields -> field, templates -> template)
     sub_resource_singular = subres_name.rstrip("s") if subres_name.endswith("s") else subres_name
     sub_id_param = f"{sub_resource_singular}_id"
 
@@ -1300,7 +1139,7 @@ def _add_subresource_routes(
             make_create_handler(parent_id_param),
             methods=["POST"],
             response_model=MutationResult[response_model],
-            response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+            response_model_by_alias=False,
             status_code=201,
             summary=f"Create {sub_resource_singular}",
             description=f"Add a new {sub_resource_singular} to the {parent_words}",
@@ -1353,7 +1192,7 @@ def _add_subresource_routes(
             make_patch_handler(parent_id_param, sub_id_param),
             methods=["PATCH"],
             response_model=MutationResult[response_model],
-            response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+            response_model_by_alias=False,
             summary=f"Update {sub_resource_singular}",
             description=f"Update properties of a {sub_resource_singular} in the {parent_words}",
             tags=[parent_tag],
@@ -1398,7 +1237,7 @@ def _add_subresource_routes(
             make_delete_handler(parent_id_param, sub_id_param),
             methods=["DELETE"],
             response_model=MutationResult[response_model],
-            response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+            response_model_by_alias=False,
             summary=f"Delete {sub_resource_singular}",
             description=f"Remove a {sub_resource_singular} from the {parent_words}",
             tags=[parent_tag],
@@ -1444,7 +1283,7 @@ def _add_subresource_routes(
             make_reorder_handler(parent_id_param),
             methods=["PUT"],
             response_model=MutationResult[response_model],
-            response_model_by_alias=False,  # emit human-readable field names, not Anki aliases
+            response_model_by_alias=False,
             summary=f"Reorder {subres_name}",
             description=f"Change the order of {subres_name} in the {parent_words}",
             tags=[parent_tag],

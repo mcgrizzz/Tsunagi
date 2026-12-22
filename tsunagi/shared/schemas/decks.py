@@ -8,8 +8,6 @@ from .wrappers import NULLABLE, AliasedRequestBody, coded
 
 
 class DeckInfo(BaseModel):
-    """Schema11 deck dict with human-readable names (Anki wire names as aliases)."""
-
     class Config:
         extra = "ignore"
         anystr_strip_whitespace = True
@@ -117,10 +115,8 @@ class DeckInfo(BaseModel):
         **NULLABLE,
     )
 
-    # Per-deck FSRS desired retention override. Read from the deck protobuf,
-    # not the schema11 dict - the dict carries it as a truncated integer
-    # percent - so it costs a backend call per deck and is only fetched when
-    # selected. Null when unset or on filtered decks.
+    # Read from the deck protobuf, not the schema11 dict - the dict carries it
+    # as a truncated integer percent.
     desired_retention: Optional[float] = Field(
         None,
         description=(
@@ -129,9 +125,6 @@ class DeckInfo(BaseModel):
         **NULLABLE,
     )
 
-    # Due counts. Not stored on the deck - they come from the scheduler's due
-    # tree, so they're only computed when select/where asks for one of them.
-    #
     # Anki's own asymmetry, passed through rather than papered over: the three
     # due counts INCLUDE subdecks (a parent shows what its children owe, which
     # is what the deck list displays), while total_in_deck counts only the
@@ -168,13 +161,6 @@ class DeckRequest(AliasedRequestBody):
 
 
 class DeckPresetRow(BaseModel):
-    """
-    A deck preset as Anki stores it: `id`, `name` and Anki's own settings,
-    with Anki's names (`new`, `rev`, `lapse`, `desiredRetention`...), which
-    vary with the Anki version. Sent back whole, so a read-modify-write keeps
-    settings this API doesn't know.
-    """
-
     class Config:
         extra = "allow"
 
@@ -199,5 +185,4 @@ class DeckPatch(AliasedRequestBody):
     collapsed: Optional[bool] = None
     browser_collapsed: Optional[bool] = Field(alias="browserCollapsed", default=None)
     preset_id: Optional[int] = Field(alias="conf", default=None)
-    # Per-deck FSRS retention override; explicit null clears it.
     desired_retention: Optional[float] = Field(alias="desiredRetention", default=None)

@@ -1,5 +1,3 @@
-"""Permission state regressions that run without an upstream checkout or Qt."""
-
 import copy
 
 import pytest
@@ -111,6 +109,5 @@ def test_nested_acceptance_keeps_duplicate_writes_in_shim():
     )
     assert all(child["result"]["permission"] == "granted" for child in response["result"])
     assert [len(cfg["cors_allowlist"]) for cfg in writes] == [2, 3]
-    # Native settings retain their existing deduplication contract.
     settings.add_cors_origin("http://localhost")
     assert len(writes) == 2

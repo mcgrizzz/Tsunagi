@@ -1,5 +1,3 @@
-"""Optional real-Qt lifecycle check in an isolated aqt interpreter."""
-
 import os
 import subprocess
 from pathlib import Path

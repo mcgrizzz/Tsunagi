@@ -1,5 +1,3 @@
-"""The Host boundary applies before CORS and compatibility permission routing."""
-
 import asyncio
 
 import pytest
@@ -96,8 +94,8 @@ def test_configured_host_is_exact_and_reads_live_settings(host_app, configured, 
     settings.update(host=configured)
     assert client.get("/v1/probe", headers={"Host": host}).status_code == 200
     assert calls == [True]
-    # A network bind accepts plain IPs (a phone uses this computer's LAN
-    # address); names still have to match, since rebinding needs a name.
+    # A network bind accepts plain IPs (a phone uses this computer's LAN address);
+    # names still have to match, since rebinding needs a name.
     expected = 403 if configured == "anki.example" else 200
     for wildcard in ("0.0.0.0", "::", "*"):
         settings.update(host=wildcard)

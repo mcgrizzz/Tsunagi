@@ -1,6 +1,3 @@
-"""select=fields[name in [...]]: only the named fields, on notes and cards."""
-
-
 def add(client, front, back):
     body = {
         "noteTypeName": "Basic",
@@ -22,7 +19,6 @@ def test_notes_return_only_the_named_fields(client):
     assert rows == [
         {"id": note["id"], "fields": [{"name": "Back", "value": "<b>dog</b>", "index": 1}]}
     ]
-    # Plucking the value still filters by name, and the order stays the note type's.
     rows = get(
         client,
         "/v1/notes",
@@ -44,7 +40,6 @@ def test_cards_filter_their_note_fields_too(client):
 
 
 def test_an_empty_list_keeps_no_elements(client):
-    # An app's empty mapping: fields[name in []] keeps none, as where's `in []` matches none.
     note = add(client, "鳥", "bird")
     for path, where in (
         ("/v1/notes", f"id=={note['id']}"),

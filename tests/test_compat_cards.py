@@ -1,14 +1,11 @@
 """
-Wire-shape golden tests for the AnkiConnect card actions.
-
-Every expectation here is quoted from canonical (git.sr.ht/~foosoft/
-anki-connect). Several return values look wrong and are relied on anyway -
-unsuspend returning null, suspend returning False when there's nothing to do.
+Several of AnkiConnect's return values look wrong and are relied on anyway: unsuspend returning
+null, suspend returning False when there's nothing to do.
 """
 
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.shared.compat_errors import CARD_NOT_FOUND
 
 MISSING = 999999
@@ -37,7 +34,6 @@ def add_note(client, front="犬", back="dog", deck="Default"):
 
 @pytest.fixture()
 def cards(client):
-    """Two cards, in a fixed order."""
     add_note(client, "犬", "dog")
     add_note(client, "猫", "cat")
     return client, rpc(client, "findCards", {"query": ""})["result"]
@@ -62,14 +58,12 @@ class TestSuspend:
     def test_repeated_suspend_preserves_upstream_list_removal(self, cards):
         client, cids = cards
         assert rpc(client, "suspend", {"cards": cids})["result"] is True
-        # Removing the first matching card skips the second one upstream.
         assert rpc(client, "suspend", {"cards": cids})["result"] is True
         assert rpc(client, "suspend", {"cards": cids[:1]})["result"] is False
 
     def test_unsuspend_returns_null(self, cards):
         client, cids = cards
         rpc(client, "suspend", {"cards": cids})
-        # Canonical calls suspend() without returning its result.
         assert rpc(client, "unsuspend", {"cards": cids}) == {"result": None, "error": None}
         assert rpc(client, "areSuspended", {"cards": cids})["result"] == [False, False]
 
@@ -110,9 +104,9 @@ class TestDueAndIntervals:
     def test_intervals_from_revlog(self, cards, col):
         client, cids = cards
         card = col.get_card(cids[0])
-        card.type, card.queue = 2, 2  # no longer new
+        card.type, card.queue = 2, 2
         col.update_card(card)
-        # getIntervals reads the revlog directly, so write real rows.
+        # getIntervals reads the revlog directly
         for ms, ivl in ((1700000000000, 1), (1700000100000, 4)):
             col.db.execute(
                 "insert into revlog (id, cid, usn, ease, ivl, lastIvl, factor,"
@@ -156,7 +150,7 @@ class TestCardsInfo:
         }
 
     def test_left_and_flags_are_anki_columns(self, cards, col):
-        # The v1 rows send `left % 1000` and no `flags`; AnkiConnect sends the columns.
+        # AnkiConnect sends the columns.
         client, cids = cards
         col.db.execute("update cards set left = 1002, flags = 12 where id = ?", cids[0])
         (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"]
@@ -193,7 +187,7 @@ class TestCardsInfo:
             "cardsInfo",
             {"cards": [cids[1], MISSING, cids[1]], "fields": ["queue", "cardId", "unknown"]},
         )
-        # Unknown names are ignored; missing cards stay {}; order and duplicates kept.
+        # As AnkiConnect: unknown names are ignored; missing cards stay {}; order and duplicates kept.
         assert result == {
             "result": [{"cardId": cids[1], "queue": 0}, {}, {"cardId": cids[1], "queue": 0}],
             "error": None,
@@ -203,7 +197,7 @@ class TestCardsInfo:
         client, cids = cards
         assert rpc(client, "cardsInfo", {"cards": cids, "fields": []})["result"] == [{}, {}]
         (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]], "fields": None})["result"]
-        assert len(info) == 21  # the whole record, as without `fields`
+        assert len(info) == 21
 
     def test_fields_reads_only_what_it_returns(self, cards, monkeypatch):
         from anki.cards import Card
@@ -253,7 +247,6 @@ class TestCardsToNotes:
         assert len(result) == 2
 
     def test_refuses_sql_in_card_ids(self, cards):
-        # Upstream pastes the IDs into its SQL; this one would return every note's text.
         client, _ = cards
         answer = rpc(
             client, "cardsToNotes", {"cards": ["0) union select flds from notes where (1=1"]}
@@ -280,11 +273,9 @@ class TestRescheduling:
         client, cids = cards
         assert rpc(client, "relearnCards", {"cards": cids}) == {"result": None, "error": None}
         (info,) = rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"]
-        # The one action with no Anki API: upstream sets type=3, queue=1 directly.
         assert (info["type"], info["queue"]) == (3, 1)
 
     def test_relearn_refuses_sql_in_card_ids(self, cards):
-        # Upstream pastes the IDs into its SQL; this one would relearn every card.
         client, cids = cards
         answer = rpc(client, "relearnCards", {"cards": ["0) or (1=1"]})
         assert answer == {"result": None, "error": "cards must be card IDs"}
@@ -307,7 +298,6 @@ class TestAnswerCards:
         rpc(client, "answerCards", {"answers": [{"cardId": cids[0], "ease": 2}]})
         info = rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]
         assert info["reps"] == 1
-        # And the revlog row records which button was pressed.
         reviews = rpc(client, "getReviewsOfCards", {"cards": [cids[0]]})["result"]
         assert [r["ease"] for r in reviews[str(cids[0])]] == [2]
 
@@ -374,9 +364,7 @@ class TestSetSpecificValueOfCard:
             )["result"]
             is False
         )
-        assert (
-            rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 0
-        )  # nothing was written
+        assert rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 0
 
     def test_risky_key_with_warning_check_writes(self, cards):
         client, cids = cards
@@ -389,7 +377,6 @@ class TestSetSpecificValueOfCard:
         assert rpc(client, "cardsInfo", {"cards": [cids[0]]})["result"][0]["reps"] == 5
 
     def test_null_warning_check_slips_the_guard(self, cards):
-        # Canonical tests `warning_check is False` - a JSON null passes it.
         client, cids = cards
         result = rpc(
             client,
@@ -427,14 +414,13 @@ class TestAreDueBatching:
         orig = col.find_cards
         col.find_cards = lambda q, **kw: searches.append(q) or orig(q, **kw)
         result = rpc(client, "areDue", {"cards": cids})["result"]
-        assert result == [True, True]  # both new
-        assert len(searches) <= 2  # is:new (+ maybe is:due), never per-card
+        assert result == [True, True]
+        assert len(searches) <= 2
         assert all(q.startswith("cid:") for q in searches)
 
     def test_reviewless_review_card_is_answered_from_its_state(self, cards, col):
-        # A card shoved straight into the review queue (raw column write, no
-        # revlog rows) fails upstream with "list index out of range" (rows[-1]);
-        # the Shim answers whether it is due.
+        # A card shoved straight into the review queue (raw column write, no revlog rows) fails
+        # upstream with "list index out of range" (rows[-1])
         client, cids = cards
         rpc(
             client,
@@ -465,8 +451,8 @@ class TestAreDueBatching:
         orig = col.find_cards
         col.find_cards = lambda q, **kw: searches.append(q) or orig(q, **kw)
         resp = rpc(client, "getIntervals", {"cards": cids})
-        assert resp == {"result": [7, 0], "error": None}  # its own interval; the new card's 0
-        assert len(searches) == 1  # one is:new probe for the batch
+        assert resp == {"result": [7, 0], "error": None}
+        assert len(searches) == 1
 
     def test_a_card_that_does_not_exist_is_named(self, cards):
         # Upstream: "list index out of range".

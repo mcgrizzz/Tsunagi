@@ -1,12 +1,6 @@
 """
-Media folder access.
-
-All of these use @as_query_op, never @as_collection_op: media changes are not
-part of Anki's undo stack (add_file/write_data return a filename, not
-OpChanges), so a CollectionOp would push a no-op undo entry and fire a
-spurious UI refresh on every upload. Anki's own editor calls these the same
-way. QueryOp still gives us the worker thread, the mw.col guard and the
-operation timeout.
+Media changes are not part of Anki's undo stack (add_file/write_data return a filename, not
+OpChanges).
 """
 
 import fnmatch
@@ -21,11 +15,6 @@ from ..ops import as_query_op
 
 
 def _contained_path(col: Collection, filename: str) -> str:
-    """
-    Resolve a validated filename inside the media dir, refusing anything that
-    escapes it. The name rules can't catch a symlink *inside* the media
-    folder pointing outside it, so this check is not redundant.
-    """
     root = os.path.realpath(col.media.dir())
     full = os.path.realpath(os.path.join(root, filename))
     if os.path.commonpath([full, root]) != root:
@@ -40,7 +29,6 @@ def media_dir_path(col: Collection) -> str:
 
 @as_query_op
 def list_media(col: Collection) -> List[Tuple[str, int, int]]:
-    """(filename, size, mtime) for every file in the media folder."""
     root = col.media.dir()
     out: List[Tuple[str, int, int]] = []
     with os.scandir(root) as entries:
@@ -58,15 +46,9 @@ _NAMES_IGNORE_CASE = os.name == "nt"
 
 @as_query_op
 def match_media_name(col: Collection, name: str) -> Optional[List[str]]:
-    """
-    list_media()'s names that fnmatch.fnmatch matches with `name`, a pattern without
-    wildcards, without listing the folder when one check can tell: [] when nothing has that
-    name, [the stored name] for a file found on Windows. None when only the listing can
-    tell: a link, a folder, or a name found elsewhere, where the stored case must match too
-    (macOS' file system finds any case; fnmatch there doesn't).
-    """
+    """macOS' file system finds any case; fnmatch there doesn't."""
     if not name or os.sep in name or (os.altsep and os.altsep in name):
-        return []  # the listing's names never hold a separator
+        return []
     path = os.path.join(col.media.dir(), name)
     if not os.path.lexists(path):
         return []
@@ -85,12 +67,7 @@ def resolve_media_path(col: Collection, filename: str) -> Optional[str]:
 
 
 def write_media(col: Collection, filename: str, data: bytes) -> Tuple[str, bool]:
-    """
-    Write bytes to the media folder. Returns (actual_filename, renamed) -
-    Anki renames on a name collision with different content, and the caller
-    needs the real name to reference the file. A plain function, so a
-    collection operation (note attachments) can call it without nesting ops.
-    """
+    """Anki renames on a name collision with different content"""
     name = sanitize_media_filename(filename)
     _contained_path(col, name)
     stored = col.media.write_data(name, data)

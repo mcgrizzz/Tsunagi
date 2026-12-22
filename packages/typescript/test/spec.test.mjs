@@ -1,4 +1,3 @@
-// Runs the shared conformance cases (packages/spec/cases) against this client.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -28,16 +27,11 @@ const files = readdirSync(folder)
   .sort();
 const base = "http://127.0.0.1:7777/";
 
-// A lookup typo must fail the test even when the case expects a TypeError from the client.
 function invoke(owner, method, args) {
   assert.equal(typeof owner?.[method], "function", `Unknown client method ${method}`);
   return owner[method](...args);
 }
 
-/**
- * Arguments as this client takes them: {"$bytes": base64} is a Uint8Array,
- * {"$steps": [[method, ...args]]} a function making those calls (narrow's step).
- */
 function argument(value) {
   if (Array.isArray(value)) return value.map(argument);
   if (value && typeof value === "object") {
@@ -143,7 +137,6 @@ function compare(spec, outcome) {
     assert.deepEqual(JSON.parse(JSON.stringify(project(outcome.result) ?? null)), spec.result);
   }
 }
-/** An access snapshot is compared as its caller's role, a raw answer as its status and data (cases/README.md). */
 function project(value) {
   if (value && typeof value === "object" && "capabilities" in value && "caller" in value)
     return { role: value.caller.role };
@@ -166,7 +159,6 @@ async function runExchanges(spec) {
     },
   });
   const outcome = await outcomeOf(spec, run(anki, spec.call));
-  // Inside fetch a client can convert a failed assertion into an expected transport error.
   assert.equal(requests.length, spec.exchanges.length, "unexpected number of requests");
   requests.forEach(({ url, init }, i) => checkRequest(spec.exchanges[i].request, url, init));
   compare(spec, outcome);
@@ -209,7 +201,6 @@ async function runScript(spec, t) {
         let args = argument(step.call.args ?? []);
         if (step.listener) {
           const record = (heard[step.listener] = []);
-          // watch and onSync take named handlers, recorded as [name, ...arguments]; others one function.
           const named = {
             watch: ["added", "updated", "removed", "status"],
             onSync: ["started", "finished"],
@@ -242,7 +233,7 @@ async function runScript(spec, t) {
         } catch (error) {
           value = Promise.reject(error);
         }
-        if (value instanceof Promise) value.catch(() => {}); // Checked at settle or script end.
+        if (value instanceof Promise) value.catch(() => {});
         calls[step.as] = value;
       } else if (step.expect) {
         const at = pending.findIndex(
@@ -270,9 +261,7 @@ async function runScript(spec, t) {
             () => {
               try {
                 controller.error(entry.init.signal.reason);
-              } catch {
-                /* already closed */
-              }
+              } catch {}
               if (stream === controller) stream = null;
             },
             { once: true },
@@ -293,7 +282,6 @@ async function runScript(spec, t) {
         stream.close();
         stream = null;
       } else if (step.retry) {
-        // The call's outcome-unknown error, sent again.
         const value = calls[step.retry].then(
           () => {
             throw new Error(`${step.retry} succeeded`);
@@ -333,7 +321,6 @@ async function runScript(spec, t) {
       [],
       "requests the script didn't expect",
     );
-    // An empty "heard" can also mean that subscribing failed. Check startup, not .done.
     for (const [name, call] of Object.entries(calls)) {
       if (!settled.has(name)) await call;
     }

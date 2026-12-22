@@ -1,17 +1,9 @@
-"""
-Keeps docs/ankiconnect_parity.md honest.
-
-The doc is the parity claim; the registry is the truth. Checking both
-directions means a new action can't ship undocumented, and the doc can't claim
-an action that isn't wired up.
-"""
-
 import re
 from pathlib import Path
 
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.http.compat.ankiconnect import get_available_actions
 
 DOC = Path(__file__).resolve().parent.parent / "docs" / "ankiconnect_parity.md"

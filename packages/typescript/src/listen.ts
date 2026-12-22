@@ -3,21 +3,14 @@ import { PermissionError } from "./errors.js";
 import type { EventConnection, Need, Signal } from "./events.js";
 import { Subscription } from "./subscription.js";
 
-/** A listener's own part: what to do with each signal once the connection is up. */
 export interface Hearing {
-  /** A resource the connection must carry for this listener (`ready.resources`). */
   readonly resource?: string;
-  /** An events option the capabilities report must show available (cards.answered, sync). */
   readonly option?: string;
   hear(signal: Signal, subscription: Subscription): void;
 }
 
 const refused = (detail: string) => new PermissionError(403, { detail }, "/v1/events", undefined);
 
-/**
- * Join the event connection; resolve once it is up, or fail when the app may
- * not receive what it asked for (packages/spec/behavior.md, Listening).
- */
 export async function listen(
   connection: EventConnection,
   need: Need,
@@ -52,7 +45,6 @@ export async function listen(
         return;
       }
       if (heard.kind === "down" && !started && !heard.deliberate) {
-        // Never connected: fail the awaited call rather than wait forever.
         started = true;
         up.reject(heard.error);
         subscription.end(heard.error);
@@ -79,10 +71,6 @@ export async function listen(
   return subscription;
 }
 
-/**
- * Call `listener` once per burst: signals that arrive while it runs (until
- * what it returns settles) become one more call afterwards.
- */
 export function coalescing(listener: () => unknown): (subscription: Subscription) => void {
   let running = false;
   let again = false;

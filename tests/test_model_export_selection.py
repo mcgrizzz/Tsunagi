@@ -1,5 +1,3 @@
-"""Nested selections retain Pydantic's masks, aliases and fallback behavior."""
-
 from typing import Any
 
 import pytest

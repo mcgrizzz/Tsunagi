@@ -5,7 +5,6 @@ class TestQueries:
     def test_list_all(self, client):
         body = client.get("/v1/decks").json()
         assert [d["name"] for d in body["items"]] == ["Default"]
-        # human-readable field names, not Anki aliases
         assert "description" in body["items"][0]
         assert "browser_collapsed" in body["items"][0]
 
@@ -23,8 +22,6 @@ class TestQueries:
 
 
 class TestStats:
-    """Due counts come from the scheduler's tree, so they're demand-driven."""
-
     def _seed(self, client):
         client.post("/v1/decks", json={"name": "JP"})
         did = [d["id"] for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
@@ -54,20 +51,19 @@ class TestStats:
         col.sched.deck_due_tree = lambda: calls.append(1) or original()
 
         client.get("/v1/decks", params={"select": "id,name"})
-        assert calls == []  # no tree walk for a cheap select
+        assert calls == []
 
         client.get("/v1/decks", params={"select": "id,new_count"})
-        assert len(calls) == 1  # ...and exactly one for the page
+        assert len(calls) == 1
 
     def test_bare_listing_includes_counts(self, client):
         self._seed(client)
         jp = [d for d in client.get("/v1/decks").json()["items"] if d["name"] == "JP"][0]
-        assert jp["new_count"] == 3  # no select means the whole record
+        assert jp["new_count"] == 3
 
     def test_deck_absent_from_the_tree_reports_zeros(self, client, col):
-        # Anki drops the Default deck from deck_due_tree() while it's empty and other
-        # decks exist; a deck with no node has zero counts, not null ones.
-        self._seed(client)  # a second deck, so Default is dropped
+        # Anki drops the Default deck from deck_due_tree() while it's empty and other decks exist
+        self._seed(client)
 
         def tree_ids(node):
             return {int(node.deck_id)} | {i for c in node.children for i in tree_ids(c)}
@@ -156,15 +152,12 @@ class TestMutations:
 
 
 def _retention_supported():
-    # Pure proto import - safe without aqt, and what the adapter itself checks.
     from anki import decks_pb2
 
     return "desired_retention" in decks_pb2.Deck.Normal.DESCRIPTOR.fields_by_name
 
 
 class TestDesiredRetention:
-    """Per-deck FSRS retention override, where this Anki's deck proto has one."""
-
     def _make(self, client, name="Retention"):
         return client.post("/v1/decks", json={"name": name}).json()["result"]["id"]
 

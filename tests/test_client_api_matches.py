@@ -1,6 +1,3 @@
-"""A client patch release needs the same API as a released add-on, apart from
-wording (tools/client_api_matches.py, run by the client publish workflow)."""
-
 import copy
 import importlib.util
 import json
@@ -28,7 +25,7 @@ def test_wording_may_change_the_api_may_not():
     )
     assert tool.matches(released, reworded)
 
-    bumped = copy.deepcopy(released)  # a release commit, before its tag exists
+    bumped = copy.deepcopy(released)
     bumped["components"]["schemas"]["Versions"]["properties"]["addon"]["default"] = "99.0.0"
     assert tool.matches(released, bumped)
 

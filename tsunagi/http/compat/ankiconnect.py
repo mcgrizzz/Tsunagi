@@ -1,6 +1,4 @@
 """
-AnkiConnect-compatible RPC dispatcher (POST / on the FastAPI app).
-
 Wire semantics verified against AnkiConnect's source:
 - `version` defaults to 4. Success replies are BARE results for version <= 4
   and {"result": ..., "error": null} envelopes for >= 5.
@@ -11,15 +9,6 @@ Wire semantics verified against AnkiConnect's source:
   nested multi is allowed. The list is wrapped per the OUTER version.
 - requestPermission is exempt from the key gate but its result is still
   version-formatted.
-
-Origin enforcement lives in the HTTP layer (app.py: origin_allowed_for -> 403
-with an empty body, as AnkiConnect does), not here, so that multi sub-actions
-aren't re-checked and a blocked origin gets the same wire response
-AnkiConnect gives.
-
-NOTE: action handlers are registered by importing the action modules
-(compat/actions/). That side-effect import lives in app.py, not here, so this
-dispatcher stays importable without Anki for tests.
 """
 
 from __future__ import annotations
@@ -47,8 +36,6 @@ def _success(version: Any, result: Any) -> Any:
     try:
         return result if version <= 4 else {"result": result, "error": None}
     except TypeError as exc:
-        # Nested versions bypass HTTP validation. Upstream formats the response
-        # after executing the action, so a bad version does not undo its writes.
         return _error(str(exc))
 
 
@@ -66,7 +53,6 @@ def _default_ask(origin: Any) -> PermissionDecision:
     from ...adapters.dialogs import ask_permission_dialog
     from ...adapters.settings import settings
 
-    # An allowed site calls without a key: the prompt names the role that gets it.
     return ask_permission_dialog(origin, settings.role(settings.get("no_key_local_role"))[0])
 
 
@@ -78,15 +64,6 @@ def request_permission(
     allowed: Any = _HTTP_PERMISSION,
     local: bool = True,
 ) -> Dict[str, Any]:
-    """
-    AnkiConnect requestPermission contract (API v6), and the approval flow
-    POST /v1/permissions:request shares.
-    Known/local callers are granted without a dialog; an unknown browser
-    origin triggers a main-thread Yes/No dialog and, on accept, is persisted
-    to cors_allowlist (picked up live by the CORS middleware).
-    Nested requests supply `allowed` themselves; false forces the prompt even
-    for a local origin because they bypass upstream's HTTP context injection.
-    """
     granted = {
         "permission": "granted",
         # Canonical spells this with a lowercase k ("requireApikey"); clients
@@ -100,7 +77,6 @@ def request_permission(
         return granted
     blocked = getattr(settings, "is_blocked_anki_page", None)
     if blocked is not None and blocked(origin):
-        # A card script must not be able to prompt; the gate is the only way in.
         return {"permission": "denied"}
     if origin in settings.get("ankiconnect_ignore_origins", []):
         return {"permission": "denied"}
@@ -131,22 +107,7 @@ def handle_ankiconnect_rpc(
     _nested: bool = False,
     local: bool = True,
 ) -> Any:
-    """
-    Handle an AnkiConnect-style RPC request.
-
-    Args:
-        raw: the raw request dict ({"action", "params", "version", "key"})
-        origin: value of the HTTP Origin header, if any
-        settings: injectable Settings (defaults to the live singleton)
-        ask_permission: injectable permission prompt (defaults to the Qt dialog)
-        _nested: internal marker for multi children that bypass HTTP context injection
-        local: the request came from this computer (middleware.is_local_request);
-            app.py always passes it, the default serves direct calls in tests
-
-    Returns:
-        Bare result (version <= 4 success) or a {"result","error"} envelope.
-    """
-    if isinstance(raw, dict):  # a malformed multi entry fails below, as before
+    if isinstance(raw, dict):
         try:
             raw = legacy_envelope(raw)
         except ValueError as e:
@@ -157,8 +118,6 @@ def handle_ankiconnect_rpc(
     key = raw.get("key")
     settings = settings if settings is not None else _default_settings()
 
-    # requestPermission is always exempt from the key/origin gates - it's how
-    # a browser client bootstraps access in the first place.
     if action == "requestPermission":
         from .signatures import validate_arguments
 
@@ -187,14 +146,10 @@ def handle_ankiconnect_rpc(
         except ValueError as e:
             return _error(str(e))
 
-    # Key gate. Runs per invocation, so multi sub-actions are each gated with
-    # their own key (matches AnkiConnect).
     caller = settings.resolve_caller(key, local, from_program(origin))
     if caller.key is None and not caller.grants:
         return _error(API_KEY_ERROR)
 
-    # Malformed action/params must remain RPC errors, including inside multi.
-    # Otherwise dictionary lookup or params.get() escapes as an HTTP 500.
     if not isinstance(action, str):
         return _error(UNSUPPORTED_ACTION)
     if action != "multi" and not registry.is_registered(action):
@@ -211,11 +166,8 @@ def handle_ankiconnect_rpc(
     except ValueError as e:
         return _error(str(e))
 
-    # multi: dispatcher-level, recursive. Each sub-entry is a full raw request.
     if action == "multi":
         try:
-            # Upstream iterates directly: malformed entries abort this multi,
-            # retaining earlier writes and preventing later entries from running.
             subs = [
                 handle_ankiconnect_rpc(
                     sub,
@@ -239,9 +191,6 @@ def handle_ankiconnect_rpc(
     try:
         return _success(version, registry.handle(action, params))
     except (ValueError, TsunagiValidationError) as e:
-        # Client error - invalid parameters, canonical lookup failures, or an
-        # adapter rejecting input (e.g. an unusable media filename). These
-        # carry a useful message, so don't hide them behind ACTION_FAILED.
         return _error(str(e))
     except Exception:
         logging.getLogger(__name__).exception("AnkiConnect action failed")
@@ -257,8 +206,7 @@ def origin_allowed_for(
     """
     AnkiConnect's rule: a request with no Origin (non-browser client) is fine,
     an allowlisted origin is fine, and requestPermission is always let through
-    so a browser client can ask for access. A website that got its own key
-    is let in with that key, as on /v1.
+    so a browser client can ask for access.
     """
     if origin is None:
         return True
@@ -271,6 +219,5 @@ def origin_allowed_for(
 def get_available_actions() -> Dict[str, list[str]]:
     global _ACTIONS_CACHE
     if _ACTIONS_CACHE is None:
-        # Registration is import-time and immutable afterwards.
         _ACTIONS_CACHE = sorted(registry.list_actions() + ["multi", "requestPermission"])
     return {"actions": _ACTIONS_CACHE}

@@ -1,6 +1,3 @@
-"""Row fields say what they mean, not what Anki happens to store."""
-
-
 def _add_card(client, col):
     client.post(
         "/v1/notes",
@@ -20,7 +17,6 @@ def _deck(client, did=1):
 def test_card_left_drops_old_schedulers_packed_count(client, col):
     cid = _add_card(client, col)
     col.db.execute("update cards set left = 1002 where id = ?", cid)
-    # The SQL path (select, where) and the full row agree on 2.
     assert client.get(
         "/v1/cards", params={"where": "steps_left==2", "select": "id,steps_left"}
     ).json()["items"] == [{"id": cid, "steps_left": 2}]
@@ -42,7 +38,6 @@ def test_removed_fields_are_unknown(client, col):
     model = client.get("/v1/note-types", params={"where": "name==Basic"}).json()["items"][0]
     assert {"did", "tags", "vers"}.isdisjoint(model)
     assert all("media" not in f for f in model["fields"])
-    # A template's own deck override is a different, live field.
     assert "deck_override_id" in model["templates"][0]
 
 

@@ -1,5 +1,3 @@
-"""Skipping duplicate IDs must retain validation and the caller's duplicate policy."""
-
 from copy import deepcopy
 
 import pytest
@@ -68,7 +66,7 @@ def test_skipping_ids_preserves_all_other_results(client, col, monkeypatch):
         pytest.fail("Validation-only requests must not search for duplicate IDs")
 
     monkeypatch.setattr(notes, "_duplicate_ids", unexpected)
-    response = client.post("/v1/notes:check", json=submitted)  # ids only when included
+    response = client.post("/v1/notes:check", json=submitted)
     assert response.status_code == 200, response.text
     for row in expected:
         row["duplicate_note_ids"] = None
@@ -85,7 +83,6 @@ def test_included_ids_use_live_collection(client, col):
     nid = client.post("/v1/notes", json=candidate()).json()["created"][0]["id"]
     result = client.post(url, json=body).json()["results"][0]
     assert result["state"] == "duplicate" and result["duplicate_note_ids"] == [nid]
-    # Without include the state is the same, and no ids are looked up.
     result = client.post("/v1/notes:check", json=body).json()["results"][0]
     assert result["state"] == "duplicate" and result["duplicate_note_ids"] is None
     col.undo()

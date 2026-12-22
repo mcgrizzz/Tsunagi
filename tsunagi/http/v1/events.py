@@ -1,17 +1,3 @@
-"""
-The event stream: GET /v1/events as Server-Sent Events.
-
-Hand-rolled SSE over StreamingResponse - no new dependencies, and unlike a
-websocket it goes through the auth/CORS middleware like any other request.
-The generator waits on an asyncio.Event that the broker sets, through
-call_soon_threadsafe, whenever it queues an event for this stream or shuts
-down. A 1 s ceiling on the wait also notices the caller's key or role changing.
-
-Events are published from Qt-main-thread hook callbacks registered in
-tsunagi/feature.py; see adapters/events.py for the broker and the
-dispatch rules.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -50,15 +36,12 @@ from ...shared.route_factory import ROW_READERS, RowReader
 router = APIRouter()
 log = logging.getLogger(__name__)
 
-# The resources whose events name rows that still exist: select=<resource>:<columns> sends them.
 ROW_RESOURCES = frozenset(
     name.split(".", 1)[0] for name in DATA_EVENT_TYPES if name.endswith((".created", ".updated"))
 )
 
 
 def event_catalog() -> Dict[str, Dict[str, Any]]:
-    """Each message the stream sends: its schema, and the resource or events
-    option that carries it. Connection messages have neither."""
     from ...shared.schemas import events as messages
 
     catalog: Dict[str, Dict[str, Any]] = {}
@@ -91,8 +74,6 @@ def event_catalog() -> Dict[str, Dict[str, Any]]:
 
 
 def describe_events(spec: Dict[str, Any]) -> None:
-    """Put the messages in the API description: their schemas as components,
-    and `x-events` on GET /v1/events naming each one's schema."""
     components = spec.setdefault("components", {}).setdefault("schemas", {})
     described: Dict[str, Any] = {}
     for name, entry in event_catalog().items():
@@ -108,7 +89,7 @@ def describe_events(spec: Dict[str, Any]) -> None:
     spec["paths"]["/v1/events"]["get"]["x-events"] = described
 
 
-CHECK_SECONDS = 1.0  # longest wait before rechecking close reasons
+CHECK_SECONDS = 1.0
 HEARTBEAT_SECONDS = 15.0
 _DESCRIPTION = """\
 Streams named collection events as Server-Sent Events (`text/event-stream`).
@@ -247,8 +228,6 @@ def _close_frame(reason: str) -> str:
 
 
 def _closing(reason: str) -> List[str]:
-    """The last frames, one per chunk. Losing access says so first, so the app
-    fetches /v1/capabilities again."""
     return ([_sse_frame(_access_changed())] if reason == "auth" else []) + [_close_frame(reason)]
 
 
@@ -259,7 +238,6 @@ def _access_changed() -> Dict[str, Any]:
 def _parse_select(
     values: Optional[List[str]], carried: FrozenSet[str]
 ) -> Dict[str, Tuple[RowReader, str]]:
-    """Each select=<resource>:<columns>: the resource's reader and its checked select."""
     selects: Dict[str, Tuple[RowReader, str]] = {}
     for value in values or []:
         resource, colon, columns = value.partition(":")
@@ -289,7 +267,6 @@ def _parse_select(
 async def _with_rows(
     event: Dict[str, Any], selects: Dict[str, Tuple[RowReader, str]]
 ) -> Dict[str, Any]:
-    """The event with the rows its select asks for, read now; as it was if they can't be read."""
     resource, _, kind = event["type"].partition(".")
     if resource not in selects or kind not in ("created", "updated"):
         return event
@@ -319,8 +296,6 @@ def _parse_filter(
 
 @router.get(
     "/v1/events",
-    # Any accepted app may watch for access.changed alone, as it may
-    # read the capabilities report; everything else needs read:collection.
     openapi_extra=requires(PUBLIC, because="The handler checks what each caller may receive"),
     response_model=None,
     responses={
@@ -395,7 +370,6 @@ def stream_events(
         else selected_types & DATA_EVENT_TYPES
     )
     data_resources = frozenset(name.split(".", 1)[0] for name in data_types)
-    # The same choice as the broker's _Subscriber.accepts for add-on events.
     addons = (
         selected_types is None
         or any(t.startswith(ADDON_EVENT_PREFIX) for t in selected_types)
@@ -412,8 +386,6 @@ def stream_events(
                 status_code=422, detail="types must match at least one selected data resource"
             )
     selects = _parse_select(select, data_resources)
-    # Listed in `ready`: what this stream can actually receive with the
-    # caller's permissions.
     caller = current_caller.get()
     data_resources = frozenset(
         r for r in data_resources if event_permitted(caller.grants, f"{r}.stale")
@@ -445,8 +417,6 @@ def stream_events(
         def close_reason() -> Optional[str]:
             if broker.is_draining(token):
                 return broker.close_reason
-            # Key removed or role changed since connecting: reconnect to
-            # pick up the new permissions.
             if settings.resolve_caller(caller.key, caller.local, caller.program) != caller:
                 return "auth"
             return None
@@ -474,15 +444,12 @@ def stream_events(
                     for frame in _closing(reason):
                         yield frame
                     return
-                # Add-on actions enabled or disabled change what any app can run.
                 if settings.addon_enabled() != approvals:
                     approvals = settings.addon_enabled()
                     yield _sse_frame(_access_changed())
                 woken.clear()
                 for event in broker.drain(token):
                     event = await _with_rows(event, selects)
-                    # A yield can suspend across shutdown, profile switch or
-                    # key rotation. Never continue emitting a drained batch.
                     reason = close_reason()
                     if reason:
                         for frame in _closing(reason):

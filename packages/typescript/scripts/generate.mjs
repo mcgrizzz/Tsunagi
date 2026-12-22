@@ -1,9 +1,3 @@
-// Writes src/generated.ts from Tsunagi's API description (tests/snapshots/openapi.json)
-// and packages/spec/names.json, on every build (npm run build): it is not in git.
-//
-// Generated: each resource's row type and field table; the client's operations,
-// their request bodies (wire names, so an encoder can't send a key the server
-// doesn't take) and their answers (client names, with field tables to decode them).
 import { readFileSync, writeFileSync } from "node:fs";
 
 const here = (path) => new URL(path, import.meta.url);
@@ -12,7 +6,6 @@ const names = JSON.parse(readFileSync(here("../../spec/names.json"), "utf8"));
 const schemas = api.components.schemas;
 const target = here("../src/generated.ts");
 
-/** An entry that may be a reference into components (a shared parameter). */
 const resolve = (node) =>
   node?.$ref
     ? node.$ref
@@ -25,14 +18,12 @@ const camel = (name) => name.replace(/_([a-z0-9])/g, (_, c) => c.toUpperCase());
 const ref = (node) => node?.$ref?.split("/").pop();
 const omitted = (schema, wire) =>
   [...names.omit["*"], ...(names.omit[schema] ?? [])].includes(wire);
-/** Parts an element has only when narrow() selects them (a note field's text). */
 const selectOnly = (schema, wire) => (names.selectOnly?.[schema] ?? []).includes(wire);
 /** A schema's short name: FastAPI prefixes a module path when two share a name. */
 const short = (schema) => schema.split("__").pop().replace(/_+$/, "");
 const counts = Object.keys(schemas)
   .map(short)
   .reduce((seen, name) => seen.set(name, (seen.get(name) ?? 0) + 1), new Map());
-/** The short name, after its module's when another schema shares it (cards and gui both have AnswerRequest). */
 const qualified = (schema) =>
   counts.get(short(schema)) > 1
     ? schema
@@ -49,7 +40,6 @@ const unique = (what, list) => {
   }
 };
 
-// A wire value's name ("day_learning") as the client's ("dayLearning"); null stays null.
 const valueName = (text) =>
   text === null
     ? null
@@ -60,7 +50,7 @@ const valueName = (text) =>
           .replace(/[^a-z0-9]+/g, "_"),
       );
 
-const objects = new Set(); // schemas of objects to generate, besides rows
+const objects = new Set();
 const inner = (node) => node.anyOf?.find((item) => item.type !== "null") ?? node.allOf?.[0] ?? node;
 function typeOf(node) {
   const shape = inner(node);
@@ -94,7 +84,6 @@ function typeOf(node) {
   }
 }
 
-/** `answer`: fields the schema doesn't require may be absent, read as null when nullable. */
 function fieldsOf(schema, answer = false) {
   const out = [];
   const required = schemas[schema].required ?? [];
@@ -143,7 +132,6 @@ function fieldsOf(schema, answer = false) {
 
 const comment = (text, indent = "  ") =>
   text ? `${indent}/** ${text.replace(/\*\//g, "*\\/").replace(/\n/g, " ")} */\n` : "";
-/** Answers are read-only (the client freezes them); rows are the app's to change. */
 function interfaceFor(name, fields, readonly = false) {
   const lines = fields
     .filter((f) => !f.selectOnly)
@@ -255,7 +243,6 @@ function wireBase(node) {
       return "unknown";
   }
 }
-/** A list's row schema; its fields are optional for `select`, and say themselves when they can be null. */
 const rowOf = (path) =>
   ref(
     schemas[ref(api.paths[path].get.responses["200"].content["application/json"].schema)].properties
@@ -290,7 +277,6 @@ for (const [path, item] of Object.entries(api.paths)) {
     const answered = Object.entries(spec.responses ?? {}).filter(([status]) =>
       status.startsWith("2"),
     );
-    // The event stream has its own connection; a media file answers bytes.
     if (
       answered.some(([, response]) => response.content?.["text/event-stream"]) ||
       !answered.every(([, response]) => response.content?.["application/json"])
@@ -361,7 +347,6 @@ for (const [path, name] of Object.entries(names.resources)) {
   );
   const key = names.keys[name] ?? "id";
   if (!fields.some((f) => f.name === key)) throw new Error(`${name} has no key field ${key}`);
-  // A search's x-from: the resources whose changes can change what it matches. null: no search.
   const searchParameter = parametersOf(get).find((p) => p.name === "search");
   const search = searchParameter
     ? JSON.stringify({ from: searchParameter.schema?.["x-from"] ?? [] })
@@ -374,8 +359,6 @@ for (const [path, name] of Object.entries(names.resources)) {
 }
 const rowObjects = new Set(objects);
 
-// The event stream's messages (x-events on GET /v1/events): each type's schema,
-// and the resource or events option that carries it.
 const events = [];
 for (const [type, entry] of Object.entries(api.paths["/v1/events"].get["x-events"] ?? {})) {
   const schema = entry.schema.split("/").pop();
@@ -385,7 +368,6 @@ for (const [type, entry] of Object.entries(api.paths["/v1/events"].get["x-events
   if (entry.option) parts.push(`option: ${JSON.stringify(entry.option)}`);
   events.push(`  ${JSON.stringify(type)}: { ${parts.join(", ")} },`);
 }
-// Every error's body (the operations' default answer).
 objects.add("ErrorBody");
 
 const operations = [];
@@ -413,9 +395,8 @@ for (const [name, operation] of Object.entries(names.operations)) {
   );
 }
 
-// Objects can name further objects; generate until none is new.
 const tables = [];
-const elements = []; // each row object with its select-only parts, for narrow()
+const elements = [];
 const done = new Set();
 for (
   let pending = [...objects];

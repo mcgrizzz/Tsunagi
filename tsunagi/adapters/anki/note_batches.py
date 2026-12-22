@@ -1,5 +1,3 @@
-"""Native note batches: shared setup, independent validation, one undo step."""
-
 from typing import Any, Dict, List, Optional, Tuple
 
 from anki.collection import Collection, OpChanges
@@ -38,7 +36,6 @@ from .notes import (
 
 
 def submit_create_notes(candidates, *, on_success, on_failure, **options):
-    """Queue a keyed batch so its result can be recorded even after a request timeout."""
     from ..ops import collection_op_run_async
 
     collection_op_run_async(
@@ -60,15 +57,9 @@ def create_notes(
     attachments: Optional[Dict[int, List[Attachment]]] = None,
     attachment_errors: Optional[Dict[int, Tuple[str, AttachmentRef]]] = None,
 ) -> NoteCreateResponse:
-    """attachments/attachment_errors: by input index, fetched before this
-    operation (downloads stay outside it). A note's files are stored only once
-    the note has passed its checks, so a rejected note leaves no files.
-    include_duplicate_ids: look up the notes each duplicate matches, as the
-    check does; off by default, as it costs a search per duplicate."""
     attachments, attachment_errors = attachments or {}, attachment_errors or {}
     created: List[NoteCreated] = []
     failed: List[NoteCreateFailure] = []
-    # These lookups live only inside this serialized collection operation.
     models, decks = {}, {}
     target = None
     changes = OpChanges()
@@ -89,8 +80,6 @@ def create_notes(
             deck_key = (req.deck_id, req.deck_name)
             if deck_key not in decks:
                 decks[deck_key] = _resolve_deck_id(col, req)
-            # Validate immediately before adding: earlier successes in this
-            # batch must participate in duplicate checks too.
             note = _prepare_note(
                 col,
                 req,
@@ -123,8 +112,6 @@ def create_notes(
             continue
 
         if target is None:
-            # Anchor to the first successful write, so all-invalid/empty
-            # requests do not create an empty undo entry.
             target = col.undo_status().last_step
             changes = step
         else:
@@ -146,8 +133,6 @@ def create_notes(
         changes,
         event_changes=lambda: {
             "notes": {"created": [note.id for note in created]},
-            # The operation runner evaluates this only for active change listeners.
-            # Card IDs are event details, not work every batch response must pay for.
             "cards": {
                 "created": [
                     cid
@@ -164,9 +149,6 @@ def create_notes(
 def _matches(
     col: Collection, req: NoteUpsert, note: Any, nt: Dict[str, Any], deck_id: int
 ) -> List[int]:
-    """Existing notes this item identifies. Default: Anki's duplicate check
-    (first field, HTML ignored) with the request's duplicate scope; with
-    match.field, that field's exact content (case-insensitive) in the note type."""
     from anki.collection import SearchNode
 
     name = req.match.field
@@ -193,14 +175,12 @@ def _merge(existing: str, new: str, rule: str, separator: str) -> str:
         return new
     if rule == "replace_if_empty":
         return existing or new
-    # append: skip a value already there, so repeating an upsert adds nothing
     if not existing or new == existing:
         return new if not existing else existing
     return existing if new in existing.split(separator) else existing + separator + new
 
 
 def _merge_into(target: Any, req: NoteUpsert) -> Tuple[List[str], bool]:
-    """Apply on_match to the existing note in memory; (fields changed, tags changed)."""
     rules, sent = req.on_match.fields, _fields_to_map(req.fields)
     unknown = sorted(set(sent) - set(target.keys()))
     if unknown:
@@ -224,8 +204,6 @@ def _merge_into(target: Any, req: NoteUpsert) -> Tuple[List[str], bool]:
 def upsert_notes(
     col: Collection, candidates: List[NoteUpsert], *, include_cards: bool = False
 ) -> NoteUpsertResponse:
-    """Create each note, or merge it into the one existing note it matches.
-    Successful writes form one undo step, as in create_notes."""
     out = NoteUpsertResponse()
     models, decks = {}, {}
     target_step, changes = None, OpChanges()

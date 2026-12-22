@@ -1,5 +1,3 @@
-"""Check Scalar's real browser console against generated OpenAPI and fake data."""
-
 import argparse
 import json
 import os
@@ -156,7 +154,6 @@ def main():
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
             assert not errors, errors
 
-            # A blocked CDN leaves working reference links instead of a blank page.
             fallback = browser.new_page()
             fallback.route(module["SCALAR_SCRIPT_URL"], lambda route: route.abort())
             fallback.goto(origin)

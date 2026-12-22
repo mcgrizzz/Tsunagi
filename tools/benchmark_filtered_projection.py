@@ -92,7 +92,6 @@ def measure(size, repeats):
                                 _rendered.append(int(card.id))
                                 return _original(card, *args, **kwargs)
 
-                            # Instrument a separate request, outside the timed samples.
                             with patch.object(Card, "question", question):
                                 assert request() == reference
                             required = (

@@ -1,5 +1,3 @@
-"""The single-field shortcut in _finish matches the general projection path."""
-
 from __future__ import annotations
 
 import time

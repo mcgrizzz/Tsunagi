@@ -1,4 +1,3 @@
-// docs/capabilities.md's example, compiled by `npm test` (test/readme.test.mjs keeps them the same).
 import { Tsunagi, type AccessSnapshot } from "../src/index.js";
 
 declare const anki: Tsunagi;

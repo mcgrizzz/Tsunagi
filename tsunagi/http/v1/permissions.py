@@ -1,11 +1,3 @@
-"""
-Access requests: a website or a program asks, Anki shows you
-who it is, you choose a role, and if you allow it, it becomes an app in Apps &
-keys and gets its key in the answer. Reachable without a key and from a
-website not yet allowed (http/middleware.py). AnkiConnect's requestPermission
-is separate: it never gives a key (http/compat/ankiconnect.py).
-"""
-
 from typing import Optional
 
 from fastapi import APIRouter, Body, Request

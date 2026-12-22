@@ -1,10 +1,3 @@
-"""
-Route-factory tests over an in-memory fake resource - no Anki involved.
-
-Exercises the whole HTTP pipeline: planner, where-DSL, select projection,
-keyset pagination, mutations, and subresource CRUD.
-"""
-
 import copy
 
 import pytest
@@ -188,15 +181,10 @@ class TestQueries:
         assert [r["id"] for r in body["items"]] == [2]
 
     def test_index_prefilter_is_a_superset(self, client):
-        # coerce drops "abc" from the index prefilter, which only ever
-        # NARROWS the prefetch - the dropped value could match no row, and
-        # the full where predicate still runs on what came back.
         body = client.get("/v1/things", params={"where": 'id in [1, "abc"]'}).json()
         assert [r["id"] for r in body["items"]] == [1]
 
     def test_index_clause_with_no_usable_values_falls_through(self, client):
-        # Every value uncoercible -> the index tier declines; the fallback
-        # tier's post-filter reports the honest empty result, not an error.
         resp = client.get("/v1/things", params={"where": 'id in ["abc"]'})
         assert resp.status_code == 200
         assert resp.json()["items"] == []
@@ -245,8 +233,6 @@ class TestQueries:
         assert resp.status_code == 400
 
     def test_nested_where_with_columns_covered_select(self, client):
-        # The {id,name} columns rows lack "fields", so filtering them would return []
-        # despite matches.
         body = client.get(
             "/v1/things",
             params={
@@ -258,8 +244,6 @@ class TestQueries:
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_row_without_id_is_400_not_500(self, store, client):
-        # HTTPException(400) from make_id_getter must not be swallowed into a 500 by the
-        # generic handler.
         store.rows.append({"name": "orphan"})
         resp = client.get("/v1/things")
         assert resp.status_code == 400
@@ -301,12 +285,9 @@ class TestQueries:
 
 
 class TestSearchParam:
-    """The search tier over the HTTP surface, incl. GET/POST parity."""
-
     @pytest.fixture()
     def search_client(self, store):
         def find_ids(query):
-            # Trivial stand-in for Anki search: "type0" -> the type==0 rows
             rows = store.rows if query != "type0" else [r for r in store.rows if r["type"] == 0]
             return [r["id"] for r in rows]
 
@@ -334,15 +315,12 @@ class TestSearchParam:
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_search_is_a_prefilter_where_still_applies(self, search_client):
-        # search enumerates candidate ids (a superset); the full where
-        # predicate then runs on every hydrated row.
         body = search_client.get(
             "/v1/things", params=[("search", "type0"), ("where", "id==3")]
         ).json()
         assert [r["id"] for r in body["items"]] == [3]
 
     def test_bare_list_uses_scan(self, search_client):
-        # No fetch_all on these caps: a plain GET still works via the scan tier
         body = search_client.get("/v1/things").json()
         assert [r["id"] for r in body["items"]] == [1, 2, 3]
 
@@ -357,14 +335,10 @@ class TestSearchParam:
         assert get_body["items"] == post_body["items"]
 
     def test_unsupported_search_is_400(self, client):
-        # `client` fixture has no SearchSpec
         assert client.get("/v1/things", params={"search": "x"}).status_code == 400
 
     @pytest.mark.parametrize("method", ["GET", "POST"])
     def test_unfiltered_page_hydrates_in_bounded_chunks(self, method):
-        # Hydration runs inside an op with a wall-clock timeout, so a big page
-        # must not be fetched in one call - each slice needs its own budget.
-        # The page itself must still come back whole and in order.
         rows = [{"id": i, "name": f"r{i}"} for i in range(1, 6002)]
         chunks = []
 
@@ -403,9 +377,6 @@ class TestSearchParam:
         assert len(chunks) > 1 and max(chunks) <= HYDRATE_CHUNK
 
     def test_filter_scans_past_non_matching_rows(self, search_client):
-        # Filtering can't be pushed into the backend search, so a naive "hydrate one
-        # page then filter" would return an empty page when the first `limit` ids don't
-        # match. The scan must keep going.
         body = search_client.get(
             "/v1/things", params={"limit": 1, "where": 'name=="Basic (typed)"'}
         ).json()
@@ -416,9 +387,6 @@ class TestSearchParam:
         assert [r["id"] for r in body["items"]] == [1, 3]
 
     def test_a_match_anywhere_is_always_returned(self, search_client, store):
-        # Hard guarantee: if a matching row exists ANYWHERE, it comes back -
-        # no partial scans, no client-side retry loops. Bury the match far
-        # past any batch boundary.
         for i in range(4, 400):
             store.rows.append({"id": i, "name": f"filler{i}", "type": 9, "fields": []})
         store.rows.append({"id": 9999, "name": "needle", "type": 7, "fields": []})
@@ -458,8 +426,6 @@ class TestSearchParam:
 
 
 class TestAvailabilityErrors:
-    """Anki busy or the collection closed surfaces as 503, not 500."""
-
     def _client(self, caps):
         app = FastAPI()
         register_exception_handlers(app)
@@ -563,11 +529,6 @@ class TestSubresources:
 
 
 class TestKeysetScan:
-    """
-    The scan tier with SearchSpec.page_ids: identical pages and cursors to
-    the materialized path, but the full id list is never enumerated.
-    """
-
     @pytest.fixture()
     def keyset(self, store):
         calls = {"find_ids": 0, "page_ids": 0}
@@ -647,7 +608,7 @@ class TestKeysetScan:
             if cursor is None:
                 break
         assert seen == [1, 3]
-        assert calls["find_ids"] == 0  # where-filtering rides keyset too
+        assert calls["find_ids"] == 0
 
     def test_match_far_past_batch_boundaries(self, keyset, store):
         for i in range(4, 400):
@@ -666,8 +627,6 @@ class TestKeysetScan:
 
 class TestIdIndexPaging:
     def test_id_list_hydrates_a_page_not_everything(self):
-        # The id values ARE row keys, so `where=id in [600 ids]&limit=5` pages like a
-        # scan instead of hydrating all 600 rows.
         rows = [{"id": i, "name": f"r{i}", "type": 0, "fields": []} for i in range(1, 601)]
         hydrated = []
 
@@ -697,7 +656,7 @@ class TestIdIndexPaging:
 
         p1 = client.get("/v1/things", params={"where": f"id in [{id_list}]", "limit": 5}).json()
         assert [r["id"] for r in p1["items"]] == [1, 2, 3, 4, 5]
-        assert sum(hydrated) < 600  # nowhere near full materialization
+        assert sum(hydrated) < 600
 
         hydrated.clear()
         p2 = client.get(
@@ -709,9 +668,6 @@ class TestIdIndexPaging:
 
 
 class TestTwoPhaseHydrate:
-    """A where-only scan builds expensive fields for the PAGE, not for every
-    row the filter rejects."""
-
     def _app(self, rows, expensive_builds):
         def find_ids(query):
             return [r["id"] for r in rows]
@@ -724,7 +680,7 @@ class TestTwoPhaseHydrate:
                     continue
                 row = {"id": r["id"], "type": r["type"], "name": r["name"]}
                 if wants is None or "question" in wants:
-                    expensive_builds.append(r["id"])  # the costly derived field
+                    expensive_builds.append(r["id"])
                     row["question"] = f"Q{r['id']}"
                 out.append(row)
             return out
@@ -752,9 +708,7 @@ class TestTwoPhaseHydrate:
         builds = []
         client = self._app(rows, builds)
         body = client.get("/v1/things", params={"where": "type==7"}).json()
-        # Full rows on the wire (the caller sent no select)...
         assert [(r["id"], r["question"]) for r in body["items"]] == [(150, "Q150"), (290, "Q290")]
-        # ...but the expensive field was built only for the survivors.
         assert sorted(builds) == [150, 290]
 
     def test_select_path_stays_single_phase(self):
@@ -765,7 +719,7 @@ class TestTwoPhaseHydrate:
             "/v1/things", params={"where": "type==0", "select": "id,name", "shape": "object"}
         ).json()
         assert len(body["items"]) == 50
-        assert builds == []  # narrow wants from select, no rehydrate
+        assert builds == []
 
     def test_completeness_survives_two_phase(self):
         rows = [{"id": i, "type": 0, "name": f"r{i}"} for i in range(1, 400)]

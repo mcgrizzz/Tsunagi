@@ -1,10 +1,3 @@
-"""Card rows are built without per-row validation; this keeps them on the schema.
-
-The adapter names each card's values itself. If a future Anki or a schema edit
-makes those rows drift from CardInfo, this fails in CI instead of a client
-receiving a different shape.
-"""
-
 from tsunagi.shared.schemas.cards import CardInfo
 
 
@@ -37,7 +30,6 @@ def test_rows_match_card_schema(client, col, answer_cards):
         assert list(row) == list(CardInfo.__fields__), row
         assert CardInfo.parse_obj(row).dict() == row
         live = col.get_card(row["id"])
-        # Distinct sources for each position: values map to the right names.
         assert (
             row["note_id"],
             row["deck_id"],
@@ -81,8 +73,6 @@ def test_rows_match_card_schema(client, col, answer_cards):
 
 
 def test_name_columns_match_the_card_objects(client, col):
-    """deck_name and note_type_name selected alone come from SQL (cards.did,
-    notes.mid); they must say what the card and note objects say."""
     col.decks.id("Kanji::Words")
     client.post(
         "/v1/notes",
@@ -107,7 +97,6 @@ def test_name_columns_match_the_card_objects(client, col):
             "note_type_name": card.note().note_type()["name"],
         }
     assert {r["deck_name"] for r in cards} == {"Kanji::Words", "Default"}
-    # The full row (the object reader) agrees.
     full = {
         r["id"]: r for r in client.get("/v1/cards", params={"search": "deck:*"}).json()["items"]
     }

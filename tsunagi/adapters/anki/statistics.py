@@ -1,13 +1,3 @@
-"""
-Statistics as Anki's Statistics screen counts them. The review days come
-from its own graphs data (the backend call the screen makes); today's counts
-and the streak are read from the revlog with the same rules, since
-building every graph for them took ~90 ms on 283k reviews. The tests compare
-the two on every CI Anki (test_statistics.py), so a change in Anki's rules or
-tables fails there. `search` keeps the reviews of the cards it finds; the
-empty search is the whole collection.
-"""
-
 import time
 from typing import Any, Dict, List, Optional, Set
 
@@ -18,7 +8,6 @@ from .reviews import _find_cards, _in_clause
 
 
 def _total(counts: Any) -> int:
-    """One day's answers (or milliseconds), every kind together."""
     return counts.learn + counts.relearn + counts.young + counts.mature + counts.filtered
 
 
@@ -49,7 +38,6 @@ def _scope(col: Collection, search: str) -> Optional[str]:
 
 
 def _streak(studied: Set[int]) -> int:
-    """Days in a row with reviews up to today; while today has none yet, up to yesterday."""
     day = 0 if 0 in studied else -1
     streak = 0
     while day in studied:
@@ -63,7 +51,6 @@ def today_statistics(col: Collection, search: str) -> Dict[str, Any]:
     counts, studied = (0,) * 9, set()
     if scope is not None:
         cutoff = col.sched.day_cutoff
-        # Today: answers from the day's start on (today.rs).
         counts = col.db.first(
             f"select count(), sum(time), sum(ease > 1), sum(type = 0), sum(type = 1), sum(type = 2),"
             f" sum(type = 3), sum({_MATURE}), sum({_MATURE} and ease > 1)"
@@ -95,7 +82,6 @@ def today_statistics(col: Collection, search: str) -> Dict[str, Any]:
 
 
 def _date(col: Collection, offset: int) -> str:
-    """Day `offset` (0 today, -1 yesterday) as the date it started."""
     start = col.sched.day_cutoff - 86400 + offset * 86400
     return time.strftime("%Y-%m-%d", time.localtime(start))
 
@@ -104,7 +90,6 @@ def _date(col: Collection, offset: int) -> str:
 def review_days(
     col: Collection, search: str, wants: Optional[Set[str]] = None
 ) -> List[Dict[str, Any]]:
-    """One row per Anki day with reviews, for GET /v1/review-days."""
     reviews = _graphs(col, search).reviews
     return [
         {

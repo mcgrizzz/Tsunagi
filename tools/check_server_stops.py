@@ -38,7 +38,6 @@ def check(app, shots, base):
             return s.connect_ex(("127.0.0.1", 7777)) == 0
 
     def waiting_request():
-        """A read sent while Anki's main thread is busy, so it waits on it."""
         until(app, bound, 30, "the server never took its port")
         box = []
         thread = threading.Thread(target=get, args=(app_module().server_url() + "/v1/decks", box))
@@ -91,9 +90,7 @@ def check(app, shots, base):
 
     app_module().start_server(aqt.mw)
     thread, box = waiting_request()
-    took = timed(
-        lambda: app_module().stop_server("profile_closed")
-    )  # what closing the profile does
+    took = timed(lambda: app_module().stop_server("profile_closed"))
     until(app, lambda: not thread.is_alive(), 30)
     assert box == [503], f"the waiting request got {box}"
     assert took < 2, f"closing the profile waited {took:.1f} s for the server"

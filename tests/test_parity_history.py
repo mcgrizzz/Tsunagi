@@ -1,5 +1,3 @@
-"""Behavioral regressions selected from SourceHut history through de6e6e1b."""
-
 import base64
 from pathlib import Path
 
@@ -50,7 +48,6 @@ def test_suspend_undocumented_reverse_switch(client, col, history_note):
 
 
 def test_notes_info_query_precedence_and_large_id_list(client, col, history_note):
-    # e5e6d25 introduced query; 6ae3d59/cf4c902/fcd67b2 batched ID lookups.
     queried = rpc(client, "notesInfo", notes=[-1], query=f"nid:{history_note.id}")
     assert queried["error"] is None
     row = queried["result"][0]
@@ -60,7 +57,6 @@ def test_notes_info_query_precedence_and_large_id_list(client, col, history_note
     requested = [history_note.id] * 1001 + [-1]
     listed = rpc(client, "notesInfo", notes=requested)
     assert listed["error"] is None
-    # Upstream's SQL batches each append the note's cards once.
     batched_row = dict(row, cards=row["cards"] * 2)
     assert listed["result"] == [batched_row] * 1001 + [{}]
 

@@ -1,14 +1,6 @@
 """
-FSRS computations: optimize/evaluate parameters, and the simulator.
-
-Optimization and evaluation walk the whole review history and can far outlive
-op_timeout_seconds, so they are the API's first async jobs: the submit routes
-answer 202 with a job id, GET /v1/jobs/{id} polls status/progress/result, and
-POST /v1/jobs/{id}:abort cancels through Anki's own abort flag. One job runs
-at a time - Anki's progress and abort are global to the backend, so pretending
-to queue more would be dishonest (a second submit gets a 409).
-
-The simulator verbs finish in well under a second, so they stay synchronous.
+One job runs at a time - Anki's progress and abort are global to the backend,
+so pretending to queue more would be dishonest (a second submit gets a 409).
 """
 
 import time
@@ -103,7 +95,6 @@ def evaluate_params(body: EvaluateParamsRequest = Body(...)) -> JobSubmitted:
 
 
 def _abortable(kind: str) -> bool:
-    """Only FSRS computations use Anki's abort flag and progress."""
     return kind not in ("import_package", "sync") and not kind.startswith("addon:")
 
 
@@ -130,8 +121,6 @@ def get_job(job_id: str) -> JobInfo:
     if snap["status"] == "running" and _abortable(snap["kind"]):
         # The backend's abort flag is one-shot AND cleared when a computation
         # starts, so a single :abort can lose a race with the op's startup.
-        # While an abort is pending, every poll re-raises the flag - the
-        # client is polling to see the abort land anyway.
         if jobs.abort_requested(job_id):
             f.request_abort()
         progress = f.read_progress()

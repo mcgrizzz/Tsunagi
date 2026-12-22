@@ -1,8 +1,3 @@
-"""
-API sync through Anki's sync path without its dialogs, against stand-ins for AnkiWeb, the GUI
-hooks and Anki's task manager.
-"""
-
 import threading
 import time
 from concurrent.futures import Future
@@ -28,8 +23,8 @@ def output(required=0):
 class AnkiWeb:
     def __init__(self):
         self.calls = []
-        self.status = 0  # SyncStatus.required before syncing
-        self.result = output()  # what sync_collection returns
+        self.status = 0
+        self.result = output()
         self.error = None
         self.delay = 0.0
         self.auth = object()
@@ -75,7 +70,6 @@ def web(col, monkeypatch):
         raising=False,
     )
     monkeypatch.setattr(mw, "reset", lambda: fake.calls.append("reset"), raising=False)
-    # The screen Anki shows: redrawn at once, not left dimmed until focus.
     screen = SimpleNamespace(refresh_if_needed=lambda: fake.calls.append("redraw"))
     for name, value in (
         ("state", "deckBrowser"),
@@ -116,8 +110,6 @@ def test_sync_runs_like_ankis_sync_button(client, web):
     resp = client.post("/v1/collection:sync")
     assert resp.status_code == 200, resp.text
     assert resp.json()["status"] == 0
-    # Hooks around the sync (so FSRS Helper and others react), then Anki's
-    # own follow-up: host number, refresh, media.
     assert web.calls == [
         "will_start",
         "status",
@@ -136,11 +128,11 @@ def test_full_sync_is_refused_before_anything_changes(client, web):
     resp = client.post("/v1/collection:sync")
     assert resp.status_code == 409 and "Click Sync in Anki" in resp.json()["detail"]
     assert ("sync", True) not in web.calls
-    assert web.calls[-4:] == ["did_finish", "reset", "redraw", "undim"]  # hooks balanced; no media
+    assert web.calls[-4:] == ["did_finish", "reset", "redraw", "undim"]
 
 
 def test_full_sync_reported_by_the_sync_itself_is_409(client, web):
-    web.result = output(required=4)  # FULL_UPLOAD
+    web.result = output(required=4)
     assert client.post("/v1/collection:sync").status_code == 409
 
 
@@ -170,7 +162,7 @@ def test_a_slow_sync_becomes_a_job(client, web, monkeypatch):
     resp = client.post("/v1/collection:sync")
     assert resp.status_code == 202
     job = resp.headers["location"]
-    assert client.post(job + ":abort").status_code == 409  # not abortable
+    assert client.post(job + ":abort").status_code == 409
     deadline = time.monotonic() + 5
     while client.get(job).json()["status"] == "running" and time.monotonic() < deadline:
         time.sleep(0.02)
@@ -187,7 +179,6 @@ def test_ankiconnect_sync_waits_for_the_end(client, web, monkeypatch):
 
 
 def test_a_keyed_retry_syncs_once(client, web):
-    # A keyed retry gets the same job, so AnkiWeb is asked once.
     from tsunagi.adapters import idempotency
 
     idempotency._journals.reset()

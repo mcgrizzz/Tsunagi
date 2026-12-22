@@ -48,7 +48,6 @@ class TestLifecycle:
     def test_unknown_id(self, store):
         assert store.get("nope") is None
         assert store.snapshot("nope") is None
-        # Terminal-state writes on unknown ids are silently ignored.
         store.finish("nope", {})
         store.fail("nope", "x")
         store.mark_abort_requested("nope")
@@ -59,7 +58,6 @@ class TestLifecycle:
         assert store.abort_requested(job.id) is False
         store.mark_abort_requested(job.id)
         assert store.abort_requested(job.id) is True
-        # Intent is internal bookkeeping - not part of the wire snapshot.
         assert "abort_requested" not in store.snapshot(job.id)
 
 
@@ -84,7 +82,6 @@ class TestSingleSlot:
         ):
             job = store.create("compute_params")
             end(job.id)
-            # No raise: the slot is free again.
         assert store.create("compute_params")
 
 
@@ -96,6 +93,5 @@ class TestEviction:
             store.finish(job.id, {})
             seen.append(job.id)
         assert len(store._jobs) == MAX_JOBS
-        # Newest survive; the overflow was trimmed from the oldest end.
         assert store.get(seen[-1]) is not None
         assert store.get(seen[0]) is None

@@ -1,6 +1,3 @@
-"""Workarounds for Anki behaviour that slows requests down. Each returns its undo,
-which the add-on's teardown runs, so a reload leaves nothing behind."""
-
 from __future__ import annotations
 
 import sys
@@ -8,12 +5,11 @@ from typing import Any, Callable
 
 
 def unseen(mw: Any) -> bool:
-    """Whether Anki's main window can't be what the user is looking at: it is
-    minimized, or on Windows another window has the foreground. Qt's own focus
-    can't tell: it keeps the focus it gave the window at start until Windows
-    deactivates the window, which never happens if it never had the foreground.
-    Windows is asked only on Qt's native Windows platform: elsewhere (offscreen,
-    as in the checks) the window id is no window handle."""
+    """
+    Qt's own focus can't tell: it keeps the focus it gave the window at start until Windows
+    deactivates the window, which never happens if it never had the foreground. Elsewhere than on
+    Qt's native Windows platform (offscreen, as in the checks) the window id is no window handle.
+    """
     from aqt.qt import QGuiApplication
 
     if sys.platform == "win32" and QGuiApplication.platformName() == "windows":
@@ -29,22 +25,17 @@ def unseen(mw: Any) -> bool:
 
 
 def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
-    """Don't redraw Anki's screen after every change while nobody looks at it.
-
-    After each change, Anki redraws its current screen (the deck list) when its
-    main window has the keyboard focus (`AnkiQt.on_operation_did_execute`:
-    `current_window() == self`); otherwise it marks the screen out of date and
-    redraws it on focus. Qt keeps the focus it gives the window at start until
-    Windows deactivates it, so an Anki that started in the background (at
-    login, or from a shortcut set to Run: Minimized, which Anki opens maximized
-    behind the other windows) or was minimized straight after start counts as
-    focused, and every write pays for a redraw: the mining benchmark took
-    589-633 ms that way against 295. While the window is unseen
-    (`unseen`), the screen is only marked out of date; once it is seen again,
-    Anki's own focus handler redraws what is. Qt may not report that (it
-    believes the window had the focus all along), so while a redraw is owed, a
-    timer looks every half second, besides the window-state change. The
-    `defer_unseen_redraws` setting (on by default, read live) turns it off."""
+    """
+    After each change, Anki redraws its current screen (the deck list) when its main window has the
+    keyboard focus (`AnkiQt.on_operation_did_execute`: `current_window() == self`); otherwise it
+    marks the screen out of date and redraws it on focus. Qt keeps the focus it gives the window at
+    start until Windows deactivates it, so an Anki that started in the background (at login, or
+    from a shortcut set to Run: Minimized, which Anki opens maximized behind the other windows) or
+    was minimized straight after start counts as focused. While the
+    window is unseen, the screen is only marked out of date; once it is seen again, Anki's own focus
+    handler redraws what is. Qt may not report that (it believes the window had the focus all
+    along).
+    """
     import aqt.main
     from aqt.qt import QEvent, QObject, QTimer
 
@@ -57,7 +48,7 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
         from .settings import settings
 
         if window is mw and settings.get("defer_unseen_redraws", True) and unseen(mw):
-            owed.start()  # a redraw is owed once the window is seen again
+            owed.start()
             return None
         return window
 
@@ -91,18 +82,15 @@ def redraw_only_when_seen(mw: Any) -> Callable[[], None]:
 
 
 def free_progress_timers(mw: Any) -> Callable[[], None]:
-    """Let Anki's progress timers go with their operation.
-
-    For each operation run with progress (every `CollectionOp`, so every Tsunagi
-    write), `ProgressManager.start()` makes two timers as children of the main
-    window, and neither `finish()` nor `_on_show_timer()` deletes them, so they
-    stay until Anki closes: 51 children grew to 49,364 in 75 minutes of writes
-    (Anki 26.11; the same code in 26.8 to 26.12b1). Moved onto the operation's
-    progress window, they are deleted with it: Anki deletes that window
-    (`deleteLater()`) once the operation is done, after it has stopped the
-    timers, and whether or not the window was shown. Only when that window
-    belongs to the main window: one belonging to a dialog that closes first
-    would take the timers with it before Anki stops them."""
+    """
+    For each operation run with progress (every `CollectionOp`, so every Tsunagi write),
+    `ProgressManager.start()` makes two timers as children of the main window, and neither
+    `finish()` nor `_on_show_timer()` deletes them, so they stay until Anki closes (Anki 26.11; the
+    same code in 26.8 to 26.12b1). Anki deletes the operation's progress window (`deleteLater()`)
+    once the operation is done, after it has stopped the timers, and whether or not the window was
+    shown. One belonging to a dialog that closes first would take the timers with it before Anki
+    stops them.
+    """
     from aqt.qt import QTimer
 
     progress = mw.progress
@@ -121,6 +109,6 @@ def free_progress_timers(mw: Any) -> Callable[[], None]:
 
     def undo() -> None:
         if progress.__dict__.get("start") is start:
-            del progress.start  # back to the class's own
+            del progress.start
 
     return undo

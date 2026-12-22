@@ -4,20 +4,15 @@ import type { DraftProtocol } from "./protocol.js";
 import { Subscription } from "./subscription.js";
 import type { RequestOptions } from "./types.js";
 
-/**
- * access() kept current by the event connection (packages/spec/behavior.md,
- * Access): the last snapshot is returned without a request while nothing has
- * made it stale.
- */
 export class AccessCache {
   private snapshot: AccessSnapshot | null = null;
   private current = false;
-  private generation = 0; // counts invalidations
+  private generation = 0;
   private fetching: Promise<AccessSnapshot> | null = null;
   private leave: (() => void) | null = null;
-  private connected: Promise<void> | null = null; // the first ready (or drop) after joining
-  private reconnected = false; // a ready after a drop is a change; the first one isn't
-  private firstFailure: { error: unknown } | null = null; // the first try failed, before any ready
+  private connected: Promise<void> | null = null;
+  private reconnected = false;
+  private firstFailure: { error: unknown } | null = null;
   private key: { value: string | undefined } | null = null;
   private readonly watchers = new Set<{
     listener: (access: AccessSnapshot) => void;
@@ -57,19 +52,17 @@ export class AccessCache {
       this.release();
     });
     await this.join();
-    if (this.firstFailure) subscription.end(this.firstFailure.error); // never connected: don't wait forever
-    if (!subscription.active) await subscription.done; // rejects with the error that ended it
+    if (this.firstFailure) subscription.end(this.firstFailure.error);
+    if (!subscription.active) await subscription.done;
     return subscription;
   }
 
-  /** A 401 or 403 answer to any request. */
   invalidate(): void {
     this.generation++;
     this.current = false;
     this.fetching = null;
   }
 
-  /** The client closed: every watcher ends without an error. */
   close(): void {
     for (const { subscription } of [...this.watchers]) subscription.end();
     this.leave?.();
@@ -103,7 +96,6 @@ export class AccessCache {
     return this.connected;
   }
 
-  /** Leave the connection when nothing here uses it: access() keeps it while caching. */
   private release(): void {
     if (!this.keep && !this.watchers.size) {
       this.leave?.();
@@ -125,9 +117,7 @@ export class AccessCache {
           for (const { listener, subscription } of [...this.watchers])
             if (subscription.active) listener(access);
         },
-        () => {
-          /* the next access() fetches */
-        },
+        () => {},
       );
     }
   }

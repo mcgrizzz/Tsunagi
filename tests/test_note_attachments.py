@@ -1,5 +1,3 @@
-"""Files sent with a note on POST /v1/notes and PATCH /v1/notes/{id} (audio, video, picture)."""
-
 import base64
 
 import pytest
@@ -67,7 +65,7 @@ def test_a_rejected_note_stores_none_of_its_files(client, col):
         2: "invalid_attachment",
         3: "invalid_note",
     }
-    assert col.media.have("neko.png") and col.media.have("ushi.mp4")  # no fields: stored only
+    assert col.media.have("neko.png") and col.media.have("ushi.mp4")
     assert not any(col.media.have(n) for n in ("dup.png", "tori.mp3", "sakana.mp3"))
 
 
@@ -85,7 +83,6 @@ def test_a_renamed_file_keeps_its_reference(client, col):
 
 
 def test_upsert_takes_no_attachments(client, col):
-    # Its body doesn't list them, so they are an unknown key like any other.
     response = client.post(
         "/v1/notes:upsert",
         json=note(
@@ -106,7 +103,7 @@ def test_created_notes_report_their_files_as_stored(client, col):
         ),
         note("猫"),
     ]
-    body[0]["fields"]["Back"] = '<img src="inu.png">'  # a reference the attachment doesn't list
+    body[0]["fields"]["Back"] = '<img src="inu.png">'
     created = client.post("/v1/notes", json=body).json()["created"]
     audio, picture = created[0]["files"]
     assert audio == {
@@ -117,7 +114,6 @@ def test_created_notes_report_their_files_as_stored(client, col):
     }
     assert picture["renamed"] and picture["requested_filename"] == "inu.png"
     assert picture["filename"] != "inu.png" and col.media.have(picture["filename"])
-    # Only listed fields follow a rename; the client fixes the others with the reported name.
     assert fields_of(col, created[0]["id"])["Back"] == '<img src="inu.png">'
     assert "files" not in created[1]
 
@@ -153,7 +149,6 @@ def test_patch_attaches_files_as_one_undo_step(client, col):
     }
     r = client.patch(f"/v1/notes/{nid}", json=body)
     assert r.status_code == 200, r.text
-    # Appended after `fields` is applied, audio first, as on creation.
     assert fields_of(col, nid) == {
         "Front": '犬<img src="inu.png">',
         "Back": 'dog[sound:inu.mp3]<img src="inu.png">',
@@ -189,7 +184,6 @@ def test_patch_follows_a_renamed_file(client, col):
             },
             "picture 1 (bad.png): 'data' is not valid base64",
         ),
-        # Named as they would be stored, not "(None)"
         ({"audio": {"path": "/nonexistent/missing.mp3"}}, "audio 0 (missing.mp3): no such file"),
         (
             {"audio": {"url": "http://127.0.0.1:1/inu.mp3?v=1"}},
@@ -216,12 +210,11 @@ def test_patch_skips_a_reference_the_field_has(client, col):
         "picture": {"data": b64(b"png"), "filename": "inu.png", "fields": ["Front"]},
     }
     client.patch(f"/v1/notes/{nid}", json={**body, "fields": {"Front": '<img src="inu.png">犬'}})
-    client.patch(f"/v1/notes/{nid}", json=body)  # a retry
+    client.patch(f"/v1/notes/{nid}", json=body)
     assert fields_of(col, nid) == {
         "Front": '<img src="inu.png">犬',
         "Back": "meaning[sound:inu.mp3]",
     }
-    # A file Anki renames is a different reference, so it is added.
     client.patch(
         f"/v1/notes/{nid}",
         json={"audio": {"data": b64(b"other"), "filename": "inu.mp3", "fields": ["Back"]}},
@@ -231,7 +224,6 @@ def test_patch_skips_a_reference_the_field_has(client, col):
 
 
 def test_same_named_files_each_keep_their_own_reference(client, col):
-    # A rename changes only its own file's reference, not every matching one.
     col.media.write_data("image.png", b"already here")
     body = note(
         "犬",
@@ -240,7 +232,7 @@ def test_same_named_files_each_keep_their_own_reference(client, col):
             {"data": b64(b"second"), "filename": "image.png", "fields": ["Back"]},
         ],
     )
-    body["fields"]["Back"] = 'mine:<img src="image.png">'  # the client means the existing file
+    body["fields"]["Back"] = 'mine:<img src="image.png">'
     created = client.post("/v1/notes", json=body).json()["created"][0]
     first, second = (f["filename"] for f in created["files"])
     assert len({first, second, "image.png"}) == 3
@@ -256,7 +248,7 @@ def test_a_note_anki_refuses_after_its_files_were_stored_leaves_them_unused(
     """As Anki leaves a pasted picture when Add Cards closes; Check Media finds them."""
     from anki.collection import Collection
 
-    class InvalidInput(Exception):  # an Anki client error, by name
+    class InvalidInput(Exception):
         pass
 
     def refuse(*args, **kwargs):

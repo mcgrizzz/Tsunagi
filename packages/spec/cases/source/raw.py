@@ -1,5 +1,3 @@
-"""Raw requests: every operation by its route, in wire names. Built into ../raw.json by build.py."""
-
 ok = lambda body, status=200: {"status": status, "body": body}
 m = lambda *args: {"method": "raw.request", "args": list(args)}
 
@@ -156,8 +154,6 @@ cases = [
 
 
 def learn_session(cases):
-    """A client that has seen no session reads GET /v1/health before its first
-    write (behavior.md, Resending): that exchange goes before the first keyed one."""
     for case in cases:
         exchanges = case.get("exchanges", [])
         first = next(

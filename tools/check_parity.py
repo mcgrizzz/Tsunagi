@@ -24,7 +24,6 @@ DOC = ROOT / "docs" / "ankiconnect_parity.md"
 DEFAULT_CLONE = Path.home() / "refs" / "anki-connect"
 
 ROW = re.compile(r"^\|\s*`([A-Za-z]+)`\s*\|\s*([A-Za-z0-9-]+)\s*\|")
-# The decorator sits on the line before the def, so pair them up.
 API = re.compile(r"@util\.api\(\)\s*\n\s*def\s+([A-Za-z_]+)\s*\(")
 
 

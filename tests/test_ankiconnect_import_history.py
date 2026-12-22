@@ -1,5 +1,3 @@
-"""Saved import history is separate from both prompt and add-on enabled state."""
-
 import importlib
 from datetime import datetime
 from types import SimpleNamespace
@@ -34,7 +32,6 @@ def test_startup_offer_opens_the_takeover_once(monkeypatch, offered, installed, 
     monkeypatch.setattr(settings_page, "open_settings", lambda mw, **kw: opened.append(kw))
     dialogs.offer_ankiconnect_import()
     assert opened == ([{"offer_takeover": True}] if opens else [])
-    # Remembered as soon as it is shown, whatever the answer.
     assert bool(saved and saved[-1]["ankiconnect_import_offered"]) == opens
 
 

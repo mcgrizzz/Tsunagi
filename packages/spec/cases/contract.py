@@ -1,9 +1,6 @@
-"""Offline checks for the shared client cases. The client still has to execute each example."""
-
 import re
 from contextlib import contextmanager
 
-# Each step starts with exactly one action. The other fields belong to that action.
 STEPS = {
     "call": "as listener",
     "retry": "as",
@@ -126,7 +123,6 @@ def check_argument(value, location):
         for index, item in enumerate(value):
             check_argument(item, f"{location}[{index}]")
     elif isinstance(value, dict):
-        # The runner interprets these markers only in single-key objects.
         if value.keys() == {"$steps"}:
             check_query_steps(value["$steps"], f"{location}.$steps")
         elif value.keys() == {"$bytes"}:
@@ -161,7 +157,6 @@ def check_call(call, routes, resources, scripted):
         raise ValueError("args must be a list")
     check_argument(args, "args")
     if call.get("method") == "raw.request":
-        # The older (method, path, options) form can target a newer server.
         if len(args) > 1 and isinstance(args[1], str):
             return args[0], args[1]
         if not args or not isinstance(args[0], str):
@@ -250,7 +245,6 @@ def check_case(case, routes, patterns, reads, resources):
                 if "text/event-stream" not in answer.get("content", {}):
                     raise ValueError(f"{route}: stream requires an event-stream response")
             covered.add(route)
-    # A raw request exercises the transport, not a client's named operation.
     return set() if raw else covered
 
 
@@ -291,7 +285,6 @@ def validate(suites, names, api):
     if missing := required - routes.keys():
         raise ValueError(f"names.json: missing from OpenAPI: {sorted(missing)}")
 
-    # Query resources support field selection. Plain lists have no select parameter.
     queries = {
         name
         for path, name in resources.items()

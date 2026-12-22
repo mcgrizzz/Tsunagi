@@ -34,8 +34,6 @@ class UndoResult(BaseModel):
 
 class BrowseRequest(RequestBody):
     query: Optional[str] = Field(None, description="Anki search to run in the Browser")
-    # Deliberately untyped: the shape is validated by hand so the error text
-    # matches AnkiConnect's, which a pydantic type error would pre-empt.
     reorder: Optional[Any] = Field(
         None, description='{"columnId": ..., "order": "ascending"|"descending"}'
     )
@@ -89,8 +87,7 @@ class AddCardsRequest(AddCardsNote, NoteFiles):
 class AddCardsResult(BaseModel):
     # The id the editor is holding, which is 0 for a prefilled note: nothing
     # has been added yet, and Anki does not assign an id until the user
-    # confirms the dialog. AnkiConnect returns the same 0 despite its docs
-    # promising "the note id of the note that was created".
+    # confirms the dialog.
     note_id: Optional[int] = None
     files: Optional[List[MediaStored]] = Field(
         None,

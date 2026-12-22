@@ -1,8 +1,3 @@
-"""
-Pure-layer tests for the settings dialog. tools/check_settings_dialog.py drives the page in real
-Anki.
-"""
-
 from pathlib import Path
 
 from tsunagi.adapters.config import DEFAULTS
@@ -23,12 +18,10 @@ HIDDEN_KEYS = {
     "gates",
     "ankiconnect_ignore_origins",
     "ignored_programs",
-    # edited by the settings page's own sections (settings_page.py)
     "apps",
     "no_key_local_role",
     "no_key_remote_role",
     "roles",
-    # approved on the settings page's Add-ons section
     "addon_enabled",
 }
 
@@ -42,14 +35,9 @@ class TestFieldSpec:
         assert HIDDEN_KEYS.isdisjoint({f.key for f in FIELDS})
 
     def test_form_plus_hidden_covers_the_whole_config(self):
-        # A new DEFAULTS key must be placed: either in the form or explicitly
-        # hidden. This fails until that decision is made.
         assert {f.key for f in FIELDS} | HIDDEN_KEYS == set(DEFAULTS)
 
     def test_restart_keys_match_config_md_contract(self):
-        # config.md: server-level keys are only read at server startup, so
-        # the dialog restarts the embedded server when one changes.
-        # op_timeout_seconds is read on each request (ops.op_timeout).
         assert RESTART_KEYS == {"enabled", "host", "port", "prefer_port", "log_level"}
 
 
@@ -59,7 +47,7 @@ class TestRoundTrip:
         new_cfg, restart = config_from_form(cfg, form_values_from_config(cfg))
         assert new_cfg == DEFAULTS
         assert restart is False
-        assert cfg == DEFAULTS  # input not mutated
+        assert cfg == DEFAULTS
 
     def test_restart_key_change_is_flagged(self):
         for key, value in (("port", 8765), ("enabled", False)):
@@ -110,7 +98,7 @@ class TestMediaMib:
 
     def test_untouched_non_mib_multiple_survives_exactly(self):
         cfg = dict(DEFAULTS)
-        cfg["media_max_bytes"] = 70000000  # not a whole MiB
+        cfg["media_max_bytes"] = 70000000
         new_cfg, _ = config_from_form(cfg, form_values_from_config(cfg))
         assert new_cfg["media_max_bytes"] == 70000000
 
@@ -138,7 +126,6 @@ class TestCors:
 
 class TestGates:
     def test_only_server_switches_remain(self):
-        # What callers may do is set by roles, not gates.
         assert {key for key, *_ in gate_rows(DEFAULTS)} == {"anki_page_scripts"}
 
     def test_unknown_gate_renders_and_round_trips(self):
@@ -146,13 +133,13 @@ class TestGates:
         cfg["gates"] = {**DEFAULTS["gates"], "future_gate": True}
         rows = gate_rows(cfg)
         row = next(r for r in rows if r[0] == "future_gate")
-        assert row[1] == "future_gate"  # raw key as label fallback
+        assert row[1] == "future_gate"
         assert row[3] is True
         new_cfg, _ = config_from_form(cfg, form_values_from_config(cfg))
         assert new_cfg["gates"]["future_gate"] is True
 
     def test_result_gates_dict_is_a_fresh_object(self):
-        cfg = dict(DEFAULTS)  # shallow: cfg["gates"] IS DEFAULTS["gates"]
+        cfg = dict(DEFAULTS)
         values = form_values_from_config(cfg)
         values["gates"] = {**values["gates"], "anki_page_scripts": True}
         new_cfg, _ = config_from_form(cfg, values)
@@ -181,7 +168,6 @@ class TestValidation:
         assert any("Host" in e for e in validate_values(values))
 
     def test_network_host_is_allowed_without_a_key(self):
-        # Other devices get No access without a key, so nothing to refuse.
         values = form_values_from_config(DEFAULTS)
         values["host"] = "0.0.0.0"
         assert validate_values(values) == []

@@ -1,8 +1,3 @@
-"""
-Schemas for the native FSRS surface. Native-only: AnkiConnect exposes no FSRS,
-so there are no wire-name aliases to carry.
-"""
-
 from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional

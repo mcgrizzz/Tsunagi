@@ -1,9 +1,3 @@
-"""AnkiConnect profile and collection actions.
-
-Profile actions share native adapters. Package actions use Anki's compatibility
-APIs to retain the installed version's import/export behavior and raw arguments.
-"""
-
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel

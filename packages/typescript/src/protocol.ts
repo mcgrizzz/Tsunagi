@@ -1,8 +1,3 @@
-/**
- * The HTTP contract: requests through the generated operations, bodies checked
- * against the server's schemas, answers decoded through the generated tables.
- * The friendly inputs (types.ts) map onto the wire bodies here.
- */
 import type { AccessSnapshot } from "./access.js";
 import { isArray } from "./array.js";
 import { decodeAs, deepFreeze, object, wireValue } from "./decode.js";
@@ -53,7 +48,6 @@ import type {
 
 export { object } from "./decode.js";
 export type Operation = keyof typeof operations;
-/** The capabilities report's name for an operation, e.g. `POST /v1/notes`. */
 export const operationName = (operation: Operation) =>
   `${operations[operation].method} ${operations[operation].path}`;
 
@@ -212,7 +206,6 @@ function encodeUpsert(input: NoteUpsert): NoteUpsertBody {
     ...(Object.keys(onMatch).length ? { on_match: onMatch } : {}),
   };
 }
-/** Add Cards prefilled: a note as create takes it, without duplicate options. */
 function encodeAddCards(input: OpenAddInput): Requests["guiAddCards"] {
   return {
     ...deckRef(input.deck),
@@ -225,14 +218,12 @@ function encodeAddCards(input: OpenAddInput): Requests["guiAddCards"] {
 export function encodeMedia(input: MediaInput): MediaUploadBody {
   return { filename: string(input.filename), ...source(input) };
 }
-/** Named values' wire codes, from the generated row description. */
 export const flagCode = (flag: unknown) => wireValue(resources.cards.fields.flag, flag) as number;
 export const ratingCode = (rating: unknown) => {
   if (rating === null) throw new TypeError("Unknown value: null");
   return wireValue(resources.reviews.fields.rating, rating) as number;
 };
 
-/** One result per submitted item, in input order; a missing or repeated index is a protocol error. */
 function items<T, F extends { index: number }>(
   count: number,
   lists: readonly (readonly { index: number; value: T }[])[],
@@ -264,17 +255,10 @@ interface Call<O extends Operation> {
 }
 
 export class DraftProtocol {
-  /** The client's event connection, for watches and listeners. */
   connection!: EventConnection;
-  /** The client's access(), kept current: listeners check their events option with it. */
   access!: () => Promise<AccessSnapshot>;
   constructor(readonly transport: Transport) {}
 
-  /**
-   * One operation, its answer decoded by status, then `then` applied to it.
-   * A write is keyed; an answer it can't use (a decoding error, a bad item
-   * report) leaves the outcome unknown, with the key.
-   */
   private async call<O extends Operation, T>(
     operation: O,
     { params = {}, query, body, options }: Call<O>,
@@ -428,7 +412,6 @@ export class DraftProtocol {
       ),
     );
   }
-  /** Opens a window in Anki; resolves once Anki shows it. */
   async openBrowser(query: string, options: WriteOptions): Promise<void> {
     await this.call("guiBrowse", { body: { query: string(query) }, options }, () => undefined);
   }
@@ -450,7 +433,6 @@ export class DraftProtocol {
     await this.call(screen, { body: deckRef(deck), options }, () => undefined);
   }
 
-  /** A verb on a set of rows: how many it changed. */
   verb<O extends "notesDelete" | Extract<Operation, `cards${string}`>>(
     operation: O,
     body: Requests[O],

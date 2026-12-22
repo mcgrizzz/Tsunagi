@@ -73,7 +73,6 @@ def run_worker(config):
 
             for _ in range(config["repeats"] + 1):
                 samples.append(request())
-            # GET/POST parity and instrumentation are outside the timed trials.
             request("POST")
             builds = []
 
@@ -90,7 +89,6 @@ def run_worker(config):
                 0 if control else len(config["notes"]) if config["variant"] == "baseline" else 1
             )
 
-            # The next identical request must see a saved edit immediately.
             note = col.get_note(expected[0])
             note.tags = ["outside"]
             col.update_note(note)

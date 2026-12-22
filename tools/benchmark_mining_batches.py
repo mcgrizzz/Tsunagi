@@ -54,8 +54,6 @@ MODEL = "Kiku"
 TAGS = ["yomine", "yomine::auto"]
 PREFIX = "tsunagi_bench_"
 RUN = format(time.time_ns(), "x")[-8:]
-# Every batch gets new names: deleted media sits in Anki's trash, and reusing
-# a name there could make Anki rename the new file.
 BATCH_IDS = itertools.count(1)
 TIMEOUT = 300
 SIZES = {"word_audio": 26 * 1024, "svg": 1024, "clip": 51 * 1024, "shot": 192 * 1024}
@@ -64,12 +62,9 @@ CHUNKS = (5, 10, 25)
 
 
 class Http:
-    """One new connection per request, like the other benchmarks; keeps every
-    request's time and body size, and the status and headers of errors."""
-
     def __init__(self, endpoint, api_key, idempotency=False):
         self.endpoint, self.api_key, self.idempotency = endpoint, api_key, idempotency
-        self.log = []  # (label, ms, request_bytes, status)
+        self.log = []
         self.keys = itertools.count(1)
         self.connect_retries = 0
 
@@ -87,8 +82,6 @@ class Http:
         lines += [f"{k}: {v}" for k, v in (headers or {}).items()]
         started = time.perf_counter()
         for attempt in range(4):
-            # A connection that never opened sent nothing, so trying again is
-            # safe; each retry is counted in the report.
             try:
                 reader, writer = await asyncio.open_connection(
                     self.endpoint.host, self.endpoint.port, limit=2**24
@@ -130,8 +123,6 @@ class Http:
             and method == "POST"
             and path.split("?")[0] in ("/v1/notes", "/v1/media")
         ):
-            # What a client does with a big write: a key, and the same request
-            # again after a 503 until the finished write's result comes back.
             headers = {**(headers or {}), "Idempotency-Key": f"bench-{RUN}-{next(self.keys)}"}
         status, _, payload, _ = await self.send(method, path, body, headers)
         while status == 503 and headers and "Idempotency-Key" in headers:
@@ -146,8 +137,6 @@ def b64(data):
 
 
 def make_batch(template, size, seed):
-    """`size` notes as Yomine would send them. Each has `files`: (role, name,
-    bytes) with role word_audio, svg, clip or shot."""
     rnd = random.Random(seed)
     trial = next(BATCH_IDS)
     notes = []
@@ -191,7 +180,6 @@ MARKUP = {"word_audio": "[sound:{}]", "clip": "[sound:{}]", "shot": '<img src="{
 
 
 def with_refs(note, roles, names=None):
-    """Fields with references to the note's files of these roles (names: requested -> stored)."""
     fields = dict(note["fields"])
     for role, name, _ in note["files"]:
         if role in roles and role in FIELD_OF:
@@ -232,10 +220,6 @@ def unique_files(notes):
                 seen.add(f[1])
                 out.append(f)
     return out
-
-
-# Variants: each returns the created note IDs; `first` records when the
-# first note existed (ms since the start).
 
 
 async def variant_a(h, notes, t0, first):
@@ -334,7 +318,6 @@ async def leftovers(h):
 
 
 async def template_fields(h):
-    """The text of the most recent real Yomine note, without its media references."""
     ids = await h.action("findNotes", query=f'tag:yomine "note:{MODEL}"')
     note = (await h.action("notesInfo", notes=[max(ids)]))[0]
     fields = {k: v["value"] for k, v in note["fields"].items()}
@@ -349,7 +332,6 @@ def pct(values, p):
 
 
 async def probe_main_thread(h, stop, samples):
-    """GET /v1/profiles runs on Anki's main (Qt) thread; GET /v1/decks is a collection read."""
     while not stop.is_set():
         for path, key in (("/v1/profiles", "main"), ("/v1/decks?select=id", "read")):
             _, _, _, ms = await h.send("GET", path, label="probe")
@@ -432,8 +414,6 @@ async def check_repeated_audio(h, template, report):
 
 
 async def check_retry_after_503(h, template, report, size):
-    # Notes without files: the note writes are what take the time, and a
-    # request this large with every file attached would be hundreds of MB.
     notes = make_batch(template, size, 930)
     body = [native_note(with_refs(n, {"word_audio", "clip", "shot"})) for n in notes]
     key = f"bench-{RUN}-{size}"
@@ -492,8 +472,8 @@ async def check_duplicate(h, template, report):
             notes=[max(await h.action("findNotes", query=f'tag:yomine "note:{MODEL}"'))],
         )
     )[0]
-    notes[1]["fields"]["Expression"] = existing["fields"]["Expression"]["value"]  # an existing note
-    notes[3]["fields"]["Expression"] = notes[0]["fields"]["Expression"]  # earlier in this request
+    notes[1]["fields"]["Expression"] = existing["fields"]["Expression"]["value"]
+    notes[3]["fields"]["Expression"] = notes[0]["fields"]["Expression"]
     answer = await h.rest("POST", "/v1/notes", [attached(n) for n in notes])
     stored = set(await h.action("getMediaFilesNames", pattern=f"{PREFIX}*"))
     report["checks"]["duplicate"] = {
@@ -523,14 +503,10 @@ async def run(args, report):
     if args.variants:
         selected = {k: v for k, v in selected.items() if k in args.variants}
     try:
-        # One untimed warm-up of each code path.
         for label in ("A", "B", "C", "D"):
             if label in selected:
                 await selected[label][0](h, make_batch(template, 2, 0), time.perf_counter(), {})
                 await cleanup(h)
-        # Interleaved: each round runs every configuration once, in a new
-        # random order, so anything that drifts during the run (Anki's own
-        # background work, the media folder growing) spreads over all of them.
         configs = [(label, size) for label, (_fn, batches) in selected.items() for size in batches]
         trials = {c: [] for c in configs}
         for trial in range(1, args.repeats + 1 if configs else 1):

@@ -1,12 +1,11 @@
 """
-Writes keep Anki's undo history. A write without an undo entry (skip_undo_entry=True, or raw
-SQL) wipes the whole history, so after one the user could undo nothing, not even what they did
-before it.
+A write without an undo entry (skip_undo_entry=True, or raw SQL) wipes the whole history, so after
+one the user could undo nothing, not even what they did before it.
 """
 
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 
 
 def rpc(client, action, params):
@@ -17,7 +16,6 @@ def rpc(client, action, params):
 
 @pytest.fixture()
 def notes(client, col):
-    """Two tagged Basic notes; the last undo step is adding the second."""
     ids = [
         rpc(
             client,
@@ -42,7 +40,6 @@ def card_of(col, nid):
 
 
 def check_undo(col, step, before, after):
-    """The write is one undo step; undoing it restores the value and leaves the add undoable."""
     assert col.undo_status().undo == step
     assert after() != before
     col.undo()
@@ -119,9 +116,7 @@ def test_replace_tags_is_one_step(client, col, notes, action, params):
 
 def test_relearn_cards(client, col, notes):
     cids = [card_of(col, n).id for n in notes]
-    rpc(
-        client, "relearnCards", {"cards": cids + [999999]}
-    )  # a missing card is skipped, as upstream
+    rpc(client, "relearnCards", {"cards": cids + [999999]})
     check_undo(
         col,
         "Update Card",

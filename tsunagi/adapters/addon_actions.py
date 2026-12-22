@@ -1,26 +1,3 @@
-"""
-Add-on actions: what an add-on's buttons and screens do, offered through
-providers. Reads return data; other actions run as jobs.
-
-Any add-on can be a provider without importing Tsunagi (its folder name
-differs between installs, and it may load later). It adds a legacy hook, and
-Tsunagi calls it with a Registry once every add-on has loaded:
-
-    from anki.hooks import addHook
-    addHook("tsunagi.register", lambda registry: registry.provide(...))
-
-The contract is plain dicts and callables, documented for add-on authors in
-docs/addon_providers.md. Tsunagi's own providers (adapters/providers/) use
-the same `provide`.
-
-Permissions: a read needs read:addons. Any other item needs the user's
-approval at its current impact (config `addon_enabled`) and a grant of
-`addon:<provider>/<item>` or the whole `addon` area.
-
-A provider can also declare events and send them on the event stream with
-the handle `provide` returns (`addons.<provider>.<event>`, read:addons).
-"""
-
 from __future__ import annotations
 
 import datetime
@@ -43,10 +20,10 @@ from .ops import FOREVER, call_on_main, query_op_call
 from .settings import settings
 
 HOOK = "tsunagi.register"
-API_VERSION = 2  # 2: events
+API_VERSION = 2
 IMPACTS = ("read", "undoable", "destructive")
 PARAM_TYPES = ("integer", "number", "boolean", "string", "dates")
-SETTLE_TIMEOUT = 120.0  # seconds to wait for an add-on's follow-up work
+SETTLE_TIMEOUT = 120.0
 _ID_CHARS = set("abcdefghijklmnopqrstuvwxyz0123456789_")
 
 log = logging.getLogger(__name__)
@@ -63,7 +40,7 @@ class Param:
     description: str = ""
     required: bool = False
     default: Any = None
-    min: Optional[float] = None  # integer and number
+    min: Optional[float] = None
     max: Optional[float] = None
 
 
@@ -73,10 +50,10 @@ class Item:
     title: str
     description: str
     impact: str
-    run: Callable[..., Any]  # main thread, validated params as keywords
+    run: Callable[..., Any]
     params: Dict[str, Param] = field(default_factory=dict)
-    shows_ui: bool = False  # progress window or tooltip on the PC
-    backup: bool = False  # destructive only: back up the collection before each run
+    shows_ui: bool = False
+    backup: bool = False
 
 
 @dataclass(frozen=True)
@@ -91,13 +68,8 @@ class Provider:
     id: str
     title: str
     items: List[Item]
-    addon_id: Optional[str]  # folder name of the add-on it offers
-    # None, or why it cannot run now (missing, disabled, incompatible).
+    addon_id: Optional[str]
     available: Optional[Callable[[], Optional[str]]] = None
-    # Called on the main thread just before an action runs. May return a
-    # function the worker calls afterwards with a timeout: True once the
-    # add-on's follow-up work has ended, False on timeout. Also called with 0
-    # when the action fails, to clean up.
     watch: Optional[Callable[[], Optional[Callable[[float], bool]]]] = None
     bundled: bool = False
     events: List[Event] = field(default_factory=list)
@@ -107,8 +79,6 @@ PROVIDERS: Dict[str, Provider] = {}
 
 
 class Registry:
-    """What `tsunagi.register` callbacks receive."""
-
     version = API_VERSION
 
     def __init__(self, bundled: bool = False) -> None:
@@ -157,8 +127,6 @@ class Registry:
 
 
 class Emitter:
-    """What `provide` returns: sends the provider's declared events."""
-
     def __init__(self, provider_id: str) -> None:
         self._provider = provider_id
 
@@ -175,7 +143,6 @@ class Emitter:
                 )
                 return
             try:
-                # A copy, so the add-on changing its object later can't change the event.
                 payload = json.loads(json.dumps(payload, allow_nan=False))
             except (TypeError, ValueError) as exc:
                 log.warning(
@@ -191,7 +158,6 @@ class Emitter:
 
 
 def event_types() -> frozenset:
-    """Every declared event's name on the stream."""
     return frozenset(
         f"{ADDON_EVENT_PREFIX}{p.id}.{e.name}" for p in list(PROVIDERS.values()) for e in p.events
     )
@@ -236,12 +202,9 @@ def _item(spec: Dict[str, Any]) -> Item:
 
 def collect() -> List[str]:
     """
-    (Re)collect add-on providers: call every `tsunagi.register` callback on
-    the main thread. Called from start_server on profile_did_open, which Anki
-    fires only after AddonManager.loadAddons() has imported every add-on
-    (AnkiQt.__init__ loads add-ons, then schedules the profile load). Anki's runHook drops a
-    callback that raises and stops there, so run it again until a pass
-    completes; each failure removes one callback. Returns the failures.
+    Anki fires profile_did_open only after AddonManager.loadAddons() has imported every add-on.
+    Anki's runHook drops a callback that raises and stops there, so run it again until a pass
+    completes; each failure removes one callback.
     """
     from anki.hooks import runHook
 
@@ -258,8 +221,6 @@ def collect() -> List[str]:
 
 
 def unavailable(provider: Provider) -> Optional[str]:
-    """provider.available() on the main thread, failing closed: an error in
-    the check reads as unsupported rather than breaking the caller."""
     if provider.available is None:
         return None
 
@@ -289,12 +250,11 @@ def find(provider_id: str, name: Optional[str] = None):
 
 
 def status(caller: Caller, provider: Provider, item: Item) -> str:
-    """allowed, disabled or not_permitted (unsupported is per provider)."""
     if item.impact == "read":
         return "allowed" if allows(caller.grants, "read:addons") else "not_permitted"
     key = f"{provider.id}/{item.name}"
     if settings.addon_enabled().get(key) != item.impact:
-        return "disabled"  # never enabled, or relabelled since
+        return "disabled"
     return "allowed" if allows(caller.grants, f"{ADDON}:{key}") else "not_permitted"
 
 
@@ -361,10 +321,6 @@ def read(item: Item, params: Dict[str, Any]) -> Any:
 
 
 def submit(provider: Provider, item: Item, params: Dict[str, Any]) -> str:
-    """Start an action as a job; returns the job id. The single job slot is
-    shared with FSRS computations and imports (409 when busy). A keyed retry
-    gets the same job (jobs.start)."""
-
     def run(job):
         threading.Thread(
             target=_work,
@@ -419,8 +375,6 @@ def _work(job_id: str, provider: Provider, item: Item, params: Dict[str, Any]) -
 
 
 def _redraw() -> None:
-    """Show the add-on's changes now, not a dimmed page until Anki is focused
-    (redraw_main_screen); a failure here never fails the job."""
     from aqt import mw
 
     try:
@@ -430,9 +384,10 @@ def _redraw() -> None:
 
 
 def _backup() -> Dict[str, str]:
-    """Anki backup before an item that asks for one; the action does not run without it.
-    The backend names no file, so report the newest one (also right when the
-    backend skipped the backup because nothing changed since the last)."""
+    """
+    The backend names no file, so report the newest one (also right when the backend skipped the
+    backup because nothing changed since the last).
+    """
     from aqt import mw
 
     folder = mw.pm.backupFolder()

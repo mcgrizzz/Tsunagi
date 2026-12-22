@@ -1,13 +1,3 @@
-"""
-Card reads and scheduling mutations.
-
-Cards are never created or deleted here: they are generated from notes by a
-notetype's templates, so the resource exposes reads plus the scheduler's verbs
-and nothing else. Every mutation is a single CollectionOp, which means one
-undo entry per call and - unlike raw SQL - writes that work while the browser
-has the card selected.
-"""
-
 import time
 from typing import Any, Dict, List, Optional, Sequence, Set
 
@@ -36,13 +26,9 @@ from .notes import TextFor, _model_names, field_text, text_wants
 QUEUE_SUSPENDED = -1
 BURIED_QUEUES = (-2, -3)  # sibling-buried, manually buried
 
-# Fields that need the card's note loaded. Rendering question/answer goes
-# through the backend template renderer, which is a separate call again.
 NOTE_WANTS = frozenset({"note_type_name", "css", "fields"})
 RENDER_WANTS = frozenset({"question", "answer"})
 
-# Only stable columns and expressions with the same meaning as _card_info.
-# Newer FSRS properties live in Anki's card data and use the normal reader.
 CARD_COLUMN_SQL = {
     "id": "id",
     "note_id": "nid",
@@ -64,16 +50,11 @@ CARD_COLUMN_SQL = {
     "suspended": "queue = -1",
     "buried": "queue in (-2, -3)",
 }
-# Names the column reader looks up once per page from the id it reads, as
-# _card_row does: the deck's from `did`, the note type's from the note's `mid`.
-# Loading each note for these alone would cost ~75 µs a card.
-# Rows only: where clauses on them aren't columns of the cards table.
 CARD_NAME_SQL = {
     "deck_name": "did",
     "note_type_name": "(select mid from notes where notes.id = cards.nid)",
 }
 
-# The same columns for the shared SQL layer: where clauses on them go into the id query.
 CARD_SQL = ColumnSource(
     "cards",
     {
@@ -86,8 +67,6 @@ CARD_SQL = ColumnSource(
 
 
 def _deck_names(col: Collection) -> Dict[int, str]:
-    # One call for the whole page; col.decks.get() per card would be a backend
-    # round trip each.
     return {
         int(d.id): d.name
         for d in col.decks.all_names_and_ids(skip_empty_default=False, include_filtered=True)
@@ -95,8 +74,6 @@ def _deck_names(col: Collection) -> Dict[int, str]:
 
 
 def _next_reviews(col: Collection, card_id: int) -> Optional[List[str]]:
-    # Anki's interval formatter is private. If a future Anki moves it,
-    # the field goes missing rather than the whole request failing.
     try:
         states = col._backend.get_scheduling_states(card_id)
         return [str(s) for s in col._backend.describe_next_states(states)]
@@ -105,12 +82,9 @@ def _next_reviews(col: Collection, card_id: int) -> Optional[List[str]]:
 
 
 def _retrievabilities(col: Collection, card_ids: Sequence[int]) -> Dict[int, float]:
-    # Anki's own SQL function, with the arguments its `prop:r` search and
-    # retrievability sort pass: one query per page instead of a card_stats_data
-    # call per card, which also stores a missing last_review_time into the card.
-    # Cards FSRS hasn't scored get NULL and are left out. The function is
-    # internal; if a future Anki changes it, the field goes missing rather than
-    # the whole request failing (tests compare it with card_stats_data).
+    # Anki's own SQL function, with the arguments its `prop:r` search and retrievability sort pass:
+    # one query per page instead of a card_stats_data call per card, which also stores a missing
+    # last_review_time into the card. Cards FSRS hasn't scored get NULL and are left out.
     args = (col.sched.today, col.sched.day_cutoff, int(time.time()))
     out: Dict[int, float] = {}
     try:
@@ -131,12 +105,6 @@ def _retrievabilities(col: Collection, card_ids: Sequence[int]) -> Dict[int, flo
 
 
 def _memory_state(card: Any) -> Optional[Dict[str, float]]:
-    """
-    FSRS memory state as plain numbers. Anki hands back a protobuf message,
-    and `decay`/`last_review_time` landed after `memory_state`, so every FSRS
-    attribute is read defensively: on an older build the field reports null
-    rather than raising.
-    """
     state = getattr(card, "memory_state", None)
     if state is None:
         return None
@@ -166,12 +134,6 @@ def _card_row(
     wants: Optional[Set[str]] = None,
     text: Optional[TextFor] = None,
 ) -> Dict[str, Any]:
-    """
-    A card as CardInfo's field names and types, without per-row validation:
-    the values come from Anki's own card, note and notetype. The conversions
-    below are the ones CardInfo applied. tests/test_card_rows.py checks the
-    rows against the schema on each CI runtime.
-    """
     want_note = wants is None or bool(NOTE_WANTS & wants)
     want_render = wants is None or bool(RENDER_WANTS & wants)
 
@@ -239,13 +201,6 @@ def _card_row(
 
 @as_query_op
 def page_card_ids(col: Collection, after_id: Optional[int], limit: int) -> List[int]:
-    """
-    The next `limit` card ids after `after_id` (None = from the start),
-    ascending. `cards.id` is the primary key (and has never changed across
-    Anki's schema migrations), so this is a pure index walk - the keyset page
-    for a bare GET /v1/cards, which otherwise materializes every card id in
-    the collection per page request.
-    """
     if after_id is None:
         return [int(i) for i in col.db.list("select id from cards order by id limit ?", int(limit))]
     return [
@@ -258,10 +213,7 @@ def page_card_ids(col: Collection, after_id: Optional[int], limit: int) -> List[
 
 @as_query_op
 def find_card_ids(col: Collection, query: str) -> List[int]:
-    """
-    Anki search -> card ids. An empty query means the whole collection
-    (Anki's parser maps it to WholeCollection).
-    """
+    """An empty query means the whole collection (Anki's parser maps it to WholeCollection)."""
     try:
         return [int(i) for i in col.find_cards(query)]
     except Exception as e:
@@ -301,12 +253,6 @@ def _get_cards_by_ids(
 def get_card_rows_by_ids(
     col: Collection, ids: Sequence[int], wants: Optional[Set[str]] = None
 ) -> List[Any]:
-    """Native scalar projections without per-card backend/model round trips.
-
-    Keep filtering in the shared DSL, and keep this read inside QueryOp.
-    Full rows and fields requiring Anki's objects retain the normal reader.
-    The compatibility adapter continues to return CardInfo objects.
-    """
     if wants is None or not wants <= CARD_COLUMN_SQL.keys() | CARD_NAME_SQL.keys():
         return _get_cards_by_ids(col, ids, wants, _card_row)
     ordered_ids = [int(cid) for cid in ids]
@@ -332,8 +278,7 @@ def get_card_rows_by_ids(
             for field, by_key in names.items():
                 row[field] = by_key.get(row[field], "")
             by_id[row["id"]] = row
-    # SQL IN does not preserve caller order or duplicate IDs. Missing IDs
-    # are skipped, exactly as in the object reader.
+    # SQL IN does not preserve caller order or duplicate IDs.
     return [by_id[cid] for cid in ordered_ids if cid in by_id]
 
 
@@ -342,7 +287,6 @@ def get_cards_of_notes(
     col: Collection, note_ids: Sequence[int], wants: Optional[Set[str]] = None
 ) -> List[Dict[str, Any]]:
     card_ids = [int(cid) for nid in note_ids for cid in col.card_ids_of_note(int(nid))]
-    # Plain rows, as the search hydrator's: a CardInfo would send text: null.
     return _get_cards_by_ids(col, card_ids, wants, _card_row)
 
 
@@ -374,7 +318,7 @@ def cards_mod_times(col: Collection, card_ids: Sequence[int]) -> List[Dict[str, 
             card = col.get_card(int(cid))
         except Exception as e:
             if type(e).__name__ == "NotFoundError":
-                out.append({})  # keep input/output positions aligned
+                out.append({})
                 continue
             raise
         out.append({"cardId": int(card.id), "mod": int(card.mod)})
@@ -383,8 +327,6 @@ def cards_mod_times(col: Collection, card_ids: Sequence[int]) -> List[Dict[str, 
 
 @as_query_op
 def raw_left_and_flags(col: Collection, card_ids: Sequence[int]) -> Dict[int, Dict[str, int]]:
-    """The `left` and `flags` columns as Anki stores them, for AnkiConnect's
-    cardsInfo; v1 rows send `left % 1000` and no `flags`."""
     ids = ",".join(str(int(cid)) for cid in card_ids)
     return {
         int(cid): {"left": int(left), "flags": int(flags)}
@@ -423,26 +365,15 @@ def cards_suspended(col: Collection, card_ids: Sequence[int]) -> List[Optional[b
 
 
 def _count(changes: Any) -> int:
-    """
-    Cards the op reports changing. Anki returns OpChangesWithCount for some
-    scheduler ops and a bare OpChanges for others; callers of the latter must
-    supply their own count via _matching. Falling back to "however many ids
-    you sent" would claim work that never happened.
-    """
+    """Anki returns OpChangesWithCount for some scheduler ops and a bare OpChanges for others"""
     return int(getattr(changes, "count", 0))
 
 
 def _matching(col: Collection, card_ids: Sequence[int], query: str = "") -> int:
-    """
-    How many of `card_ids` match `query` (empty query = merely exist).
-
-    One search scoped to the ids: `cid:a,b,c` compiles to an indexed
-    `c.id in (...)` in Anki's search engine. Running the query over
-    the whole collection instead scans every card to ask about 5.
-    """
     ids = sorted({int(c) for c in card_ids})
     if not ids:
         return 0
+    # `cid:a,b,c` compiles to an indexed `c.id in (...)` in Anki's search engine
     scoped = "cid:" + ",".join(str(c) for c in ids)
     if query:
         scoped += " " + query
@@ -450,17 +381,11 @@ def _matching(col: Collection, card_ids: Sequence[int], query: str = "") -> int:
 
 
 def _ids_details(card_ids: Sequence[int], *_a: Any, **_k: Any) -> Dict[str, Any]:
-    """event_details for the verbs whose first argument is the card ids."""
     return {"card_ids": [int(c) for c in card_ids]}
 
 
 def _entry_ids_details(entries: Sequence[Dict[str, Any]], *_a: Any, **_k: Any) -> Dict[str, Any]:
     return {"card_ids": [int(e["id"]) for e in entries]}
-
-
-# Each verb is a raw `(col, ...) -> (affected, changes)` plus a decorated
-# wrapper: the wrapper is the single-verb op, the raw is what batch_cards
-# runs under its one merged undo entry. One implementation, two entry points.
 
 
 def _suspend(col: Collection, card_ids: Sequence[int]) -> Any:
@@ -570,7 +495,6 @@ def _resolve_change_deck(col: Collection, deck_id: Optional[int], deck_name: Opt
     if deck_id is None:
         deck = col.decks.by_name(str(deck_name))
         if deck is None:
-            # Deliberately NOT creating the deck, matching POST /v1/notes.
             raise ResourceNotFoundError("deck", str(deck_name))
         return int(deck["id"])
     if col.decks.get(int(deck_id), default=False) is None:
@@ -631,8 +555,7 @@ def reposition_cards(
     randomize: bool = False,
     shift_existing: bool = False,
 ) -> int:
-    # Shifting also moves cards outside the request; report those as a
-    # general card change rather than an incomplete ID list.
+    # Shifting also moves cards outside the request
     return ValueWithChanges(
         *_reposition(
             col,
@@ -662,8 +585,10 @@ def set_flag(col: Collection, card_ids: Sequence[int], flag: int) -> int:
 
 
 def _existing_card(col: Collection, card_id: Any) -> Any:
-    """The card, or None if there's none. get_card(0) builds a blank new card
-    instead of raising, which fails later when it is saved or answered."""
+    """
+    get_card(0) builds a blank new card instead of raising, which fails later when it is saved or
+    answered.
+    """
     if not int(card_id):
         return None
     try:
@@ -690,24 +615,12 @@ def _set_ease(col: Collection, entries: Sequence[Dict[str, int]]) -> Any:
 
 @as_collection_op(event_details=_entry_ids_details)
 def set_ease_factors(col: Collection, entries: Sequence[Dict[str, int]]) -> List[bool]:
-    """
-    Per-entry success, so a missing card doesn't fail the whole batch.
-    Returns a list aligned with `entries`.
-    """
     out, changes = _set_ease(col, entries)
     return ValueWithChanges(out, changes) if changes is not None else out
 
 
 @as_collection_op(event_details=_entry_ids_details)
 def set_memory_states(col: Collection, entries: Sequence[Dict[str, Any]]) -> List[bool]:
-    """
-    Per-card FSRS state write, shaped like set_ease_factors: per-entry success,
-    a missing card doesn't fail the batch. Entry dicts carry only the fields
-    the caller sent (exclude_unset): a present key with None clears the value,
-    an absent key leaves it alone. An entry with nothing to write reports
-    False. Writes go through col.update_card, so this is a normal undoable
-    CollectionOp - not a raw-DB write.
-    """
     from anki.cards import FSRSMemoryState
 
     writable = ("memory_state", "desired_retention", "decay")
@@ -746,11 +659,9 @@ def set_memory_states(col: Collection, entries: Sequence[Dict[str, Any]]) -> Lis
 @as_collection_op(event_details=lambda answers: {"card_ids": [int(a["card_id"]) for a in answers]})
 def answer_cards(col: Collection, answers: Sequence[Dict[str, Any]]) -> Any:
     """
-    Answer cards through the scheduler, AnkiConnect's answerCards. Entries are
-    {"card_id", "ease"} with ease 1-4; a missing card reports False and an
-    invalid ease raises mid-batch with earlier answers kept, both matching
-    canonical. Works on a card in any state - the v3 scheduler derives the
-    state from the card itself, and answering a suspended card unsuspends it.
+    Answer cards through the scheduler, AnkiConnect's answerCards. A missing card reports False and
+    an invalid ease raises mid-batch with earlier answers kept, both matching canonical. The v3
+    scheduler derives the state from the card itself, and answering a suspended card unsuspends it.
     """
     out: List[bool] = []
     answered: List[int] = []
@@ -779,32 +690,22 @@ def answer_cards(col: Collection, answers: Sequence[Dict[str, Any]]) -> Any:
 
 
 def last_review_id(col: Collection) -> int:
-    """The newest review-log ID (a millisecond timestamp), 0 for none."""
     return int(col.db.scalar("select coalesce(max(id), 0) from revlog"))
 
 
+# Anki logs in the review history (forget, due date)
 def _logged(col: Collection, card_ids: Sequence[int], before: int) -> Any:
-    """Event changes for a card change Anki logs in the review history
-    (forget, due date): the cards, and the review rows it added."""
     cards_changed, reviews = [int(c) for c in card_ids], reviews_since(col, before)
     return lambda: {"cards": {"updated": cards_changed}, "reviews": {"created": reviews}}
 
 
 def reviews_since(col: Collection, before: int) -> List[int]:
-    """Review-log rows added since last_review_id: inside one collection
-    operation, the rows its answers wrote."""
     return [int(r) for r in col.db.list("select id from revlog where id > ? order by id", before)]
 
 
 @as_collection_op(event_details=lambda card_id, values: {"card_ids": [int(card_id)]})
 def set_card_values(col: Collection, card_id: int, values: Dict[str, Any]) -> Any:
-    """
-    Raw card-column write, AnkiConnect's setSpecificValueOfCard: setattr each
-    key on the card object and save. No validation beyond what the card proto
-    itself enforces - which columns need an explicit opt-in is wire-layer
-    policy (RISKY_CARD_COLUMNS), not enforced here.
-    """
-    card = col.get_card(int(card_id))  # NotFoundError propagates
+    card = col.get_card(int(card_id))
     for key, value in values.items():
         setattr(card, key, value)
     changes = col.update_card(card)
@@ -813,8 +714,7 @@ def set_card_values(col: Collection, card_id: int, values: Dict[str, Any]) -> An
     )
 
 
-# Columns canonical's setSpecificValueOfCard refuses without warning_check:
-# scheduling state and row linkage, where a bad write corrupts the card.
+# Columns canonical's setSpecificValueOfCard refuses without warning_check
 RISKY_CARD_COLUMNS = frozenset(
     {
         "did",
@@ -835,10 +735,6 @@ RISKY_CARD_COLUMNS = frozenset(
 )
 
 
-# Batch: several verbs, one undo entry.
-
-# Verb name (the :verb route names) -> (request model, raw runner). The
-# runner returns (affected, changes) - the same raw the single route uses.
 BATCH_VERBS: Dict[str, Any] = {
     "suspend": (CardIds, lambda col, b: _suspend(col, b.card_ids)),
     "unsuspend": (CardIds, lambda col, b: _unsuspend(col, b.card_ids)),
@@ -897,21 +793,13 @@ def _batch_card_ids(operations: Sequence[Any], *_a: Any, **_k: Any) -> Dict[str,
 @as_collection_op(event_details=_batch_card_ids)
 def batch_cards(col: Collection, operations: Sequence[Any]) -> Any:
     """
-    Run several scheduling verbs as ONE undoable operation. `operations` is
-    [(verb_name, parsed request model), ...], already shape-validated by the
-    route.
+    merge_undo_entries(target) after EVERY step - the merge keeps the undo deque at one entry (so
+    Anki's 30-step cap can never swallow the anchor) and its return value is the union of all
+    steps' OpChanges.
 
-    Mechanics: anchor a custom undo entry, run each verb's raw exactly as the
-    single route would, and merge_undo_entries(target) after EVERY step - the
-    merge keeps the undo deque at one entry (so Anki's 30-step cap can never
-    swallow the anchor) and its return value is the union of all steps'
-    OpChanges, which is what the op reports (one repaint, one event).
-
-    NOT atomic: everything checkable is validated before the anchor, but a
-    backend error mid-run leaves the earlier steps applied - and Anki wipes
-    the undo queues on any failed op, so they can't be undone. Never call
-    update_card/update_note(skip_undo_entry=True) or Card.flush() in here:
-    both clear the undo queues and kill the merge target.
+    Anki wipes the undo queues on any failed op. Never call
+    update_card/update_note(skip_undo_entry=True) or Card.flush() in here: both clear the undo
+    queues and kill the merge target.
     """
     if not operations:
         raise ValidationError("at least one operation is required")
@@ -919,7 +807,6 @@ def batch_cards(col: Collection, operations: Sequence[Any]) -> Any:
         if name not in BATCH_VERBS:
             raise ValidationError(f"unknown op '{name}'; expected one of {sorted(BATCH_VERBS)}")
         if name == "change-deck":
-            # Resolve now so a bad deck fails the batch before any write.
             _resolve_change_deck(col, body.deck_id, body.deck_name)
 
     target = col.add_custom_undo_entry("Card Batch")
@@ -936,7 +823,6 @@ def batch_cards(col: Collection, operations: Sequence[Any]) -> Any:
 
 
 def _empty_cards_plan(col: Collection, keep_notes: bool) -> Dict[str, Any]:
-    """Anki's Empty Cards report, and what its window's Delete would remove."""
     notes, card_ids = [], []
     for found in col.get_empty_cards().notes:
         ids = [int(i) for i in found.card_ids]
@@ -966,10 +852,9 @@ def plan_empty_cards(col: Collection, keep_notes: bool) -> Dict[str, Any]:
 
 @as_collection_op
 def delete_empty_cards(col: Collection, keep_notes: bool) -> Any:
-    """As Anki's Empty Cards window deletes them: one undo step."""
     plan = _empty_cards_plan(col, keep_notes)
     if not plan["card_ids"]:
-        return plan  # nothing empty, no write: Anki would still record an empty step
+        return plan
     changes = col.remove_cards_and_orphaned_notes(plan["card_ids"])
     gone = [n["note_id"] for n in plan["notes"] if n["note_deleted"]]
     return ValueWithChanges(

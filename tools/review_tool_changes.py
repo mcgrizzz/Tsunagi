@@ -72,21 +72,17 @@ from tools.check_clients import check, needs_reading  # noqa: E402
 from tools.scan_client import commit, scan  # noqa: E402
 
 STATE = Path.home() / ".cache/tsunagi/tool-checks.json"
-# Each prompt and the model's answer, one JSON line each: to check verdicts against a person's, and to train on.
 ANSWERS = Path.home() / ".cache/tsunagi/tool-check-answers.jsonl"
 BRANCH = "tools-recheck"
 ISSUE = "A tested tool's code changed"
-MAX_PIECES = 40  # more than this is a rewrite: a person reads it
+MAX_PIECES = 40
 ANSWER_TOKENS = 1500
-# Asked once the model can't look further (lookups or room used up), or when its answer had no verdict.
 ENOUGH = (
     "That's all the looking you can do for this diff. Answer now with the JSON object only, "
     'from what you have seen: "unsure" if it doesn\'t settle the verdict.'
 )
-LOOKUPS = (
-    50  # read and search calls about one piece: only against a runaway; context room is the limit
-)
-LOOKUP_CHARS = 20000  # each one's answer cut to this
+LOOKUPS = 50
+LOOKUP_CHARS = 20000
 TOOLS = [
     {
         "type": "function",
@@ -166,7 +162,6 @@ why: one or two sentences quoting or naming the changed code or keys that decide
 
 
 def tokens(text):
-    """A cautious token count for code: about 3 characters a token."""
     return len(text) // 3 + 1
 
 
@@ -204,7 +199,6 @@ def declaration(module, actions):
 
 
 def shrink(patch):
-    """A piece's changed lines with one line around each, for a piece too big to send whole."""
     lines = patch.split("\n")
     keep = {j for i, line in enumerate(lines) if line[:1] in "+-" for j in (i - 1, i, i + 1)}
     out, last = [], -2
@@ -217,9 +211,6 @@ def shrink(patch):
 
 
 def parse(answer):
-    """The model's verdict object: the last one in its answer, after any
-    reasoning. Read as JSON from each "{", so braces inside its text (a
-    template's {series}) are fine."""
     decoder, found = json.JSONDecoder(), None
     for start in (i for i, c in enumerate(answer) if c == "{"):
         try:
@@ -324,7 +315,6 @@ class Busy(Exception):
 
 
 def fetch(url, key=None):
-    """A GET's body, or None when nothing answers."""
     request = urllib.request.Request(url)
     if key:
         request.add_header("Authorization", f"Bearer {key}")
@@ -336,8 +326,6 @@ def fetch(url, key=None):
 
 
 def server_load(base):
-    """(busy, a slot's context) for one model server: llama.cpp's /slots, else
-    vLLM's /metrics (context unknown); None when it says neither."""
     text = fetch(base + "/slots", os.environ.get("TSUNAGI_LLM_SLOTS_KEY"))
     try:
         found = json.loads(text) if text else None
@@ -353,7 +341,6 @@ def server_load(base):
 
 
 def gpus(name):
-    """The GPUs a llama-swap model's name gives ("GPU 2 · ...", "GPUs 0-1 · ..."); None when it doesn't."""
     found = re.match(r"GPUs? ([\d,\- ]+?)\s*·", name or "")
     if not found:
         return None
@@ -365,7 +352,6 @@ def gpus(name):
 
 
 def load():
-    """(busy, a slot's context, why) for the model, or None when it can't be told."""
     swap = os.environ.get("TSUNAGI_LLM_SWAP_URL", "").rstrip("/")
     if not swap:
         server = os.environ.get("TSUNAGI_LLM_SERVER_URL", "").rstrip("/")
@@ -385,7 +371,6 @@ def load():
             return True, None, f"{model} is {running[model].get('state')}"
         found = server_load(f"{swap}/upstream/{model}")
         return found and (*found, f"{model} is in use")
-    # Not loaded: only onto free GPUs, so loading it swaps nothing out.
     want = gpus(names.get(wanted) or names.get(model))
     taken = sorted(
         m
@@ -402,8 +387,6 @@ def load():
 
 
 def describe():
-    """The model as llama-swap names it ("GPU 2 · ..."), and whether it's
-    loaded, for the log and the report; None for each it doesn't say."""
     swap = os.environ.get("TSUNAGI_LLM_SWAP_URL", "").rstrip("/")
     if not swap:
         return None, None
@@ -421,10 +404,6 @@ def describe():
 
 
 def wait_for_model(sleep=time.sleep):
-    """Wait while the model is busy, or its GPUs taken when it isn't loaded,
-    checking again after each step of TSUNAGI_LLM_WAIT; then a slot's context,
-    or None. Busy when it still is after the last; when nothing says, the
-    model is asked anyway."""
     ladder = [
         float(m)
         for m in os.environ.get("TSUNAGI_LLM_WAIT", "1,2,5,10,20,30").split(",")
@@ -572,13 +551,6 @@ def review(name, module, packet, context, done, saved=lambda: None, log=None, ch
 
 
 def movable(r, module):
-    """Whether a checked tool's pin can move: every piece the model read is
-    "no effect", it isn't a rewrite (more than MAX_PIECES), and no call site
-    says a request may have come or gone: a first call to an action its
-    declaration doesn't list (a new action), or the last call to one it does
-    list gone. A word that's also an action name, such as "suspended" in
-    audio code, coming or going in a tool that doesn't send it, doesn't count.
-    Nor when a file the declaration reads is gone: its code moved."""
     known = set(module.SENDS) | set(module.CLIENT.get("untested", ()))
     calm = (
         all(v["verdict"] == "no_effect" for v in r["verdicts"]) and len(r["pieces"]) <= MAX_PIECES
@@ -594,7 +566,6 @@ def movable(r, module):
 
 
 def bump(name, module, checkout, latest):
-    """Move a tool's pin to the latest commit: its declaration's commit and date, and its sites."""
     path = ROOT / "tests/clients" / name / "client.py"
     text = path.read_text(encoding="utf-8")
     text = text.replace(f'"commit": "{module.CLIENT["commit"]}"', f'"commit": "{latest}"', 1)
@@ -605,7 +576,6 @@ def bump(name, module, checkout, latest):
         count=1,
     )
     path.write_text(text, encoding="utf-8")
-    # The same files the check reads (its call sites' folder, for some tools): the sites it compares stay its own.
     sites, hints = scan(checkout, module.CLIENT.get("skip", ()))
     (ROOT / "tests/clients" / name / "sites.json").write_text(
         json.dumps(
@@ -617,7 +587,6 @@ def bump(name, module, checkout, latest):
 
 
 def link(r, v):
-    """Where a piece's first changed line is, at the commit it's in."""
     if "line" not in v:
         return f"`{v['file']}`"
     commit = r["read"] if v["side"] == "read" else r["latest"]
@@ -625,8 +594,6 @@ def link(r, v):
 
 
 def report(results, model, committed, entry=None):
-    """The issue comment: each tool needing a person first, then the pins moved (or to move).
-    `entry`: the model's name in llama-swap."""
     lines = [
         (
             f"**Local AI check** with `{model}`{f' ({entry})' if entry else ''}, not reviewed by a person "
@@ -675,7 +642,6 @@ def report(results, model, committed, entry=None):
 
 
 def pull_request(title, body):
-    """Push the branch and open its pull request, or update the one open; its link."""
     run = dict(cwd=ROOT, capture_output=True, text=True)
     subprocess.run(["git", "push", "-q", "-f", "origin", BRANCH], check=True, **run)
     found = subprocess.run(
@@ -803,7 +769,7 @@ def main():
                 results[name] = r
                 continue
             if r["latest"].startswith(r["read"]) or r["read"].startswith(r["latest"]):
-                continue  # still at the commit read
+                continue
             print(f"{name}: {r['read']} -> {r['latest']}", flush=True)
             kept = state.get(name, {})
             same = (
@@ -816,7 +782,7 @@ def main():
             elif same and "verdicts" in kept:
                 r["verdicts"] = kept["verdicts"]
             elif busy:
-                continue  # the model is in use: the next run sorts it
+                continue
             else:
                 state[name] = {
                     "read": r["read"],
@@ -874,7 +840,6 @@ def main():
         subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", message], check=True)
         if args.pr:
             issue = open_issue()
-            # Every tool the check found changed moves (a whole run, not stopped early): merging it closes the issue.
             whole = (
                 issue and not busy and not args.names and all(r["moved"] for r in results.values())
             )
@@ -895,11 +860,8 @@ def main():
             )
             print(f"Pins: {url}")
             text += f"\nPull request with the pins: {url}\n"
-    # Posted when the model read something or a tool couldn't be checked, and not twice.
     digest = hashlib.sha256(text.encode()).hexdigest()
-    worth = (
-        any("error" in r or r["verdicts"] for r in results.values()) and not busy
-    )  # not half a report
+    worth = any("error" in r or r["verdicts"] for r in results.values()) and not busy
     if args.post and worth and state.get("_posted") != digest:
         issue = open_issue()
         if issue is None:

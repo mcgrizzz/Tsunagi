@@ -1,15 +1,3 @@
-"""
-FSRS computations: parameter optimization, evaluation, and the simulator.
-
-These live on the raw backend, not on Collection. Every supported Anki (26.08
-and newer) has the same methods and arguments. `capabilities` still checks that
-each method exists, so an Anki release that removes one reports that operation
-as unsupported instead of failing inside a request.
-
-Parameter jobs can outlive op_timeout_seconds. Run them through Anki's query
-worker and report completion through the job store.
-"""
-
 from typing import Any, Dict, Optional
 
 from anki.collection import Collection
@@ -62,7 +50,6 @@ class _AbortedBeforeStart(Exception):
 
 
 def submit_job(req: ComputeParamsRequest | EvaluateParamsRequest) -> Job:
-    """Refuse unsupported jobs before submission. Keep collection reads on the worker."""
     from aqt import mw
 
     if mw.col is None:
@@ -88,19 +75,16 @@ def submit_job(req: ComputeParamsRequest | EvaluateParamsRequest) -> Job:
 
     def op(job, col):
         jobs.mark_running(job.id)
-        # Anki's backend clears its global abort flag when a computation
-        # starts, so an abort raised between submit and here would be lost.
-        # Honor it ourselves before entering the backend.
+        # Anki's backend clears its global abort flag when a computation starts, so an abort raised
+        # between submit and here would be lost.
         if jobs.abort_requested(job.id):
             raise _AbortedBeforeStart("aborted before the computation started")
         return run(col, req)
 
     def on_success(job, result):
-        # Anki's abort flag is unreliable around these computations (cleared
-        # twice per run, and the revlog-load phase never checks it), so an
-        # acknowledged abort could otherwise still end in `done` - a coin-flip
-        # contract. These jobs are pure reads, so honoring the abort by
-        # discarding the result misreports nothing about the collection.
+        # Anki's abort flag is unreliable around these computations (cleared twice per run, and the
+        # revlog-load phase never checks it), so an acknowledged abort could otherwise still end in
+        # `done`
         if jobs.abort_requested(job.id):
             jobs.fail(
                 job.id,
@@ -114,10 +98,6 @@ def submit_job(req: ComputeParamsRequest | EvaluateParamsRequest) -> Job:
 
 
 def compute_params(col: Collection, req: ComputeParamsRequest) -> Dict[str, Any]:
-    """
-    Optimize FSRS parameters from the review history matching `search`.
-    Too little history returns empty params with fsrs_items 0.
-    """
     be = col._backend
     _require(be, "compute_params")
     resp = be.compute_fsrs_params(
@@ -135,7 +115,6 @@ def compute_params(col: Collection, req: ComputeParamsRequest) -> Dict[str, Any]
 
 
 def evaluate_params(col: Collection, req: EvaluateParamsRequest) -> Dict[str, float]:
-    """Log loss / RMSE of the given parameters against the matching history."""
     be = col._backend
     _require(be, "evaluate_params")
     resp = be.evaluate_params_legacy(
@@ -193,10 +172,6 @@ def optimal_retention(col: Collection, req: SimulateRequest) -> float:
 
 
 def read_progress() -> Optional[Dict[str, int]]:
-    """
-    Best-effort {current, total} of the active computation, from Anki's global
-    progress. Unknown shapes degrade to None, never raise.
-    """
     from aqt import mw
 
     try:
@@ -211,7 +186,6 @@ def read_progress() -> Optional[Dict[str, int]]:
 
 
 def request_abort() -> None:
-    """Ask the backend to abort the active computation (global, like progress)."""
     from aqt import mw
 
     call_on_main(lambda: mw.col.set_wants_abort())

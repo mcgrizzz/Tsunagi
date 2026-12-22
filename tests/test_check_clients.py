@@ -1,7 +1,3 @@
-"""The tested tools' checks find changed code near what a tool sends, and the
-local AI check reads one piece at a time within the model's context. No
-network and no model: tools/check_clients.py and tools/review_tool_changes.py."""
-
 import json
 import os
 import subprocess
@@ -54,7 +50,6 @@ diff --git a/src/rpc.dart b/src/rpc.dart
 
 @pytest.fixture(autouse=True)
 def no_model_settings(monkeypatch):
-    """The model's settings in the environment (llm.env, as tools/tool_checks.sh loads it) aren't the tests'."""
     for var in [v for v in os.environ if v.startswith("TSUNAGI_LLM_")]:
         monkeypatch.delenv(var)
 
@@ -76,29 +71,24 @@ def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
     sites = (
         {"src/anki.js": [(12, "addNote")]},
         {"src/anki.js": [(13, "addNote")]},
-    )  # in the commit read, and now
+    )
     marked = {f: cc.marks(f, at, lines, sites, pattern) for f, at, lines in cc.hunks(DIFF)}
-    # A request helper's envelope, beside a call site.
     assert marked["src/anki.js"] == ["request envelope", cc.NEAR]
     # 'suspended' is a common word: away from Anki code it's an audio context's state.
     assert marked["src/audio.js"] == []
     assert marked["src/sync.ts"] == ["cardsModTime", "port 8765"]
     assert marked["src/old.py"] == ["Tsunagi"]
-    # AnkiConnect's JSON-RPC API, which Tsunagi doesn't serve.
     assert marked["src/rpc.dart"] == ["AnkiConnect v1"]
     far = ["-    const label = 'Saved';", "+    const label = 'Saved to AnkiConnect';"]
-    assert (
-        cc.marks("src/anki.js", "@@ -500,1 +501,1 @@", far, sites, pattern) == []
-    )  # UI text far away
+    assert cc.marks("src/anki.js", "@@ -500,1 +501,1 @@", far, sites, pattern) == []
     assert cc.marks("src/anki.js", "@@ -50,1 +51,1 @@", far, sites, pattern) == [
         "AnkiConnect",
         cc.NEAR,
-    ]  # 40 lines
+    ]
     assert cc.marks("src/anki.js", "@@ -11,1 +12,1 @@", far, sites, pattern) == [
         "AnkiConnect",
         cc.NEAR,
     ]
-    # The actions called near a piece go to the model with it.
     assert cc.nearby("src/anki.js", "@@ -50,1 +51,1 @@", far, sites) == {"addNote"}
     assert cc.nearby("src/anki.js", "@@ -500,1 +501,1 @@", far, sites) == set()
     comment = ["-    // Send the note.", "+    // Send the note, then its media.", "+"]
@@ -107,19 +97,16 @@ def test_pieces_are_marked_by_what_they_name_and_how_close_to_a_call_site():
 
 def test_a_request_built_away_from_its_call_is_marked():
     pattern, sites = named_pattern(), ({}, {})
-    # A helper's envelope, the action a variable.
     helper = [
         "-    return post({action, version: 5, params});",
         "+    return post({action, version: 6, params, key});",
     ]
     assert cc.marks("src/helper.ts", "@@ -1 +1 @@", helper, sites, pattern) == ["request envelope"]
-    # A note's options built in another file.
     note = ["+        options: { allowDuplicate: true, duplicateScope: 'deck' },"]
     assert cc.marks("src/note.ts", "@@ -0,0 +1 @@", note, sites, pattern) == ["request keys"]
 
 
 def test_a_long_piece_keeps_what_was_marked():
-    # Game Sentence Miner's new session_review.py: 856 lines, modelTemplates at line 776.
     lines = [f"+    x{i} = {i}" for i in range(856)]
     lines[775] = '+    templates.append(anki.invoke("modelTemplates", modelName=model))'
     cut = cc.excerpt(lines, named_pattern())
@@ -129,7 +116,6 @@ def test_a_long_piece_keeps_what_was_marked():
 
 
 def test_a_change_in_another_encoding_is_read(tmp_path):
-    # Fushi's diff at 996a89f has a Latin-1 byte (0xb0), which stopped the whole run.
     def git(*args):
         subprocess.run(
             ["git", "-C", str(tmp_path), "-c", "user.name=t", "-c", "user.email=t@t", *args],
@@ -149,7 +135,6 @@ def test_a_change_in_another_encoding_is_read(tmp_path):
 
 
 def test_a_tool_can_leave_out_other_tools_code():
-    # Game Sentence Miner bundles Hachidori and Yomitan, each a tested tool of its own.
     skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
     assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)
     assert not cc.skipped("GameSentenceMiner/anki.py", skip) and not cc.skipped(
@@ -169,7 +154,7 @@ def test_the_pins_go_to_one_pull_request(monkeypatch):
     assert rv.pull_request("t", "b") == "https://github.com/o/r/pull/9"
     assert calls == [["git", "push", "-q"], ["gh", "pr", "list"], ["gh", "pr", "create"]]
     calls.clear()
-    open_pr[0] = "https://github.com/o/r/pull/7"  # a later run updates the one open
+    open_pr[0] = "https://github.com/o/r/pull/7"
     assert rv.pull_request("t", "b") == "https://github.com/o/r/pull/7"
     assert calls == [["git", "push", "-q"], ["gh", "pr", "list"], ["gh", "pr", "edit"]]
 
@@ -179,7 +164,6 @@ def test_the_model_answer_is_read_after_any_reasoning():
     assert rv.parse(answer) == {"verdict": "reads_changed", "actions": ["notesInfo"], "why": "x"}
     assert rv.parse("no JSON here") is None
     assert rv.parse('{"verdict": "fine"}') is None
-    # Braces in its text: qwen38-27b-code on mokuro-reader's {series} and {volume} tags, 2026-11-30.
     answer = '{"verdict": "no_effect", "actions": [], "why": "Only the value for \'{series}\' and \'{volume}\' changes."}'
     assert rv.parse(answer)["verdict"] == "no_effect" and "{series}" in rv.parse(answer)["why"]
 
@@ -197,7 +181,6 @@ def test_the_declaration_sent_is_the_named_actions():
         "Named near the diff but not declared: guiFancy" in text and 'SENDS["addNote"]' not in text
     )
     assert "none; the actions it declares: addNote, addTags" in rv.declaration(module, [])
-    # The same lines in the same order every time, "none" when empty.
     heads = [line.split(":")[0] for line in text.split("\n") if not line.startswith("SENDS")]
     assert heads == [
         "How it sends",
@@ -208,7 +191,6 @@ def test_the_declaration_sent_is_the_named_actions():
         "Named near the diff but not declared",
     ]
     assert "Known undeclared actions: none" in text
-    # An action it's known to send without a declared request isn't new to the model.
     hoshi = rv.clients()["hoshi_reader_android"]
     text = rv.declaration(hoshi, ["addNote", "sync"])
     assert (
@@ -244,15 +226,13 @@ def test_each_piece_gets_a_verdict_within_the_context(monkeypatch, tmp_path):
     log = tmp_path / "answers.jsonl"
     out = rv.review("anki_mcp_server", module, packet, context=32768, done={}, log=log)
     assert [v["verdict"] for v in out] == ["no_effect", "unsure", "too_large"]
-    logged = [
-        json.loads(line) for line in log.read_text().splitlines()
-    ]  # each prompt asked, with its answer
+    logged = [json.loads(line) for line in log.read_text().splitlines()]
     assert [x["verdict"] for x in logged] == ["no_effect", "unsure"] and logged[0]["messages"][0][
         "content"
     ] == rv.SYSTEM
     assert 'SENDS["createDeck"]' in asked[0][1]["content"]
-    assert len(asked) == 3  # the second piece asked once more for JSON; the third never sent
-    assert out[1]["answer"] == "hm" and "answer" not in out[0]  # the raw answer kept when unsure
+    assert len(asked) == 3
+    assert out[1]["answer"] == "hm" and "answer" not in out[0]
 
 
 def test_the_model_can_read_and_search_the_tools_code(monkeypatch, tmp_path):
@@ -305,7 +285,7 @@ def test_the_model_can_read_and_search_the_tools_code(monkeypatch, tmp_path):
         rv.TOOLS,
         rv.TOOLS,
         None,
-    ]  # its lookups used up
+    ]
     messages = json.loads(log.read_text())["messages"]
     assert messages[-1] == {"role": "user", "content": rv.ENOUGH}
     looked = [m["content"] for m in messages if m["role"] == "tool"]
@@ -382,9 +362,8 @@ def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
         rv, "fetch", lambda url, key=None: next(answers) if url.endswith("/slots") else None
     )
     slept = []
-    assert rv.wait_for_model(sleep=slept.append) == 8192  # a slot's share of the context
+    assert rv.wait_for_model(sleep=slept.append) == 8192
     assert slept == [60, 120]
-    # Something else always using one of four slots: enough that three are idle.
     monkeypatch.setattr(
         rv, "fetch", lambda url, key=None: slots(True, False, False, False, n_ctx=4096)
     )
@@ -392,7 +371,7 @@ def test_a_busy_model_is_waited_for_on_a_ladder(monkeypatch):
         rv.wait_for_model(sleep=slept.append)
     monkeypatch.setenv("TSUNAGI_LLM_FREE_SLOTS", "3")
     assert rv.wait_for_model(sleep=slept.append) == 4096
-    monkeypatch.setattr(rv, "fetch", lambda url, key=None: None)  # nothing to read: ask anyway
+    monkeypatch.setattr(rv, "fetch", lambda url, key=None: None)
     assert rv.wait_for_model(sleep=slept.append) is None
 
 
@@ -425,21 +404,17 @@ def test_through_llama_swap_a_model_is_loaded_only_onto_free_gpus(monkeypatch):
         monkeypatch.setenv("TSUNAGI_LLM_MODEL", model)
         return rv.load()
 
-    # Not loaded, its GPUs free: loaded, though qwen38 on GPU 3 is generating.
     assert load("qwen38-code") == (False, None, "")
     assert load("deepseek") == (False, None, "")
-    # Its GPUs taken, busy or not: loading it would swap them out.
     assert load("big") == (True, None, "qwen38, tts are loaded where big would go")
     assert load("mystery")[0] is True
     pages["http://swap/running"] = json.dumps(
         {"running": running + [{"model": "glm", "state": "ready", "name": "GPUs 0-1 · GLM"}]}
     )
     assert load("deepseek") == (True, None, "glm is loaded where deepseek would go")
-    # Loaded: only its own slots count, a variant being its model's.
     assert load("qwen38:code") == (True, 8192, "qwen38 is in use")
     pages["http://swap/upstream/qwen38/slots"] = slots(False, False)
     assert load("qwen38:code") == (False, 8192, "qwen38 is in use")
-    # Loaded on vLLM: its running and waiting requests.
     pages["http://swap/upstream/glm/metrics"] = (
         '# HELP x\nvllm:num_requests_running{model_name="glm"} 1.0\nvllm:num_requests_waiting{model_name="glm"} 0.0\n'
     )
@@ -504,23 +479,17 @@ def test_a_pin_moves_unless_an_action_it_sends_may_have_come_or_gone():
     quiet = {"verdicts": [{"verdict": "no_effect"}], "pieces": [{}], "changed": []}
     assert rv.movable(quiet, module)
     assert not rv.movable({**quiet, "verdicts": [{"verdict": "unsure"}]}, module)
-    assert not rv.movable({**quiet, "pieces": [{}] * (rv.MAX_PIECES + 1)}, module)  # a rewrite
-    # "suspended" in audio code, in a tool that doesn't send it: Yomitan and Jiten, 2026-11-28.
+    assert not rv.movable({**quiet, "pieces": [{}] * (rv.MAX_PIECES + 1)}, module)
     assert rv.movable({**quiet, "changed": [["suspended", "gone"]]}, module)
-    assert not rv.movable(
-        {**quiet, "changed": [["deckNames", "gone"]]}, module
-    )  # stopped sending it?
-    assert not rv.movable({**quiet, "changed": [["findCards", "new"]]}, module)  # a new action?
+    assert not rv.movable({**quiet, "changed": [["deckNames", "gone"]]}, module)
+    assert not rv.movable({**quiet, "changed": [["findCards", "new"]]}, module)
     assert rv.movable(
         {**quiet, "changed": [["deckNames", "new"], ["guiBrowse", "changed"]]}, module
     )
     assert not rv.movable({**quiet, "changed": [["guiBrowse", "gone"]]}, module)
-    # Its code moved (asbplayer, 2026-12-10): the declaration's files need a person.
     assert not rv.movable({**quiet, "files_gone": ["common/anki/anki.ts"]}, module)
     there = ["src/tools/a.ts", "src/toolsets.ts", "src/client.ts"]
-    assert (
-        cc.gone(["src/client.ts", "src/tools/", "src/tools"], there) == []
-    )  # anki-mcp-server lists folders
+    assert cc.gone(["src/client.ts", "src/tools/", "src/tools"], there) == []
     assert cc.gone(["common/anki/anki.ts", "src/tool/"], there) == [
         "common/anki/anki.ts",
         "src/tool/",
@@ -563,9 +532,7 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
             done=done,
             saved=lambda: saves.append(len(done)),
         )
-    assert len(done) == 1 and len(asked) == 1 and saves == [1]  # saved as it came
+    assert len(done) == 1 and len(asked) == 1 and saves == [1]
     monkeypatch.setattr(rv, "wait_for_model", lambda: None)
     out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
-    assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(
-        asked
-    ) == 3  # a.ts not asked again
+    assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3

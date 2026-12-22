@@ -1,14 +1,3 @@
-"""
-A client's mistake is never a 500. Sends every /v1 write a plausible body built from its OpenAPI
-schema, then one bad value at a time in each field, nested one level: null, 0, -1, numbers
-beyond 64 bits, NaN, empty and odd strings, empty and repeated lists. Path ids get 0, -1, huge
-and unknown values. Whatever the answer, it must not be a 500.
-
-Not probed here: actions on Anki's windows, the access prompt and check database need the real
-Qt main window (the stub has none; checked offscreen with real Anki), and sync, profile switch
-and exit reach outside the test collection.
-"""
-
 import json
 import re
 
@@ -32,7 +21,6 @@ def resolve(spec, schema):
 
 
 def plausible(spec, schema, name, ids):
-    """A value that passes validation, using real ids where the name says which."""
     schema = resolve(spec, schema)
     if "enum" in schema:
         return schema["enum"][0]
@@ -78,7 +66,6 @@ def bad_values(spec, schema, name, ids):
 
 
 def bodies(spec, schema, ids):
-    """The plausible body, an empty one, then one bad value per field."""
     schema = resolve(spec, schema)
     body = plausible(spec, schema, "", ids)
     yield body
@@ -97,7 +84,6 @@ def bodies(spec, schema, ids):
 
 
 def urls(path, ids):
-    """The path with real ids, then with bad ones in each parameter."""
     params = re.findall(r"\{(\w+)(?::path)?\}", path)
     real = {p: str(next((v for k, v in ids.items() if k in p), "nonexistent")) for p in params}
     variants = [real]
@@ -119,7 +105,7 @@ def unraised_client(col, reset_settings, tmp_path, monkeypatch):
     from tsunagi.app import app
 
     reset_settings.update(no_key_local_role="everything")
-    monkeypatch.chdir(tmp_path)  # exports with relative paths land here
+    monkeypatch.chdir(tmp_path)
     with TestClient(
         app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000), raise_server_exceptions=False
     ) as client:

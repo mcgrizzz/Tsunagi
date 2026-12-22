@@ -1,5 +1,3 @@
-"""API searches wait for a cold editor without blocking the request."""
-
 import sys
 from types import ModuleType, SimpleNamespace
 
@@ -72,10 +70,10 @@ def test_unready_editor_stops_polling_at_operation_timeout(
     monkeypatch.setattr(ops, "op_timeout", lambda: 0)
     rpc(client, {"query": "cid:0"})
     cold_browser.callbacks.pop()(False)
-    [watchdog] = cold_browser.timers  # no retry is scheduled, only the deadline's
+    [watchdog] = cold_browser.timers
     assert cold_browser.searches == []
     assert "editor did not become ready" in caplog.text
-    watchdog()  # already settled: nothing more happens
+    watchdog()
     assert cold_browser.searches == [] and cold_browser.callbacks == []
 
 
@@ -89,10 +87,6 @@ def test_replaced_webview_gets_its_own_readiness_check(client, cold_browser):
     assert cold_browser.searches == [True]
     cold_browser.callbacks.pop()(True)
     assert cold_browser.searches == [True, True]
-
-
-# The Tsunagi API's gui:browse answers once the Browser shows the search. The request
-# thread waits; the editor's readiness arrives through callbacks, fired here as Qt would.
 
 
 def _browse_in_background(client):
@@ -119,7 +113,7 @@ def _wait_for(condition, time):
 def test_native_browse_answers_after_the_search(client, cold_browser):
     thread, answer, time = _browse_in_background(client)
     _wait_for(lambda: cold_browser.callbacks, time)
-    assert thread.is_alive() and cold_browser.searches == []  # still waiting, Anki not blocked
+    assert thread.is_alive() and cold_browser.searches == []
     cold_browser.callbacks.pop()(True)
     thread.join(5)
     assert answer["response"].status_code == 200 and cold_browser.searches == [True]
@@ -135,15 +129,13 @@ def test_native_browse_ends_when_the_browser_closes(client, cold_browser):
 
 
 def test_native_browse_is_busy_when_the_editor_never_answers(client, cold_browser):
-    # Qt can drop a pending callback (its page deleted): the deadline's timer ends the wait.
+    # Qt can drop a pending callback (its page deleted)
     thread, answer, time = _browse_in_background(client)
     _wait_for(lambda: cold_browser.timers, time)
     cold_browser.timers[0]()
     thread.join(5)
     assert answer["response"].status_code == 503 and cold_browser.searches == []
-    cold_browser.callbacks.pop()(
-        True
-    )  # the editor gets ready later: the user still gets the search
+    cold_browser.callbacks.pop()(True)
     assert cold_browser.searches == [True]
 
 
@@ -175,7 +167,7 @@ def test_edit_note_answers_once_the_note_shows_and_focuses_its_editor(
     cold_browser.callbacks.pop()(True)
     thread.join(5)
     assert answer["response"].status_code == 200
-    assert focused == [[True]]  # Go > Note, after the search ran
+    assert focused == [[True]]
 
 
 def test_edit_note_for_a_missing_note_is_404_and_opens_nothing(client, cold_browser):

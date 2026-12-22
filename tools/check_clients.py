@@ -53,35 +53,30 @@ from tools.scan_client import (  # noqa: E402
     skipped,
 )
 
-# Changed code that mentions these is near what a tool sends, whatever file it's in.
 MARKERS = {
     "port 8765": re.compile(r"8765"),
     "AnkiConnect": re.compile(r"anki[-_ ]?connect", re.I),
     "Tsunagi": re.compile(r"tsunagi", re.I),
     # AnkiConnect's JSON-RPC API (2026-10): its path and its discovery call.
     "AnkiConnect v1": re.compile(r"""["'`/]api/v1\b|api\.describe"""),
-    # Request keys no other API uses: a note or its options built away from the call.
     "request keys": re.compile(
         r"\b(deckName|modelName|duplicateScope|duplicateScopeOptions|allowDuplicate"
         r"|checkChildren|checkAllModels|deleteExisting)\b"
     ),
 }
-# A request envelope (a helper's {action, version, params}), the action named or not.
 ENVELOPE = (
     re.compile(r"""\baction["'`]?\s*[:=,]"""),
     re.compile(r"""\bversion["'`]?\s*[:=]\s*\d"""),
 )
-WEAK = {"AnkiConnect"}  # the word alone: UI text, docs, package descriptions
+WEAK = {"AnkiConnect"}
 NEAR = "near a call site"
-NEARBY = 40  # lines from a call site that count as its code: a request built before it
-HUNK_LINES = 300  # a packet keeps this many lines of one changed piece
-AROUND = 8  # lines kept around each marked line of a longer piece
-# A changed line that's only a comment (most languages the tools use) or blank.
+NEARBY = 40
+HUNK_LINES = 300
+AROUND = 8
 COMMENT = re.compile(r"\s*(//|#|/\*|\*|--|<!--|;)|\s*$")
 
 
 def folder(sites):
-    """The one folder, two or more deep, that holds every call site; None for the whole repo."""
     paths = [
         site["at"].rpartition(":")[0].split("/")[:-1] for found in sites.values() for site in found
     ]
@@ -90,7 +85,6 @@ def folder(sites):
 
 
 def github(repo, path=""):
-    """GitHub's answer about a repo (path under it); None when it isn't on GitHub or GitHub doesn't answer."""
     if not repo.startswith("https://github.com/"):
         return None
     request = urllib.request.Request(
@@ -108,12 +102,10 @@ def github(repo, path=""):
 
 
 def stars(repo):
-    """The repo's GitHub stars; None when GitHub doesn't say."""
     return (github(repo) or {}).get("stargazers_count")
 
 
 def hunks(diff):
-    """Each changed piece of a unified diff: (file, its @@ line, its lines)."""
     out, old, file = [], None, None
     for line in diff.splitlines():
         if line.startswith("diff --git "):
@@ -130,12 +122,10 @@ def hunks(diff):
 
 
 def code(lines, sign="+-"):
-    """A piece's changed lines that are code: not blank, not only a comment."""
     return [line[1:] for line in lines if line[:1] in sign and not COMMENT.match(line[1:])]
 
 
 def numbers(at, lines):
-    """The line numbers a piece changes, in the old file and in the new."""
     found = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)", at)
     old, new, olds, news = int(found[1]), int(found[2]), set(), set()
     for line in lines:
@@ -151,7 +141,6 @@ def numbers(at, lines):
 
 
 def nearby(file, at, lines, sites):
-    """The actions whose call sites are within NEARBY lines of a piece's changes, then or now."""
     return {
         action
         for side, at_side in zip(numbers(at, lines), sites, strict=True)
@@ -161,11 +150,6 @@ def nearby(file, at, lines, sites):
 
 
 def marks(file, at, lines, sites, pattern):
-    """What makes a changed piece near what the tool sends: the actions its
-    code names and the markers it mentions, anywhere; and, within NEARBY
-    lines of a call site (`sites`: (line, action) by file, in the commit read
-    and in the latest), anything, the word AnkiConnect or a common word
-    such as sync included. Empty when it's none of these."""
     changed = "\n".join(code(lines))
     if not changed:
         return []
@@ -175,7 +159,7 @@ def marks(file, at, lines, sites, pattern):
     close = bool(nearby(file, at, lines, sites))
     for groups in pattern.findall(changed):
         action = next(a for a in groups if a)
-        if action not in COMMON or close or found - WEAK:  # a common word counts only in Anki code
+        if action not in COMMON or close or found - WEAK:
             found.add(action)
     if not close and not found - WEAK:
         return []
@@ -183,9 +167,6 @@ def marks(file, at, lines, sites, pattern):
 
 
 def changes(checkout, read, only, sites, skip=()):
-    """The changed pieces since the commit read that are near what the tool
-    sends, from the files the scan reads: [{file, at, line, side, marks, near
-    (the actions called within NEARBY lines), patch}]."""
     run = dict(capture_output=True, text=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(
@@ -195,7 +176,7 @@ def changes(checkout, read, only, sites, skip=()):
     ).stdout.split("\n")
     kept = [n for n in names if n and not skipped(n, skip)]
     pattern, pieces = named_pattern(), []
-    for start in range(0, len(kept), 200):  # keeps the command line short
+    for start in range(0, len(kept), 200):
         diff = subprocess.run(
             [
                 "git",
@@ -215,7 +196,7 @@ def changes(checkout, read, only, sites, skip=()):
             check=True,
             **run,
             errors="replace",
-        ).stdout  # Not all code is UTF-8.
+        ).stdout
         pieces += hunks(diff)
     out = []
     for file, at, lines in pieces:
@@ -223,7 +204,6 @@ def changes(checkout, read, only, sites, skip=()):
         if not found:
             continue
         olds, news = numbers(at, lines)
-        # Its first changed line: in the latest commit, or in the commit read when it only removes.
         first = (
             {"line": min(news), "side": "latest"} if news else {"line": min(olds), "side": "read"}
         )
@@ -241,9 +221,6 @@ def changes(checkout, read, only, sites, skip=()):
 
 
 def excerpt(lines, pattern):
-    """A long piece cut to HUNK_LINES: the lines around each line that names
-    an action or mentions a marker, in order, "..." where lines are left out;
-    its first lines when nothing is marked line by line."""
     if len(lines) <= HUNK_LINES:
         return lines
     hit = [
@@ -274,7 +251,6 @@ def excerpt(lines, pattern):
 
 
 def site_lines(sites):
-    """Call sites by file: (line, action)."""
     out = {}
     for action, found in sites.items():
         for site in found:
@@ -284,12 +260,6 @@ def site_lines(sites):
 
 
 def check(name, module, scratch, saved=None, at=None):
-    """{"latest": commit, "changed": [[action, state], ...], "marked": [file, ...],
-    "pieces": [{file, at, marks, patch}, ...], "files_gone": [the declaration's
-    files and folders not at the latest commit]} or {"error": why}. The
-    checkout stays in `scratch`/`name` for the caller. `saved` (the call
-    sites read, sites.json's) and `at` (a commit in place of the latest)
-    replay an earlier check (tools/eval_tool_checks.py)."""
     saved = saved or json.loads(
         (ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8")
     )
@@ -377,19 +347,16 @@ def check(name, module, scratch, saved=None, at=None):
 
 
 def gone(files, there):
-    """The declaration's files and folders ("src/tools/") with no file `there`."""
     return sorted(
         f for f in files if not any(t == f or t.startswith(f.rstrip("/") + "/") for t in there)
     )
 
 
 def needs_reading(r):
-    """Whether a checked tool changed near what it sends, or couldn't be checked."""
     return "error" in r or bool(r["changed"] or r["marked"])
 
 
 def line(name, r, repo):
-    """One tool's result, as printed and reported."""
     if "error" in r:
         return f"{name}: couldn't check {repo}: {r['error']}"
     head = f"{name}: {r['read']} -> {r['latest']}: "

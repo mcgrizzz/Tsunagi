@@ -1,9 +1,3 @@
-"""AnkiConnect card actions.
-
-Shared native adapters handle ordinary reads. Compatibility collection operations
-preserve raw arguments, legacy scheduling behavior and upstream error order.
-"""
-
 from typing import Any, Dict, List, Optional
 
 from pydantic import BaseModel
@@ -31,12 +25,11 @@ class CardsParams(BaseModel):
 
 
 class CardsInfoParams(BaseModel):
-    # The compatibility boundary must not coerce strings, floats or booleans.
     cards: Any = ...
 
 
 class CardsInfoFieldsParams(CardsInfoParams):
-    fields: Any = None  # the record's names to return (AnkiConnect 0a5be02)
+    fields: Any = None
 
 
 class DueParams(BaseModel):
@@ -139,8 +132,7 @@ def ac_areDue(p: DueParams) -> List[bool]:
 
 def _refuse_missing(ids: List[int]) -> None:
     # AnkiConnect fails with "list index out of range" on a card that doesn't
-    # exist, and on a card with no review history; that one now gets an answer
-    # from its current state, and this one an error naming it.
+    # exist.
     missing = set(missing_card_ids(ids))
     for cid in ids:
         if cid in missing:
@@ -182,9 +174,6 @@ def ac_cardsModTime(p: CardsInfoParams) -> List[Dict[str, Any]]:
     return cards_mod_times(_object_ids(p.cards))
 
 
-# What each name in cardsInfo's record reads - notably NOT retrievability,
-# whose build is a per-card FSRS stats call the response would just discard.
-# left and flags come from raw_left_and_flags.
 _CARDS_INFO_READS = {
     "cardId": "id",
     "fields": "fields",
@@ -218,16 +207,13 @@ def ac_cardsInfo(p: CardsInfoFieldsParams) -> List[Dict[str, Any]]:
     if p.cards is None:
         raise ValueError("'NoneType' object is not iterable")
     ids = _object_ids(p.cards)
-    # `fields` keeps only those names, and what isn't asked for isn't read:
-    # no render, note or next reviews unless a name needs them, as upstream.
     keep = None if p.fields is None else set(p.fields)
     wants = (
         _CARDS_INFO_WANTS
         if keep is None
         else {"id"} | {_CARDS_INFO_READS[n] for n in keep if n in _CARDS_INFO_READS}
     )
-    # Anki treats get_card(0) as constructing an unsaved card. Upstream catches
-    # its missing-note error and returns an empty object at that input position.
+    # Anki treats get_card(0) as constructing an unsaved card.
     by_id = {c.id: c for c in get_cards_by_ids([cid for cid in ids if cid], wants)}
     raw = (
         raw_left_and_flags(list(by_id))
@@ -238,7 +224,7 @@ def ac_cardsInfo(p: CardsInfoFieldsParams) -> List[Dict[str, Any]]:
     for cid in ids:
         card = by_id.get(int(cid))
         if card is None:
-            out.append({})  # keep input/output positions aligned
+            out.append({})
             continue
         fields = {f.name: {"value": f.value, "order": f.index} for f in (card.fields or [])}
         record = {
@@ -307,12 +293,6 @@ def ac_answerCards(p: AnswerCardsParams) -> List[bool]:
 
 @registry.register("setSpecificValueOfCard", permission="write:cards")
 def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
-    """
-    Canonical's return ladder, quirks and all: every input problem is a bare
-    False, success is [True], and a failure while writing is [[False, "err"]].
-    Raw params on purpose - the False branches need type checks, not
-    validation errors.
-    """
     card = params.get("card")
     keys = params.get("keys")
     new_values = params.get("newValues")
@@ -322,13 +302,12 @@ def ac_setSpecificValueOfCard(params: Dict[str, Any]) -> Any:
         return False
     if len(new_values) != len(keys):
         return False
-    # Canonical tests `warning_check is False` - literally. A null or 0 slips
-    # past the guard there, so it does here too.
     if params.get("warning_check", False) is False:
         if any(key in RISKY_CARD_COLUMNS for key in keys):
             return False
     try:
         set_card_values(card, dict(zip(keys, new_values, strict=True)))
+        # AnkiConnect's shapes: [True], or [[False, "err"]] for a failure while writing.
         return [True]
     except Exception as e:
         return [[False, str(e)]]

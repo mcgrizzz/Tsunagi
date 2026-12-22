@@ -1,5 +1,3 @@
-"""Standalone AnkiConnect editor. Imported only from the Qt main thread."""
-
 import aqt
 import aqt.editor
 import aqt.forms.editcurrent
@@ -50,7 +48,6 @@ def _search_history(context):
 
 
 def open_editor(note_id):
-    # Validate before registration/opening, so invalid IDs never create a window.
     note = aqt.mw.col.get_note(note_id)
     previous_hook = getattr(aqt.mw, "_tsunagi_edit_search_hook", None)
     if previous_hook is not _search_history:
@@ -59,7 +56,6 @@ def open_editor(note_id):
         gui_hooks.browser_will_search.append(_search_history)
         aqt.mw._tsunagi_edit_search_hook = _search_history
     existing = aqt.dialogs._dialogs.get(DIALOG_TAG, [None, None])[1]
-    # Reloads refresh the creator without losing an existing editor or its edits.
     aqt.dialogs.register_dialog(DIALOG_TAG, EditDialog, existing)
     return aqt.dialogs.open(DIALOG_TAG, note)
 

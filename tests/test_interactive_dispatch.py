@@ -1,5 +1,3 @@
-"""Interactive dispatch deadlines and cancellation, without real dialogs."""
-
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
 from queue import Queue
 from threading import Event
@@ -42,7 +40,6 @@ def test_accepted_interaction_outlives_dispatch_timeout(monkeypatch, fail):
         ui = pool.submit(queued.get(timeout=2))
         try:
             assert opened.wait(2)
-            # More than the dispatch timeout passes after the UI accepts it.
             with pytest.raises(TimeoutError):
                 request.result(timeout=0.2)
         finally:

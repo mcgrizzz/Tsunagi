@@ -33,7 +33,6 @@ def list_models(col: Collection, wants=None) -> List[NoteTypeInfo]:
 
 @as_query_op
 def get_model_ids(col: Collection) -> List[int]:
-    """List IDs through Anki's lightweight metadata API, without loading models."""
     return [int(nt.id) for nt in col.models.all_names_and_ids()]
 
 
@@ -88,7 +87,6 @@ def _model_counts(col):
 
 @as_query_op
 def get_model_names_and_counts(col: Collection, wants=None) -> List[Mapping[str, Any]]:
-    """Anki owns the count query; no model definitions or note IDs are loaded."""
     return _model_counts(col)
 
 
@@ -96,13 +94,6 @@ def get_model_names_and_counts(col: Collection, wants=None) -> List[Mapping[str,
 def get_raw_models(
     col: Collection, ids: Sequence[int] = (), names: Sequence[str] = ()
 ) -> Dict[Any, Dict[str, Any]]:
-    """
-    Raw schema11 notetype dicts, keyed by whichever lookup was used.
-
-    The compat findModelsBy* actions must return Anki's dict verbatim;
-    routing them through NoteTypeInfo would silently drop any schema11 key the
-    schema doesn't model.
-    """
     mm = col.models
     out: Dict[Any, Dict[str, Any]] = {}
     for mid in ids:
@@ -126,13 +117,9 @@ def get_model_names_and_ids(col: Collection, wants=None) -> List[Mapping[str, An
 
 def _saved(mm, model_id: int, changes=None, event_changes=None) -> Any:
     """
-    Re-read a notetype after saving it, carrying the save's OpChanges when
-    the caller has one (so the op reports real changes, not a blank).
-
-    Anki assigns field/template ordinals in the BACKEND on save - new_field()
-    and new_template() hand back ord=None, and add_field()/add_template() only
-    append. Serializing the in-memory working copy would emit a null ord (and,
-    after a removal or reposition, stale ones). One extra read buys the truth.
+    Anki assigns field/template ordinals in the BACKEND on save - new_field() and new_template()
+    hand back ord=None, and add_field()/add_template() only append. Serializing the in-memory
+    working copy would emit a null ord (and, after a removal or reposition, stale ones).
     """
     info = NoteTypeInfo.parse_obj(mm.get(int(model_id)))
     return (
@@ -214,11 +201,6 @@ def find_and_replace_in_models(
     css: bool = True,
     note_type_id: Optional[int] = None,
 ) -> int:
-    """
-    Literal (non-regex) replace across template sides and styling, in one
-    note type (by id, else by name) or all of them.
-    Returns how many models actually contained the text.
-    """
     mm = col.models
     if note_type_id is not None or model_name:
         target = mm.get(int(note_type_id)) if note_type_id is not None else mm.by_name(model_name)
@@ -272,8 +254,6 @@ def patch_model(col: Collection, model_id: int, updates: Dict[str, Any]) -> Note
             [n.name for n in mm.all_names_and_ids() if int(n.id) != int(model_id)],
         )
 
-    # Apply updates to allowed top-level properties. Note: a notetype's "type"
-    # (standard vs cloze) is fixed at creation and intentionally not patchable.
     copy_if_present(updates, m, ["name", "css", "sortf"])
     changes = mm.update_dict(m)
     return _saved(mm, model_id, changes)
@@ -397,9 +377,10 @@ def reorder_fields(col: Collection, model_id: int, order: List[str]) -> NoteType
 
 
 def template_cards(col: Collection, *model_ids: int) -> Any:
-    """Note types' cards, for the event of a save that adds, removes, reorders
-    templates or changes a front: Anki deletes the removed templates' cards,
-    renumbers moved ones' and generates any a front now makes."""
+    """
+    Anki deletes the removed templates' cards, renumbers moved ones' and generates any a front now
+    makes.
+    """
     mids = ",".join(str(int(mid)) for mid in model_ids)
     return card_changes(col, f"nid in (select id from notes where mid in ({mids}))")
 

@@ -1,10 +1,3 @@
-"""
-Tested AnkiConnect clients (tests/clients/support.py): the catalog's
-entries answered by the Shim as AnkiConnect answers them
-(tests/clients/catalog/reference.json), and each client's declaration
-checked against the catalog.
-"""
-
 import json
 import re
 import time
@@ -29,7 +22,7 @@ from clients.support import (
 
 CLIENTS = clients()
 REQUIRED = {"name", "repo", "commit", "read", "files", "kind"}
-KINDS = {"mining", "sync", "other"}  # the headings the site groups tools under
+KINDS = {"mining", "sync", "other"}
 RECORDED = json.loads(REFERENCE.read_text(encoding="utf-8"))["cases"] if REFERENCE.is_file() else {}
 
 
@@ -40,10 +33,9 @@ def test_entry(client, col, tmp_path, c):
     assert recorded["request"] == request_hash(c), (
         "the entry changed since its reference: python tools/record_client_references.py"
     )
-    # Anki's day starts at 4 am. In the ten minutes before, an answered card's
-    # 10-minute learning step ends after it and puts the card in the next day's
-    # queue, which the reference didn't record. Moving the day's start instead
-    # changes other answers (dates, due), so changes aren't compared then.
+    # Anki's day starts at 4 am. In the ten minutes before, an answered card's 10-minute learning
+    # step ends after it and puts the card in the next day's queue, which the reference didn't
+    # record.
     now = time.localtime()
     if c.effects and now.tm_hour == 3 and now.tm_min >= 50:
         pytest.skip("too close to Anki's 4 am day cutoff to compare a change")
@@ -71,15 +63,14 @@ def test_catalog_is_complete():
     assert not stale, f"references for removed entries: {sorted(stale)}"
 
 
-EXERCISED = defaultdict(set)  # action -> the shape of every request some entry sends to it
-ANSWERS = defaultdict(list)  # action -> the recorded answers of entries that send it
+EXERCISED = defaultdict(set)
+ANSWERS = defaultdict(list)
 for _c in ENTRIES:
     for _action, _params in requests(_c):
         EXERCISED[_action].add(shape_key(_action, _params))
     _first = next(requests(_c))[0]
     if _c.name in RECORDED:
         _body = RECORDED[_c.name]["answer"]["body"]
-        # Versions below 6 answer the bare result.
         ANSWERS[_first].append(
             _body
             if isinstance(_body, dict) and {"result", "error"} <= set(_body)
@@ -92,7 +83,6 @@ def _norm(path):
 
 
 def _overlap(read, path):
-    """Whether a read sees what a path names: one is the other or inside it."""
     a, b = _norm(read), _norm(path)
     return (
         not a
@@ -104,7 +94,6 @@ def _overlap(read, path):
 
 
 def _reads(module, action):
-    """What the client reads of an action's answers: also all of it when it batches the action and reads multi."""
     reads = list(module.SENDS[action][1])
     shapes, multi_reads = module.SENDS.get("multi", ([], ()))
     batched = {a.get("action") for s in shapes for a in s.get("actions", ()) if isinstance(a, dict)}
@@ -131,7 +120,7 @@ def test_client(name):
             assert shape_key(action, shape) in EXERCISED[action], (
                 f"{action}: no catalog entry sends a request of this shape, add one: {shape}"
             )
-        for read in (r for r in reads if not r.endswith("?")):  # "?": may be absent
+        for read in (r for r in reads if not r.endswith("?")):
             seen = [v for body in ANSWERS[action] for v in pick(body, read).values()]
             assert any(v is not MISSING and v != "<missing>" for v in seen), (
                 f"{action}: no recorded answer has {read!r}"
@@ -163,9 +152,8 @@ def test_compatible_clients_page_is_current():
 
 
 def test_recording_only_the_new_entries_picks_what_these_tests_would_fail():
-    # tools/record_client_references.py --new records these and keeps every other answer.
     assert unrecorded(ENTRIES, RECORDED) == []
     first, second = ENTRIES[:2]
     recorded = {k: v for k, v in RECORDED.items() if k != first.name}
-    recorded[second.name] = {**RECORDED[second.name], "request": "0" * 16}  # its request changed
+    recorded[second.name] = {**RECORDED[second.name], "request": "0" * 16}
     assert unrecorded(ENTRIES, recorded) == [first, second]

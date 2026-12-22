@@ -1,8 +1,3 @@
-"""
-A client's mistake is never a 500: duplicate ids, card id 0, integers SQLite can't store,
-unusable file paths.
-"""
-
 import pytest
 
 DUPLICABLE = [
@@ -67,7 +62,7 @@ UNUSABLE_PATHS = ["", "\u0000", "missing/x.apkg"]
 
 @pytest.mark.parametrize("path", UNUSABLE_PATHS)
 def test_an_unusable_import_path_is_a_400(client, tmp_path, monkeypatch, path):
-    monkeypatch.chdir(tmp_path)  # relative paths resolve here, never in the checkout
+    monkeypatch.chdir(tmp_path)
     resp = client.post("/v1/collection:import", json={"path": path})
     assert resp.status_code == 400, resp.text
 

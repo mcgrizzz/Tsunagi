@@ -1,17 +1,8 @@
-"""Load a pinned AnkiConnect reference without starting its server or Qt UI.
+"""Requires aqt (the `qt` environment) and jsonschema 4.18 or later.
 
-Requires aqt (the `qt` environment) and jsonschema 4.18 or later. Since its
-October 2026 rewrite, AnkiConnect answers the old actions through
+Since its October 2026 rewrite, AnkiConnect answers the old actions through
 plugin/legacy.py on top of its services; all of that, and its HTTP handler,
-runs from the checkout unchanged. Only the host is replaced, the way
-AnkiConnect's own tests replace it (tests_api/test_runtime.py, admitted):
-Anki's task manager and Qt timers become queues drained after each request,
-the main window is a stand-in whose collection the caller gives, and change
-notifications go nowhere. No socket is opened and no window is shown, so this
-doesn't test socket transport or GUI behavior.
-
-Loading it replaces the test stubs' aqt (tests/fakes/anki_stubs.py) with
-Anki's own in sys.modules: in that process, only AnkiConnect can run.
+runs from the checkout unchanged.
 """
 
 import json
@@ -35,7 +26,6 @@ class HttpResponse:
 
 
 def load_reference(checkout, collection):
-    """collection() gives the open collection AnkiConnect works on, None when there's none."""
     checkout = Path(checkout).resolve()
     revision = subprocess.check_output(
         ["git", "-C", str(checkout), "rev-parse", "HEAD"],
@@ -49,7 +39,7 @@ def load_reference(checkout, collection):
         stdout=subprocess.DEVNULL,
     )
 
-    if "aqt" in sys.modules and not hasattr(sys.modules["aqt"], "__file__"):  # the stubs'
+    if "aqt" in sys.modules and not hasattr(sys.modules["aqt"], "__file__"):
         for name in [name for name in sys.modules if name == "aqt" or name.startswith("aqt.")]:
             del sys.modules[name]
     if str(checkout) not in sys.path:

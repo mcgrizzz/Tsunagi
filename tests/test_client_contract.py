@@ -1,5 +1,3 @@
-"""Contract examples that should fail before a client tries to run them."""
-
 import json
 
 import pytest

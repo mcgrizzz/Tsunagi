@@ -1,15 +1,6 @@
-"""
-Wire-shape golden tests for the AnkiConnect stats actions, quoted from
-canonical (git.sr.ht/~foosoft/anki-connect).
-
-The two result shapes are easy to confuse and clients depend on both:
-cardReviews returns ARRAYS in revlog column order, getReviewsOfCards returns a
-map of card id to objects.
-"""
-
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 
 # revlog column order, as canonical returns it from cardReviews
 ID, CID, USN, EASE, IVL, LAST_IVL, FACTOR, TIME, TYPE = range(9)
@@ -32,7 +23,6 @@ def add_note(client, front, deck="Default"):
 
 @pytest.fixture()
 def reviewed(client, col, answer_cards):
-    """Two answered cards in JP, one untouched card in Other."""
     rpc(client, "createDeck", {"deck": "JP"})
     rpc(client, "createDeck", {"deck": "Other"})
     for front in ("犬", "猫"):
@@ -55,7 +45,7 @@ class TestCounts:
         assert len(result) == 1
         (day, count) = result[0]
         assert count == 2
-        assert len(day) == 10 and day[4] == "-" and day[7] == "-"  # YYYY-MM-DD
+        assert len(day) == 10 and day[4] == "-" and day[7] == "-"
 
     def test_reviewed_by_day_is_empty_without_reviews(self, client):
         assert rpc(client, "getNumCardsReviewedByDay")["result"] == []
@@ -76,7 +66,6 @@ class TestCounts:
         cutoff = col.sched.day_cutoff
         today = date.fromtimestamp(cutoff - 86400)
         cid = col.find_cards('"deck:Other"')[0]
-        # One second before today began: yesterday, whatever the clock's date.
         col.db.execute(
             "insert into revlog values (?, ?, -1, 3, 1, 0, 2500, 1000, 1)",
             (cutoff - 86400 - 1) * 1000,
@@ -104,8 +93,8 @@ class TestCardReviews:
         assert len(rows) == 2
         row = rows[0]
         assert isinstance(row, list) and len(row) == 9
-        assert row[EASE] == 3  # "good"
-        assert row[ID] > 1_500_000_000_000  # epoch ms
+        assert row[EASE] == 3
+        assert row[ID] > 1_500_000_000_000
 
     def test_start_id_is_exclusive(self, reviewed):
         rows = rpc(reviewed, "cardReviews", {"deck": "JP", "startID": 0})["result"]
@@ -186,7 +175,7 @@ class TestInsertReviews:
         cid = rpc(reviewed, "findCards", {"query": "deck:Other"})["result"][0]
         resp = rpc(
             reviewed, "insertReviews", {"reviews": [[1700000000000, cid, -1, 3, 1, 0, 2500, 4000]]}
-        )  # 8 of 9
+        )
         assert resp["result"] is None
         assert "9" in resp["error"]
 

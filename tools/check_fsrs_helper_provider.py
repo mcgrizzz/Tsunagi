@@ -1,9 +1,3 @@
-"""Run the bundled FSRS Helper provider against the real add-on in a disposable
-profile. Not in CI: FSRS Helper is not ours to vendor.
-
-    FSRS_HELPER_DIR=/path/to/addons21/759844606 python tools/check_fsrs_helper_provider.py
-"""
-
 import datetime
 import importlib
 import os
@@ -21,7 +15,7 @@ def check(app, screenshot):
     import aqt
 
     actions = tsunagi("adapters.addon_actions")
-    tsunagi("adapters.providers")  # registers fsrs_helper
+    tsunagi("adapters.providers")
     jobs = tsunagi("adapters.jobs").jobs
 
     mw = aqt.mw
@@ -54,8 +48,6 @@ def check(app, screenshot):
     print("easy_dates:", actions.read(items["easy_dates"], {}), flush=True)
 
     def job(name, /, **params):
-        # From a worker thread, as a request would; the main thread keeps
-        # pumping events so the add-on's callbacks and resets can run.
         box = {}
         threading.Thread(
             target=lambda: box.update(
@@ -81,7 +73,6 @@ def check(app, screenshot):
         mw.addonManager.writeConfig(ADDON, config)
         job("easy_days")
         job("reschedule", recent=True)
-    # An easy date on the day most cards are due, so something moves.
     busiest = col.db.scalar(
         "select due from cards where queue = 2 group by due order by count() desc limit 1"
     )
@@ -95,7 +86,6 @@ def check(app, screenshot):
     moved = job("schedule_break", break_days=min(gap, 60), spread_days=7)["result"]["result"]
     assert moved["cards"] > 0, moved
 
-    # Another add-on registering itself, exactly as docs/addon_providers.md shows.
     other = Path(mw.addonManager.addonsFolder()) / "tsunagi_check_provider"
     other.mkdir()
     (other / "__init__.py").write_text(
@@ -110,7 +100,7 @@ def check(app, screenshot):
     assert actions.collect() == []
     provider, _ = actions.find("check_provider")
     assert provider.addon_id == other.name, provider.addon_id
-    assert "fsrs_helper" in actions.PROVIDERS  # bundled ones stay
+    assert "fsrs_helper" in actions.PROVIDERS
     items = {item.name: item for item in provider.items}
     job("hello", name="Andrew")
 

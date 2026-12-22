@@ -1,14 +1,4 @@
-"""
-Driving Anki's user interface: dialogs, the reviewer, and window state.
-
-Every aqt import is function-local so this module stays importable with no Qt
-present (the test suite runs headless), and every dialog touch goes through
-call_on_main - Qt objects may only be created and mutated on the UI thread.
-
-These are commands against the running application rather than edits to the
-collection, so they use call_on_main rather than CollectionOp. The exceptions
-are the ones that build a note first: that part is collection work.
-"""
+"""Qt objects may only be created and mutated on the UI thread."""
 
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -41,14 +31,12 @@ def _open_dialog(name: str) -> Any:
 
 
 def _existing_dialog(name: str) -> Any:
-    """The open instance of a dialog, or None. Never opens one."""
     import aqt
 
     return (aqt.dialogs._dialogs.get(name) or [None, None])[1]
 
 
 def _add_dialog() -> Any:
-    """Resolve the supported draft window on the main thread."""
     if _existing_dialog("NewAddCards") is not None:
         raise ValidationError(
             "Anki's experimental Add window is open. Tsunagi cannot edit its "
@@ -78,11 +66,6 @@ def _apply_reorder(browser: Any, reorder: Dict[str, Any]) -> None:
 
 
 def _search_browser(browser: Any, done: Callable[..., None] = lambda exc=None: None) -> None:
-    """Run the Browser's search once its editor can save, waiting through Qt
-    callbacks (Anki's main thread never blocks). `done` is called exactly once,
-    on the main thread: with no error when the search has run, or when the
-    Browser closed or took a newer search (nothing is left to wait for); with
-    AnkiBusyError when the editor isn't ready by the operation deadline."""
     import logging
     import time
 
@@ -142,7 +125,6 @@ def _search_browser(browser: Any, done: Callable[..., None] = lambda exc=None: N
             too_late()
 
     def ready(available):
-        # Even after the deadline answered: the user still gets the search they asked for.
         if not active():
             finish()
         elif available:
@@ -172,9 +154,6 @@ def _browse(
     reorder: Optional[Dict[str, Any]],
     done: Callable[..., None] = lambda exc=None: None,
 ) -> None:
-    """Runs on the Qt main thread. `done` is called once the Browser shows the
-    search, sorted (see _search_browser); a search can end before the sort is
-    applied, so its outcome waits for it."""
     browser = _open_dialog("Browser")
     browser.activateWindow()
 
@@ -203,8 +182,6 @@ def _browse(
 def reference_names(
     col: Any, deck_id: Optional[int] = None, note_type_id: Optional[int] = None
 ) -> Tuple[Optional[str], Optional[str]]:
-    """The names of a deck and a note type given by id (None for one not given),
-    for the GUI actions, which work by name; an unknown id is a ResourceNotFoundError."""
     deck = note_type = None
     if deck_id is not None:
         found = col.decks.get(int(deck_id), default=False)
@@ -226,11 +203,6 @@ def open_browser(
     before: Optional[Callable[[], None]] = None,
     after: Optional[Callable[[Any], None]] = None,
 ) -> None:
-    """Open the Browser and return once it shows the search (the native API's
-    answer; AnkiConnect's guiBrowse doesn't wait). The request's thread waits;
-    Anki's main thread only runs callbacks. On the main thread, `before` runs
-    first (it can refuse, such as a 404) and `after(browser)` once the search shows."""
-
     def begin(ok: Callable[[Any], None], fail: Callable[[BaseException], None]) -> None:
         settled = []
 
@@ -261,8 +233,6 @@ def open_browser(
 
 
 def ac_browse(query: Any = None, reorder: Any = None) -> List[int]:
-    """Preserve raw Qt arguments, search/sort order, and compatibility errors."""
-
     def _run() -> List[int]:
         try:
             _browse(query, reorder)
@@ -274,8 +244,6 @@ def ac_browse(query: Any = None, reorder: Any = None) -> List[int]:
 
 
 def ac_select_card(card_id: Any) -> bool:
-    """Clear the current selection before passing the raw ID to the Browser."""
-
     def _select() -> bool:
         try:
             browser = _existing_dialog("Browser")
@@ -291,9 +259,6 @@ def ac_select_card(card_id: Any) -> bool:
 
 
 def select_card(card_id: int) -> bool:
-    """False when no Browser is open (this does not open one) or it doesn't
-    show the card; an unknown card is a ResourceNotFoundError."""
-
     def _select() -> bool:
         from aqt import mw
 
@@ -320,11 +285,6 @@ def selected_notes() -> List[int]:
 
 
 def edit_note(note_id: int) -> bool:
-    """
-    Open the native API's Browser on one note, with typing going into its
-    first field (Anki's Go > Note), once the Browser shows it.
-    """
-
     def exists() -> None:
         from aqt import mw
 
@@ -341,8 +301,6 @@ def edit_note(note_id: int) -> bool:
 
 
 def ac_edit_note(note_id: int) -> None:
-    """Open the shim's standalone editor on the UI thread."""
-
     def _edit():
         from anki.errors import NotFoundError
 
@@ -357,9 +315,8 @@ def ac_edit_note(note_id: int) -> None:
 
 
 def _run_gui_media(prepare, media, load_media):
-    """Keep Qt-owned state in UI callbacks and run the media loader between them."""
     if load_media is None:
-        # Native/pre-resolved calls retain their single UI-thread operation.
+
         def run():
             prepared = prepare()
             if prepared is None:
@@ -382,7 +339,7 @@ def _run_gui_media(prepare, media, load_media):
     def consume(item):
         if not call_on_main(apply_media, [item]):
             raise DialogChanged()
-        return {}  # Already applied to the editor; do not retain downloaded bytes.
+        return {}
 
     try:
         load_media(consume)
@@ -401,18 +358,8 @@ def add_cards(
     stored: Optional[List[Any]] = None,
 ) -> int:
     """
-    Open the Add Cards dialog, optionally prefilled.
-
-    Returns the id the editor is holding, which is 0 for a note that has not
-    been added - Anki assigns an id on add, not on construction. Canonical
-    returns the same 0; its comment about being "sure of the note id" predates
-    that change.
-
-    This is what asbplayer's "Open in Anki" calls.
-
-    The native API's note takes exact field names, as a create does, and
-    `files` (kind, name, data, fields), fetched beforehand: each is stored and
-    referenced in its fields as a created note's are, and reported in `stored`.
+    Returns the id the editor is holding, which is 0 for a note that has not been added - Anki
+    assigns an id on add, not on construction. Canonical returns the same 0.
     """
     from anki.notes import Note
 
@@ -446,8 +393,6 @@ def add_cards(
                 else f"Deck {note['deckName']} not found"
             )
         col.decks.select(deck["id"])
-        # Anki's deck dicts carry a stale 'mid' that set_current would persist
-        # onto the deck; canonical lifts it out and puts it back afterwards.
         saved_mid = deck.pop("mid", None)
 
         model = col.models.by_name(note["modelName"])
@@ -532,8 +477,6 @@ def add_cards(
 
 
 def add_note_dialog_open() -> bool:
-    """Check before preparing attachments for an existing Add Cards dialog."""
-
     def _check() -> bool:
         dialog = _add_dialog()
         return dialog is not None and hasattr(dialog, "editor")
@@ -550,8 +493,8 @@ def set_add_note_data(
     _load_media: Optional[Callable] = None,
 ) -> Any:
     """
-    Amend the open Add Cards dialog. Returns canonical's error DICT rather
-    than raising when the dialog is closed - clients branch on that shape.
+    Returns canonical's error DICT rather than raising when the dialog is closed - clients branch
+    on that shape.
     """
     from .notes import _ac_write_media
 
@@ -637,13 +580,6 @@ def review_active() -> bool:
 
 
 def current_card(*, _compat: bool = False) -> Optional[Dict[str, Any]]:
-    """
-    The card being reviewed, or None when no review is in progress.
-
-    Canonical raises instead; the native route reports null and the compat
-    handler turns that back into canonical's error.
-    """
-
     def _read() -> Optional[Dict[str, Any]]:
         from .cards import _next_reviews
 
@@ -701,8 +637,6 @@ def show_answer() -> bool:
 
 
 def answer_card(ease: int) -> bool:
-    """False when no review is active, the answer isn't showing, or ease is out of range."""
-
     def _answer() -> bool:
         mw = _mw()
         if mw.reviewer.card is None or mw.state != "review":
@@ -759,10 +693,6 @@ def _undo_step(col: Any) -> Any:
 
 
 def undo_last() -> Optional[str]:
-    """Undo the last step and name it (Anki's label, such as "Add Note"); None
-    when there is nothing to undo. Unlike undo(), which starts Anki's own undo
-    and returns at once, this waits for the result. Anki's windows refresh as
-    after Ctrl+Z: the operation's changes reach them the same way."""
     from aqt import gui_hooks
 
     out = collection_op_call(_undo_step)
@@ -813,8 +743,6 @@ def deck_review(name: str) -> bool:
 
 
 def import_file(path: Optional[str] = None, *, _compat: bool = False) -> bool:
-    """Request the import UI; compatibility calls wait for Anki's GUI call."""
-
     def _import() -> bool:
         from aqt import mw
         from aqt.import_export.importing import import_file as _do
@@ -866,11 +794,6 @@ def import_file(path: Optional[str] = None, *, _compat: bool = False) -> bool:
 
 
 def exit_anki() -> bool:
-    """
-    Close Anki. Deliberately deferred: the reply has to reach the caller
-    before the process that is sending it goes away.
-    """
-
     def _exit() -> bool:
         from aqt import mw
         from aqt.qt import QTimer

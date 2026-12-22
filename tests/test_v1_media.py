@@ -135,13 +135,11 @@ class TestUpload:
     def test_local_path_disabled_by_default(self, client, tmp_path):
         f = tmp_path / "local.png"
         f.write_bytes(PNG)
-        # From a web page: programs on this computer have local_files.
         resp = client.post(
             "/v1/media",
             json=[{"filename": "a.txt", "data": "eA=="}, {"path": str(f)}],
             headers={"Origin": "http://localhost"},
         )
-        # The whole request is refused: nothing is stored, not even the other file.
         assert resp.status_code == 403 and "does not allow local_files" in resp.json()["detail"]
         assert client.get("/v1/media").json()["items"] == []
 
@@ -190,7 +188,6 @@ class TestDelete:
 
 
 class TestFilenameSecurity:
-    # Names with no path separator: these route, so our validation must reject
     BAD_NAMES = ["..", "a\x00b", "CON", "con.png", "a:b", "x" * 300, " lead.png"]
 
     @pytest.mark.parametrize("name", BAD_NAMES)
@@ -206,8 +203,6 @@ class TestFilenameSecurity:
         assert_upload_rejected(client.post("/v1/media", json={"filename": name, "data": B64}))
 
     def test_symlink_escape_rejected(self, client, col, tmp_path):
-        # Name-level rules can't catch a symlink INSIDE the media folder
-        # pointing outside it; the realpath containment check must.
         secret = tmp_path / "secret.txt"
         secret.write_text("classified")
         link = os.path.join(col.media.dir(), "innocent.txt")

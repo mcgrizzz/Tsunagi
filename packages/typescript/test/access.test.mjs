@@ -190,7 +190,6 @@ test("ordinary calls have no permission preflight and expose actual 403 denials 
     assert.equal(error.reason, undefined);
     return true;
   });
-  // The session read before a first write isn't a permission preflight (packages/spec/behavior.md, Resending).
   assert.deepEqual(
     calls.map((call) => [call.method, call.url.pathname]),
     [

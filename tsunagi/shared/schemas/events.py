@@ -1,9 +1,3 @@
-"""
-The messages of GET /v1/events. Server-Sent Events have no place in
-an OpenAPI schema, so these are added to the description's components and
-named per event type in the stream's `x-events` (tsunagi/app.py).
-"""
-
 from __future__ import annotations
 
 from typing import Any, Dict, List, Literal, Optional
@@ -16,12 +10,10 @@ from .wrappers import NULLABLE, coded
 
 class _Message(BaseModel):
     class Config:
-        extra = "forbid"  # tests check the stream sends exactly this
+        extra = "forbid"
 
 
 class _Live(_Message):
-    """A numbered message of the session (not ready, gap, access.changed or close)."""
-
     type: str = Field(description="The message's name, also its SSE `event:`.")
     seq: int = Field(
         description="Its number in the session; the SSE `id:` is `<session_id>:<seq>`."
@@ -52,7 +44,6 @@ class RowsChanged(_Change):
     """`<resource>.created`, `.updated`, `.deleted`; `reviews.created`."""
 
     ids: List[int] = Field(description="The ids of the rows that changed.")
-    # With ?select=<resource>:<columns>: the rows, read when the event is sent.
     notes: Optional[List[Dict[str, Any]]] = Field(
         None,
         description=(

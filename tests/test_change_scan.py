@@ -1,5 +1,3 @@
-"""Anki-side changes are collected into bursts and itemized by one scan."""
-
 import time
 
 import pytest
@@ -26,7 +24,7 @@ def scan(col):
     col.set_preferences(prefs)
     kept, _ = add(col, "kept")
     doomed, _ = add(col, "doomed")
-    time.sleep(1.05)  # `mod` has one-second resolution; start after these rows
+    time.sleep(1.05)  # `mod` has one-second resolution
     broker.start_session(col)
     delays = []
     broker.scanner = ChangeScan(col, delays.append)
@@ -44,12 +42,12 @@ def test_one_burst_itemizes_edits_adds_reviews_and_deletions(scan, answer_cards)
     col, kept, doomed, delays, flush = scan
     doomed_cards = doomed.card_ids()
     kept["Back"] = "typed"
-    dispatch_op(col.update_note(kept), object())  # editor save while typing
+    dispatch_op(col.update_note(kept), object())
     new, changes = add(col, "new")
-    dispatch_op(changes, object())  # Add dialog
-    assert answer_cards(1) == 1  # reviewer: kept's card
+    dispatch_op(changes, object())
+    assert answer_cards(1) == 1
     dispatch_op(OpChanges(card=True, study_queues=True), object())
-    dispatch_op(col.remove_notes([doomed.id]).changes, object())  # Browser delete
+    dispatch_op(col.remove_notes([doomed.id]).changes, object())
     assert delays == [TYPING_DELAY, OP_DELAY, OP_DELAY, OP_DELAY]
 
     events = flush()
@@ -61,7 +59,7 @@ def test_one_burst_itemizes_edits_adds_reviews_and_deletions(scan, answer_cards)
     assert events["cards.deleted"] == doomed_cards
     assert len(events["reviews.created"]) == 1
     assert "notes.stale" not in events and "cards.stale" not in events
-    assert flush() == {}  # the burst was consumed
+    assert flush() == {}
 
 
 def test_rows_the_api_reported_are_not_repeated(scan):
@@ -72,11 +70,11 @@ def test_rows_the_api_reported_are_not_repeated(scan):
     col.update_note(kept)
     col.remove_notes([doomed.id])
     dispatch_op(OpChanges(note=True, card=True), op)
-    assert flush()["notes.updated"] == [kept.id]  # the API op's own events
-    dispatch_op(OpChanges(tag=True), object())  # a later Anki-side change scans
+    assert flush()["notes.updated"] == [kept.id]
+    dispatch_op(OpChanges(tag=True), object())
     events = flush()
     assert "notes.updated" not in events and "cards.deleted" not in events
-    assert events["notes.deleted"] == [doomed.id]  # the API op did not announce it
+    assert events["notes.deleted"] == [doomed.id]
 
 
 def test_review_rows_an_api_answer_reported_are_not_repeated(scan):
@@ -88,8 +86,8 @@ def test_review_rows_an_api_answer_reported_are_not_repeated(scan):
     op = ApiOp(collection=col)
     op.changes = {"cards": {"updated": [card.id]}, "reviews": {"created": [rid]}}
     dispatch_op(OpChanges(card=True), op)
-    assert flush()["reviews.created"] == [rid]  # the answer's own event
-    dispatch_op(OpChanges(tag=True), object())  # a later Anki-side change scans
+    assert flush()["reviews.created"] == [rid]
+    dispatch_op(OpChanges(tag=True), object())
     assert "reviews.created" not in flush()
 
 
@@ -120,14 +118,14 @@ def test_an_answer_sends_one_counts_event_and_a_flag_change_none(scan, answer_ca
     before = broker.scanner.counts[1]
     assert answer_cards(1) == 1
     dispatch_op(OpChanges(card=True, study_queues=True), object())
-    dispatch_op(OpChanges(card=True, study_queues=True), object())  # same burst
+    dispatch_op(OpChanges(card=True, study_queues=True), object())
     broker.scanner.flush()
     [event] = _counts_events(token)
     [deck] = event["decks"]
     assert deck["deck_id"] == 1 and deck["new_count"] == before["new_count"] - 1
     assert deck["learn_count"] == before["learn_count"] + 1
 
-    col.set_user_flag_for_cards(1, kept.card_ids())  # counts do not move
+    col.set_user_flag_for_cards(1, kept.card_ids())
     dispatch_op(OpChanges(card=True), object())
     broker.scanner.flush()
     assert _counts_events(token) == []
@@ -142,7 +140,7 @@ def test_api_ops_and_rollover_queue_counts(scan):
     broker.scanner.flush()
     [event] = _counts_events(token)
     assert event["decks"][0]["new_count"] == 1
-    broker.scanner.mark_counts()  # day_did_change; nothing moved
+    broker.scanner.mark_counts()
     broker.scanner.flush()
     assert _counts_events(token) == []
 
@@ -150,7 +148,7 @@ def test_api_ops_and_rollover_queue_counts(scan):
 def test_counts_are_not_computed_without_a_listener(scan, monkeypatch):
     col, _kept, _, _, _ = scan
     scanner = broker.scanner
-    broker.start_session(col)  # drop the fixture's catch-all stream
+    broker.start_session(col)
     broker.scanner = scanner
     broker.subscribe(types=frozenset({"sync"}))
     monkeypatch.setattr(broker.scanner, "_counts", lambda: pytest.fail("computed"))

@@ -1,5 +1,3 @@
-"""canAddNote and its variants answer without fetching or saving attachments."""
-
 from pathlib import Path
 
 import pytest

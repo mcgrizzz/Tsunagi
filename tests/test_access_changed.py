@@ -1,8 +1,3 @@
-"""
-access.changed: an app learns its access may have changed and fetches /v1/capabilities again,
-and the report says what the event stream would send it.
-"""
-
 import threading
 
 import pytest
@@ -51,7 +46,6 @@ def test_losing_access_sends_access_changed_then_closes(client, reset_settings):
 
 
 def test_an_add_on_approval_tells_every_stream_and_keeps_it_open(client, reset_settings):
-    # A destructive item joins only Everything, so this caller's own grants stay the same.
     soon(lambda: reset_settings.update(addon_enabled={"provider/item": "destructive"}))
     frames = parse_frames(client.get("/v1/events?resources=notes&timeout=1").text)
     assert [name for name, _ in frames] == ["ready", "access.changed", "close"]
@@ -68,7 +62,7 @@ def test_turning_fsrs_on_or_off_tells_every_stream(col):
     broker.start_session(col)
     token = broker.subscribe(types=frozenset({"sync"}))
     dispatch_op(OpChanges(config=True), object())
-    assert broker.drain(token) == []  # nothing changed
+    assert broker.drain(token) == []
     for enabled in (True, False):
         col.set_config("fsrs", enabled)
         dispatch_op(OpChanges(deck_config=True), object())

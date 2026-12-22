@@ -1,10 +1,3 @@
-"""
-Collection-level routes and their AnkiConnect aliases.
-
-GET /v1/profiles needs mw.pm.profiles(), which the fake aqt.mw lacks. Sync is in test_sync.py,
-profile switching in test_profile_switch.py.
-"""
-
 import pytest
 
 
@@ -54,7 +47,6 @@ class TestExportImportRoundTrip:
         assert path.is_file() and path.stat().st_size > 0
 
     def test_scheduling_is_opt_in(self, client, tmp_path):
-        # Both branches of the signature split must accept the flag.
         seed(client)
         for flag in (True, False):
             resp = client.post(
@@ -76,7 +68,6 @@ class TestExportImportRoundTrip:
 
 class TestReload:
     def test_the_tsunagi_api_has_no_reload(self, client):
-        # There is nothing to reload; only AnkiConnect's action exists.
         assert client.post("/v1/collection:reload").status_code == 404
 
     def test_the_shims_reload_preserves_live_state_without_deprecated_reset(
@@ -148,8 +139,6 @@ class TestCollectionMeta:
 
 class TestRedocPage:
     def test_serves_a_pinned_working_bundle(self, client):
-        # The default redoc@next bundle on jsdelivr is broken (redoc 3 alpha
-        # restructure -> MIME mismatch under nosniff); we pin redoc@2.
         resp = client.get("/redoc")
         assert resp.status_code == 200
         assert "redoc@2/bundles/redoc.standalone.js" in resp.text
@@ -250,7 +239,6 @@ class TestCapabilities:
             **here,
         }
         assert health(Authorization="Bearer " + "o" * 32)["enabled"] is False
-        # An unknown key counts as no key; health says so, and which row applies.
         assert health(**{"X-API-Key": "nope"}) == {
             "name": "No key, this computer",
             "role": "Default",
@@ -443,7 +431,6 @@ class TestImportChoices:
         deck["conf"] = config["id"]
         col.decks.update_dict(deck)
         path = str(tmp_path / "presets.apkg")
-        # The compatibility exporter includes deck presets on all tested versions.
         assert (
             rpc(client, "exportPackage", {"deck": "JP", "path": path, "includeSched": True})[
                 "error"

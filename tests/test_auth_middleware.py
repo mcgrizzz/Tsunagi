@@ -67,8 +67,6 @@ class TestNoKeyRows:
         assert client.get("/v1/thing").status_code == 401
 
     def test_unknown_key_counts_as_no_key(self):
-        # As in AnkiConnect: a stale key in a client still works while no key
-        # is required, and gains nothing beyond the No key row.
         client = make_client(Settings({}))
         assert client.get("/v1/thing", headers={"X-Api-Key": "stale"}).status_code == 200
 
@@ -98,8 +96,8 @@ def test_is_local_request(peer, host, local):
     [b"tailscale-user-login", b"x-forwarded-for", b"forwarded", b"x-forwarded-host", b"x-real-ip"],
 )
 def test_a_proxied_request_is_never_this_computer(header):
-    # Tailscale Serve connects from 127.0.0.1 and may send a loopback Host;
-    # its Tailscale-User-Login (or any proxy header) marks it as from elsewhere.
+    # Tailscale Serve connects from 127.0.0.1 and may send a loopback Host; its Tailscale-User-Login
+    # (or any proxy header) marks it as from elsewhere.
     scope = {
         "client": ("127.0.0.1", 1),
         "headers": [(b"host", b"127.0.0.1:7777"), (header, b"alice@example.com")],
@@ -151,11 +149,9 @@ class TestAuthOn:
         assert keyed_client.options("/v1/thing").status_code != 401
 
     def test_health_exempt(self, keyed_client):
-        # Liveness probe stays reachable so clients can test the connection
         assert keyed_client.get("/v1/health").status_code == 200
 
     def test_compat_root_post_exempt(self, keyed_client):
-        # POST / delegates key checking to the dispatcher's body "key" field
         assert keyed_client.post("/").status_code == 200
 
     def test_root_and_docs_exempt(self, keyed_client):
@@ -182,6 +178,5 @@ class TestEventsQueryParamKey:
         assert resp.status_code == 200
 
     def test_header_wins_over_query_param(self, keyed_client):
-        # A provided header is authoritative; the query param is a fallback.
         resp = keyed_client.get("/v1/events?api_key=sekrit", headers={"X-Api-Key": "nope"})
         assert resp.status_code == 401

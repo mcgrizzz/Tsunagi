@@ -59,7 +59,6 @@ export class AccessSnapshot {
     const reported = Object.hasOwn(this.capabilities.operations, operation)
       ? this.capabilities.operations[operation]
       : undefined;
-    // A restricted parent operation cannot be enabled by one available option.
     let state: CapabilityState | undefined = reported;
     if (reported?.status === "available" && option !== undefined) {
       state = Object.hasOwn(reported.options, option) ? reported.options[option] : undefined;

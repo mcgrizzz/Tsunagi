@@ -37,33 +37,26 @@ export interface WatchHandlers<Row, Key> {
   error?(error: unknown): void;
 }
 
-/** What the watch needs from its query. */
 export interface Watched {
   readonly protocol: DraftProtocol;
   readonly connection: EventConnection;
   readonly path: string;
-  /** The resource's event name: the path's last part, with _ for - (note_types). */
   readonly events: string;
-  readonly key: string; // client name
+  readonly key: string;
   readonly keyField: FieldDescription;
   readonly search: string | undefined;
-  readonly selected: readonly string[] | null; // client names; null for all
-  /** The select's wire names, in order, when they're all plain columns: the events can carry these rows. */
+  readonly selected: readonly string[] | null;
   readonly columns: readonly string[] | null;
-  /** Other resources whose changes can change its rows: the description's x-from, for its search and selected fields. */
   readonly related: readonly string[];
-  /** The query's parameters, narrowed by more filters or a replacement search. */
   params(narrow: { where?: readonly string[]; search?: string }): QueryParams;
   decode(row: unknown): Record<string, unknown>;
 }
 
 const PAGE = 2_000;
-/** More keys than this gathered become one read again. */
 const MOST_PENDING = 10_000;
 const FIRST_DELAY = 1_000;
 const LONGEST_DELAY = 30_000;
 
-/** A 53-bit hash of a row as the server sent it (cyrb53). */
 function fingerprint(row: unknown): number {
   const text = JSON.stringify(row);
   let h1 = 0xdeadbeef,
@@ -78,7 +71,6 @@ function fingerprint(row: unknown): number {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
 
-/** A handler raised: the watch ends with its error. */
 class HandlerFailure extends Error {
   constructor(override readonly cause: unknown) {
     super("A watch handler raised");
@@ -89,18 +81,16 @@ type Origin = { by: "ui" | "api" | null; app: string | null };
 const unknown: Origin = { by: null, app: null };
 const tag = (origin: Origin) => `${origin.by}\u0000${origin.app}`;
 
-/** The resources whose events can carry their rows (select=<resource>:<columns>). */
 const carried = new Set(["notes", "cards", "reviews"]);
 
-/** Messages gathered while the watch was busy. */
 class Pending {
   reread = false;
   check = new Map<unknown, Origin>();
-  rows = new Map<unknown, unknown>(); // keys to check whose message carried the row
+  rows = new Map<unknown, unknown>();
 
   deleted = new Map<unknown, Origin>();
-  viaCards = new Map<unknown, Origin>(); // card ids on a notes watch
-  viaNotes = new Map<unknown, Origin>(); // note ids on a cards watch
+  viaCards = new Map<unknown, Origin>();
+  viaNotes = new Map<unknown, Origin>();
   get empty(): boolean {
     return (
       !this.reread &&
@@ -110,7 +100,6 @@ class Pending {
       !this.viaNotes.size
     );
   }
-  /** Too many keys to check: read everything again instead (it finds the deletes too). */
   bound(): void {
     if (
       this.check.size + this.deleted.size + this.viaCards.size + this.viaNotes.size <=
@@ -139,8 +128,8 @@ export function watch<Row, Key>(
   let waitingForReady = true;
   let delay = FIRST_DELAY;
   let retry: ReturnType<typeof setTimeout> | undefined;
-  let syncing = false; // between a sync's started and finished: hold
-  let profile: string | undefined; // the first load's
+  let syncing = false;
+  let profile: string | undefined;
   let state: "live" | "reconnecting" = "live";
   const setState = (next: "live" | "reconnecting") => {
     if (!loaded || state === next) return;
@@ -158,7 +147,6 @@ export function watch<Row, Key>(
 
   const own = watched.events;
   const resources = [own, ...watched.related];
-  // Plain columns: the events carry the rows, cut to this watch's columns (behavior.md, Rows with the message).
   const columns = carried.has(own) ? watched.columns : null;
   const need = { resources, types: ["sync"], ...(columns ? { select: { [own]: columns } } : {}) };
   const filtered = watched.search !== undefined || watched.params({}).where.length > 0;
@@ -168,9 +156,7 @@ export function watch<Row, Key>(
     else if (handlers.error) {
       try {
         handlers.error(error);
-      } catch {
-        /* the watch is ending anyway */
-      }
+      } catch {}
     }
     subscription.end(handlers.error || !loaded ? undefined : error);
   };
@@ -188,17 +174,15 @@ export function watch<Row, Key>(
         );
         return;
       }
-      // An app's copy belongs to one profile: a switch ends the watch.
       if (profile !== undefined && signal.profile !== profile) {
         fail(new ProfileChangedError(profile, signal.profile));
         return;
       }
       profile = signal.profile;
       waitingForReady = false;
-      syncing = false; // a sync's finished may have been lost with the connection
+      syncing = false;
       pending.reread = true;
     } else if (signal.kind === "down") {
-      // Never connected: fail the awaited watch rather than wait forever.
       if (!loaded && waitingForReady && !signal.deliberate) {
         fail(signal.error);
         return;
@@ -227,13 +211,11 @@ export function watch<Row, Key>(
       pending.reread = true;
       return;
     }
-    // Hold changes while Anki syncs, so the app never sees half a sync.
     if (type === "sync") {
       syncing = decodeAs(events.sync.schema, raw).phase === "started";
       return;
     }
     const entry = Object.hasOwn(events, type) ? events[type as keyof typeof events] : undefined;
-    // The connection is shared: only this watch's resources count.
     if (!entry || !("resource" in entry) || !resources.includes(entry.resource)) return;
     const message = decodeAs(entry.schema, raw);
     const resource = entry.resource;
@@ -252,7 +234,6 @@ export function watch<Row, Key>(
           pending.rows.delete(id);
         }
       } else if (kind === "created" || kind === "updated") {
-        // Rows the message carries, by key; a key without one is read (an older server, a failed read).
         const rows = new Map<unknown, unknown>();
         if (columns && isArray(raw[own])) {
           for (const value of raw[own]) {
@@ -280,7 +261,6 @@ export function watch<Row, Key>(
     pending.bound();
   };
 
-  /** Both full rows and scalar key lookups page through the watched resource. */
   const read = async (params: QueryParams) => {
     const rows: unknown[] = [];
     let cursor: string | null = null;
@@ -319,7 +299,6 @@ export function watch<Row, Key>(
   };
   const changes = (): Changes => ({ removed: new Map(), updated: new Map(), added: new Map() });
 
-  /** Calls in the order removed, updated, added; once per origin, each awaited. A handler that raises ends the watch. */
   const deliver = async (found: Changes, initial: boolean) => {
     for (const [name, entries] of [
       ["removed", found.removed],
@@ -349,7 +328,6 @@ export function watch<Row, Key>(
     }
   };
 
-  /** Compare rows read now with what was seen; `keys` limits the comparison to those keys. */
   const compare = (found: Changes, rows: unknown[], keys: Map<unknown, Origin> | null) => {
     const now = new Map<unknown, unknown>();
     for (const raw of rows) now.set(watched.decode(raw)[watched.key], raw);
@@ -399,7 +377,6 @@ export function watch<Row, Key>(
       const origin = [...batch.viaNotes.values()].at(-1)!;
       for (const id of ids) if (!check.has(id) && !batch.deleted.has(id)) check.set(id, origin);
     }
-    // Rows the messages carried need no read; with a search or filter, only which keys still match.
     const carriedKeys = new Map([...check].filter(([key]) => batch.rows.has(key)));
     for (const key of carriedKeys.keys()) check.delete(key);
     if (carriedKeys.size) {
@@ -425,7 +402,7 @@ export function watch<Row, Key>(
   const work = () => {
     if (busy || retry || waitingForReady || syncing || !subscription.active || pending.empty)
       return;
-    if (!loaded && !pending.reread) return; // the first load comes first
+    if (!loaded && !pending.reread) return;
     busy = true;
     const batch = pending;
     pending = new Pending();
@@ -450,7 +427,6 @@ export function watch<Row, Key>(
           fail(error);
           return;
         }
-        // Anything else may pass: read everything again, later.
         pending.reread = true;
         try {
           setState("reconnecting");
@@ -468,7 +444,6 @@ export function watch<Row, Key>(
   };
 
   const leave = watched.connection.join({
-    // sync: the server sends it only to apps that may have it; without it, changes come as they arrive.
     need,
     hear: (signal) => {
       try {

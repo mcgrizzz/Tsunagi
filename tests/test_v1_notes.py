@@ -59,7 +59,7 @@ class TestReads:
         col.find_notes = lambda q, **kw: calls.append(q) or original(q, **kw)
         body = seeded.get("/v1/notes", params={"where": f"id=={nid}"}).json()
         assert [n["id"] for n in body["items"]] == [nid]
-        assert calls == []  # index tier, no search
+        assert calls == []
 
     def test_where_on_nested_fields(self, seeded):
         body = seeded.get("/v1/notes", params={"where": "fields[].value==犬"}).json()
@@ -72,24 +72,20 @@ class TestReads:
         assert set(body["items"][0]) == {"id", "fields"}
 
     def test_cards_only_computed_when_requested(self, seeded):
-        # Demand-driven hydration: `cards` costs a backend call per note
         full = seeded.get("/v1/notes").json()["items"][0]
-        assert full["cards"]  # no select -> whole record
+        assert full["cards"]
         lean = seeded.get(
             "/v1/notes", params={"select": "id,note_type_name", "shape": "object"}
         ).json()
         assert "cards" not in lean["items"][0]
 
     def test_limit_counts_returned_items_not_rows_scanned(self, client):
-        # Contract: `limit` bounds the RESULTS. It is never a bound on how
-        # much of the collection is examined - matches buried past the first
-        # `limit` rows must still be found (see the completeness guarantee).
         for i in range(20):
             add(client, front=("犬" if i % 7 == 0 else "other") + str(i))
         body = client.get("/v1/notes", params={"where": "fields[].value~=犬", "limit": 2}).json()
-        assert len(body["items"]) == 2  # exactly the page asked for
+        assert len(body["items"]) == 2
         assert all("犬" in n["fields"][0]["value"] for n in body["items"])
-        assert body["next_cursor"] is not None  # a third match remains
+        assert body["next_cursor"] is not None
 
     def test_get_post_parity(self, seeded):
         get_body = seeded.get("/v1/notes", params={"search": "tag:vocab", "select": "id"}).json()
@@ -175,7 +171,7 @@ class TestCreate:
         ],
     )
     def test_a_cloze_where_anki_refuses_one_is_refused_as_checked(self, client, fields, state):
-        # Anki's Add window refuses both; the check and create agree.
+        # Anki's Add window refuses both
         body = {"deckName": "Default", **fields}
         check = client.post("/v1/notes:check", json=body).json()["results"][0]
         assert (check["state"], check["can_add"], check["reason"]) == ("unknown", False, state)
@@ -218,7 +214,7 @@ class TestPatch:
         nid = add(client).json()["created"][0]["id"]
         resp = client.patch(f"/v1/notes/{nid}", json={"fields": {"Back": "hound"}})
         values = [f["value"] for f in resp.json()["result"]["fields"]]
-        assert values == ["犬", "hound"]  # Front untouched
+        assert values == ["犬", "hound"]
 
     def test_patch_tags_replaces(self, client):
         nid = add(client, tags=["a", "b"]).json()["created"][0]["id"]
@@ -241,8 +237,6 @@ class TestPatch:
 
 
 class TestChangeModel:
-    """Retyping a note - the native home for AnkiConnect's updateNoteModel."""
-
     def test_change_model_by_name(self, client):
         nid = add(client, tags=["keep"]).json()["created"][0]["id"]
         resp = client.patch(
@@ -253,7 +247,7 @@ class TestChangeModel:
         assert note["note_type_name"] == "Cloze"
         assert [f["name"] for f in note["fields"]] == ["Text", "Back Extra"]
         assert note["fields"][0]["value"] == "{{c1::犬}}"
-        assert note["tags"] == ["keep"]  # tags survive the retype
+        assert note["tags"] == ["keep"]
 
     def test_change_model_by_id(self, client):
         cloze_id = client.get(
@@ -266,14 +260,12 @@ class TestChangeModel:
         assert note["note_type_id"] == cloze_id
 
     def test_change_model_without_fields_is_400(self, client):
-        # The resize blanks every field, so a bare model change would erase
-        # the note. Refuse rather than silently destroy content.
         nid = add(client).json()["created"][0]["id"]
         resp = client.patch(f"/v1/notes/{nid}", json={"noteTypeName": "Cloze"})
         assert resp.status_code == 400
         assert "erase" in resp.json()["detail"]
         note = client.get("/v1/notes", params={"where": f"id=={nid}"}).json()["items"][0]
-        assert note["fields"][0]["value"] == "犬"  # untouched
+        assert note["fields"][0]["value"] == "犬"
 
     def test_unknown_note_type_is_404(self, client):
         nid = add(client).json()["created"][0]["id"]
@@ -416,4 +408,4 @@ class TestBatchedCardIds:
         body = client.get("/v1/notes").json()
         assert len(body["items"]) == 3
         assert all(len(n["cards"]) == 1 for n in body["items"])
-        assert per_note_calls == []  # the page used one grouped query
+        assert per_note_calls == []

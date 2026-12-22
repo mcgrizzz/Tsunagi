@@ -1,9 +1,3 @@
-"""
-Unit tests for the event broker and the OpChanges dispatch rules. The broker
-is pure stdlib; dispatch_op is exercised with real anki OpChanges protos
-(the genuine anki package is a test dependency).
-"""
-
 from types import SimpleNamespace
 
 import pytest
@@ -80,7 +74,6 @@ class TestBroker:
         assert len(events) == 1
         assert events[0]["discarded"] == MAX_QUEUED + 5
         gap_boundary = events[0]["after_seq"]
-        # The lag was reported once; the next drain is clean.
         store.publish("cards.answered", card_id=99, ease=1)
         following = store.drain(token)
         assert [e["type"] for e in following] == ["cards.answered"]
@@ -137,8 +130,6 @@ class TestDispatchOp:
 
     def test_blank_changes_are_dropped(self):
         token = broker.subscribe()
-        # Tsunagi ops whose backend call returns no OpChanges fabricate a
-        # blank one - indistinguishable from a no-op, so no event.
         dispatch_op(OpChanges(), None)
         assert broker.drain(token) == []
 
@@ -151,8 +142,6 @@ class TestDispatchOp:
         assert "changes" not in events[0]
 
     def test_all_true_with_a_handler_is_still_an_op(self):
-        # Only Anki's synthesized firehose has handler=None; a real op that
-        # happens to touch everything keeps its identity.
         token = broker.subscribe()
         dispatch_op(all_true_changes(), object())
         assert {e["type"] for e in broker.drain(token)} == {f"{r}.stale" for r in CHANGE_RESOURCES}
@@ -178,7 +167,7 @@ class TestDispatchOp:
         event = broker.drain(token)[0]
         assert event["by"] == "api"
         assert "ids" not in event
-        assert "targets" not in event  # inputs are not confirmed changes
+        assert "targets" not in event
 
     def test_api_details_cannot_clobber_core_keys(self):
         token = broker.subscribe()
@@ -248,8 +237,6 @@ def recorded_ops(monkeypatch):
 
 class TestApiInitiatorTagging:
     def test_collection_op_call_tags_an_api_op(self, col, recorded_ops):
-        # Every Tsunagi mutation must pass an ApiOp initiator so its op
-        # event carries origin "api" (the fake CollectionOp records it).
         from tsunagi.adapters import ops
 
         assert ops.collection_op_call(lambda c: 42) == 42
@@ -257,15 +244,12 @@ class TestApiInitiatorTagging:
         assert recorded_ops[0].initiator.details == {}
 
     def test_adapter_event_details_reach_the_initiator(self, col, recorded_ops):
-        # delete on ids that don't exist still runs the op - the plumbing is
-        # what's under test: the decorator's event_details land on the ApiOp.
         from tsunagi.adapters.anki.notes import delete_notes
 
         assert delete_notes([123, 456]) == 0
         assert recorded_ops[0].initiator.details == {"note_ids": [123, 456]}
 
     def test_answer_cards_carries_card_ids(self, col, recorded_ops):
-        # Missing ids report False but the op still ran - and tagged itself.
         from tsunagi.adapters.anki.cards import answer_cards
 
         assert answer_cards([{"card_id": 123, "ease": 3}]) == [False]
@@ -295,13 +279,6 @@ class TestPublishHelpers:
 
 
 class TestRealChangesPropagation:
-    """
-    Mutation adapters return ValueWithChanges so the op reports the backend's
-    REAL OpChanges - the difference between Anki's browser repainting (and an
-    event firing) after an API write, and a fabricated blank that reports
-    nothing changed.
-    """
-
     def _card_id(self, col):
         note = col.new_note(col.models.by_name("Basic"))
         note["Front"] = "x"
@@ -323,7 +300,7 @@ class TestRealChangesPropagation:
         from tsunagi.adapters.anki.cards import suspend_cards
 
         cid = self._card_id(col)
-        assert suspend_cards([cid]) == 1  # caller value unchanged
+        assert suspend_cards([cid]) == 1
         changes = recorded_ops[-1].result.changes
         assert changes.card is True
         assert changes.study_queues is True
@@ -337,8 +314,6 @@ class TestRealChangesPropagation:
         assert recorded_ops[-1].result.changes.note is True
 
     def test_noop_still_reports_blank(self, col, recorded_ops):
-        # A batch where nothing was written keeps the blank-changes shape, so
-        # the event stream correctly stays silent.
         from tsunagi.adapters.anki.cards import set_ease_factors
 
         assert set_ease_factors([{"id": 999999, "factor": 2500}]) == [False]
@@ -347,8 +322,6 @@ class TestRealChangesPropagation:
 
 
 class TestEventDetailsCoverage:
-    """The scheduling verbs and deck mutations tag their op events with ids."""
-
     def _card_id(self, col):
         note = col.new_note(col.models.by_name("Basic"))
         note["Front"] = "x"
@@ -387,7 +360,6 @@ class TestEventDetailsCoverage:
         )
         assert result["affected"] == 3
         assert recorded_ops[-1].initiator.details == {"card_ids": [c1, c2]}
-        # And the merged proto reports real flags for the event stream.
         assert recorded_ops[-1].result.changes.card is True
 
 
@@ -449,7 +421,7 @@ def test_grants_decide_which_events_are_sent(grants, sent):
 @pytest.mark.parametrize(
     "types, resources, sent",
     [
-        ({"change"}, {"notes"}, True),  # any change stream, whatever its resources
+        ({"change"}, {"notes"}, True),
         ({"change"}, {"config"}, True),
         ({"day.changed"}, None, True),
         (None, None, True),

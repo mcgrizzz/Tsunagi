@@ -88,7 +88,7 @@ async def run(args, report):
         if response["outcome"] != "ok":
             raise RuntimeError(f"Recovery query failed; stopping subsequent cases: {response}")
         await profile()
-        await asyncio.sleep(1)  # late requests have closed sockets; allow cleanup between trials
+        await asyncio.sleep(1)
         return response
 
     await recover()
@@ -102,7 +102,6 @@ async def run(args, report):
         return
 
     async def record(case):
-        # Checkpoint the measured outcome before attempting recovery, including failures.
         report["cases"].append(case)
         save(args.output, report)
         case["recovery"] = await recover()
@@ -126,8 +125,6 @@ async def run(args, report):
                 }
             )
 
-    # Same largest burst with a longer deadline distinguishes waiting from an
-    # outright lost response. No retry is hidden inside the short-deadline run.
     for trial in range(1, args.repeats + 1):
         await record(
             {
@@ -162,8 +159,6 @@ async def run(args, report):
                 }
             )
 
-    # Use the same harmless, incomplete POST body on all servers. Independent
-    # probes still use the chosen implementation's read endpoint.
     partial = action_request(endpoint, "findNotes", {"query": args.query}, api_key)[:-1]
     for trial in range(1, args.repeats + 1):
         await record(

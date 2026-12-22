@@ -117,7 +117,6 @@ def check_add_cards(app, screenshot):
 
     wait(lambda: discard_prompt() is not None)
     prompt = discard_prompt()
-    # First exercise Keep Editing: refill must not discard the current draft.
     keep = next(
         b for b in prompt.buttons() if prompt.buttonRole(b) == QMessageBox.ButtonRole.RejectRole
     )

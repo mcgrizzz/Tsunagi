@@ -1,5 +1,3 @@
-"""Compatibility HTTP downloads and preserved native/resource-limit behavior."""
-
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -91,7 +89,7 @@ def test_native_download_still_accepts_201(download_url):
 
 
 def test_compat_download_follows_http_redirects_only(client, col, download_url):
-    # Anki's HttpClient (requests) has no ftp:// or file:// adapter; keep it so.
+    # Anki's HttpClient (requests) has no ftp:// or file:// adapter
     ok = client.post(
         "/",
         json={

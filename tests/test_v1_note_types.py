@@ -1,11 +1,3 @@
-"""
-Full rows use human field names (fields/templates/sort_field), as the where-DSL does, not Anki's
-wire aliases (flds/tmpls/sortf).
-
-A new collection ships six stock notetypes, four of which have a `Front` field, so assertions
-name what they mean. Notetype ids come from the API: Anki assigns epoch-ms ids.
-"""
-
 import pytest
 
 
@@ -17,7 +9,6 @@ def basic_id(client):
 
 
 def _models_where(client, field, needle):
-    """Names of models whose `field` contains `needle`, straight from the API."""
     rows = client.get(
         "/v1/note-types", params={"select": f"name,{field}", "shape": "object"}
     ).json()["items"]
@@ -32,10 +23,8 @@ class TestModelsFullApp:
         assert "flds" not in model and "tmpls" not in model
 
     def test_filter_and_response_share_vocabulary(self, client):
-        # The same name used in `where` appears in the response. Several stock
-        # notetypes have a Front field; Cloze (Text/Back Extra) has none, so
-        # this still proves the filter discriminates.
         body = client.get("/v1/note-types", params={"where": "fields[].name==Front"}).json()
+        # Of Anki's stock note types, Cloze has no Front field.
         names = [m["name"] for m in body["items"]]
         assert "Basic" in names and "Cloze" not in names
         for model in body["items"]:
@@ -64,7 +53,7 @@ class TestFindReplace:
 
     def test_replaces_in_css_and_templates(self, client, basic_id):
         expected = _models_where(client, "css", "20px")
-        assert "Basic" in expected  # guard: the premise holds
+        assert "Basic" in expected
         body = client.post(
             "/v1/note-types:find-replace", json={"find": "20px", "replace": "24px"}
         ).json()
@@ -81,15 +70,12 @@ class TestFindReplace:
         ).json()
         assert body["affected"] == 1
         assert "24px" in self._css(client, basic_id)
-        assert "20px" in self._css(client, cloze_id)  # every other model untouched
+        assert "20px" in self._css(client, cloze_id)
 
     def test_sides_can_be_excluded(self, client):
-        # `<hr id=answer>` only ever appears in afmt, so restricting to the
-        # answer side must still reach every model that uses it. (Rewriting a
-        # field replacement here instead would leave the notetype invalid and
-        # Anki would - correctly - refuse the save.)
+        # Anki's stock templates have `<hr id=answer>` only on the back.
         expected = _models_where(client, "templates", "hr id=answer")
-        assert expected  # guard: the premise holds
+        assert expected
         body = client.post(
             "/v1/note-types:find-replace",
             json={
@@ -117,10 +103,7 @@ class TestFindReplace:
 
 
 class TestInvalidTemplates:
-    """
-    Anki rejects a notetype whose template has no field replacement, raising CardTypeError:
-    a 400 with Anki's message, not a 500.
-    """
+    """Anki rejects a notetype whose template has no field replacement, raising CardTypeError"""
 
     def test_template_without_a_field_replacement_is_400(self, client):
         resp = client.post(
@@ -146,8 +129,7 @@ class TestInvalidTemplates:
         assert resp.status_code == 400
 
     def test_detail_carries_no_directional_isolates(self, client):
-        # Anki wraps interpolated names in U+2068/U+2069 for RTL rendering;
-        # they are invisible junk in a JSON response.
+        # Anki wraps interpolated names in U+2068/U+2069 for RTL rendering
         detail = client.post(
             "/v1/note-types",
             json={
@@ -161,8 +143,6 @@ class TestInvalidTemplates:
 
 class TestClozeCreation:
     def test_create_cloze_model(self, client):
-        # normalize_field_names round-trips through NoteTypeCreate: were `type` missing
-        # there, the key would be dropped and every model would come out standard.
         resp = client.post(
             "/v1/note-types",
             json={
@@ -190,10 +170,7 @@ class TestClozeCreation:
 
 
 class TestOrdinalsAfterMutation:
-    """
-    Anki's new_field()/new_template() return ord=None and the backend assigns ordinals on
-    save, so the in-memory working copy can't be the answer.
-    """
+    """Anki's new_field()/new_template() return ord=None and the backend assigns ordinals on save"""
 
     def test_add_field_returns_valid_ordinals(self, client, basic_id):
         resp = client.post(f"/v1/note-types/{basic_id}/fields", json={"name": "Reading"})
@@ -214,7 +191,6 @@ class TestOrdinalsAfterMutation:
         client.post(f"/v1/note-types/{basic_id}/fields", json={"name": "Reading"})
         resp = client.delete(f"/v1/note-types/{basic_id}/fields/Back")
         fields = resp.json()["result"]["fields"]
-        # Stale ordinals from the working copy would leave a gap here.
         assert [(f["name"], f["index"]) for f in fields] == [("Front", 0), ("Reading", 1)]
 
     def test_ordinals_follow_a_reorder(self, client, basic_id):

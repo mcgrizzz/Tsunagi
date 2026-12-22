@@ -1,5 +1,3 @@
-"""Completed mutation IDs, without event records or extra collection reads."""
-
 from contextvars import Context
 
 import pytest
@@ -61,12 +59,11 @@ def test_create_reuses_persisted_result_without_subscriber_reads(
     monkeypatch.setattr(notes.NoteInfo, "dict", unexpected)
     broker.subscribe(types={"change"})
     saved = new_note()
-    assert reads == [saved.id]  # one authoritative save result, shared by subscribers
+    assert reads == [saved.id]
     event = emit_last(recorded_ops, subscription)
     assert event["notes.created"]["ids"] == [saved.id]
     assert event["cards.created"]["ids"] == saved.cards
     assert not any(name.endswith(".stale") for name in event)
-    # Result objects may be changed by a caller after success. Queued events cannot.
     saved_id = saved.id
     saved.id = 123
     saved.cards.append(456)
@@ -82,7 +79,7 @@ def test_patch_returns_saved_fields_and_tags(col, subscription, recorded_ops):
     )
     event = emit_last(recorded_ops, subscription, ("notes",))
     assert event["notes.updated"]["ids"] == [saved.id]
-    snapshot = updated.dict()  # the ordinary write response still has the saved data
+    snapshot = updated.dict()
     actual = col.get_note(saved.id)
     assert snapshot == updated.dict()
     assert {f["name"]: f["value"] for f in snapshot["fields"]} == dict(actual.items())
@@ -220,7 +217,7 @@ def test_api_answers_report_their_review_rows_right_away(col, subscription, reco
 )
 def test_api_forget_and_due_dates_report_their_review_rows(col, subscription, recorded_ops, change):
     card_id = new_note().cards[0]
-    cards.answer_cards([{"card_id": card_id, "ease": 3}])  # a review card to change
+    cards.answer_cards([{"card_id": card_id, "ease": 3}])
     before = set(col.db.list("select id from revlog"))
     change(card_id)
     added = sorted(set(col.db.list("select id from revlog")) - before)
@@ -307,20 +304,20 @@ def test_deleting_a_deck_names_its_cards_and_the_notes_left_without_cards(
 
     gone = col.decks.id("Gone")
     child = col.decks.id("Gone::Child")
-    whole = note_in(col, gone, front="whole")  # both cards in the deck: the note goes too
+    whole = note_in(col, gone, front="whole")
     split = note_in(col, child, front="split")
     kept_card, moved_card = col.card_ids_of_note(split.id)
     card = col.get_card(kept_card)
-    card.did = 1  # one card elsewhere: the note stays
+    card.did = 1
     col.update_card(card)
-    away = note_in(col, gone, "Basic", "away")  # home is Gone, now in a filtered deck
+    away = note_in(col, gone, "Basic", "away")
     filtered_deck(col, "Elsewhere", f"nid:{away.id}")
     deleted = sorted([*col.card_ids_of_note(whole.id), moved_card, *col.card_ids_of_note(away.id)])
     decks.delete_deck(gone)
     event = emit_last(recorded_ops, subscription)
     assert event["cards.deleted"]["ids"] == deleted
     assert event["notes.deleted"]["ids"] == sorted([whole.id, away.id])
-    assert event["notes.updated"]["ids"] == [split.id]  # a note row lists its cards
+    assert event["notes.updated"]["ids"] == [split.id]
     assert col.card_ids_of_note(split.id) == [kept_card]
     assert not any(name.endswith(".stale") for name in event)
 
@@ -334,7 +331,7 @@ def test_deleting_a_filtered_deck_names_the_cards_sent_home(col, subscription, r
     event = emit_last(recorded_ops, subscription)
     assert sorted(event["cards.updated"]["ids"]) == sorted(col.card_ids_of_note(saved.id))
     assert {c.did for c in map(col.get_card, col.card_ids_of_note(saved.id))} == {1}
-    assert "notes.updated" not in event  # the same cards, in another deck
+    assert "notes.updated" not in event
     assert not any(name.endswith(".stale") for name in event)
 
 
@@ -366,7 +363,7 @@ def test_removing_a_template_names_its_cards_and_the_renumbered_ones(
         )
     event = emit_last(recorded_ops, subscription)
     assert event["cards.deleted"]["ids"] == [first]
-    assert event["cards.updated"]["ids"] == [second]  # now template 0
+    assert event["cards.updated"]["ids"] == [second]
     assert event["notes.updated"]["ids"] == [saved.id]
     assert col.get_card(second).ord == 0
     assert not any(name.endswith(".stale") for name in event)
@@ -397,7 +394,6 @@ def copied_type(col, source, name):
 
 
 def one_card_note(col, note_type="Basic (and reversed card)"):
-    """A note whose second template's front ({{Back}}) is empty: one card."""
     note = col.new_note(col.models.by_name(note_type))
     note["Front"] = "word"
     col.add_note(note, 1)
@@ -457,7 +453,7 @@ def test_reordering_templates_names_the_renumbered_cards(
         rpc_ok(client, "modelTemplateReposition", modelName="Two", templateName=names[1], index=0)
     event = emit_last(recorded_ops, subscription)
     assert event["cards.updated"]["ids"] == sorted([first, second])
-    assert "notes.updated" not in event  # the same cards, renumbered
+    assert "notes.updated" not in event
     assert col.get_card(second).ord == 0
     assert not any(name.endswith(".stale") for name in event)
 
@@ -621,7 +617,7 @@ def test_http_delivers_named_events_with_only_ids(
 
     def after_subscribe(**kwargs):
         token = original(**kwargs)
-        saved.append(Context().run(new_note))  # another client, not this stream
+        saved.append(Context().run(new_note))
         op = recorded_ops[-1]
         dispatch_op(op.result.changes, op.initiator)
         return token

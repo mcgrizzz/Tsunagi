@@ -1,11 +1,6 @@
-"""
-Wire-shape golden tests for the AnkiConnect deck and deck-config actions,
-quoted from canonical (git.sr.ht/~foosoft/anki-connect).
-"""
-
 import pytest
 
-from tsunagi.http.compat import actions  # noqa: F401  (registers the handlers)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.shared.compat_errors import DECKS_NEED_CARDS_TOO
 
 
@@ -43,7 +38,6 @@ class TestGetDecks:
         assert len(result["Default"]) == 1 and len(result["JP"]) == 1
 
     def test_unknown_card_uses_default_deck(self, seeded):
-        # Canonical resolves a missing card through decks.get(None).
         result = rpc(seeded, "getDecks", {"cards": [999999]})["result"]
         assert result == {"Default": [999999]}
 
@@ -58,16 +52,13 @@ class TestChangeDeck:
         assert cids(seeded, "deck:Default") == []
 
     def test_creates_the_target_deck(self, seeded):
-        # Canonical uses decks.id(), which creates. The native
-        # POST /v1/cards:change-deck refuses instead.
         rpc(seeded, "changeDeck", {"cards": cids(seeded)[:1], "deck": "Brand::New"})
         assert "Brand::New" in rpc(seeded, "deckNames")["result"]
 
 
 class TestCreateDeck:
     def test_a_deep_name_creates_its_missing_ancestors(self, seeded):
-        # anki-mcp-server sends any depth since 13b4b08 (2026-11-28); AnkiConnect's
-        # col.decks.id makes each missing level, as Anki does.
+        # anki-mcp-server sends any depth since 13b4b08 (2026-11-28)
         did = rpc(seeded, "createDeck", {"deck": "JP::JLPT::N5::Verbs"})["result"]
         names = rpc(seeded, "deckNamesAndIds")["result"]
         assert names["JP::JLPT::N5::Verbs"] == did
@@ -86,8 +77,6 @@ class TestDeleteDecks:
         assert "JP" not in rpc(seeded, "deckNames")["result"]
 
     def test_a_child_listed_after_its_parent_is_skipped(self, seeded):
-        # AnkiConnect checks each name against the decks left: deleting the
-        # parent took the child with it (Yanki deletes both in one call).
         rpc(seeded, "createDeck", {"deck": "Gone::Child"})
         resp = rpc(
             seeded, "deleteDecks", {"decks": ["Gone", "Gone::Child", "Gone"], "cardsToo": True}
@@ -168,7 +157,6 @@ class TestDeckConfig:
                 raise RuntimeError("save failed")
             save(deck)
 
-        # Future Anki may remove this proxy entirely.
         monkeypatch.delattr(col.decks, "decks")
         monkeypatch.setattr(col.decks, "save", fail_save)
         out = set_deck_config_legacy.__wrapped__(col, ["JP", "Default"], str(new_id))

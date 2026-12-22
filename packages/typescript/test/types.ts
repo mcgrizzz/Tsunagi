@@ -2,7 +2,6 @@ import { ResendExpiredError, Tsunagi, WriteOutcomeUnknownError } from "tsunagi-c
 
 const anki = new Tsunagi({ baseUrl: "http://127.0.0.1:12345" });
 
-// Compiled, never executed. Check guidance at the call site.
 async function contract() {
   const cards = await anki.cards.select("id", "question", "queue").take(20);
   const id: number | undefined = cards[0]?.id;
@@ -213,7 +212,6 @@ async function contract() {
   await anki.notes.watch({ add: () => {} });
   // @ts-expect-error An ordered query can't be watched.
   await anki.notes.orderBy("created").watch({});
-  // Opening windows in Anki: each resolves with nothing.
   const opened: void = await anki.cards
     .search("deck:Mining")
     .is("suspended")
@@ -275,7 +273,6 @@ async function contract() {
   const raw = await anki.raw.request("GET", "/v1/capabilities");
   // @ts-expect-error Raw JSON requires checking/decoding.
   raw.data.operations;
-  // Typed raw: the route names the operation; parameters, body and answers in wire names.
   const rawPage = await anki.raw.request("GET /v1/cards", {
     query: { search: "is:due", select: "id,note_id", limit: 50, where: ["interval gte 30"] },
   });
@@ -355,7 +352,6 @@ async function contract() {
 }
 void contract;
 
-// narrow(): some elements of a list, some parts of each (packages/spec/behavior.md, Narrowing a list).
 async function narrowing() {
   const mapped = ["Word", "Reading"];
   const vocab = await anki.notes
@@ -374,7 +370,7 @@ async function narrowing() {
   const text: string | undefined = plain[0]?.fields[0]?.text;
   // @ts-expect-error Parts not selected are not there.
   plain[0]?.fields[0]?.value;
-  const cards = await anki.cards.narrow("fields", (f) => f.select("value")).take(1); // every field, whole rows
+  const cards = await anki.cards.narrow("fields", (f) => f.select("value")).take(1);
   const value: string | undefined = cards[0]?.fields[0]?.value;
   const interval: number | undefined = cards[0]?.interval;
   const templates = await anki.noteTypes
@@ -406,7 +402,6 @@ async function narrowing() {
 }
 void narrowing;
 
-// Resending, and watching an app's own copy.
 async function resending() {
   const note = { deck: "Default", noteType: "Basic", fields: { Front: "a" } };
   await anki.notes.create(note, { resendIfUnknown: true });

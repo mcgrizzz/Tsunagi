@@ -1,7 +1,6 @@
-"""A name another item has, ignoring case, is a 409 on create and rename.
-
-Anki keeps these names unique ignoring case and, on a clash, renames silently
-(`Front+`, `Card 1+`, `Default+`, `Basic-93af0`) or keeps both (presets).
+"""
+Anki keeps these names unique ignoring case and, on a clash, renames silently (`Front+`, `Card 1+`,
+`Default+`, `Basic-93af0`) or keeps both (presets).
 """
 
 import pytest
@@ -41,7 +40,7 @@ def test_fields(client, col, mid):
         client.patch(f"/v1/note-types/{mid}/fields/Meaning", json={"name": "meaning"}).status_code
         == 200
     )
-    assert names() == ["Word", "meaning"]  # a change of case alone is the same field
+    assert names() == ["Word", "meaning"]
 
 
 def test_templates(client, col, mid):

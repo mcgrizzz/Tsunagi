@@ -1,5 +1,3 @@
-"""Discover new files independently of what the application and test runners loaded."""
-
 import re
 import sys
 from collections import Counter
@@ -16,7 +14,6 @@ from tsunagi.http.compat.registry import registry
 def assert_unique_routes(routes):
     handlers = {}
     for route in routes:
-        # Parameter names don't affect dispatch. Keep the actual converters and suffixes.
         pattern = re.sub(r"\(\?P<\w+>", "(", route.path_regex.pattern)
         for method in sorted(route.methods):
             key = method, pattern

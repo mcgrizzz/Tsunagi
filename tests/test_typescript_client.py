@@ -1,7 +1,3 @@
-"""The TypeScript client (packages/typescript) against the real server: the
-client moves with the API. Skips unless Node and the built client are here
-(CI's client job builds it); `npm test` there checks the client on its own."""
-
 import shutil
 import subprocess
 import sys
@@ -42,7 +38,7 @@ def run_client(command, settings, *, timeout=60):
     with subprocess.Popen(
         command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
     ) as node:
-        # A stalled watch can keep stdout open forever, before wait() is reached.
+
         def expire():
             expired.set()
             node.kill()

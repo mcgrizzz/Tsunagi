@@ -1,6 +1,4 @@
-"""Wire shapes of the basic compat actions, on a new Anki collection."""
-
-from tsunagi.http.compat import actions  # noqa: F401  (ensure handlers are registered)
+from tsunagi.http.compat import actions  # noqa: F401
 from tsunagi.shared.compat_errors import MODEL_NOT_FOUND
 
 
@@ -64,7 +62,6 @@ class TestModelActions:
         resp = rpc(client, "findModelsByName", {"modelNames": ["Basic"]})
         assert resp["error"] is None
         (model,) = resp["result"]
-        # Anki wire names (by_alias), not our human names
         assert model["name"] == "Basic"
         assert [f["name"] for f in model["flds"]] == ["Front", "Back"]
         assert "tmpls" in model and "sortf" in model

@@ -1,7 +1,3 @@
-"""Resending a write safely: the server session on every /v1 response,
-If-Session refused with a 412 once Anki restarted or switched profile, the
-key's retention in the API description, and keys kept for all of it."""
-
 import logging
 
 import pytest
@@ -75,18 +71,18 @@ def test_keys_are_kept_their_whole_retention(monkeypatch, caplog):
     monkeypatch.setattr(idempotency.time, "monotonic", lambda: now[0])
     monkeypatch.setattr(idempotency, "MAX_ENTRIES", 3)
     store = idempotency.store
-    running, _ = store.begin(("app", "r", "running"), "f")  # not finished: never forgotten
+    running, _ = store.begin(("app", "r", "running"), "f")
     for i in range(3):
         entry, _ = store.begin(("app", "r", f"k{i}"), "f")
         store.complete(entry, {})
     with caplog.at_level(logging.WARNING, logger=idempotency.__name__):
         store.begin(("app", "r", "k3"), "f")
     assert "Forgot 1 Idempotency-Keys before their 600 s" in caplog.text
-    assert store.begin(("app", "r", "k0"), "f")[1] is True  # the oldest finished went first
+    assert store.begin(("app", "r", "k0"), "f")[1] is True
     assert store.begin(("app", "r", "running"), "f") == (running, False)
     now[0] += idempotency.TTL + 1
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger=idempotency.__name__):
         store.begin(("app", "r", "new"), "f")
-    assert not caplog.text  # past their retention: forgotten quietly
+    assert not caplog.text
     assert store.begin(("app", "r", "running"), "f") == (running, False)

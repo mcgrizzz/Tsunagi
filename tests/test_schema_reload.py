@@ -1,8 +1,6 @@
 """
-reload_addon runs every module again. Pydantic 1 refuses a validator it has
-already registered unless it allows reuse, and a schema module that fails to
-import leaves the server down.
-Reloads run in a subprocess so this process keeps its own classes.
+Pydantic 1 refuses a validator it has already registered unless it allows reuse, and a schema module
+that fails to import leaves the server down.
 """
 
 import os
@@ -21,7 +19,6 @@ for info in pkgutil.iter_modules(schemas.__path__):
 
 
 def test_schema_modules_survive_a_reload():
-    # The vendored libraries (lib/shared) are on this process's path only.
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(p for p in sys.path if p)}
     done = subprocess.run(
         [sys.executable, "-c", RELOAD],

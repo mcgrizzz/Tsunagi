@@ -1,16 +1,6 @@
 """
-In-memory registry for FSRS computations and package imports.
-
-The first cross-request state in Tsunagi, so it copies the Settings shape: a
-module singleton guarded by a lock, touched from request threads and Qt-main
-op callbacks alike. Jobs are ephemeral by design - nothing is persisted, and
-a dev reload empties the store.
-
-One job may be queued/running at a time. That is not a simplification: Anki's
-progress (col.latest_progress) and cancellation (col.set_wants_abort) are
-global to the backend, so concurrent computations could not be told apart or
-aborted individually anyway. Import jobs share this slot so a pending FSRS
-abort cannot target an import; imports themselves do not support API abort.
+Anki's progress (col.latest_progress) and cancellation (col.set_wants_abort) are global to the
+backend, so concurrent computations could not be told apart or aborted individually anyway.
 """
 
 from __future__ import annotations
@@ -34,12 +24,9 @@ class Job:
     status: str = "queued"
     result: Optional[Any] = None
     error: Optional[str] = None
-    # Abort intent, tracked here because Anki's backend flag is lossy: the
-    # rust ThrottlingProgressHandler CLEARS want_abort when a computation
-    # starts, so an abort raised before the op reaches the backend vanishes.
+    # Anki's backend flag is lossy: the rust ThrottlingProgressHandler CLEARS want_abort when a
+    # computation starts, so an abort raised before the op reaches the backend vanishes.
     abort_requested: bool = False
-    # Set when the job ends. A route that waits for it answers with the
-    # failure as raised, so it maps to the same status as without a job.
     ended: threading.Event = field(default_factory=threading.Event, repr=False)
     exception: Optional[BaseException] = field(default=None, repr=False)
 
@@ -47,7 +34,7 @@ class Job:
 class JobStore:
     def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._jobs: Dict[str, Job] = {}  # insertion-ordered
+        self._jobs: Dict[str, Job] = {}
 
     def create(self, kind: str) -> Job:
         with self._lock:
@@ -56,7 +43,6 @@ class JobStore:
                     raise JobConflictError(
                         f"job {job.id} ({job.kind}) is already {job.status}; wait for it to finish"
                     )
-            # Keep the store bounded: drop the oldest finished jobs.
             finished = [j for j in self._jobs.values() if j.status in TERMINAL_STATUSES]
             for stale in finished[: max(0, len(finished) - (MAX_JOBS - 1))]:
                 del self._jobs[stale.id]
@@ -65,11 +51,6 @@ class JobStore:
             return job
 
     def start(self, kind: str, submit: Callable[[Job], None]) -> Job:
-        """
-        Create a job and hand it to `submit`, which starts its work, as one
-        step of the request's write (ops.recorded): a retry with the same
-        Idempotency-Key gets the same job, and nothing is submitted twice.
-        """
         from . import ops
 
         def begin(ok: Callable[[Any], None], fail: Callable[[BaseException], None]) -> None:
@@ -86,11 +67,9 @@ class JobStore:
                 return
             ok(job)
 
-        # A job that failed is started again, as a failed write runs again.
         return ops.recorded(begin, rerun_if=lambda job: job.status in ("failed", "aborted"))
 
     def wait(self, job: Job, timeout: float) -> bool:
-        """True if the job ended within `timeout` seconds."""
         return job.ended.wait(timeout)
 
     def mark_running(self, job_id: str) -> None:
@@ -139,7 +118,6 @@ class JobStore:
             return self._jobs.get(job_id)
 
     def snapshot(self, job_id: str) -> Optional[Dict[str, Any]]:
-        """A plain-dict copy safe to hand to a response model."""
         with self._lock:
             job = self._jobs.get(job_id)
             if job is None:
@@ -153,10 +131,8 @@ class JobStore:
             }
 
     def reset(self) -> None:
-        """Test helper - drop everything."""
         with self._lock:
             self._jobs.clear()
 
 
-# Module singleton, mirroring adapters.settings.settings.
 jobs = JobStore()

@@ -1,6 +1,3 @@
-"""One version: pyproject.toml's (what `kiso build` names the archive and a
-release tag must match) is the one Tsunagi reports at run time."""
-
 import sys
 from pathlib import Path
 
@@ -20,8 +17,6 @@ def test_the_reported_version_is_the_projects():
 
 
 def test_the_clients_share_the_api_version():
-    # A client's major.minor is the add-on's (the API it speaks); its patch is
-    # its own, so a client-only change ships without an add-on release.
     import json
 
     typescript = Path(__file__).resolve().parents[1] / "packages" / "typescript"

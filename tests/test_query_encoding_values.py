@@ -1,5 +1,3 @@
-"""Compare the JSON shortcut with the framework, including whole-page fallbacks."""
-
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum, IntEnum
@@ -53,11 +51,8 @@ class CustomRow(BaseModel):
 )
 def test_encoded_values_match_framework_without_changing_page(value):
     page = Paginated[ModelRow](items=[value], next_cursor=None, stats={"duration_ms": 0})
-    # `total` is sent only when include=total set it.
     expected = JSONResponse(jsonable_encoder(page, by_alias=True, exclude={"total"})).body
     assert query_encoding.render_query_page(page) == expected
-    # Pages of float-free rows take orjson first; anything it would render
-    # differently falls through to the same answer.
     assert query_encoding.render_query_page(page, floatless=True) == expected
     assert JSONResponse(jsonable_encoder(page, by_alias=True, exclude={"total"})).body == expected
 

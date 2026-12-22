@@ -1,5 +1,3 @@
-"""Real sockets verify the benchmark's failure accounting, not server speed."""
-
 from __future__ import annotations
 
 import asyncio
@@ -136,7 +134,7 @@ def test_stalled_upload_probe_and_recovery():
             async with lock:
                 if first:
                     first = False
-                    await reader.read()  # incomplete upload blocks until the client closes
+                    await reader.read()
                 else:
                     writer.write(response({"result": [1], "error": None}))
                     await writer.drain()

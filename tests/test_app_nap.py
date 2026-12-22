@@ -28,7 +28,7 @@ def test_app_nap_is_off_while_serving_and_back_on_after(helper, monkeypatch):
 
 def test_nothing_happens_off_macos(monkeypatch):
     monkeypatch.setitem(sys.modules, "aqt._macos_helper", types.SimpleNamespace(macos_helper=None))
-    app._set_app_nap(allowed=False)  # no error, nothing to call
+    app._set_app_nap(allowed=False)
 
 
 def test_an_old_helper_without_the_call_is_only_logged(monkeypatch, caplog):

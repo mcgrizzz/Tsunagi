@@ -19,7 +19,6 @@ export function positive(value: number, name: string): number {
   return value;
 }
 
-/** Also bounds injected fetch/key providers that do not themselves observe abort. */
 export function abortable<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
   return new Promise((resolve, reject) => {
     const aborted = () => {
@@ -56,10 +55,8 @@ export interface JsonResponse {
   data: unknown;
   headers: Headers;
   idempotencyKey: string | undefined;
-  /** A keyed write's attempt, for an outcome found unknown after it answered. */
   attempt?: Attempt | undefined;
 }
-/** Each response's server session (packages/spec/behavior.md, Resending). */
 const SESSION = "tsunagi-session";
 export type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -68,9 +65,7 @@ export class Transport {
   private readonly fetcher: typeof globalThis.fetch;
   private readonly timeout: number;
   readonly maxGetUrlLength: number;
-  /** Told of every 401 or 403 answer (the access cache drops its snapshot). */
   refused: (() => void) | null = null;
-  /** The last server session a response named, sent back when a write is resent. */
   private session: string | undefined;
   private sessionRead: Promise<unknown> | undefined;
 
@@ -124,10 +119,7 @@ export class Transport {
     const resend = write ? options[resendOf] : undefined;
     if (resend && (resend.method !== method || resend.url !== url.href))
       throw new TypeError("A resend must be the same request");
-    // Freeze the wire representation before awaiting a key provider or fetch.
     const text = resend ? resend.text : body === undefined ? undefined : JSON.stringify(body);
-    // Generate a key only for operations with documented replay support.
-    // Raw calls may supply one explicitly after checking their route's contract.
     const key = resend
       ? resend.key
       : write
@@ -138,7 +130,6 @@ export class Transport {
         : undefined;
     if (key !== undefined && (!key || /[\r\n]/.test(key)))
       throw new TypeError("Invalid idempotencyKey");
-    // A first write learns the session first, so it can be resent (once per client; a failure is ignored).
     if (key && !resend && this.session === undefined) {
       await (this.sessionRead ??= this.request("GET", "/v1/health", {
         signal: options.signal,
@@ -221,14 +212,12 @@ export class Transport {
     }
   }
 
-  /** The key for the next request: a provider is asked each time. */
   async apiKey(signal?: AbortSignal): Promise<string | undefined> {
     const supplied = this.options.apiKey;
     const value = typeof supplied === "function" ? supplied() : supplied;
     return signal ? abortable(Promise.resolve(value), signal) : value;
   }
 
-  /** A long-lived text/event-stream body: no deadline; the caller's signal ends it. */
   async stream(
     path: string,
     query: URLSearchParams,
@@ -255,9 +244,7 @@ export class Transport {
       let data: unknown = raw;
       try {
         data = JSON.parse(raw);
-      } catch {
-        /* keep the text */
-      }
+      } catch {}
       const Failure =
         response.status === 401
           ? AuthenticationError
