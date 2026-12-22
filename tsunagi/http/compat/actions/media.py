@@ -15,6 +15,7 @@ from ....adapters.anki.media import (
     store_media_as_named,
 )
 from ....shared.compat_errors import MEDIA_NO_SOURCE
+from ....shared.compat_options import on_or_off
 from ....shared.permissions import current_denial, permitted
 from ..registry import registry
 
@@ -42,6 +43,7 @@ class PatternParams(BaseModel):
 
 @registry.register("storeMediaFile", params=StoreMediaFileParams, permission="write:media")
 def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
+    replace = on_or_off(p.deleteExisting, "deleteExisting")
     try:
         if not (p.data or p.path or p.url):
             raise ValueError(MEDIA_NO_SOURCE)
@@ -64,9 +66,9 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
         if p.skipHash is not None and hashlib.md5(data).hexdigest() == p.skipHash:
             return None
 
-        if p.deleteExisting and not isinstance(p.filename, str):
+        if replace and not isinstance(p.filename, str):
             raise TypeError("bad argument type for built-in operation")
-        return store_media_as_named(os.fspath(p.filename), data, bool(p.deleteExisting))
+        return store_media_as_named(os.fspath(p.filename), data, replace)
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
 

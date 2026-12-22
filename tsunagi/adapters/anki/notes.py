@@ -692,15 +692,8 @@ def change_note_type(col: Collection, body: NoteTypeChange) -> Any:
 
 
 def _ac_options(options: Any) -> Dict[str, Any]:
-    """
-    Parse a note spec's `options`, reproducing canonical's strict bool checks
-    (`1` is rejected, not coerced) and its exact messages.
-    """
-    from ...shared.compat_errors import (
-        OPTION_ALLOW_DUPLICATE_BOOL,
-        OPTION_CHECK_ALL_MODELS_BOOL,
-        OPTION_CHECK_CHILDREN_BOOL,
-    )
+    """AnkiConnect's note `options`, with its exact messages."""
+    from ...shared.compat_options import on_or_off
 
     try:
         out = {
@@ -711,22 +704,22 @@ def _ac_options(options: Any) -> Dict[str, Any]:
             "check_all_models": False,
         }
         if "allowDuplicate" in options:
-            if not isinstance(options["allowDuplicate"], bool):
-                raise ValueError(OPTION_ALLOW_DUPLICATE_BOOL)
-            out["allow_duplicate"] = options["allowDuplicate"]
+            out["allow_duplicate"] = on_or_off(
+                options["allowDuplicate"], 'option parameter "allowDuplicate"'
+            )
         if "duplicateScope" in options:
             out["scope"] = options["duplicateScope"]  # not type-validated by canonical
         dso = options["duplicateScopeOptions"] if "duplicateScopeOptions" in options else {}
         if "deckName" in dso:
             out["scope_deck"] = dso["deckName"]
         if "checkChildren" in dso:
-            if not isinstance(dso["checkChildren"], bool):
-                raise ValueError(OPTION_CHECK_CHILDREN_BOOL)
-            out["check_children"] = dso["checkChildren"]
+            out["check_children"] = on_or_off(
+                dso["checkChildren"], 'option parameter "duplicateScopeOptions.checkChildren"'
+            )
         if "checkAllModels" in dso:
-            if not isinstance(dso["checkAllModels"], bool):
-                raise ValueError(OPTION_CHECK_ALL_MODELS_BOOL)
-            out["check_all_models"] = dso["checkAllModels"]
+            out["check_all_models"] = on_or_off(
+                dso["checkAllModels"], 'option parameter "duplicateScopeOptions.checkAllModels"'
+            )
         return out
     except Exception as exc:
         raise ValueError(str(exc)) from exc

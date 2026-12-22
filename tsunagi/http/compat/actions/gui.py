@@ -3,6 +3,7 @@ from typing import Any, Callable, Dict, List, Optional
 from pydantic import BaseModel
 
 from ....adapters.anki import gui as g
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -114,7 +115,7 @@ def ac_guiAddNoteSetData(p: GuiAddNoteSetDataParams) -> Any:
     try:
         return g.set_add_note_data(
             p.note,
-            p.append,
+            on_or_off(p.append, "append"),
             _compat=True,
             _load_media=lambda consume: _media_of(p.note, on_resolved=consume),
         )

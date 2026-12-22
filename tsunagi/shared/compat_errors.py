@@ -33,14 +33,6 @@ NOTE_DUPLICATE = "cannot create note because it is a duplicate"
 NOTE_UNKNOWN_REASON = "cannot create note for unknown reason"
 EMPTY_QUESTION = "The field values you have provided would make an empty question on all cards."
 
-OPTION_ALLOW_DUPLICATE_BOOL = 'option parameter "allowDuplicate" must be boolean'
-OPTION_CHECK_CHILDREN_BOOL = (
-    'option parameter "duplicateScopeOptions.checkChildren" must be boolean'
-)
-OPTION_CHECK_ALL_MODELS_BOOL = (
-    'option parameter "duplicateScopeOptions.checkAllModels" must be boolean'
-)
-
 NOTES_INFO_NO_INPUT = 'Must provide either "notes" or a "query"'
 
 MEDIA_NO_SOURCE = 'You must provide a "data", "path", or "url" field.'

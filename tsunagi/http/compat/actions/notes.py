@@ -46,6 +46,7 @@ from ....shared.compat_errors import (
     NOTES_INFO_NO_INPUT,
     TAGS_MUST_BE_LIST,
 )
+from ....shared.compat_options import on_or_off
 from ..registry import registry
 
 
@@ -136,10 +137,10 @@ def _resolve_media(
                 continue
             if "fields" in media:
                 entry["fields"] = media["fields"]
+            # Unlike standalone storage, the nested default is falsy.
+            entry["delete_existing"] = on_or_off(media.get("deleteExisting"), "deleteExisting")
             try:
                 entry["filename"] = media["filename"]
-                # Unlike standalone storage, the nested default is falsy.
-                entry["delete_existing"] = bool(media.get("deleteExisting"))
                 if fetch:
                     entry["data"] = _attachment_data(media)
                 else:
@@ -342,7 +343,7 @@ class AddTagsParams(TagsParams):
 def ac_addTags(p: AddTagsParams) -> None:
     from ....adapters.anki.compat import bulk_note_tags
 
-    bulk_note_tags(p.notes, p.tags, p.add)
+    bulk_note_tags(p.notes, p.tags, on_or_off(p.add, "add", null=True))
     return None
 
 
