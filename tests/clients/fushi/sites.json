@@ -1,5 +1,5 @@
 {
- "commit": "03a8f39",
+ "commit": "1fb3709",
  "hints": {
   "multi": [
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1489",
@@ -17,8 +17,8 @@
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:1646"
   ],
   "port_8765": [
-   "packages/fushi_anki/lib/src/anki_models.dart:271",
-   "packages/fushi_anki/lib/src/anki_models.dart:343",
+   "packages/fushi_anki/lib/src/anki_models.dart:272",
+   "packages/fushi_anki/lib/src/anki_models.dart:345",
    "packages/fushi_anki/lib/src/anki_remote_media_http.dart:14",
    "packages/fushi_anki/lib/src/ankiconnect/anki_desktop_launcher.dart:85",
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:63"
@@ -30,11 +30,11 @@
  "sites": {
   "addNote": [
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:973",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:980",
     "hash": "64b7f14514d686c2"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:1130",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:1143",
     "hash": "6c7db0a4f6e1080c"
    },
    {
@@ -126,11 +126,11 @@
   ],
   "cardsInfo": [
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2692",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2705",
     "hash": "79594959d0657152"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2734",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2747",
     "hash": "ef158d8f29046f9d"
    },
    {
@@ -702,11 +702,11 @@
   ],
   "updateNoteFields": [
    {
-    "at": "packages/fushi_anki/lib/src/anki_note_composer.dart:623",
+    "at": "packages/fushi_anki/lib/src/anki_note_composer.dart:652",
     "hash": "81ffede076f9ec74"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_note_composer.dart:726",
+    "at": "packages/fushi_anki/lib/src/anki_note_composer.dart:755",
     "hash": "b6da9579fa50e41b"
    },
    {

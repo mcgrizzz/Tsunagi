@@ -1,5 +1,5 @@
 {
- "commit": "1f667eb",
+ "commit": "b16b912",
  "hints": {
   "multi": [
    "src-tauri/src/anki_connect.rs:14",
@@ -12,7 +12,7 @@
    "native/gsm-text-preview/src/shift_jis_ranges.json:7",
    "native/gsm-text-preview/src/shift_jis_ranges.json:476",
    "native/gsm-web/src/lib.rs:251",
-   "src-tauri/src/app_lifecycle.rs:1761",
+   "src-tauri/src/app_lifecycle.rs:1772",
    "src-tauri/src/overlay_jiten.rs:20"
   ],
   "version": [
@@ -168,7 +168,7 @@
     "hash": "55c07eb5a9966f28"
    },
    {
-    "at": "src-tauri/src/mining/mod.rs:724",
+    "at": "src-tauri/src/mining/mod.rs:749",
     "hash": "eec7dfb712a72d78"
    },
    {
@@ -204,7 +204,7 @@
   ],
   "guiEditNote": [
    {
-    "at": "src-tauri/src/app_lifecycle.rs:1767",
+    "at": "src-tauri/src/app_lifecycle.rs:1778",
     "hash": "f38d8acce24aa7af"
    },
    {
@@ -384,7 +384,7 @@
     "hash": "5629846a82f03db1"
    },
    {
-    "at": "native/gsm-settings/assets/mining-defaults.json:519",
+    "at": "native/gsm-settings/assets/mining-defaults.json:522",
     "hash": "20b7154c5fe47285"
    },
    {
@@ -436,7 +436,7 @@
     "hash": "4a5b22ad9449dc27"
    },
    {
-    "at": "src-tauri/src/app_lifecycle.rs:970",
+    "at": "src-tauri/src/app_lifecycle.rs:981",
     "hash": "c9bc6ac2d422db05"
    },
    {

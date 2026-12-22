@@ -1,5 +1,5 @@
 {
- "commit": "2afeea8",
+ "commit": "859bdc5",
  "hints": {
   "multi": [
    "Jiten.Web/app/components/AnkiConnectImport.vue:257"
@@ -68,7 +68,7 @@
     "hash": "48de8aa4546bf262"
    },
    {
-    "at": "Jiten.Web/app/utils/ankiMediaExtract.ts:44",
+    "at": "Jiten.Web/app/utils/ankiMediaExtract.ts:27",
     "hash": "810a9a59c86cd9ce"
    }
   ],

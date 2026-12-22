@@ -17,8 +17,8 @@ CLIENT = {
     "kind": "mining",  # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/HuangAntimony/Hoshi-Reader-Android",
-    "commit": "65ed5cf",
-    "read": "2026-12-17",
+    "commit": "4094c28",
+    "read": "2026-12-22",
     "files": [
         "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectBackend.kt",
         "app/src/main/java/moe/antimony/hoshi/features/anki/AnkiConnectUrlValidator.kt",
