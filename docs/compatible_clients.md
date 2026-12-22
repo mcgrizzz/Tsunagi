@@ -50,7 +50,7 @@ as opening the Browser, isn't covered.
 | [Raycast Anki](https://github.com/raycast/extensions) | Anki extension for the Raycast launcher (macOS); browses, studies and adds notes | [`abc61392`](https://github.com/raycast/extensions/tree/abc61392), 2026-12-22 | 32 |  |
 | [Saladict](https://github.com/crimx/ext-saladict) | Pop-up dictionary extension; syncs its notebook | [`5688d75`](https://github.com/crimx/ext-saladict/tree/5688d75), 2026-12-08 | 11 |  |
 | [simple-anki-sync](https://github.com/russluber/simple-anki-sync) | Syncs Markdown tables in Obsidian to Anki | [`c352f9f`](https://github.com/russluber/simple-anki-sync/tree/c352f9f), 2026-11-28 | 13 |  |
-| [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`846bda2`](https://github.com/ksyasuda/SubMiner/tree/846bda2), 2026-12-20 | 15 |  |
+| [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`6e4ef7a`](https://github.com/ksyasuda/SubMiner/tree/6e4ef7a), 2026-12-22 | 15 |  |
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
 | [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`0b20b4c`](https://github.com/kitschpatrol/yanki/tree/0b20b4c), 2026-12-10 | 27 |  |
 | [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`b6b4082`](https://github.com/mcgrizzz/Yomine/tree/b6b4082), 2026-12-17 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
