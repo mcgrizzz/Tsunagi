@@ -404,6 +404,25 @@ class TestAnkiConnectPortHandover:
             if server.sock is not None:
                 server.close()
 
+    def test_tsunagi_on_this_computer_does_not_block_its_own_move_to_the_network(self, monkeypatch):
+        import socket
+
+        import pytest
+
+        from tsunagi import app
+        from tsunagi.adapters.settings_dialog import _check_handover_port
+
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            port = server.getsockname()[1]
+            cfg = {"host": "0.0.0.0", "port": port}
+            monkeypatch.setattr(app, "server_url", lambda: f"http://127.0.0.1:{port}")
+            _check_handover_port(cfg)
+            monkeypatch.setattr(app, "server_url", lambda: None)
+            with pytest.raises(ValueError, match="still in use"):
+                _check_handover_port(cfg)
+
     def test_busy_port_rolls_back_disable_and_runtime_before_saving(self, monkeypatch):
         import socket
         from types import SimpleNamespace

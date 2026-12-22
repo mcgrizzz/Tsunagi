@@ -66,6 +66,8 @@ Or download the `.ankiaddon` file from
 1. Install Tsunagi and restart Anki.
 2. Review the AnkiConnect settings it offers to take over, and click **Take over**.
 3. Use your tools as before. Tools that were already open may need to reconnect.
+   If you use AnkiConnect from other devices, such as a phone, choose whether they
+   can connect. They need a key.
 
 Missed the offer? Open **Tools → 🔗 Tsunagi → Server → Take over from
 AnkiConnect…**

@@ -297,8 +297,10 @@ def _check_handover_port(cfg: Dict[str, Any]) -> None:
         return
     from ..app import server_url
 
-    if server_url() == f"http://{host}:{port}":
-        return  # Tsunagi itself already owns the selected address.
+    # Tsunagi itself may own the port: at this address, or at one that 0.0.0.0 includes.
+    own = server_url()
+    if own == f"http://{host}:{port}" or (host == "0.0.0.0" and own == f"http://127.0.0.1:{port}"):
+        return
     raise ValueError(f"Port {port} is still in use. The AnkiConnect handover was cancelled.")
 
 

@@ -10,9 +10,10 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from html import escape
 from threading import Event
-from typing import Any, Callable, Tuple
+from typing import Any, Callable, Optional, Tuple
 
 from .config import with_default_app_key
+from .settings import is_loopback_host
 
 ANKICONNECT_ID = "2055492159"
 
@@ -305,6 +306,33 @@ def ankiconnect_import_changes(cfg: dict, ac: dict, *, include_port: bool = Fals
             changes["port"] = port
             changes["prefer_port"] = port
         changes["enabled"] = True
+    return changes
+
+
+def ankiconnect_network_host(cfg: dict, ac: dict) -> Optional[str]:
+    """The address AnkiConnect let other devices connect to, or None if it didn't
+    or Tsunagi already accepts them."""
+    host = ac.get("webBindAddress")
+    if host is None or not is_loopback_host(cfg.get("host")):
+        return None
+    # AnkiConnect takes an empty address as every network, Tsunagi as this computer only.
+    host = host.strip() or "0.0.0.0"
+    return None if is_loopback_host(host) else host
+
+
+OTHER_DEVICES_APP = "Other devices key"
+
+
+def let_other_devices_connect(cfg: dict, host: str, key: str) -> dict:
+    """Config changes that listen on `host`, adding an app with `key` unless it's empty."""
+    changes: dict = {"host": host}
+    if key:
+        apps = [
+            app
+            for app in cfg.get("apps") or []
+            if not (isinstance(app, dict) and app.get("name") == OTHER_DEVICES_APP)
+        ]
+        changes["apps"] = [*apps, {"name": OTHER_DEVICES_APP, "key": key, "role": "default"}]
     return changes
 
 

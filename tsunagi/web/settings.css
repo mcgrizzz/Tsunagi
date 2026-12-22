@@ -255,7 +255,7 @@ footer button:disabled {
 .dialog li { margin: 3px 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 /* The AnkiConnect takeover: a lead line, then what changes as label/value rows. */
-.dialog.takeover { width: 480px; }
+.dialog.takeover { width: 480px; max-height: calc(100vh - 60px); overflow-y: auto; }
 .dialog.takeover h2 { margin: 0; line-height: 1.3; }
 .dialog.takeover .title { display: flex; gap: 10px; align-items: center; }
 .dialog.takeover .title .icon { width: 24px; height: 24px; flex-shrink: 0; fill: none; stroke: var(--t-ok); stroke-width: 1.8;
@@ -266,6 +266,10 @@ footer button:disabled {
 .facts dt { font-weight: 600; }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .dialog.takeover .next { margin: 12px 0 0; }
+.dialog.takeover .choice { border: 0; margin: 14px 0 0; padding: 0; }
+.dialog.takeover .choice legend { font-weight: 600; padding: 0; }
+.dialog.takeover .choice p { margin: 2px 0 0; }
+.dialog.takeover .choice label { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; }
 .overlay .next button.link { padding: 0; }
 .dialog-actions .spacer { flex: 1; }
 .overlay button.primary { background: var(--t-accent); border-color: var(--t-accent); color: var(--t-accent-fg); }
