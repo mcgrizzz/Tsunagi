@@ -84,7 +84,7 @@ CLIENT = {
         "(a tested tool); the proxy passes their body and answer through unchanged but drops Origin, "
         "so Anki sees a local program; the proxy itself refuses web pages from other computers. "
         "With a deck configured, duplicate searches stay in that deck and a new card outside it "
-        "isn't updated (findNotes \"deck:D\" nid:N); grouping keeps both cards when one has content "
+        'isn\'t updated (findNotes "deck:D" nid:N); grouping keeps both cards when one has content '
         "the other has no field for. The Yomitan bundled with SubMiner is a fork "
         "(ksyasuda/subminer-yomitan) and Hachidori is a separate engine; neither is covered here. "
         "Field names follow the user's settings (defaults Expression, Sentence, SentenceAudio, "
