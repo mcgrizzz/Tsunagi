@@ -23,17 +23,20 @@ the proxy changes about them:
 - Body: passed on byte for byte, except an addNote or updateNoteFields whose
   params carry subminerEnrich or subminerDuplicateNoteIds (SubMiner's own
   markers): those keys are removed and the body re-serialized.
-- OPTIONS is answered by the proxy itself (204), never forwarded; other
-  methods get 405. A forwarded request that takes over 15 s gets 502.
+- Refused, never forwarded: an Origin that isn't a browser extension or a page
+  on this computer (403), a path naming another server (400), a body over
+  64 MB (413). OPTIONS is answered by the proxy itself (204); other methods
+  get 405. A forwarded request that takes over 15 s gets 502.
 - Answer: the upstream's status and body unchanged; its headers are copied
-  over the proxy's own CORS headers (Access-Control-Allow-Origin: *), except
-  Content-Length.
+  except Content-Length, Vary and Access-Control-*, which are the proxy's own
+  (the request's Origin allowed, nothing without one).
 After forwarding, the proxy reads the answer to addNote (a positive id at
 result, or the bare result for version 4 and lower), addNotes (the ids in
 result) and multi (each addNote/addNotes item, bare or {result, error}), and
-queues the new notes for enrichment: the requests below (notesInfo,
-storeMediaFile, updateNoteFields, addTags, findNotes "added:1" when the answer
-named no id), sent by AnkiConnectClient directly, not through the proxy.
+queues the new notes for enrichment: the requests below (notesInfo, findNotes,
+storeMediaFile, updateNoteFields, addTags), sent by AnkiConnectClient directly,
+not through the proxy. A note Yomitan overwrote (updateNoteFields) gets only
+media and MiscInfo, and is never grouped or deleted.
 """
 
 from clients.support import NOTE
@@ -45,10 +48,12 @@ CLIENT = {
     "kind": "mining",  # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/ksyasuda/SubMiner",
-    "commit": "6e4ef7a",
-    "read": "2026-12-22",
+    "commit": "833fca9",
+    "read": "2026-12-23",
     "files": [
         "src/anki-connect.ts",
+        "src/anki-integration/anki-search.ts",
+        "src/anki-integration/field-grouping-merge.ts",
         "src/anki-integration/anki-connect-proxy.ts",
         "src/anki-integration.ts",
         "src/anki-integration/card-creation.ts",
@@ -77,7 +82,10 @@ CLIENT = {
     "notes": (
         "Requests that Yomitan sends through SubMiner's AnkiConnect proxy (port 8766) are Yomitan's "
         "(a tested tool); the proxy passes their body and answer through unchanged but drops Origin, "
-        "so Anki sees a local program. The Yomitan bundled with SubMiner is a fork "
+        "so Anki sees a local program; the proxy itself refuses web pages from other computers. "
+        "With a deck configured, duplicate searches stay in that deck and a new card outside it "
+        "isn't updated (findNotes \"deck:D\" nid:N); grouping keeps both cards when one has content "
+        "the other has no field for. The Yomitan bundled with SubMiner is a fork "
         "(ksyasuda/subminer-yomitan) and Hachidori is a separate engine; neither is covered here. "
         "Field names follow the user's settings (defaults Expression, Sentence, SentenceAudio, "
         "Picture, MiscInfo); the cases use the seeded Basic note. Plugins can send any action "
@@ -112,7 +120,7 @@ SENDS = {
     # mining-routes.ts: "nid:N".
     "findCards": ([{"query": str}], ("result", "error")),
     # '"deck:D" added:1' or "added:1" (polling, last card), duplicate and known-word searches,
-    # 'nid:1,2 tag:"..."' (polling.ts).
+    # 'nid:1,2 tag:"..."' (polling.ts), '"deck:D" nid:1,2' (anki-search.ts).
     "findNotes": ([{"query": str}], ("result", "error")),
     "modelFieldNames": ([{"modelName": str}], ("result", "error")),
     "modelNames": ([{}], ("result", "error")),

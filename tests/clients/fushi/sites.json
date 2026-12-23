@@ -1,8 +1,8 @@
 {
- "commit": "1fb3709",
+ "commit": "cdde696a51",
  "hints": {
   "multi": [
-   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1489",
+   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1533",
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:115",
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:344",
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:346",
@@ -17,11 +17,21 @@
    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:1646"
   ],
   "port_8765": [
+   ".codex-test/tools/p2p-interop.ps1:30",
    "packages/fushi_anki/lib/src/anki_models.dart:272",
    "packages/fushi_anki/lib/src/anki_models.dart:345",
    "packages/fushi_anki/lib/src/anki_remote_media_http.dart:14",
    "packages/fushi_anki/lib/src/ankiconnect/anki_desktop_launcher.dart:85",
-   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:63"
+   "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart:63",
+   "tool/dvd/recipe.env:22",
+   "tool/remote_adapt/agent.example.json:2",
+   "tool/remote_adapt/build_packages.ps1:17",
+   "tool/remote_adapt/build_packages.ps1:18",
+   "tool/remote_adapt/fleet_gateway.py:5",
+   "tool/remote_adapt/fleet_gateway.py:471",
+   "tool/remote_adapt/fleet_gateway.py:472",
+   "tools/decky-fushi-lens/py_modules/fushi_lens/host.py:65",
+   "tools/decky-fushi-lens/py_modules/fushi_lens/host.py:74"
   ],
   "version": [
    6
@@ -38,15 +48,15 @@
     "hash": "6c7db0a4f6e1080c"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:553",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:563",
     "hash": "409e6b5ef5ff1f79"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:959",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1003",
     "hash": "7c5b1b61c3f4b7d5"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:964",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1008",
     "hash": "909cc28bc070e04e"
    },
    {
@@ -76,11 +86,11 @@
   ],
   "addTags": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:785",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:831",
     "hash": "d9f6f33e65a167b8"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:916",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:960",
     "hash": "8a23da1406fb4ec0"
    },
    {
@@ -100,7 +110,7 @@
   ],
   "canAddNotesWithErrorDetail": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1055",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1099",
     "hash": "5003e84fffa25b43"
    },
    {
@@ -126,19 +136,19 @@
   ],
   "cardsInfo": [
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2705",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2750",
     "hash": "79594959d0657152"
    },
    {
-    "at": "packages/fushi_anki/lib/src/anki_models.dart:2747",
+    "at": "packages/fushi_anki/lib/src/anki_models.dart:2792",
     "hash": "ef158d8f29046f9d"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1535",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1579",
     "hash": "433ae1cf4358c0e3"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1545",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1589",
     "hash": "5c704ac28d905fbc"
    },
    {
@@ -154,13 +164,13 @@
     "hash": "1621dd3e8b4da364"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:761",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:813",
     "hash": "5cd0e0ab93ab46dc"
    }
   ],
   "createDeck": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1475",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1519",
     "hash": "01bf4e708d81b578"
    },
    {
@@ -170,7 +180,7 @@
   ],
   "createModel": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1466",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1510",
     "hash": "3e5027b81f84a5b7"
    },
    {
@@ -212,7 +222,7 @@
   ],
   "deleteMediaFile": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:112",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:124",
     "hash": "771918d4fd74771c"
    },
    {
@@ -230,11 +240,11 @@
   ],
   "deleteNotes": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1361",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1405",
     "hash": "0b062c0104575d68"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1364",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1408",
     "hash": "1a30e21435700062"
    },
    {
@@ -246,13 +256,13 @@
     "hash": "712066b9d2c3ff69"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:257",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:258",
     "hash": "42e72f8e606a5bb3"
    }
   ],
   "findCards": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1543",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1587",
     "hash": "697a93170a4aaaf5"
    },
    {
@@ -264,21 +274,21 @@
     "hash": "7f0b00742503151d"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:760",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:812",
     "hash": "e1432fcfdc6b1ab2"
    }
   ],
   "findNotes": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1107",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1151",
     "hash": "713aaf6714a48279"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1396",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1440",
     "hash": "d1af819a124e513e"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1447",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1491",
     "hash": "bc88036949759fcd"
    },
    {
@@ -318,7 +328,7 @@
   ],
   "getMediaDirPath": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1599",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1643",
     "hash": "5e570775792d0188"
    },
    {
@@ -330,7 +340,7 @@
     "hash": "b5c2a056162f294e"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:724",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:776",
     "hash": "8bb8a50945dc0dd8"
    }
   ],
@@ -358,19 +368,19 @@
     "hash": "7ed0968fffaca8b1"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1381",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1425",
     "hash": "cf124d02d3010c5d"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1397",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1441",
     "hash": "2e0dd499061ec84f"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1400",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1444",
     "hash": "6ab598d8b41100fd"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1448",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1492",
     "hash": "4413fec2ac7b45ab"
    },
    {
@@ -454,7 +464,7 @@
   ],
   "modelStyling": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2310",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2354",
     "hash": "825b8455bc705559"
    },
    {
@@ -480,7 +490,7 @@
     "hash": "508eb6ecc8be7ad6"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2309",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2353",
     "hash": "fcfa0e45b0fddbdb"
    },
    {
@@ -502,7 +512,7 @@
   ],
   "multi": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1489",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1533",
     "hash": "9808caa751e673e7"
    },
    {
@@ -560,39 +570,39 @@
     "hash": "c49747bd64fde091"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:754",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:764",
     "hash": "b2e079a55839bae5"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:782",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:828",
     "hash": "2abe21a260dfc545"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1108",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1152",
     "hash": "b197d542e01c3fb9"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1276",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1320",
     "hash": "ff2d187e2c337290"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1303",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1347",
     "hash": "37fc515c384789b4"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1363",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1407",
     "hash": "e9cd051ae25f3327"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1857",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1901",
     "hash": "72f86028266b8e2d"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1884",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1928",
     "hash": "2bb4a67b2b551f1c"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1948",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1992",
     "hash": "06d44b05a83701a6"
    },
    {
@@ -624,17 +634,17 @@
     "hash": "95845b8fbae34ab8"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:272",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:273",
     "hash": "73e7aeed46ff8a42"
    },
    {
-    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:303",
+    "at": "packages/fushi_anki/lib/src/base_anki_repository.dart:355",
     "hash": "a7844e404bd8566a"
    }
   ],
   "setSpecificValueOfCard": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1567",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1611",
     "hash": "c07a0d036469929b"
    },
    {
@@ -648,19 +658,19 @@
     "hash": "b6fca3f99fd956c8"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:621",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:631",
     "hash": "8d3481a9b262cbda"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:622",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:632",
     "hash": "f3369139f46c6a28"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2498",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2542",
     "hash": "88b8fd79ce044c54"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2504",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2548",
     "hash": "e9676626a7d7b60f"
    },
    {
@@ -674,11 +684,11 @@
   ],
   "updateModelStyling": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1506",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1550",
     "hash": "6ecc73735cb9cbd2"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2229",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2273",
     "hash": "f36b83dd15652317"
    },
    {
@@ -688,11 +698,11 @@
   ],
   "updateModelTemplates": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1516",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:1560",
     "hash": "62b92f330c069132"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2225",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2269",
     "hash": "d4f67ca73628366b"
    },
    {
@@ -710,19 +720,19 @@
     "hash": "b6da9579fa50e41b"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:765",
-    "hash": "a210a2fbdba9e515"
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:775",
+    "hash": "357f96602c6ac3b1"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:778",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:824",
     "hash": "835614022ffe38cb"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:915",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:959",
     "hash": "e42aa63cd1f1f4b1"
    },
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2094",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:2138",
     "hash": "993b8dfb3547309a"
    },
    {
@@ -748,7 +758,7 @@
   ],
   "version": [
    {
-    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:314",
+    "at": "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart:324",
     "hash": "235d129910b8b21f"
    },
    {

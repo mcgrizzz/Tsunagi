@@ -28,8 +28,8 @@ CLIENT = {
         "guiShowAnswer",
     ],  # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "9c0e502",
-    "read": "2026-12-22",
+    "commit": "f3e5d74e",
+    "read": "2026-12-23",
     "files": [
         "core/anki.cjs",
         "core/study-anki.cjs",
@@ -58,8 +58,8 @@ CLIENT = {
         "Practice reads cards with cardsInfo and their audio with modelTemplates and retrieveMediaFile; "
         "deck limits through getDeckConfig and saveDeckConfig (the whole preset sent back). Grammar "
         "decks (蓝宝书) are read with findNotes and notesInfo, and a downloaded .apkg imported with "
-        "importPackage (on failure, opened with Anki). preserved/app/anki.cjs is an old copy, not loaded; "
-        "the `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action. "
+        "importPackage (on failure, opened with Anki). "
+        "The `sync` in services/reader.cjs is MeguLit's own Anki.sync (mining), not the action. "
         "Words of a study language other than Japanese (core/study-anki.cjs, reached from Anki.sync) "
         'go to their own deck and note type per language, "MeguLit · <language>" and "MeguLit (<code>)", '
         "with modelNames and deckNames checked first, then createModel (once, fields and one template in "

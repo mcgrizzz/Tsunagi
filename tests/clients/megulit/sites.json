@@ -1,5 +1,5 @@
 {
- "commit": "9c0e502",
+ "commit": "f3e5d74e",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -13,16 +13,11 @@
    "native/megulithook/selftest/minoriinput-gate.cpp:152",
    "native/megulithook/selftest/minoriinput-gate.cpp:160",
    "native/megulithook/selftest/musica-basic.cpp:40",
-   "preserved/app/v4-config.cjs:2",
-   "preserved/source/lunahoook-adapted/NativeImpl/LunaHook/LunaHook/emulators/ppsspp_1.cpp:2456",
-   "preserved/source/lunahoook-adapted/NativeImpl/LunaHook/LunaHook/engine32/Circus.cpp:804",
-   "preserved/source/lunahoook-adapted/NativeImpl/LunaHook/LunaHook/engine32/Circus.cpp:805",
-   "preserved/source/lunahoook-adapted/NativeImpl/LunaHook/LunaHook/engine32/Circus.cpp:806",
    "services/original-engines/cmvs-schemes.json:38",
    "services/original-engines/sys35-commands.json:1",
    "site/public/assets/js/i18n.js:259",
-   "site/public/assets/js/i18n.js:563",
-   "site/public/index.html:383",
+   "site/public/assets/js/i18n.js:560",
+   "site/public/index.html:381",
    "tools/engine-sigs/musica-basic.cjs:8",
    "validation/helpers/choice-replay/fata.jsonl:14",
    "validation/helpers/runtime-fixtures.cjs:23",
@@ -51,11 +46,7 @@
     "hash": "94391e35c9aea27b"
    },
    {
-    "at": "preserved/app/anki.cjs:75",
-    "hash": "b9f523b94b7dc8e7"
-   },
-   {
-    "at": "services/bridge.cjs:1089",
+    "at": "services/bridge.cjs:1102",
     "hash": "adec60754c062fdb"
    }
   ],
@@ -67,10 +58,6 @@
    {
     "at": "core/study-anki.cjs:94",
     "hash": "f45bbadda718122a"
-   },
-   {
-    "at": "preserved/app/anki.cjs:52",
-    "hash": "e16ac27b32584e88"
    },
    {
     "at": "services/anki-review.cjs:112",
@@ -89,10 +76,6 @@
    {
     "at": "core/study-anki.cjs:83",
     "hash": "da5148666607d37a"
-   },
-   {
-    "at": "preserved/app/anki.cjs:64",
-    "hash": "686c2d893feed622"
    }
   ],
   "createModel": [
@@ -103,10 +86,6 @@
    {
     "at": "core/study-anki.cjs:74",
     "hash": "3a72276d4afed5bb"
-   },
-   {
-    "at": "preserved/app/anki.cjs:61",
-    "hash": "2bfa7c7c56945add"
    }
   ],
   "deckNames": [
@@ -117,10 +96,6 @@
    {
     "at": "core/study-anki.cjs:68",
     "hash": "cb11b5ba12f69c58"
-   },
-   {
-    "at": "preserved/app/anki.cjs:58",
-    "hash": "5e14152c4e6cf1ff"
    },
    {
     "at": "services/anki-actions.cjs:20",
@@ -189,14 +164,6 @@
     "hash": "fd29f5f890aecdbb"
    },
    {
-    "at": "preserved/app/anki.cjs:50",
-    "hash": "b9f5b3a2b0bf7de0"
-   },
-   {
-    "at": "preserved/app/anki.cjs:65",
-    "hash": "ef7ca5dc2f829cf4"
-   },
-   {
     "at": "services/anki-model.cjs:8",
     "hash": "99ae86cc4ad06ad3"
    },
@@ -239,10 +206,6 @@
    {
     "at": "core/anki.cjs:82",
     "hash": "2c6e5c7262eb45d7"
-   },
-   {
-    "at": "preserved/app/anki.cjs:53",
-    "hash": "55f717d169738b8c"
    }
   ],
   "getTags": [
@@ -327,10 +290,6 @@
    {
     "at": "core/anki.cjs:99",
     "hash": "3a9cae57e9f97163"
-   },
-   {
-    "at": "preserved/app/anki.cjs:64",
-    "hash": "686c2d893feed622"
    }
   ],
   "modelFieldNames": [
@@ -341,10 +300,6 @@
    {
     "at": "core/study-anki.cjs:76",
     "hash": "271fdafee34591a6"
-   },
-   {
-    "at": "preserved/app/anki.cjs:62",
-    "hash": "9efc9938742f9415"
    },
    {
     "at": "services/anki-model.cjs:6",
@@ -375,19 +330,11 @@
     "hash": "cb11b5ba12f69c58"
    },
    {
-    "at": "preserved/app/anki.cjs:58",
-    "hash": "5e14152c4e6cf1ff"
-   },
-   {
-    "at": "preserved/app/anki.cjs:60",
-    "hash": "b504691ab6b1f30b"
-   },
-   {
     "at": "services/anki-actions.cjs:20",
     "hash": "ac07da4357575d86"
    },
    {
-    "at": "services/reader.cjs:1109",
+    "at": "services/reader.cjs:1108",
     "hash": "4822234d5f1a8ddc"
    }
   ],
@@ -405,10 +352,6 @@
    {
     "at": "core/study-anki.cjs:77",
     "hash": "a4123151bbff70be"
-   },
-   {
-    "at": "preserved/app/anki.cjs:64",
-    "hash": "686c2d893feed622"
    },
    {
     "at": "services/anki-model.cjs:7",
@@ -443,10 +386,6 @@
    {
     "at": "core/study-anki.cjs:90",
     "hash": "ec7057dbf247b329"
-   },
-   {
-    "at": "preserved/app/anki.cjs:51",
-    "hash": "200a6ef92f15d86b"
    },
    {
     "at": "services/anki-model.cjs:10",
@@ -487,18 +426,6 @@
     "hash": "4b9738e37b166abd"
    },
    {
-    "at": "preserved/app/anki.cjs:70",
-    "hash": "323bae284dc71361"
-   },
-   {
-    "at": "preserved/app/anki.cjs:72",
-    "hash": "457d5ac77b529eb0"
-   },
-   {
-    "at": "preserved/app/anki.cjs:73",
-    "hash": "682cb3a4ea023c1b"
-   },
-   {
     "at": "services/anki-review.cjs:143",
     "hash": "df0abf0b460fcfa9"
    },
@@ -507,7 +434,7 @@
     "hash": "a76aebe6eb81e902"
    },
    {
-    "at": "services/reader.cjs:1100",
+    "at": "services/reader.cjs:1099",
     "hash": "a8bca9d26ea0ec8b"
    }
   ],
@@ -517,7 +444,7 @@
     "hash": "22ad48847b7947eb"
    },
    {
-    "at": "services/reader.cjs:1079",
+    "at": "services/reader.cjs:1078",
     "hash": "7d1f4ae8fac39954"
    }
   ],
@@ -525,20 +452,12 @@
    {
     "at": "core/anki.cjs:99",
     "hash": "3a9cae57e9f97163"
-   },
-   {
-    "at": "preserved/app/anki.cjs:64",
-    "hash": "686c2d893feed622"
    }
   ],
   "updateModelTemplates": [
    {
     "at": "core/anki.cjs:99",
     "hash": "3a9cae57e9f97163"
-   },
-   {
-    "at": "preserved/app/anki.cjs:64",
-    "hash": "686c2d893feed622"
    }
   ],
   "updateNoteFields": [
@@ -555,10 +474,6 @@
     "hash": "70f4ef8509f63949"
    },
    {
-    "at": "preserved/app/anki.cjs:74",
-    "hash": "0f7f4d83ad4c13b1"
-   },
-   {
     "at": "services/anki-model.cjs:29",
     "hash": "d4cefb0513b1ed2f"
    }
@@ -571,10 +486,6 @@
    {
     "at": "core/anki.cjs:86",
     "hash": "f43c740d11741720"
-   },
-   {
-    "at": "preserved/app/anki.cjs:58",
-    "hash": "5e14152c4e6cf1ff"
    },
    {
     "at": "services/anki-review.cjs:30",
