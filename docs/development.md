@@ -191,12 +191,27 @@ Qt checks with this environment active.
   folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
   code changed"; changes elsewhere report nothing. Then, on your computer,
   `tools/tool_checks.sh` has a local model sort each changed piece
-  (`tools/review_tool_changes.py`) and moves the pins of tools whose change
-  touches nothing they send on its `tools-recheck` branch, which it pushes as a
-  pull request for you to merge (one at a time: a later run updates it; when it
-  moves every tool the issue
-  names, merging it closes the issue). `/recheck-tool` (a Claude Code
-  skill) updates a tool's declaration for the rest.
+  (`tools/review_tool_changes.py`). `/recheck-tool` (a Claude Code skill)
+  updates a tool's declaration when what it sends or reads changed.
+
+  | A tool's newer code | What happens | The site says |
+  | --- | --- | --- |
+  | The scan finds nothing near what it sends | No pull request; its pin stays | reviewed at A, automated check through B |
+  | The model finds no effect | Its pin moves in one pull request a week, for you to merge | reviewed at A, newer code awaiting review |
+  | What it sends or reads changed, or a file or reference is missing | Its own pull request (below) | reviewed at A, newer code awaiting review |
+  | It couldn't be checked | The next run tries again | reviewed at A, latest code not checked |
+
+  Only the commit in a declaration was reviewed. The scan has the blind spots
+  above, so a commit it cleared is never called reviewed or tested. It always
+  compares with the reviewed commit, so what one day clears is read again with
+  whatever comes later.
+
+  The weekly pull request (branch `tools-recheck`) opens a week after the last
+  one, whatever became of that. While one is open, a tool whose pin should move
+  joins it, and it's pushed again only when a pin in it changes or it conflicts
+  with `main`. The model's answers are kept: a change is judged again only when
+  the reviewed commit, the tool's code, or the way of judging it (the model, its
+  instructions, the declaration, the pieces the scan picks) changes.
 
   A run ends by saying where each changed tool is, in its log and on the issue as
   `github-actions[bot]` (through the
@@ -206,9 +221,10 @@ Qt checks with this environment active.
 
   | State | Meaning |
   | --- | --- |
+  | clear | the scan found nothing near what it sends |
   | current | `main` has the revision that was read |
   | proposed | an open pull request, named, has it |
-  | waiting | for you, with the reason: Claude left it out, you closed its pull request, or its code moved on while one is open |
+  | waiting | for you, with the reason: it joins the next weekly pull request, Claude left it out, you closed its pull request, or its code moved on while one is open |
   | failed | it couldn't be checked or its recheck didn't finish, with the command that tries again |
 
   Only one run goes at a time. If a run never finishes, the daily check says so

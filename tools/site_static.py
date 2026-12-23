@@ -267,7 +267,7 @@ def tools(d):
             f'<span class="about">{esc(t["about"])}</span></div><div class="state"><div class="works">Works</div>'
             + (f'<span class="speed">{fast}</span>' if fast else "")
             + (f'<div class="note">{prose(t["note"])}</div>' if t["note"] else "")
-            + f'<div class="meta">{requests[t["id"]]} requests checked · code read {t["read"]}</div></div>'
+            + f'<div class="meta">{requests[t["id"]]} requests checked · {t["compared"]["says"]}</div></div>'
             f'<div class="details no-js">AnkiConnect actions it sends: {", ".join(a["name"] for a in t["actions"])}.{unchecked}</div></article>\n'
         )
 
@@ -288,9 +288,9 @@ def tools(d):
                     f"of AnkiConnect's {len(d['parity']['actions'])}",
                 ),
                 (
-                    "Newest code read",
+                    "Newest review of a tool's code",
                     max(t["read"] for t in rows_),
-                    "each tool's is compared every day",
+                    "an automated check looks for newer code every day",
                 ),
             ]
         ),

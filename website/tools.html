@@ -117,8 +117,9 @@
       </div>
       <div class="layer">
         <h3>Each tool's latest code</h3>
-        <p>And each tool's newest code is compared with the commit that was read. Where code near what it sends to Anki
-          changed, the tool is flagged to be read again.</p>
+        <p>And an automated check compares each tool's newest code with the commit that was reviewed. Where code near
+          what it sends to Anki changed, the newer code awaits review. The check isn't a review: it can miss a change
+          made elsewhere, such as in a library the tool uses.</p>
         <p class="when"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Runs every day</p>
       </div>
     </div>
@@ -139,9 +140,8 @@
                  ["other", "Other tools", "AI assistants, a launcher, stats"]];
   const [{ tools, benchmarks_meta: benchMeta }, { actions: all }] = await Promise.all([load("tools"), load("parity")]);
   const requests = t => t.actions.reduce((n, a) => n + a.requests, 0);
-  const checked = tools.filter(t => t.compared && !t.compared.error);
-  const flagged = c => c.changed.length || c.marked?.length;
-  const toRecheck = checked.filter(t => flagged(t.compared));
+  const inState = s => tools.filter(t => t.compared.state === s).length;
+  const compared = tools.find(t => t.compared.latest)?.compared.date;
   // AnkiConnect's own actions only: a tool's probe of an unknown action (Fushi's fushiIdentify) isn't one.
   const known = new Set(all.map(a => a.name));
   const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)).filter(n => known.has(n)));
@@ -149,13 +149,9 @@
     ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
     ["Requests checked", fmt.int(tools.reduce((n, t) => n + requests(t), 0)), "on every change to Tsunagi"],
     ["Different actions they send", sent.size, `of AnkiConnect's ${all.length}; <a href="parity.html">Tsunagi answers all ${all.length}</a>`],
-    checked.length
-      ? ["Latest code compared", fmt.date(checked[0].compared.date), toRecheck.length
-        ? `${toRecheck.length} changed since, to be checked again`
-        : checked.length < tools.length
-          ? `${checked.length} of ${tools.length} compared; all match`
-          : `all ${checked.length} match the code that was checked`]
-      : ["Latest code compared", "not yet", "every day from now"],
+    ["Automated check of newer code", compared ? fmt.date(compared) : "not yet",
+      [[inState("waiting"), "awaiting review"], [inState("unknown"), "not checked"]]
+        .filter(([n]) => n).map(([n, what]) => `${n} ${what}`).join(", ") || "found no change near what they send"],
   ].map(([k, v, sub, accent]) => `<div class="card"><div class="k">${k}</div><div class="v${accent ? " accent" : ""}">${v}</div><div class="s">${sub}</div></div>`).join("");
 
   // Per-tool benchmark speedups from the newest run (folded into tools.json at build time).
@@ -188,13 +184,12 @@
   const WHY = { gui: "opens one of Anki's windows", sync: "syncs with AnkiWeb" };
   const why = a => (a.startsWith("gui") ? WHY.gui : a === "sync" ? WHY.sync : "");
 
-  // One line: how many requests are checked, and whether its latest code still matches the code read.
+  // One line: how many requests are checked, and how its latest code compares with the code reviewed
+  // (tools/build_site.py words it).
   function meta(t) {
-    const c = t.compared, n = `${requests(t)} requests checked`, title = `Code read at ${t.commit} on ${fmt.date(t.read)}`;
-    if (!c) return h("div", { class: "meta", title }, `${n} · code read ${fmt.date(t.read)}`);
-    if (c.error) return h("div", { class: "meta", title }, `${n} · its latest code couldn't be compared on ${fmt.date(c.date)}`);
-    if (flagged(c)) return h("div", { class: "meta changed", title }, `${n} · its code changed since, to be checked again (${fmt.date(c.date)})`);
-    return h("div", { class: "meta", title }, `${n} · matches its latest code (${fmt.date(c.date)})`);
+    const c = t.compared, open = c.state === "waiting" || c.state === "unknown";
+    return h("div", { class: open ? "meta changed" : "meta", title: `Code reviewed at ${t.commit} on ${fmt.date(t.read)}` },
+      `${requests(t)} requests checked · ${c.says}${c.date ? ` (${fmt.date(c.date)})` : ""}`);
   }
 
   function details(t, id) {
@@ -209,10 +204,12 @@
     const c = t.compared;
     const rows = [
       t.needs && ["Since", `Tsunagi ${esc(t.needs[0])}, ${esc(t.needs[1])}`],
-      ["Code read", `<a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit.slice(0, 7))}</code></a>, ${fmt.date(t.read)}`],
-      c && !c.error && ["Latest code", flagged(c)
-        ? `${c.changed.length ? c.changed.map(a => `<code>${esc(a)}</code>`).join(" ") : "Code near what it sends"} changed in <a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a> (compared ${fmt.date(c.date)})`
-        : `<a href="${esc(t.repo)}/tree/${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a>, no change to what it sends (compared ${fmt.date(c.date)})`],
+      ["Code reviewed", `<a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit.slice(0, 7))}</code></a>, ${fmt.date(t.read)}`],
+      ["Latest code", c.state === "unknown" ? "Not checked"
+        : c.state === "same" ? `The code reviewed (compared ${fmt.date(c.date)})`
+        : `<a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a>, ` + (c.state === "waiting"
+          ? `awaiting review: ${c.changed.length ? c.changed.map(a => `<code>${esc(a)}</code>`).join(" ") : "code near what it sends"} changed (compared ${fmt.date(c.date)})`
+          : `not reviewed: an automated check found no change near what it sends (compared ${fmt.date(c.date)})`)],
       t.tsunagi && ["Tsunagi integration", `<a href="${esc(t.tsunagi.docs)}">setup</a>, code: ${t.tsunagi.files.map(f =>
         `<a href="${esc(t.repo)}/blob/${esc(t.commit)}/${esc(f)}"><code>${esc(f)}</code></a>`).join(" ")}`],
       ["Sends", esc(envelope)],

@@ -5,6 +5,7 @@ main, the open pull requests and the issue, not from what a run says it did.
 tools/recheck_held.sh and the daily check (.github/workflows/tools.yml) run it.
 
 Each tool is in one state:
+    clear      the scan found no change near what it sends: an automated check, no review
     current    main has the revision that was read
     proposed   an open pull request has it
     waiting    for the owner, with the reason
@@ -93,9 +94,9 @@ def pin_at(ref, name):
 
 
 def pulls(state="open"):
-    """{tool: [{url, number, draft, branch, commit}]} for this repository's pull requests that move
+    """{tool: [{url, number, draft, conflicts, branch, commit}]} for this repository's pull requests that move
     the tool's pin. `closed` gives those closed without merging."""
-    fields = "number,url,isDraft,headRefName,headRefOid,isCrossRepository,files"
+    fields = "number,url,isDraft,headRefName,headRefOid,isCrossRepository,mergeable,files"
     search = ["--search", "is:unmerged"] if state == "closed" else []
     found, main = {}, {}
     for pr in json.loads(
@@ -119,6 +120,7 @@ def pulls(state="open"):
                         "url": pr["url"],
                         "number": pr["number"],
                         "draft": pr["isDraft"],
+                        "conflicts": pr["mergeable"] == "CONFLICTING",
                         "branch": pr["headRefName"],
                         "commit": commit,
                     }
@@ -157,6 +159,13 @@ def outcome(name, t, main, opened, closed):
     for pr in opened:
         if same(pr["commit"], latest):
             return "proposed", f"`{latest}` is in {'draft ' * pr['draft']}#{pr['number']}"
+    if t.get("scanned"):
+        return "clear", f"reviewed at `{t['read']}`, automated check through `{latest}`"
+    if t.get("joins"):
+        return (
+            "waiting",
+            f"the model found no effect; it joins the weekly pull request {t['joins']}",
+        )
     if not t.get("held"):
         return "failed", f"its pin moved, but no open pull request has it. Try again: {again}"
     ours = [pr for pr in opened if pr["branch"] != PINS]

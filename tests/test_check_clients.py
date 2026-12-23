@@ -324,7 +324,7 @@ def test_the_report_puts_what_needs_a_person_first():
             "repo": "https://github.com/Sirush/Jiten",
             "read": "ccc",
             "latest": "ddd",
-            "moved": "nothing it sends changed",
+            "moved": "the model found no effect",
             "changed": [],
             "pieces": [],
             "verdicts": [],
@@ -348,7 +348,7 @@ def test_the_report_puts_what_needs_a_person_first():
         rv.link(results["yomitan"], gone)
         == "[`b.js:40`](https://github.com/yomidevs/yomitan/blob/aaa/b.js#L40)"
     )
-    assert text.index("Pins moved") < text.index("jiten (")
+    assert text.index("For the weekly pull request") < text.index("jiten (")
 
 
 def slots(*busy, n_ctx=8192):
@@ -542,13 +542,15 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
 def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch, tmp_path):
     names = ["anki_editor", "fushi", "megulit", "subminer"]
     found = {n: rv.clients()[n] for n in names}
-    packet = {"latest": "fffffff", "changed": [], "pieces": []}
+    packet = {"latest": "fffffff", "changed": [], "marked": ["a.ts"], "pieces": []}
     pulls = []
 
     def run(*args, **kw):
         return SimpleNamespace(stdout=rv.BRANCH + "\n")
 
-    def stopped(*args):
+    def stopped(name, *args):
+        if name == "anki_editor":
+            return [{"verdict": "no_effect"}]
         raise rv.Busy("nano is loaded where qwen would go after 68 minutes")
 
     monkeypatch.setenv("TSUNAGI_LLM_URL", "http://model")
@@ -556,9 +558,9 @@ def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch
     monkeypatch.setattr(rv, "STATE", tmp_path / "state.json")
     monkeypatch.setattr(rv, "clients", lambda: found)
     monkeypatch.setattr(rv, "check", lambda name, module, scratch: {**packet, "name": name})
-    monkeypatch.setattr(rv, "needs_reading", lambda r: r["name"] != "anki_editor")
     monkeypatch.setattr(rv, "review", stopped)
     monkeypatch.setattr(rv, "bump", lambda *a: None)
+    monkeypatch.setattr(rv, "weekly_due", lambda: None)
     monkeypatch.setattr(rv, "open_issue", lambda: 128)
     recheck = {"url": "https://github.com/o/r/pull/9", "branch": "recheck-1", "commit": "fffffff"}
     monkeypatch.setattr(rv, "LOCK", tmp_path / "lock")
