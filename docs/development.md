@@ -206,16 +206,17 @@ Qt checks with this environment active.
   TSUNAGI_LLM_CONTEXT=32768
   TSUNAGI_LLM_SWAP_URL=http://HOST:PORT                           # llama-swap: wait while you're using a model
   # TSUNAGI_LLM_SERVER_URL=http://HOST:PORT                       # or the model's own llama.cpp or vLLM server
-  TSUNAGI_LLM_WAIT=1,2,5,10,20,30                                # minutes between checks, then the next run
+  TSUNAGI_LLM_WAIT=1,2,5,10,20,30                                # minutes between checks, then Claude
   TSUNAGI_LLM_FREE_SLOTS=4                                       # idle slots needed (default: all)
   ```
 
   With `TSUNAGI_LLM_SWAP_URL`, a run asks the model only when it's loaded and
   idle (llama.cpp's slots, vLLM's running requests), or not loaded with
   nothing on its GPUs (from llama-swap's model names, "GPU 2 · ..."), so it
-  never cuts off a chat or swaps a model out; otherwise it waits, and after
-  the last wait it stops and the next run continues from the last piece
-  sorted. To schedule it from Open WebUI, give an automation a machine
+  never cuts off a chat or swaps a model out; otherwise it waits. After the
+  last wait, or when the model doesn't answer, the tools it hasn't sorted go
+  to Claude unsorted (below); the issue comment and the pull request name
+  them and say why. To schedule it from Open WebUI, give an automation a machine
   that reaches this repository and have it run `tools/tool_checks.sh`.
   Each run logs the model it asks (its llama-swap name, so its GPUs, and
   whether it's loaded) and how long each answer took, in
@@ -226,7 +227,7 @@ Qt checks with this environment active.
   its own settings there (Qwen's `--temp 1.0 --top-p 0.95 --top-k 20`),
   since greedy decoding makes it repeat itself.
 
-  The tools it holds for a person go to Claude (`tools/recheck_held.sh`):
+  The tools it holds for a person, or couldn't sort, go to Claude (`tools/recheck_held.sh`):
   headless, in its own worktree (`dist/recheck`), it runs `/recheck-tool` on
   them, pushes a `recheck-<tools>` branch and opens a pull request for you
   to merge, a draft when it changes Tsunagi's own code, with anything only
@@ -235,7 +236,8 @@ Qt checks with this environment active.
   shell commands and its file tools, and never runs a tool's code. Its
   report and what it used (turns, tokens, the cost at API prices) go to
   the run log; a recheck of one tool took about 35 turns and $0.30. A tool is handed over once per pin: not
-  again while its pull request is open.
+  again while its pull request is open, and the local check leaves it out
+  until then too.
   It needs a lasting sign-in: run `claude setup-token` and put the token in
   `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
   `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
