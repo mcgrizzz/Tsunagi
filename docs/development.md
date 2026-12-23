@@ -161,10 +161,12 @@ Qt checks with this environment active.
   `pyproject.toml` (`audit_ignore`); any other one fails CI. So does a
   deprecation notice for Tsunagi's own call to an old Anki API (one raised
   inside Anki's own code is only listed).
-- The same workflow tests the TypeScript client (`packages/typescript`): its
-  own tests, including the shared conformance cases (`packages/spec/cases`,
-  which every client runs; `packages/spec/behavior.md` says what a client does),
-  then the built client against the real server (`tests/test_typescript_client.py`).
+- The same workflow runs the project's own check, `python tools/check.py --client`:
+  formatting, shared types and the rest of the [guardrails](guardrails.md), then the
+  TypeScript client (`packages/typescript`), including the shared conformance cases
+  (`packages/spec/cases`, which every client runs; `packages/spec/behavior.md` says
+  what a client does). Then the built client runs against the real server
+  (`tests/test_typescript_client.py`).
   The client's generated code (`src/generated.ts`: types and tables from
   `tests/snapshots/openapi.json` and `packages/spec/names.json`) and the
   cases' JSON (from `packages/spec/cases/source`) aren't in git: `npm run build`
