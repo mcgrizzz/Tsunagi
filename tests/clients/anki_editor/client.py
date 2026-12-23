@@ -20,8 +20,8 @@ CLIENT = {
     "kind": "sync",  # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "guiAddCards", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/anki-editor/anki-editor",
-    "commit": "defeab6",
-    "read": "2026-10-16",
+    "commit": "5fe98f1",
+    "read": "2026-12-23",
     "files": ["anki-editor.el"],
     "uses": "curl POST, no Content-Type; version 6; params left out when empty; multi sub-actions carry version 6",
     "notes": (
