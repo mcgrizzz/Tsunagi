@@ -10,6 +10,9 @@ export GH_TOKEN
 log="$HOME/.cache/tsunagi/tool-checks.log"
 mkdir -p "$(dirname "$log")"
 exec > >(tee -a "$log") 2>&1
+exec 9>"$HOME/.cache/tsunagi/tool-checks.lock"
+flock -n 9 || { echo "$(date -Iseconds) another run of the tool checks is going" >&2; exit 1; }
+export TSUNAGI_TOOL_CHECKS_LOCKED=1
 git -C "$repo" fetch --quiet origin main
 if [ -e "$work/.git" ]; then
   other=$(git -C "$work" log --format=%s origin/main..HEAD | grep -v '^Tested tools (automatic): ' || true)
