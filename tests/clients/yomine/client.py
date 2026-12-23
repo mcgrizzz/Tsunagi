@@ -17,8 +17,8 @@ CLIENT = {
         "files": ["src/anki/tsunagi.rs"],
     },
     "repo": "https://github.com/mcgrizzz/Yomine",
-    "commit": "b6b4082",
-    "read": "2026-12-17",
+    "commit": "5258283",
+    "read": "2026-12-23",
     "files": [
         "src/anki/ankiconnect.rs",
         "src/anki/client.rs",

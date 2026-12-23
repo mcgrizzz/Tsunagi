@@ -40,8 +40,8 @@ CLIENT = {
     "kind": "mining",  # its heading on the site: mining, sync or other
     "untested": ["guiBrowse", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/0xzerolight/anki_miner",
-    "commit": "300fde1",
-    "read": "2026-12-19",
+    "commit": "a250b77",
+    "read": "2026-12-23",
     "files": [
         "anki_miner/services/_ankiconnect.py",
         "anki_miner/services/anki_service.py",

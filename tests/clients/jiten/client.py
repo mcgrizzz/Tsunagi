@@ -6,8 +6,8 @@ CLIENT = {
     "about": "Imports known words and review history (jiten.moe)",
     "kind": "other",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/Sirush/Jiten",
-    "commit": "859bdc5",
-    "read": "2026-12-22",
+    "commit": "045a4cc",
+    "read": "2026-12-23",
     "files": [
         "Jiten.Web/app/components/AnkiConnectImport.vue",
         "Jiten.Web/app/composables/useAnkiMediaImport.ts",
