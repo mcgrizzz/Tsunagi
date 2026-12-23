@@ -24,11 +24,13 @@ jobs:
       test-packages: httpx ruff==0.15.22
 
   client:
-    # The clients move with the API (packages/<language>). TypeScript: its own
-    # tests, including the check against tests/snapshots/openapi.json, then the
+    # The project's own check (tools/check.py --client): Python lint and
+    # formatting, shared types, architecture, registration, then the TypeScript
+    # client's build and tests, and that deliberate mistakes fail. Then the
     # built client against the real server (tests/test_typescript_client.py).
-    name: TypeScript client
+    name: Project check and TypeScript client
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,11 +38,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Client tests
-        working-directory: packages/typescript
-        run: npm ci && npm test
       - uses: mcgrizzz/Kiso@main
-      - name: Test packages
-        run: python -m pip install -q httpx
+      - name: Check tools (the versions pyproject.toml pins)
+        run: python -m pip install -q httpx ruff==0.15.22 ty==1.5.0
+      - name: Vendored libraries
+        run: kiso vendor
+      - name: Client packages
+        run: npm --prefix packages/typescript ci
+      - name: Project check
+        run: python tools/check.py --client
       - name: Against the server
         run: python -m pytest -q -rs tests/test_typescript_client.py
