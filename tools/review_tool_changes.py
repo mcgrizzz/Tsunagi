@@ -31,8 +31,9 @@ TSUNAGI_LLM_SERVER_URL instead, the model's own server is asked. Busy is
 llama.cpp's /slots generating (fewer than TSUNAGI_LLM_FREE_SLOTS idle, default
 all; TSUNAGI_LLM_SLOTS_KEY if it has a key) or vLLM's /metrics showing a
 request running or waiting. It checks again after each step of
-TSUNAGI_LLM_WAIT (minutes, default 1,2,5,10,20,30); still busy after the last,
-the run stops asking and the next run continues from the last piece sorted.
+TSUNAGI_LLM_WAIT (minutes, default 1,2,5,10,20,30). Still busy after the last,
+or not answering, the run stops asking: the tools left unsorted are held too,
+and the report and the pull request name them.
 A llama.cpp slot's own context caps TSUNAGI_LLM_CONTEXT.
 
 --commit moves the pin of each tool whose new code changed nothing it sends
@@ -41,7 +42,8 @@ or one it doesn't newly called: movable) on the current branch, which
 must be tools-recheck, in one commit; --pr then pushes that branch (each run
 rebuilds it from main, so by force) and opens its pull request, or updates
 the one open, for the owner to merge. A run that moves no pin pushes nothing.
---held FILE writes the tools held for a person, for tools/recheck_held.sh.
+--held FILE writes the tools held for a person or left unsorted, for
+tools/recheck_held.sh. A tool whose recheck pull request is open is left to it.
 --post hands the report to the Tools
 verdict workflow (.github/workflows/tools-verdict.yml), which posts it on the
 open "A tested tool's code changed" issue as github-actions[bot]. A tool's
@@ -243,8 +245,11 @@ def ask(messages, tools=None):
     )
     if os.environ.get("TSUNAGI_LLM_KEY"):
         request.add_header("Authorization", f"Bearer {os.environ['TSUNAGI_LLM_KEY']}")
-    with urllib.request.urlopen(request, timeout=900) as response:
-        message = json.load(response)["choices"][0]["message"]
+    try:
+        with urllib.request.urlopen(request, timeout=900) as response:
+            message = json.load(response)["choices"][0]["message"]
+    except OSError as e:
+        raise Busy(f"{os.environ['TSUNAGI_LLM_MODEL']} didn't answer ({e})") from e
     if message.get("tool_calls"):
         return {"content": message.get("content") or "", "tool_calls": message["tool_calls"]}
     # A thinking model that answers inside its reasoning leaves the content empty.
@@ -311,7 +316,7 @@ def look(checkout, call):
 
 
 class Busy(Exception):
-    """The model stayed in use through every wait."""
+    """The model stayed in use through every wait, or didn't answer."""
 
 
 def fetch(url, key=None):
@@ -593,7 +598,7 @@ def link(r, v):
     return f"[`{v['file']}:{v['line']}`]({r['repo']}/blob/{commit}/{v['file']}#L{v['line']})"
 
 
-def report(results, model, committed, entry=None):
+def report(results, model, committed, entry=None, unsorted=(), stopped=None, rechecks=None):
     lines = [
         (
             f"**Local AI check** with `{model}`{f' ({entry})' if entry else ''}, not reviewed by a person "
@@ -629,6 +634,16 @@ def report(results, model, committed, entry=None):
             if v["verdict"] != "no_effect":
                 acts = f" ({', '.join(f'`{a}`' for a in v['actions'])})" if v["actions"] else ""
                 lines.append(f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
+    if unsorted:
+        lines += [
+            f"- **Not sorted**: {', '.join(unsorted)}. {stopped}.",
+            (
+                "  - Claude reads them next and opens its own pull request (`tools/recheck_held.sh`). "
+                f"If none appears, run `/recheck-tool {' '.join(unsorted)}`."
+            ),
+        ]
+    for name, url in (rechecks or {}).items():
+        lines.append(f"- **{name}**: already in {url}, to merge")
     if len(lines) == 2:
         lines.append("Nothing needs a person.")
     if moved:
@@ -685,6 +700,24 @@ def pull_request(title, body):
     ).stdout.strip()
 
 
+def open_rechecks():
+    """The open recheck pull request each tool is in: moving its pin here too would conflict."""
+    found = subprocess.run(
+        ["gh", "pr", "list", "--state", "open", "--json", "url,headRefName,files"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    return {
+        f["path"].split("/")[2]: pr["url"]
+        for pr in json.loads(found)
+        if pr["headRefName"].startswith("recheck-")
+        for f in pr["files"]
+        if re.fullmatch(r"tests/clients/[^/]+/client\.py", f["path"])
+    }
+
+
 def open_issue():
     found = subprocess.run(
         ["gh", "issue", "list", "--label", "weekly", "--state", "open", "--json", "number,title"],
@@ -716,7 +749,7 @@ def main():
     parser.add_argument(
         "--held",
         type=Path,
-        help="write the tools it held for a person, the issue and the report "
+        help="write the tools it held for a person or left unsorted, the issue and the report "
         "to this JSON file, for tools/recheck_held.sh",
     )
     args = parser.parse_args()
@@ -755,9 +788,14 @@ def main():
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps(state, indent=1) + "\n", encoding="utf-8")
 
-    results, busy = {}, None
+    results, unsorted, busy = {}, {}, None
+    in_recheck, rechecks = open_rechecks() if args.commit else {}, {}
     with tempfile.TemporaryDirectory() as scratch:
         for name in args.names or sorted(found):
+            if name in in_recheck:
+                rechecks[name] = in_recheck[name]
+                print(f"{name}: left to {in_recheck[name]}", flush=True)
+                continue
             module = found[name]
             r = {
                 "repo": module.CLIENT["repo"],
@@ -782,6 +820,7 @@ def main():
             elif same and "verdicts" in kept:
                 r["verdicts"] = kept["verdicts"]
             elif busy:
+                unsorted[name] = r
                 continue
             else:
                 state[name] = {
@@ -802,7 +841,8 @@ def main():
                     )
                 except Busy as e:
                     busy = e
-                    print(f"{name}: {e}; the next run continues from here", flush=True)
+                    unsorted[name] = r
+                    print(f"{name}: {e}; not sorted", flush=True)
                     continue
             state[name] = {"read": r["read"], "latest": r["latest"], "verdicts": r["verdicts"]}
             if movable(r, module):
@@ -813,12 +853,12 @@ def main():
                     bump(name, module, Path(scratch) / name, r["latest"])
             results[name] = r
     text = (
-        report(results, os.environ["TSUNAGI_LLM_MODEL"], args.commit, entry)
-        if results
+        report(
+            results, os.environ["TSUNAGI_LLM_MODEL"], args.commit, entry, unsorted, busy, rechecks
+        )
+        if results or unsorted or rechecks
         else "Every tool matches the code that was read.\n"
     )
-    if busy:
-        text += f"\nStopped early: {busy}; the next run continues.\n"
     print("\n" + text)
     moved = sorted(n for n, r in results.items() if r["moved"])
     if args.commit and moved:
@@ -840,9 +880,21 @@ def main():
         subprocess.run(["git", "-C", str(ROOT), "commit", "-q", "-m", message], check=True)
         if args.pr:
             issue = open_issue()
-            whole = (
-                issue and not busy and not args.names and all(r["moved"] for r in results.values())
-            )
+            unmoved = [n for n, r in results.items() if "error" not in r and not r["moved"]]
+            failed = [n for n, r in results.items() if "error" in r]
+            left = sorted([*unsorted, *unmoved, *failed, *rechecks])
+            note = ""
+            if issue and not args.names and not left:
+                note = f"\n\nCloses #{issue}: it moves every tool the check found changed."
+            elif issue and left:
+                note = f"\n\n**Merging this doesn't close #{issue}.** Not in it: {', '.join(left)}."
+                if unsorted:
+                    note += f" Not sorted: {', '.join(unsorted)} ({busy})."
+                if unsorted or unmoved:
+                    note += (
+                        " Claude reads what's left next and opens its own pull request; if none "
+                        f"appears, run `/recheck-tool {' '.join(sorted([*unsorted, *unmoved]))}`."
+                    )
             url = pull_request(
                 f"Tested tools: {len(moved)} tool{'s' if len(moved) > 1 else ''} moved to "
                 f"{'its' if len(moved) == 1 else 'their'} latest code (automatic)",
@@ -851,17 +903,12 @@ def main():
                 f'`{os.environ["TSUNAGI_LLM_MODEL"]}`){f" on #{issue}" if issue else ""}. "Nothing it sends '
                 'changed": the daily check found no changed code near what the tool sends. "The model found no '
                 "effect\": the model sorted each changed piece as changing neither a request's shape nor what's "
-                "read of the answer."
-                + (
-                    f"\n\nCloses #{issue}: it moves every tool the check found changed."
-                    if whole
-                    else ""
-                ),
+                "read of the answer." + note,
             )
             print(f"Pins: {url}")
             text += f"\nPull request with the pins: {url}\n"
     digest = hashlib.sha256(text.encode()).hexdigest()
-    worth = any("error" in r or r["verdicts"] for r in results.values()) and not busy
+    worth = unsorted or any("error" in r or r["verdicts"] for r in results.values())
     if args.post and worth and state.get("_posted") != digest:
         issue = open_issue()
         if issue is None:
@@ -879,8 +926,8 @@ def main():
             state["_posted"] = digest
     if args.held:
         held = {
-            n: {"read": r["read"], "latest": r["latest"]}
-            for n, r in results.items()
+            n: {"read": r["read"], "latest": r["latest"], "sorted": n not in unsorted}
+            for n, r in {**results, **unsorted}.items()
             if "error" not in r and not r["moved"]
         }
         args.held.write_text(

@@ -536,3 +536,72 @@ def test_a_run_stopped_by_a_busy_model_resumes_where_it_stopped(monkeypatch):
     monkeypatch.setattr(rv, "wait_for_model", lambda: None)
     out = rv.review("anki_mcp_server", module, packet, context=32768, done=done)
     assert [v["file"] for v in out] == ["a.ts", "b.ts", "c.ts"] and len(asked) == 3
+
+
+def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch, tmp_path):
+    names = ["anki_editor", "fushi", "megulit", "subminer"]
+    found = {n: rv.clients()[n] for n in names}
+    packet = {"latest": "fffffff", "changed": [], "pieces": []}
+    posted, pulls = [], []
+
+    def run(cmd, **kw):
+        if cmd[:3] == ["gh", "workflow", "run"]:
+            posted.append(json.loads(kw["input"]))
+        return SimpleNamespace(stdout=rv.BRANCH + "\n")
+
+    def stopped(*args):
+        raise rv.Busy("nano is loaded where qwen would go after 68 minutes")
+
+    monkeypatch.setenv("TSUNAGI_LLM_URL", "http://model")
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen")
+    monkeypatch.setattr(rv, "STATE", tmp_path / "state.json")
+    monkeypatch.setattr(rv, "clients", lambda: found)
+    monkeypatch.setattr(rv, "check", lambda name, module, scratch: {**packet, "name": name})
+    monkeypatch.setattr(rv, "needs_reading", lambda r: r["name"] != "anki_editor")
+    monkeypatch.setattr(rv, "review", stopped)
+    monkeypatch.setattr(rv, "bump", lambda *a: None)
+    monkeypatch.setattr(rv, "open_issue", lambda: 128)
+    monkeypatch.setattr(rv, "open_rechecks", lambda: {"subminer": "https://github.com/o/r/pull/9"})
+    monkeypatch.setattr(rv, "pull_request", lambda title, body: pulls.append(body) or "url")
+    monkeypatch.setattr(rv.subprocess, "run", run)
+    held = tmp_path / "held.json"
+    monkeypatch.setattr("sys.argv", ["x", "--commit", "--pr", "--post", "--held", str(held)])
+    assert rv.main() == 0
+
+    handed = json.loads(held.read_text(encoding="utf-8"))
+    assert handed["issue"] == 128
+    assert {n: t["sorted"] for n, t in handed["tools"].items()} == {
+        "fushi": False,
+        "megulit": False,
+    }
+    assert "doesn't close #128.** Not in it: fushi, megulit, subminer." in pulls[0]
+    assert "nano is loaded where qwen would go" in pulls[0] and "Closes #" not in pulls[0]
+    report = posted[0]["body"]
+    assert "**Not sorted**: fushi, megulit. nano is loaded" in report
+    assert "`/recheck-tool fushi megulit`" in report and "Nothing needs a person" not in report
+    assert "**subminer**: already in https://github.com/o/r/pull/9" in report
+
+
+def test_only_open_recheck_pull_requests_hold_their_tools(monkeypatch):
+    def pr(url, branch, path):
+        return {"url": url, "headRefName": branch, "files": [{"path": path}, {"path": "a.md"}]}
+
+    found = [
+        pr("u1", "recheck-fushi", "tests/clients/fushi/client.py"),
+        pr("u2", rv.BRANCH, "tests/clients/jiten/client.py"),
+    ]
+    monkeypatch.setattr(
+        rv.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=json.dumps(found))
+    )
+    assert rv.open_rechecks() == {"fushi": "u1"}
+
+
+def test_a_model_that_does_not_answer_stops_the_run(monkeypatch):
+    def refuse(*args, **kw):
+        raise ConnectionRefusedError("refused")
+
+    monkeypatch.setenv("TSUNAGI_LLM_URL", "http://model")
+    monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen")
+    monkeypatch.setattr(rv.urllib.request, "urlopen", refuse)
+    with pytest.raises(rv.Busy, match=r"qwen didn't answer \(refused\)"):
+        rv.ask([])

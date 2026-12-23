@@ -39,7 +39,7 @@ for c in "${commands[@]}"; do allowed+=("Bash($c:*)"); done
 listed=$(printf '`%s`, ' "${commands[@]}")
 "$claude" -p "/recheck-tool $names
 
-You're running unattended from tools/recheck_held.sh (the skill's Unattended section): the local AI check's report, its issue and these tools' commits are in dist/held.json.
+You're running unattended from tools/recheck_held.sh (the skill's Unattended section): the local AI check's report, its issue and these tools' commits are in dist/held.json. The local model never got to a tool with \"sorted\": false there, so the report has no verdicts on it: read all of its changed pieces (python3 tools/check_clients.py NAME --packets dist/packets writes them).
 
 Your shell commands must each start with one of: ${listed%, }. Run one command per call, without ; && | or \$( ): a chain is refused when any part of it isn't on the list. A refused command means use another way (the Read, Grep and Glob tools for files), not stop." \
   --model "${TSUNAGI_RECHECK_MODEL:-sonnet}" --max-budget-usd "${TSUNAGI_RECHECK_BUDGET:-5}" \
