@@ -23,11 +23,12 @@ CLIENT = {
     "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "1fb3709",
-    "read": "2026-12-22",
+    "commit": "cdde696a51",
+    "read": "2026-12-23",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
+        "packages/fushi_anki/lib/src/main_definition_swap.dart",
     ],
     # Not its AnkiConnect client (packages/fushi_anki/): the app's calls to its own repository and store, its
     # AnkiConnect-compatible server and engine, the AnkiDroid backend and bridge, native code and CI.
@@ -56,7 +57,9 @@ CLIENT = {
         "checkAllModels true, 'deck root' scope as the root deck's name) and found by the exact "
         "'cannot create note because it is a duplicate'; on 'unsupported action' it falls back to "
         "findNotes on the first field. Overwriting a card reads notesInfo, then sends every field "
-        "(unmapped ones empty) and addTags. Media dedup reads getMediaDirPath, findNotes deck:* and "
+        "(unmapped ones empty) and addTags. Swapping a made card's main definition to another "
+        "dictionary stores its images, reads notesInfo and writes only the definition fields, "
+        "without addTags; undoing writes the old values back. Media dedup reads getMediaDirPath, findNotes deck:* and "
         "notesInfo in batches, then rewrites fields, templates and styling and deletes files in "
         "multi batches of 100."
     ),
@@ -202,6 +205,7 @@ SENDS = {
     "updateNoteFields": (
         [
             # Overwriting a card: every field, those not mapped empty; or only the fields chosen.
+            # Swapping the main definition, or undoing it: only the definition fields.
             {"note": {"id": int, "fields": {str: (str, "")}}},
             {"note": {"id": int, "fields": {str: str}}},
         ],

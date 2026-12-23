@@ -2,9 +2,9 @@
 
 Every call goes through extensions/anki/src/api/ankiClient.ts `ankiReq`: axios
 POST {action, version: 6, params} (params {} when there are none) to
-127.0.0.1:<port>, a 2 s timeout, no key. An answer with a truthy `error`
-throws it as Anki wrote it; otherwise `result` is returned. The AI tools
-(src/tools) send the same requests.
+http://<host>:<port> (preferences, default 127.0.0.1:8765), a 2 s timeout, no
+key. An answer with a truthy `error` throws it as Anki wrote it; otherwise
+`result` is returned. The AI tools (src/tools) send the same requests.
 """
 
 from clients.support import NOTE
@@ -17,8 +17,8 @@ CLIENT = {
     "untested": ["guiBrowse", "guiDeckReview", "sync"],  # actions it sends that aren't checked
     "repo": "https://github.com/raycast/extensions",
     "shared_repo": True,  # every Raycast extension's: its stars aren't this tool's
-    "commit": "abc61392",
-    "read": "2026-12-22",
+    "commit": "e9f67c6b2",
+    "read": "2026-12-23",
     "files": [
         "extensions/anki/src/api/ankiClient.ts",
         "extensions/anki/src/api/axios.ts",
@@ -46,7 +46,8 @@ CLIENT = {
         "grades cards through answerCards; cards with type-in answers or image occlusion are left to "
         "Anki's reviewer. addNote's duplicate options come from the preferences (allowDuplicate, "
         "scope deck or collection); attached files are sent by path. Note edits send only the changed "
-        "fields through updateNote. updateNoteFields is defined but never called."
+        "fields through updateNote. updateNoteFields is defined but never called. AnkiConnect's host "
+        "and port are preferences, so it can reach Anki on another computer."
     ),
 }
 

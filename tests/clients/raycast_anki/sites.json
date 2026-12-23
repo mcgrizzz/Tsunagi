@@ -1,5 +1,5 @@
 {
- "commit": "abc61392",
+ "commit": "e9f67c6b2",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -13,9 +13,9 @@
    "extensions/anki/api-testing/guiAddCards.sh:2",
    "extensions/anki/api-testing/modelNames.sh:1",
    "extensions/anki/api-testing/notesInfo.sh:1",
-   "extensions/anki/package.json:24",
+   "extensions/anki/package.json:32",
    "extensions/anki/scripts/verify-live.cjs:8",
-   "extensions/anki/src/api/axios.ts:8",
+   "extensions/anki/src/api/axios.ts:15",
    "extensions/anki/src/error/presentation.ts:33"
   ],
   "version": [
