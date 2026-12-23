@@ -1,3 +1,4 @@
+import io
 import json
 import os
 import subprocess
@@ -542,11 +543,9 @@ def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch
     names = ["anki_editor", "fushi", "megulit", "subminer"]
     found = {n: rv.clients()[n] for n in names}
     packet = {"latest": "fffffff", "changed": [], "pieces": []}
-    posted, pulls = [], []
+    pulls = []
 
-    def run(cmd, **kw):
-        if cmd[:3] == ["gh", "workflow", "run"]:
-            posted.append(json.loads(kw["input"]))
+    def run(*args, **kw):
         return SimpleNamespace(stdout=rv.BRANCH + "\n")
 
     def stopped(*args):
@@ -561,7 +560,9 @@ def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch
     monkeypatch.setattr(rv, "review", stopped)
     monkeypatch.setattr(rv, "bump", lambda *a: None)
     monkeypatch.setattr(rv, "open_issue", lambda: 128)
-    monkeypatch.setattr(rv, "open_rechecks", lambda: {"subminer": "https://github.com/o/r/pull/9"})
+    recheck = {"url": "https://github.com/o/r/pull/9", "branch": "recheck-1", "commit": "fffffff"}
+    monkeypatch.setattr(rv, "LOCK", tmp_path / "lock")
+    monkeypatch.setattr(rv, "pulls", lambda: {"subminer": [recheck]})
     monkeypatch.setattr(rv, "pull_request", lambda title, body: pulls.append(body) or "url")
     monkeypatch.setattr(rv.subprocess, "run", run)
     held = tmp_path / "held.json"
@@ -570,30 +571,26 @@ def test_tools_a_stopped_run_left_unsorted_are_handed_over_and_named(monkeypatch
 
     handed = json.loads(held.read_text(encoding="utf-8"))
     assert handed["issue"] == 128
-    assert {n: t["sorted"] for n, t in handed["tools"].items()} == {
-        "fushi": False,
-        "megulit": False,
+    assert {n: (t["held"], t["sorted"]) for n, t in handed["tools"].items()} == {
+        "anki_editor": (False, True),
+        "fushi": (True, False),
+        "megulit": (True, False),
+        "subminer": (True, True),
     }
     assert "doesn't close #128.** Not in it: fushi, megulit, subminer." in pulls[0]
     assert "nano is loaded where qwen would go" in pulls[0] and "Closes #" not in pulls[0]
-    report = posted[0]["body"]
-    assert "**Not sorted**: fushi, megulit. nano is loaded" in report
-    assert "`/recheck-tool fushi megulit`" in report and "Nothing needs a person" not in report
+    report = handed["report"]
+    assert handed["post"] and "**Not sorted**: fushi, megulit. nano is loaded" in report
+    assert "Nothing needs a person" not in report
     assert "**subminer**: already in https://github.com/o/r/pull/9" in report
 
 
-def test_only_open_recheck_pull_requests_hold_their_tools(monkeypatch):
-    def pr(url, branch, path):
-        return {"url": url, "headRefName": branch, "files": [{"path": path}, {"path": "a.md"}]}
-
-    found = [
-        pr("u1", "recheck-fushi", "tests/clients/fushi/client.py"),
-        pr("u2", rv.BRANCH, "tests/clients/jiten/client.py"),
-    ]
-    monkeypatch.setattr(
-        rv.subprocess, "run", lambda *a, **kw: SimpleNamespace(stdout=json.dumps(found))
-    )
-    assert rv.open_rechecks() == {"fushi": "u1"}
+def test_the_pins_own_pull_request_holds_no_tool():
+    opened = {
+        "fushi": [{"url": "u1", "branch": "recheck-fushi"}],
+        "jiten": [{"url": "u2", "branch": rv.BRANCH}],
+    }
+    assert rv.open_rechecks(opened) == {"fushi": "u1"}
 
 
 def test_a_model_that_does_not_answer_stops_the_run(monkeypatch):
@@ -604,4 +601,7 @@ def test_a_model_that_does_not_answer_stops_the_run(monkeypatch):
     monkeypatch.setenv("TSUNAGI_LLM_MODEL", "qwen")
     monkeypatch.setattr(rv.urllib.request, "urlopen", refuse)
     with pytest.raises(rv.Busy, match=r"qwen didn't answer \(refused\)"):
+        rv.ask([])
+    monkeypatch.setattr(rv.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(b"<html>"))
+    with pytest.raises(rv.Busy, match="qwen didn't answer"):
         rv.ask([])

@@ -1,0 +1,538 @@
+"""The daily tested-tools job from its real scripts: a throwaway origin and checkout, made-up tools,
+and stand-ins for GitHub, the local model and Claude."""
+
+import datetime
+import json
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from tools import tool_outcomes as to
+from tools.scan_client import scan
+
+ROOT = Path(__file__).resolve().parents[1]
+pytestmark = pytest.mark.skipif(not shutil.which("flock"), reason="The job runs on Linux")
+
+GH = r"""#!/usr/bin/env python3
+import json, os, re, subprocess, sys
+from pathlib import Path
+world = Path(os.environ["WORLD"])
+args = sys.argv[1:]
+with (world / "gh.log").open("a") as log:
+    log.write(" ".join(args[:3]) + "\n")
+state = json.loads((world / "github.json").read_text())
+def save(): (world / "github.json").write_text(json.dumps(state))
+def git(*a): return subprocess.run(["git", "-C", str(world / "origin.git"), *a], capture_output=True, text=True)
+def opt(name): return args[args.index(name) + 1] if name in args else None
+def head(pr): return git("rev-parse", pr["head"]).stdout.strip() or pr.get("oid")
+if args[:2] == ["auth", "token"]:
+    print("token")
+elif args[0] == "api":
+    path, ref = re.search(r"contents/(.+)\?ref=(.+)", args[1]).groups()
+    shown = git("show", f"{ref}:{path}")
+    if shown.returncode: sys.exit("gh: Not Found (HTTP 404)" if print("", end="") is None else 1)
+    print(shown.stdout, end="")
+elif args[:2] == ["pr", "list"]:
+    found = [p for p in state["prs"] if p["state"] == opt("--state") and opt("--head") in (None, p["head"])]
+    if "url" == opt("--json"):
+        print(found[0]["url"] if found else "")
+    else:
+        print(json.dumps([{"number": p["number"], "url": p["url"], "isDraft": p.get("draft", False),
+            "headRefName": p["head"], "headRefOid": head(p), "isCrossRepository": p.get("fork", False),
+            "files": [{"path": f} for f in git("diff", "--name-only", f"main...{head(p)}").stdout.split()]} for p in found]))
+elif args[:2] == ["pr", "create"]:
+    if state.get("refuse_pr"): sys.exit("gh: GitHub is down")
+    n = len(state["prs"]) + 200
+    state["prs"].append({"number": n, "url": f"https://github.com/o/r/pull/{n}", "head": opt("--head"), "state": "open", "body": opt("--body")})
+    save(); print(state["prs"][-1]["url"])
+elif args[:2] == ["pr", "edit"]:
+    pass
+elif args[:2] == ["issue", "list"]:
+    print(json.dumps([{"number": 7, "title": "A tested tool's code changed"}]))
+elif args[:2] == ["issue", "view"]:
+    print(json.dumps(state["issue"]))
+elif args[:2] == ["workflow", "run"]:
+    body = json.loads(sys.stdin.read())["body"]
+    state["issue"]["comments"].append({"author": {"login": "github-actions"}, "createdAt": "2026-12-02T12:00:00Z", "body": body})
+    save()
+else:
+    sys.exit(f"unexpected gh {args}")
+"""
+
+CLAUDE = r"""#!/usr/bin/env python3
+import json, os, re, signal, subprocess, sys
+from pathlib import Path
+world = Path(os.environ["WORLD"])
+does = (world / "claude.txt").read_text()
+prompt = sys.argv[2]
+names = prompt.splitlines()[0].split()[1:]
+with (world / "claude.log").open("a") as log:
+    log.write(" ".join(names) + "\n")
+def git(*a): subprocess.run(["git", *a], check=True, capture_output=True)
+held = json.loads(Path("dist/held.json").read_text())["tools"]
+def done(subtype="success", code=0):
+    print(json.dumps({"subtype": subtype, "is_error": code != 0, "result": "report"}))
+    sys.exit(code)
+if does == "stops":
+    done("error_max_budget_usd", 1)
+if does == "garbled":
+    print("not json"); sys.exit(1)
+if does == "leaves out":
+    Path("dist/left.json").write_text(json.dumps({n: "It needs a reference\nrecorded" for n in names}))
+    done()
+git("checkout", "-q", "-b", re.search(r"Name your branch (\S+)\.", prompt)[1])
+for name in names[:1] if does == "partial" else names:
+    path = Path(f"tests/clients/{name}/client.py")
+    path.write_text(re.sub(r'"commit": "\w+"', f'"commit": "{held[name]["latest"]}"', path.read_text()))
+git("commit", "-qam", "re-read")
+made = subprocess.run(["tools/recheck_pr.sh", "--title", "t", "--body", "b"], capture_output=True, text=True)
+(world / "recheck_pr.log").write_text(made.stdout + made.stderr)
+if does == "dies after the pull request":
+    os.kill(os.getppid(), signal.SIGKILL)
+    sys.exit(1)
+done()
+"""
+
+WEB = r"""
+import io, json, os, re, subprocess, time, urllib.request
+from pathlib import Path
+world = Path(os.environ["WORLD"])
+def urlopen(request, timeout=None):
+    url = getattr(request, "full_url", request)
+    tool = re.match(r"https://api\.github\.com/repos/made-up/(\w+)(?:/commits/(\w+))?$", url)
+    if tool:
+        full = subprocess.run(["git", "-C", str(world / "tools" / tool[1]), "rev-parse", tool[2] or "HEAD"], capture_output=True, text=True)
+        return io.BytesIO(json.dumps({"sha": full.stdout.strip(), "stargazers_count": 1}).encode())
+    assert url == "http://model", url
+    name = re.search(r"Tool: (\w+)", request.data.decode())[1]
+    with (world / "model.log").open("a") as log:
+        log.write(name + "\n")
+    says = json.loads((world / "model.json").read_text())[name]
+    if says == "busy":
+        raise ConnectionRefusedError("refused")
+    answer = json.dumps({"verdict": says, "actions": [], "why": "-"})
+    return io.BytesIO(json.dumps({"choices": [{"message": {"content": answer}}]}).encode())
+urllib.request.urlopen = urlopen
+"""
+
+DECLARATION = """CLIENT = {{
+    "name": "{name}",
+    "about": "made up",
+    "kind": "other",
+    "repo": "https://github.com/made-up/{name}",
+    "commit": "{commit}",
+    "read": "2026-12-01",
+    "files": ["src/anki.js"],
+}}
+ENVELOPE = {{"version": 6}}
+SENDS = {{"deckNames": ([{{}}], ("result",))}}
+"""
+
+
+class World:
+    def __init__(self, tmp):
+        self.at = tmp
+        home, bin_, patch = tmp / "home", tmp / "bin", tmp / "patch"
+        for folder in (home / ".config/tsunagi", bin_, patch, tmp / "tools"):
+            folder.mkdir(parents=True)
+        self.script(bin_ / "gh", GH)
+        self.script(bin_ / "claude", CLAUDE)
+        # The project's check, which tools/recheck_pr.sh runs with this Python.
+        self.script(
+            tmp / "venvs/anki2611/bin/python",
+            '#!/bin/sh\n[ "$1" = -c ] || exit "$(cat "$WORLD/check.txt")"\n',
+        )
+        (patch / "sitecustomize.py").write_text(WEB)
+        (home / ".gitconfig").write_text(
+            "[user]\nname = t\nemail = t@example.com\n[init]\ndefaultBranch = main\n"
+            "[uploadpack]\nallowFilter = true\nallowAnySHA1InWant = true\n"
+            f'[url "file://{tmp}/tools/"]\ninsteadOf = https://github.com/made-up/\n'
+        )
+        self.env = {
+            "HOME": str(home),
+            "PATH": f"{bin_}:{Path(sys.executable).parent}:/usr/bin:/bin",
+            "WORLD": str(tmp),
+            "PYTHONPATH": str(patch),
+            "KISO_SRC": str(tmp),
+            "TSUNAGI_VENVS": str(tmp / "venvs"),
+            "TSUNAGI_LLM_URL": "http://model",
+            "TSUNAGI_LLM_MODEL": "made-up-model",
+        }
+        self.model({})
+        self.claude("proposes")
+        self.checks(True)
+        self.github = {
+            "prs": [],
+            "issue": {
+                "author": {"login": "app/github-actions"},
+                "createdAt": "2026-12-02T05:23:00Z",
+                "body": "-",
+                "comments": [],
+            },
+        }
+
+    @staticmethod
+    def script(path, text):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+        path.chmod(0o755)
+
+    def git(self, *args, at="checkout"):
+        return subprocess.run(
+            ["git", *args],
+            cwd=self.at / at,
+            env=self.env,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    def model(self, says):
+        (self.at / "model.json").write_text(json.dumps(says))
+
+    def claude(self, does):
+        (self.at / "claude.txt").write_text(does)
+
+    def checks(self, pass_):
+        (self.at / "check.txt").write_text("0" if pass_ else "1")
+
+    @property
+    def github(self):
+        return json.loads((self.at / "github.json").read_text())
+
+    @github.setter
+    def github(self, state):
+        (self.at / "github.json").write_text(json.dumps(state))
+
+    def logged(self, name):
+        path = self.at / f"{name}.log"
+        return path.read_text().splitlines() if path.exists() else []
+
+    def tool(self, name, code='invoke("deckNames");\n'):
+        """A new commit of a made-up tool's code."""
+        repo = self.at / "tools" / name
+        if not repo.exists():
+            repo.mkdir()
+            self.git("init", "-q", at=f"tools/{name}")
+        (repo / "src").mkdir(exist_ok=True)
+        (repo / "src/anki.js").write_text(code)
+        self.git("add", ".", at=f"tools/{name}")
+        self.git("commit", "-q", "--allow-empty", "-m", "c", at=f"tools/{name}")
+        return self.git("rev-parse", "--short=7", "HEAD", at=f"tools/{name}")
+
+    def publish(self, *names):
+        """An origin that has the job's scripts and these tools as just read, and a checkout of it."""
+        repo = self.at / "checkout"
+        shutil.copytree(
+            ROOT / "tools", repo / "tools", ignore=shutil.ignore_patterns("__pycache__")
+        )
+        for path in ("docs/ankiconnect_parity.md", "tests/clients/support.py"):
+            (repo / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / path, repo / path)
+        for name in names:
+            commit, folder = self.tool(name), repo / "tests/clients" / name
+            folder.mkdir()
+            (folder / "client.py").write_text(DECLARATION.format(name=name, commit=commit))
+            sites, hints = scan(self.at / "tools" / name)
+            (folder / "sites.json").write_text(
+                json.dumps({"commit": commit, "sites": sites, "hints": hints})
+            )
+        (repo / ".gitignore").write_text("/dist\n/.claude\n/CLAUDE.md\n__pycache__\n")
+        self.git("init", "-q")
+        self.git("add", ".")
+        self.git("commit", "-q", "-m", "main")
+        self.git("clone", "-q", "--bare", "checkout", "origin.git", at=".")
+        self.git("remote", "add", "origin", str(self.at / "origin.git"))
+        self.git("fetch", "-q", "origin")
+
+    def run(self, *names, **env):
+        """The job, as the scheduled task starts it."""
+        ran = subprocess.run(
+            ["bash", "tools/tool_checks.sh", *names],
+            cwd=self.at / "checkout",
+            env={**self.env, **env},
+            capture_output=True,
+            text=True,
+            timeout=60,
+            check=False,
+        )
+        self.said = ran.stdout + ran.stderr
+        self.states = {
+            m[1]: (m[2], m[3])
+            for m in re.finditer(
+                r"^- \*\*(\w+)\*\*: (current|proposed|waiting|failed)\. (.+)$", self.said, re.M
+            )
+        }
+        return ran.returncode
+
+    def merge(self, number):
+        state = self.github
+        pr = next(p for p in state["prs"] if p["number"] == number)
+        self.git("fetch", "-q", "origin")
+        self.git("checkout", "-q", "-B", "merging", "origin/main")
+        self.git("merge", "-q", "--no-edit", f"origin/{pr['head']}")
+        self.git("push", "-q", "origin", "HEAD:main")
+        self.git("checkout", "-q", "main")
+        pr["state"] = "merged"
+        self.github = state
+
+    def close(self, number):
+        state = self.github
+        pr = next(p for p in state["prs"] if p["number"] == number)
+        pr["state"] = "closed"
+        self.github = state
+
+
+CHANGED = 'invoke("deckNames", {all: true});\n'
+ELSEWHERE = 'invoke("deckNames");\n' + "\n" * 60 + "const title = 1;\n"
+
+
+@pytest.fixture()
+def world(tmp_path):
+    return World(tmp_path)
+
+
+def test_every_changed_tool_ends_in_one_state(world):
+    world.publish("calm", "gone", "same", "sends")
+    world.tool("calm", CHANGED)
+    latest = world.tool("sends", CHANGED)
+    shutil.rmtree(world.at / "tools/gone")
+    world.model({"calm": "no_effect", "sends": "request_changed"})
+    assert world.run() == 1, world.said  # one failed
+    assert set(world.states) == {"calm", "gone", "sends"}
+    assert world.states["calm"][0] == world.states["sends"][0] == "proposed"
+    assert f"`{latest}` is in #201" in world.states["sends"][1]
+    state, why = world.states["gone"]
+    assert state == "failed" and "Try again: `tools/tool_checks.sh gone`" in why
+    comment = world.github["issue"]["comments"][-1]["body"]
+    assert "- **gone**: failed. couldn't check it" in comment
+    assert to.marked(to.OUTCOMES, comment)["sends"][:2] == ["proposed", latest]
+
+
+def test_the_same_input_twice_asks_opens_and_posts_nothing_again(world):
+    world.publish("calm", "sends")
+    world.tool("calm", CHANGED)
+    world.tool("sends", CHANGED)
+    world.model({"calm": "no_effect", "sends": "request_changed"})
+    assert world.run() == 0, world.said
+    first = world.states
+    before = world.github
+    assert world.run() == 0, world.said
+    assert world.states == first
+    assert world.logged("claude") == ["sends"] and len(world.logged("model")) == 2
+    assert len(world.github["prs"]) == len(before["prs"]) == 2
+    assert len(world.github["issue"]["comments"]) == 1
+
+
+def test_a_busy_model_hands_its_tools_to_claude(world):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    world.model({"sends": "busy"})
+    assert world.run() == 0, world.said
+    assert "**Not sorted**: sends. made-up-model didn't answer (refused)." in world.said
+    assert world.states["sends"][0] == "proposed" and world.logged("claude") == ["sends"]
+
+
+@pytest.mark.parametrize("does", ["stops", "garbled", "partial"])
+def test_a_recheck_that_leaves_a_tool_behind_fails_and_is_tried_once_more(world, does):
+    world.publish("one", "two")
+    world.tool("one", CHANGED)
+    world.tool("two", CHANGED)
+    world.model({"one": "unsure", "two": "unsure"})
+    world.claude(does)
+    assert world.run() == 1, world.said
+    assert world.states["two"][0] == "failed"
+    assert "The next run tries once more, or `tools/tool_checks.sh two`" in world.states["two"][1]
+    assert world.states["one"][0] == ("proposed" if does == "partial" else "failed")
+    world.run()
+    world.claude("proposes")
+    assert world.run() == (0 if does == "partial" else 1), world.said
+    assert len(world.logged("claude")) == 2
+    assert world.run("two") == 0, world.said
+    assert world.states["two"][0] == "proposed"
+
+
+def test_a_crash_after_the_pull_request_is_opened_loses_and_repeats_nothing(world):
+    world.publish("sends")
+    latest = world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.claude("dies after the pull request")
+    assert world.run() == -9 and not world.states
+    assert world.run() == 0, world.said
+    assert world.states == {"sends": ("proposed", f"`{latest}` is in #200.")}
+    assert len(world.logged("claude")) == 1
+
+
+def test_a_pull_request_closed_without_merging_doesnt_count(world):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.run()
+    world.close(200)
+    assert world.run() == 0, world.said
+    state, why = world.states["sends"]
+    assert state == "waiting" and why.startswith("#200 was closed without merging")
+    assert len(world.logged("claude")) == 1
+    # New code is new work, and so is asking for it.
+    world.tool("sends", CHANGED + CHANGED)
+    world.run()
+    assert world.states["sends"][0] == "proposed" and len(world.logged("claude")) == 2
+
+
+def test_code_that_moved_on_waits_for_the_open_pull_request(world):
+    world.publish("sends")
+    read = world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.run()
+    latest = world.tool("sends", CHANGED + CHANGED)
+    assert world.run() == 0, world.said
+    assert world.states["sends"][0] == "waiting"
+    assert (
+        f"#200 moves it to `{read}` and its code is at `{latest}` now" in world.states["sends"][1]
+    )
+    assert world.run("sends") == 0 and len(world.logged("claude")) == 1
+    world.merge(200)
+    world.run()
+    assert world.states["sends"] == ("proposed", f"`{latest}` is in #201.")
+
+
+def test_a_tool_claude_leaves_out_waits_with_its_reason(world):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.claude("leaves out")
+    assert world.run() == 0 and world.run() == 0
+    assert world.states["sends"] == ("waiting", "It needs a reference recorded.")
+    assert len(world.logged("claude")) == 1
+
+
+def test_no_pull_request_while_the_projects_check_fails(world):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.checks(False)
+    assert world.run() == 1, world.said
+    assert world.states["sends"][0] == "failed" and world.github["prs"] == []
+    assert "fix the above, commit and run this again" in (world.at / "recheck_pr.log").read_text()
+
+
+def test_pins_that_dont_reach_a_pull_request_failed_and_the_rest_goes_on(world):
+    world.publish("calm", "sends")
+    world.tool("calm", CHANGED)
+    world.tool("sends", CHANGED)
+    world.model({"calm": "no_effect", "sends": "request_changed"})
+    world.claude("leaves out")
+    world.github = {**world.github, "refuse_pr": True}
+    assert world.run() == 1, world.said
+    assert "GitHub is down" in world.said
+    assert world.states["calm"][0] == "failed" and world.states["sends"][0] == "waiting"
+
+
+def test_naming_one_tool_keeps_the_others_in_the_pins_pull_request(world):
+    world.publish("calm", "quiet")
+    world.tool("calm", CHANGED)
+    world.tool("quiet", CHANGED)
+    world.model({"calm": "no_effect", "quiet": "no_effect"})
+    world.run()
+    assert world.run("calm") == 0, world.said
+    assert {n: s for n, (s, _why) in world.states.items()} == {
+        "calm": "proposed",
+        "quiet": "proposed",
+    }
+
+
+@pytest.mark.parametrize("outer", ["today's", "before the lock"])
+def test_a_second_run_at_once_stops(world, outer):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    script = world.at / "checkout/tools/tool_checks.sh"
+    if outer == "before the lock":  # the checkout the scheduled task starts can be behind main
+        lines = script.read_text().splitlines(keepends=True)
+        script.write_text("".join(x for x in lines if "lock" not in x and "LOCKED" not in x))
+        assert "flock" not in script.read_text()
+    lock = Path(world.env["HOME"]) / ".cache/tsunagi/tool-checks.lock"
+    lock.parent.mkdir(parents=True)
+    with subprocess.Popen(
+        ["flock", str(lock), "sh", "-c", "echo held; cat"],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    ) as other:
+        other.stdout.readline()
+        assert world.run() != 0 and "another run of the tool checks is going" in world.said
+        assert not world.logged("model") and not world.logged("claude")
+
+
+REPORT = (
+    "same: a1 -> a1: no change\nsends: aaaaaaa -> bbbbbbb: 1 action changed: deckNames (changed)\n"
+)
+MONDAY = datetime.datetime(2026, 12, 7, 5, 23, tzinfo=datetime.timezone.utc)
+
+
+def said(body, hours, login="github-actions"):
+    at = (MONDAY + datetime.timedelta(hours=hours)).isoformat()
+    return {"author": {"login": login}, "createdAt": at, "body": body}
+
+
+@pytest.mark.parametrize(
+    "comments, opened, late",
+    [
+        ([], {}, True),
+        ([], {"sends": [{}]}, False),
+        ([("proposed", "bbbbbbb", 8)], {}, True),  # its pull request was closed since
+        ([("waiting", "bbbbbbb", 8)], {}, False),
+        ([("failed", None, 8)], {}, False),
+        ([("waiting", "bbbbbbb", -9)], {}, False),  # answered before the daily check saw it
+        ([("waiting", "ccccccc", -9)], {}, True),
+        ([("waiting", "bbbbbbb", 8, "someone")], {}, True),
+    ],
+)
+def test_the_daily_check_says_what_nobody_answered_for(monkeypatch, comments, opened, late):
+    posted = REPORT.splitlines()[1]
+    issue = said(
+        f"```\n{posted}\n```\nRun: https://github.com\n<!-- tools-report: 1 -->",
+        0,
+        "app/github-actions",
+    )
+    issue["comments"] = [
+        said(to.marker(to.OUTCOMES, {"sends": [state, latest, "-"]}), hours, *login)
+        for state, latest, hours, *login in comments
+    ]
+    monkeypatch.setattr(to, "gh", lambda *a, **kw: json.dumps(issue))
+    monkeypatch.setattr(to, "pulls", lambda: opened)
+    day = datetime.timedelta(hours=24)
+    comment = to.unanswered(REPORT, 7, MONDAY + 2 * day)
+    assert ("no pull request or answer since: sends." in comment) is late
+    assert to.unanswered(REPORT, 7, MONDAY + day) == ""  # a run may not have come due since
+    if late:
+        issue["comments"].append(said(comment, 48))
+        assert to.unanswered(REPORT, 7, MONDAY + 3 * day) == ""
+
+
+def test_only_this_repositorys_pull_requests_that_move_a_pin_count(monkeypatch):
+    def pr(number, branch, fork=False):
+        files = [{"path": "tests/clients/sends/client.py"}, {"path": "docs/a.md"}]
+        return {
+            "number": number,
+            "url": f"u{number}",
+            "isDraft": False,
+            "headRefName": branch,
+            "headRefOid": "-",
+            "isCrossRepository": fork,
+            "files": files,
+        }
+
+    found = [pr(1, "formats"), pr(2, "moves"), pr(3, "forked", fork=True)]
+    at = {"main": "aaaaaaa", "formats": "aaaaaaa", "moves": "bbbbbbb", "forked": "bbbbbbb"}
+
+    def gh(*args, **kw):
+        if args[0] == "pr":
+            return json.dumps(found)
+        return DECLARATION.format(name="sends", commit=at[args[1].rpartition("=")[2]])
+
+    monkeypatch.setattr(to, "gh", gh)
+    assert {n: [p["number"] for p in prs] for n, prs in to.pulls().items()} == {"sends": [2]}
+    assert to.pin("import os\nos.abort()\n") is None  # read, never run

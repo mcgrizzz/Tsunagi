@@ -191,14 +191,30 @@ Qt checks with this environment active.
   folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
   code changed"; changes elsewhere report nothing. Then, on your computer,
   `tools/tool_checks.sh` has a local model sort each changed piece
-  (`tools/review_tool_changes.py`), posts the verdicts on that issue as
-  `github-actions[bot]` (through the
-  [Tools verdict](../.github/workflows/tools-verdict.yml) workflow), and moves
-  the pins of tools whose change touches nothing they send on its
-  `tools-recheck` branch, which it pushes as a pull request for you to merge
-  (one at a time: a later run updates it; when it moves every tool the issue
+  (`tools/review_tool_changes.py`) and moves the pins of tools whose change
+  touches nothing they send on its `tools-recheck` branch, which it pushes as a
+  pull request for you to merge (one at a time: a later run updates it; when it
+  moves every tool the issue
   names, merging it closes the issue). `/recheck-tool` (a Claude Code
-  skill) updates a tool's declaration for the rest. Set the model up once in
+  skill) updates a tool's declaration for the rest.
+
+  A run ends by saying where each changed tool is, in its log and on the issue as
+  `github-actions[bot]` (through the
+  [Tools verdict](../.github/workflows/tools-verdict.yml) workflow). It decides
+  that from `main` and the open pull requests (`tools/tool_outcomes.py`), not
+  from what a step said it did:
+
+  | State | Meaning |
+  | --- | --- |
+  | current | `main` has the revision that was read |
+  | proposed | an open pull request, named, has it |
+  | waiting | for you, with the reason: Claude left it out, you closed its pull request, or its code moved on while one is open |
+  | failed | it couldn't be checked or its recheck didn't finish, with the command that tries again |
+
+  Only one run goes at a time. If a run never finishes, the daily check says so
+  on the issue once 26 hours have passed: a tool it reported that has no pull
+  request and no answer. GitHub starts that check at any hour, so this is
+  usually two days after the report. Set the model up once in
   `~/.config/tsunagi/llm.env`:
 
   ```sh
@@ -237,9 +253,13 @@ Qt checks with this environment active.
   git, gh's PR and issue reads, the repo's own scripts, a few read-only
   shell commands and its file tools, and never runs a tool's code. Its
   report and what it used (turns, tokens, the cost at API prices) go to
-  the run log; a recheck of one tool took about 35 turns and $0.30. A tool is handed over once per pin: not
-  again while its pull request is open, and the local check leaves it out
-  until then too.
+  the run log; a recheck of one tool took about 35 turns and $0.30. It opens the
+  pull request with `tools/recheck_pr.sh`, which runs `python tools/check.py`
+  on the commit first and opens nothing while that fails. A tool in an open
+  pull request isn't handed over again, and neither is one whose pull request
+  you closed or that Claude gave a reason to leave out, until its code changes.
+  A recheck that didn't finish is tried once more by the next run. Naming a
+  tool, `tools/tool_checks.sh NAME`, tries it again anyway.
   It needs a lasting sign-in: run `claude setup-token` and put the token in
   `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
   `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
