@@ -36,20 +36,25 @@ or not answering, the run stops asking: the tools left unsorted are held too,
 and the report and the pull request name them.
 A llama.cpp slot's own context caps TSUNAGI_LLM_CONTEXT.
 
---commit moves the pin of each tool whose new code changed nothing it sends
-(nothing marked, or every piece "no effect", and no action it declares gone
-or one it doesn't newly called: movable) on the current branch, which
-must be tools-recheck, in one commit; --pr then pushes that branch (each run
-rebuilds it from main, so by force) and opens its pull request, or updates
-the one open, for the owner to merge. A run that moves no pin pushes nothing.
+A tool with nothing marked (needs_reading) isn't asked about and its pin
+stays: an automated check, not a review. The site makes the same comparison
+and says so.
+
+--commit moves the pin of each tool whose changed code the model found no
+effect in (every piece "no effect", and no action it declares gone or one it
+doesn't newly called: movable) on the current branch, which must be
+tools-recheck, in one commit; --pr then pushes that branch (rebuilt from main,
+so by force) and opens its pull request, for the owner to merge: one a week
+(weekly_due). One still open is rebuilt when a pin in it changes or it conflicts. Until a new
+one is due the tools wait, and the report says when they join it.
 --held FILE writes every tool whose code changed or couldn't be checked. Then
 tools/recheck_held.sh hands on those held for a person or left unsorted, and
 says where each one is (tools/tool_outcomes.py). With --post it posts that,
 under this report, on the open "A tested tool's code changed" issue as
 github-actions[bot] (.github/workflows/tools-verdict.yml). A tool whose
-recheck pull request is open is left to it. A tool's verdicts are kept per
-commit pair in ~/.cache/tsunagi/tool-checks.json, so the same change isn't
-asked twice.
+recheck pull request is open is left to it. A tool's verdicts are kept in
+~/.cache/tsunagi/tool-checks.json, so the same change isn't asked twice, until
+the commit read, the tool's code or the way of judging (judged_by) changes.
 """
 
 import argparse
@@ -559,6 +564,16 @@ def review(name, module, packet, context, done, saved=lambda: None, log=None, ch
     return out
 
 
+def judged_by(module, r, context):
+    """What a verdict rests on beside the two commits: the model and what it's told, the
+    declaration, and the pieces the scan picked. Verdicts given under another aren't used."""
+    parts = [SYSTEM, TOOLS, ENOUGH, MAX_PIECES, context]
+    parts += [os.environ.get(v, "") for v in ("TSUNAGI_LLM_MODEL", "TSUNAGI_LLM_EXTRA")]
+    parts += [Path(module.__file__).read_text(encoding="utf-8")]
+    parts += [piece_key(p) for p in r["pieces"]]
+    return hashlib.sha256(json.dumps(parts).encode()).hexdigest()[:16]
+
+
 def movable(r, module):
     known = set(module.SENDS) | set(module.CLIENT.get("untested", ()))
     calm = (
@@ -610,12 +625,15 @@ def report(results, model, committed, entry=None, unsorted=(), stopped=None, rec
         ),
         "",
     ]
-    moved = []
+    moved, scanned = [], []
     for name, r in results.items():
         if "error" in r:
             lines.append(f"- **{name}**: couldn't check: {r['error']}")
             continue
         compare = f"{r['repo']}/compare/{r['read']}...{r['latest']}"
+        if r.get("scanned"):
+            scanned.append(f"{name} ([{r['read']}...{r['latest']}]({compare}))")
+            continue
         if r["moved"]:
             moved.append(f"{name} ([{r['read']}...{r['latest']}]({compare})): {r['moved']}")
             continue
@@ -648,11 +666,14 @@ def report(results, model, committed, entry=None, unsorted=(), stopped=None, rec
         lines.append("Nothing needs a person.")
     if moved:
         head = (
-            f"Pins moved on the local `{BRANCH}` branch, to merge:"
+            "For the weekly pull request, by the model alone:"
             if committed
             else "Pins that can move (`--commit`):"
         )
         lines += ["", head] + [f"- {m}" for m in moved]
+    if scanned:
+        lines += ["", "No change near what they send (automated check, no pull request):"]
+        lines += [f"- {s}" for s in scanned]
     return "\n".join(lines) + "\n"
 
 
@@ -700,6 +721,24 @@ def pull_request(title, body):
     ).stdout.strip()
 
 
+def weekly_due():
+    """The day the next pull request with pins may open, or None when it may today: a week after the
+    last one, whatever became of it."""
+    found = subprocess.run(
+        ["gh", "pr", "list", "--head", BRANCH, "--state", "all", "--limit", "1"]
+        + ["--json", "createdAt"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    for pr in json.loads(found):
+        due = datetime.date.fromisoformat(pr["createdAt"][:10]) + datetime.timedelta(days=7)
+        if due > datetime.date.today():
+            return due.isoformat()
+    return None
+
+
 def open_rechecks(opened):
     """The open pull request each tool's pin moves in, the pins' own aside: moving it here too would
     conflict."""
@@ -733,7 +772,7 @@ def publish(results, moved, unsorted, rechecks, busy, args):
     if not args.pr:
         return None
     issue = open_issue()
-    held = [n for n, r in results.items() if not r["moved"]]
+    held = [n for n, r in results.items() if not (r["moved"] or r.get("scanned"))]
     left = sorted([*unsorted, *held, *rechecks])
     note = ""
     if issue and not args.names and not left:
@@ -744,11 +783,12 @@ def publish(results, moved, unsorted, rechecks, busy, args):
             note += f" Not sorted: {', '.join(unsorted)} ({busy})."
         note += " The issue says where each of them is."
     url = pull_request(
-        f"Tested tools: {len(moved)} tool{'s' if len(moved) > 1 else ''} moved to {its} latest code "
-        "(automatic)",
-        pins + "\n\nFrom the local AI check (`tools/tool_checks.sh`, model "
-        f'`{os.environ["TSUNAGI_LLM_MODEL"]}`){f" on #{issue}" if issue else ""}. "Nothing it sends '
-        'changed": the daily check found no changed code near what the tool sends. "The model found no '
+        f"Tested tools, weekly: {len(moved)} tool{'s' if len(moved) > 1 else ''} moved to {its} "
+        "latest code (automatic)",
+        pins
+        + "\n\n**Judged by a local model, not reviewed by a person.** Until this is merged the "
+        "site says their newer code awaits review.\n\nFrom the local AI check (`tools/tool_checks.sh`, model "
+        f'`{os.environ["TSUNAGI_LLM_MODEL"]}`){f" on #{issue}" if issue else ""}. "The model found no '
         "effect\": the model sorted each changed piece as changing neither a request's shape nor what's "
         "read of the answer." + note,
     )
@@ -862,6 +902,13 @@ def main():
             }
             if "error" not in r and same(r["latest"], r["read"]):
                 continue
+            if not needs_reading(r):
+                r.update(verdicts=[], scanned=True)
+                results[name] = r
+                print(
+                    f"{name}: {r['read']} -> {r['latest']}, nothing near what it sends", flush=True
+                )
+                continue
             if name in in_recheck:
                 rechecks[name], ahead[name] = in_recheck[name], r
                 print(f"{name}: left to {in_recheck[name]}", flush=True)
@@ -870,15 +917,14 @@ def main():
                 results[name] = r
                 continue
             print(f"{name}: {r['read']} -> {r['latest']}", flush=True)
-            kept = state.get(name, {})
+            kept, judge = state.get(name, {}), judged_by(module, r, context)
             asked_before = (
                 kept.get("read") == r["read"]
                 and kept.get("latest") == r["latest"]
+                and kept.get("judge") == judge
                 and not args.again
             )
-            if not needs_reading(r):
-                r["verdicts"] = []
-            elif asked_before and "verdicts" in kept:
+            if asked_before and "verdicts" in kept:
                 r["verdicts"] = kept["verdicts"]
             elif busy:
                 unsorted[name] = r
@@ -887,6 +933,7 @@ def main():
                 state[name] = {
                     "read": r["read"],
                     "latest": r["latest"],
+                    "judge": judge,
                     "done": kept.get("done", {}) if asked_before else {},
                 }
                 try:
@@ -905,14 +952,29 @@ def main():
                     unsorted[name] = r
                     print(f"{name}: {e}; not sorted", flush=True)
                     continue
-            state[name] = {"read": r["read"], "latest": r["latest"], "verdicts": r["verdicts"]}
+            state[name] = {
+                "read": r["read"],
+                "latest": r["latest"],
+                "judge": judge,
+                "verdicts": r["verdicts"],
+            }
             if movable(r, module):
                 r["moved"] = (
-                    "nothing it sends changed" if not r["verdicts"] else "the model found no effect"
+                    "the model found no effect"
+                    if r["verdicts"]
+                    else "only comments or blank lines changed at its call sites"
                 )
-                if args.commit:
-                    bump(name, module, Path(scratch) / name, r["latest"])
             results[name] = r
+        moved = sorted(n for n, r in results.items() if r["moved"])
+        weekly = {n: pr for n, prs in opened.items() for pr in prs if pr["branch"] == BRANCH}
+        there = weekly.keys() == set(moved) and all(
+            same(pr["commit"], results[n]["latest"]) and not pr["conflicts"]
+            for n, pr in weekly.items()
+        )
+        due = weekly_due() if args.pr and moved and not weekly else None
+        publishing = bool(args.commit and moved and not there and not due)
+        for name in moved if publishing else ():
+            bump(name, found[name], Path(scratch) / name, results[name]["latest"])
     text = (
         report(
             results, os.environ["TSUNAGI_LLM_MODEL"], args.commit, entry, unsorted, busy, rechecks
@@ -921,8 +983,7 @@ def main():
         else "Every tool matches the code that was read.\n"
     )
     print("\n" + text)
-    moved = sorted(n for n, r in results.items() if r["moved"])
-    if args.commit and moved:
+    if publishing:
         try:
             url = publish(results, moved, unsorted, rechecks, busy, args)
         except subprocess.CalledProcessError as e:
@@ -943,8 +1004,10 @@ def main():
                 n: {
                     "read": r["read"],
                     "latest": r.get("latest"),
+                    "scanned": bool(r.get("scanned")),
                     "moved": bool(r["moved"]),
-                    "held": "error" not in r and not r["moved"],
+                    "joins": due if r["moved"] else None,
+                    "held": not (r["moved"] or r.get("scanned") or "error" in r),
                     "sorted": n not in unsorted,
                     **({"error": r["error"]} if "error" in r else {}),
                 }

@@ -22,10 +22,13 @@ import sys
 import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import site_static
-
 ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
+import site_static  # noqa: E402
+
+from tools.check_clients import needs_reading  # noqa: E402
+from tools.tool_outcomes import same  # noqa: E402
+
 SITE = ROOT / "website"
 PARITY = ROOT / "docs/ankiconnect_parity.md"
 VERSION = ROOT / "tsunagi/shared/version.py"
@@ -193,10 +196,7 @@ def tools(groups):
                 "needs": c.get("needs"),
                 "details": c.get("notes", ""),
                 "envelope": module.ENVELOPE,
-                # Its latest code against the commit read, when checked since that read.
-                "compared": compared(c, check["checked"], check["tools"][folder])
-                if folder in check["tools"]
-                else None,
+                "compared": compared(c, check, folder),
                 "stars": check["tools"].get(folder, {}).get("stars"),
                 # Its logo, when one was picked: website/icons/<folder>.svg or .png (sources.json says where from).
                 "icon": next(
@@ -221,20 +221,30 @@ def tools(groups):
     return out
 
 
-def compared(c, date, r):
-    """One tool's latest comparison: when, the commit compared, the actions whose code changed, and the
-    files with other changed code near what it sends."""
-    if (
-        r["read"] != c["commit"]
-    ):  # the tool was read again since; that comparison is about the old commit
-        return None
-    if "error" in r:
-        return {"date": date, "error": r["error"]}
+def compared(c, check, folder):
+    """How one tool's latest code compares with the commit reviewed (tools/check_clients.py), and
+    `says`, the site's words for it. Only the commit in the declaration was reviewed. A newer one is
+    `scanned` (the automated check found nothing), `waiting` for review, or `unknown`: a check that
+    failed, wasn't made, or was about an earlier review never shows as clear."""
+    r = check["tools"].get(folder)
+    reviewed = f"reviewed at {c['commit'][:7]}"
+    if r is None or r["read"] != c["commit"] or "error" in r:
+        date = check["checked"] if r and "error" in r else None
+        return {"state": "unknown", "date": date, "says": f"{reviewed}, latest code not checked"}
+    latest = {"date": check["checked"], "latest": r["latest"]}
+    if needs_reading(r):
+        return {
+            **latest,
+            "state": "waiting",
+            "says": f"{reviewed}, newer code awaiting review",
+            "changed": [action for action, _state in r["changed"]],
+        }
+    if same(r["latest"], c["commit"]):
+        return {**latest, "state": "same", "says": "reviewed at its latest code"}
     return {
-        "date": date,
-        "latest": r["latest"],
-        "changed": [action for action, _state in r["changed"]],
-        "marked": r.get("marked", []),
+        **latest,
+        "state": "scanned",
+        "says": f"{reviewed}, automated check through {r['latest'][:7]}",
     }
 
 

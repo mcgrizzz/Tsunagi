@@ -20,8 +20,8 @@ Each tool's default branch and the commit read are fetched shallow into a
 temporary folder and only read as text, never run. A tool whose call sites
 all sit two or more folders deep in one place (a monorepo, such as
 raycast/extensions) gets only that folder. Exits 1 when any tool changed
-near its Anki code or couldn't be cloned; a tool whose code changed only
-elsewhere says "nothing it sends changed".
+near its Anki code, lost a file its declaration names or couldn't be cloned;
+a tool whose code changed only elsewhere says "nothing it sends changed".
 
 It also records each tool's GitHub stars, which the site sorts tools by
 (none for a tool whose CLIENT says shared_repo: its repo's stars aren't the tool's). GH_TOKEN or
@@ -353,7 +353,9 @@ def gone(files, there):
 
 
 def needs_reading(r):
-    return "error" in r or bool(r["changed"] or r["marked"])
+    """Whether the scan alone can't clear it. A tool this is False for changed nowhere near what it
+    sends, as far as the scan sees (docs/development.md lists what it can't): not a review."""
+    return "error" in r or bool(r["changed"] or r["marked"] or r.get("files_gone"))
 
 
 def line(name, r, repo):
@@ -376,6 +378,8 @@ def line(name, r, repo):
             + ", ".join(r["marked"][:5])
             + (f" and {len(r['marked']) - 5} more" if len(r["marked"]) > 5 else "")
         )
+    if r.get("files_gone"):
+        parts.append(f"declared files gone: {', '.join(r['files_gone'])}")
     return head + "; ".join(parts)
 
 

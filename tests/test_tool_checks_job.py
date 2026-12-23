@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from tools import build_site
+from tools import check_clients as cc
 from tools import tool_outcomes as to
 from tools.scan_client import scan
 
@@ -18,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 pytestmark = pytest.mark.skipif(not shutil.which("flock"), reason="The job runs on Linux")
 
 GH = r"""#!/usr/bin/env python3
-import json, os, re, subprocess, sys
+import datetime, json, os, re, subprocess, sys
 from pathlib import Path
 world = Path(os.environ["WORLD"])
 args = sys.argv[1:]
@@ -37,17 +39,20 @@ elif args[0] == "api":
     if shown.returncode: sys.exit("gh: Not Found (HTTP 404)" if print("", end="") is None else 1)
     print(shown.stdout, end="")
 elif args[:2] == ["pr", "list"]:
-    found = [p for p in state["prs"] if p["state"] == opt("--state") and opt("--head") in (None, p["head"])]
+    found = [p for p in reversed(state["prs"]) if opt("--state") in ("all", p["state"]) and opt("--head") in (None, p["head"])]
     if "url" == opt("--json"):
         print(found[0]["url"] if found else "")
+    elif "createdAt" == opt("--json"):
+        print(json.dumps([{"createdAt": p["createdAt"]} for p in found[:1]]))
     else:
         print(json.dumps([{"number": p["number"], "url": p["url"], "isDraft": p.get("draft", False),
-            "headRefName": p["head"], "headRefOid": head(p), "isCrossRepository": p.get("fork", False),
+            "headRefName": p["head"], "headRefOid": head(p), "isCrossRepository": p.get("fork", False), "mergeable": p.get("mergeable", "MERGEABLE"),
             "files": [{"path": f} for f in git("diff", "--name-only", f"main...{head(p)}").stdout.split()]} for p in found]))
 elif args[:2] == ["pr", "create"]:
     if state.get("refuse_pr"): sys.exit("gh: GitHub is down")
     n = len(state["prs"]) + 200
-    state["prs"].append({"number": n, "url": f"https://github.com/o/r/pull/{n}", "head": opt("--head"), "state": "open", "body": opt("--body")})
+    state["prs"].append({"number": n, "url": f"https://github.com/o/r/pull/{n}", "head": opt("--head"), "state": "open", "body": opt("--body"),
+        "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     save(); print(state["prs"][-1]["url"])
 elif args[:2] == ["pr", "edit"]:
     pass
@@ -157,6 +162,8 @@ class World:
             "PATH": f"{bin_}:{Path(sys.executable).parent}:/usr/bin:/bin",
             "WORLD": str(tmp),
             "PYTHONPATH": str(patch),
+            # A declaration changed twice in a second would be read from the first one's bytecode.
+            "PYTHONDONTWRITEBYTECODE": "1",
             "KISO_SRC": str(tmp),
             "TSUNAGI_VENVS": str(tmp / "venvs"),
             "TSUNAGI_LLM_URL": "http://model",
@@ -212,7 +219,7 @@ class World:
         path = self.at / f"{name}.log"
         return path.read_text().splitlines() if path.exists() else []
 
-    def tool(self, name, code='invoke("deckNames");\n'):
+    def tool(self, name, code='invoke("deckNames");\n', title="const title = 1;\n"):
         """A new commit of a made-up tool's code."""
         repo = self.at / "tools" / name
         if not repo.exists():
@@ -220,6 +227,7 @@ class World:
             self.git("init", "-q", at=f"tools/{name}")
         (repo / "src").mkdir(exist_ok=True)
         (repo / "src/anki.js").write_text(code)
+        (repo / "src/title.js").write_text(title)
         self.git("add", ".", at=f"tools/{name}")
         self.git("commit", "-q", "--allow-empty", "-m", "c", at=f"tools/{name}")
         return self.git("rev-parse", "--short=7", "HEAD", at=f"tools/{name}")
@@ -264,7 +272,9 @@ class World:
         self.states = {
             m[1]: (m[2], m[3])
             for m in re.finditer(
-                r"^- \*\*(\w+)\*\*: (current|proposed|waiting|failed)\. (.+)$", self.said, re.M
+                r"^- \*\*(\w+)\*\*: (clear|current|proposed|waiting|failed)\. (.+)$",
+                self.said,
+                re.M,
             )
         }
         return ran.returncode
@@ -280,6 +290,30 @@ class World:
         pr["state"] = "merged"
         self.github = state
 
+    def site_says(self, name):
+        """The tools page's words for a tool, from the daily comparison as the Site workflow makes it."""
+        self.git("fetch", "-q", "origin")
+        self.git("checkout", "-q", "--detach", "origin/main")
+        saved = self.at / "tools-check.json"
+        subprocess.run(
+            [sys.executable, "tools/check_clients.py", "--save", str(saved)],
+            cwd=self.at / "checkout",
+            env=self.env,
+            capture_output=True,
+            check=False,  # 1 when a tool changed
+        )
+        source = (self.at / "checkout/tests/clients" / name / "client.py").read_text()
+        self.git("checkout", "-q", "main")
+        return build_site.compared({"commit": to.pin(source)}, json.loads(saved.read_text()), name)
+
+    def aged(self, days):
+        """The pull requests as if opened this many days ago."""
+        state = self.github
+        at = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=days)
+        for pr in state["prs"]:
+            pr["createdAt"] = at.isoformat()
+        self.github = state
+
     def close(self, number):
         state = self.github
         pr = next(p for p in state["prs"] if p["number"] == number)
@@ -288,7 +322,6 @@ class World:
 
 
 CHANGED = 'invoke("deckNames", {all: true});\n'
-ELSEWHERE = 'invoke("deckNames");\n' + "\n" * 60 + "const title = 1;\n"
 
 
 @pytest.fixture()
@@ -311,6 +344,103 @@ def test_every_changed_tool_ends_in_one_state(world):
     comment = world.github["issue"]["comments"][-1]["body"]
     assert "- **gone**: failed. couldn't check it" in comment
     assert to.marked(to.OUTCOMES, comment)["sends"][:2] == ["proposed", latest]
+
+
+def test_checked_through_b_then_awaiting_review_at_c(world):
+    """The case agreed for it: read at A, clear at B, and at C the code near its requests changes
+    with no effect, by the model."""
+    world.publish("tool")
+    a = world.git("rev-parse", "--short=7", "HEAD", at="tools/tool")
+    world.model({"tool": "no_effect"})
+
+    b = world.tool("tool", title="const title = 2;\n")
+    assert world.run() == 0, world.said
+    assert world.github["prs"] == []
+    assert world.states["tool"] == ("clear", f"reviewed at `{a}`, automated check through `{b}`.")
+    page = world.site_says("tool")
+    assert (page["state"], page["says"]) == (
+        "scanned",
+        f"reviewed at {a}, automated check through {b}",
+    )
+
+    c = world.tool("tool", CHANGED)
+    for _day in range(2):
+        assert world.run() == 0, world.said
+        assert world.states["tool"] == ("proposed", f"`{c}` is in #200.")
+        page = world.site_says("tool")
+        assert (page["state"], page["says"]) == (
+            "waiting",
+            f"reviewed at {a}, newer code awaiting review",
+        )
+    assert (
+        len(world.github["prs"]) == 1
+        and "Judged by a local model" in world.github["prs"][0]["body"]
+    )
+    assert world.logged("model") == ["tool"] and not world.logged("claude")
+    assert "pr edit" not in "\n".join(world.logged("gh"))  # joined once
+    state = world.github
+    state["prs"][0]["mergeable"] = "CONFLICTING"
+    world.github = state
+    assert world.run() == 0 and "pr edit" in "\n".join(world.logged("gh"))  # rebuilt from main
+
+    world.merge(200)
+    assert world.site_says("tool")["says"] == "reviewed at its latest code"
+
+
+def test_one_pull_request_a_week_for_what_the_model_cleared(world):
+    world.publish("one", "two")
+    world.model({"one": "no_effect", "two": "no_effect"})
+    world.tool("one", CHANGED)
+    world.run()
+    world.merge(200)
+    world.aged(6)
+    world.tool("two", CHANGED)
+    assert world.run() == 0, world.said
+    due = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    why = f"the model found no effect; it joins the weekly pull request {due}."
+    assert world.states == {"two": ("waiting", why)} and len(world.github["prs"]) == 1
+    world.aged(7)
+    assert world.run() == 0, world.said
+    assert world.states["two"][0] == "proposed" and len(world.github["prs"]) == 2
+    # While it's open, another joins it.
+    world.tool("one", CHANGED + CHANGED)
+    assert world.run() == 0, world.said
+    assert {n: s for n, (s, _why) in world.states.items()} == {"one": "proposed", "two": "proposed"}
+    assert len(world.github["prs"]) == 2 and world.logged("model") == ["one", "two", "one"]
+
+
+@pytest.mark.parametrize("what", ["the declaration", "the model"])
+def test_an_answer_stops_counting_when_the_way_of_judging_changes(world, what):
+    world.publish("tool")
+    world.tool("tool", CHANGED)
+    world.model({"tool": "no_effect"})
+    world.run()
+    other = {}
+    if what == "the model":
+        other = {"TSUNAGI_LLM_MODEL": "another"}
+    else:
+        path = world.at / "checkout/tests/clients/tool/client.py"
+        path.write_text(path.read_text().replace('"version": 6', '"version": 5'))
+        world.git("commit", "-qam", "envelope")
+        world.git("push", "-q", "origin", "HEAD:main")
+    assert world.run(**other) == 0, world.said
+    assert len(world.logged("model")) == 2
+
+
+def test_a_failed_check_never_shows_as_clear(world):
+    world.publish("gone", "moved")
+    shutil.rmtree(world.at / "tools/gone")
+    repo = world.at / "tools/moved"
+    (repo / "src/anki.js").rename(repo / "src/deck.js")
+    world.git("add", "-A", at="tools/moved")
+    world.git("commit", "-qm", "c", at="tools/moved")
+    assert world.site_says("gone")["says"].endswith("latest code not checked")
+    assert world.site_says("moved")["state"] == "waiting"
+    read_again = {"checked": "2026-12-01", "tools": {"x": {"read": "aaaaaaa", "latest": "bbbbbbb"}}}
+    for name in ("x", "never"):
+        assert build_site.compared({"commit": "bbbbbbb"}, read_again, name)["state"] == "unknown"
+    only_a_file = {"changed": [], "marked": [], "files_gone": ["src/anki.js"]}
+    assert cc.needs_reading(only_a_file)
 
 
 def test_the_same_input_twice_asks_opens_and_posts_nothing_again(world):
@@ -522,6 +652,7 @@ def test_only_this_repositorys_pull_requests_that_move_a_pin_count(monkeypatch):
             "headRefName": branch,
             "headRefOid": "-",
             "isCrossRepository": fork,
+            "mergeable": "MERGEABLE",
             "files": files,
         }
 
