@@ -24,7 +24,7 @@ as opening the Browser, isn't covered.
 | [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`b319216`](https://github.com/ankimcp/anki-mcp-server/tree/b319216), 2026-12-19 | 49 |  |
 | [anki.koplugin](https://github.com/Ajatt-Tools/anki.koplugin) | KOReader plugin; mines words while reading | [`55b07ed`](https://github.com/Ajatt-Tools/anki.koplugin/tree/55b07ed), 2026-10-16 | 7 |  |
 | [asbplayer](https://github.com/asbplayer/asbplayer) | Subtitle player; mines sentence cards | [`970eb79`](https://github.com/asbplayer/asbplayer/tree/970eb79), 2026-12-23 | 20 |  |
-| [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`8675051`](https://github.com/tisfeng/Easydict/tree/8675051), 2026-12-23 | 3 |  |
+| [Easydict](https://github.com/tisfeng/Easydict) | macOS dictionary and translator; adds looked-up words | [`4de29a7f`](https://github.com/tisfeng/Easydict/tree/4de29a7f), 2026-12-24 | 3 |  |
 | [Flashcards (Obsidian)](https://github.com/reuseman/flashcards-obsidian) | Obsidian plugin; syncs cards from notes | [`2ca53d0`](https://github.com/reuseman/flashcards-obsidian/tree/2ca53d0), 2026-10-16 | 26 |  |
 | [Fushi](https://github.com/hajisensai/Fushi) | Immersion suite: EPUB reader, video subtitles, audiobook sync; mines words | [`cdde696a51`](https://github.com/hajisensai/Fushi/tree/cdde696a51), 2026-12-23 | 36 | Reordering new cards by frequency uses AnkiConnect's newer /api/v1, which Tsunagi doesn't serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1. |
 | [Game Sentence Miner](https://github.com/bpwhelan/GameSentenceMiner) | Adds audio, screenshots and sentences to mined notes | [`b16b912`](https://github.com/bpwhelan/GameSentenceMiner/tree/b16b912), 2026-12-22 | 22 |  |
@@ -53,7 +53,7 @@ as opening the Browser, isn't covered.
 | [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`833fca9`](https://github.com/ksyasuda/SubMiner/tree/833fca9), 2026-12-23 | 15 |  |
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
 | [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`0b20b4c`](https://github.com/kitschpatrol/yanki/tree/0b20b4c), 2026-12-10 | 27 |  |
-| [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`5258283`](https://github.com/mcgrizzz/Yomine/tree/5258283), 2026-12-23 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
+| [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`a64f0dd`](https://github.com/mcgrizzz/Yomine/tree/a64f0dd), 2026-12-24 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
 | [Yomitan](https://github.com/yomidevs/yomitan) | Pop-up dictionary extension; mines words | [`93f66dd`](https://github.com/yomidevs/yomitan/tree/93f66dd), 2026-12-17 | 22 |  |
 
 Using another AnkiConnect tool? Try it, and [open an issue](https://github.com/mcgrizzz/Tsunagi/issues) to say how it went.

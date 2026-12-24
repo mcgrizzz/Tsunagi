@@ -1,5 +1,5 @@
 {
- "checked": "2026-12-23",
+ "checked": "2026-12-24",
  "tools": {
   "anki_editor": {
    "read": "5fe98f1",
@@ -35,19 +35,19 @@
   },
   "asbplayer": {
    "read": "970eb79",
-   "latest": "db940e7",
+   "latest": "5cb3012",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1570
+   "stars": 1571
   },
   "easydict": {
-   "read": "8675051",
-   "latest": "4f2ca53",
+   "read": "4de29a7f",
+   "latest": "4de29a7",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 15721
+   "stars": 15729
   },
   "flashcards_obsidian": {
    "read": "2ca53d0",
@@ -59,27 +59,67 @@
   },
   "fushi": {
    "read": "cdde696a51",
-   "latest": "cdde696",
-   "changed": [],
-   "marked": [],
+   "latest": "5d3e552",
+   "changed": [
+    [
+     "addNote",
+     "changed"
+    ],
+    [
+     "canAddNotesWithErrorDetail",
+     "changed"
+    ],
+    [
+     "deleteMediaFile",
+     "changed"
+    ],
+    [
+     "getActiveProfile",
+     "changed"
+    ],
+    [
+     "getMediaDirPath",
+     "changed"
+    ],
+    [
+     "getMediaFilesNames",
+     "changed"
+    ],
+    [
+     "modelFieldNames",
+     "changed"
+    ],
+    [
+     "multi",
+     "changed"
+    ],
+    [
+     "storeMediaFile",
+     "changed"
+    ]
+   ],
+   "marked": [
+    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
+    "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart"
+   ],
    "files_gone": [],
-   "stars": 1250
+   "stars": 1260
   },
   "game_sentence_miner": {
    "read": "b16b912",
-   "latest": "b16b912",
+   "latest": "4b4ce0e",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1001
+   "stars": 1003
   },
   "goldendict_ng": {
    "read": "2a704c8",
-   "latest": "2a704c8",
+   "latest": "372f1c9",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 3273
+   "stars": 3276
   },
   "hachidori": {
    "read": "2e4b272",
@@ -103,7 +143,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 560
+   "stars": 562
   },
   "hoshi_reader_desktop": {
    "read": "5524ec5",
@@ -115,7 +155,7 @@
   },
   "jiten": {
    "read": "045a4cc",
-   "latest": "045a4cc",
+   "latest": "4ade22c",
    "changed": [],
    "marked": [],
    "files_gone": [],
@@ -151,7 +191,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 14811
+   "stars": 14826
   },
   "lute": {
    "read": "933d084",
@@ -159,7 +199,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 1681
+   "stars": 1685
   },
   "manatan": {
    "read": "9b0f75d",
@@ -171,11 +211,11 @@
   },
   "megulit": {
    "read": "f3e5d74e",
-   "latest": "f3e5d74",
+   "latest": "4209caa",
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 104
+   "stars": 105
   },
   "memento": {
    "read": "27b786b",
@@ -187,7 +227,7 @@
   },
   "mokuro_reader": {
    "read": "c12d79b",
-   "latest": "c12d79b",
+   "latest": "01685b0",
    "changed": [],
    "marked": [],
    "files_gone": [],
@@ -199,7 +239,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 913
+   "stars": 914
   },
   "nagare": {
    "read": "5b7aaa3",
@@ -227,7 +267,7 @@
   },
   "raycast_anki": {
    "read": "e9f67c6b2",
-   "latest": "e9f67c6b",
+   "latest": "80406479",
    "changed": [],
    "marked": [],
    "files_gone": [],
@@ -251,11 +291,22 @@
   },
   "subminer": {
    "read": "833fca9",
-   "latest": "833fca9",
-   "changed": [],
-   "marked": [],
+   "latest": "af5deb0",
+   "changed": [
+    [
+     "findNotes",
+     "changed"
+    ],
+    [
+     "multi",
+     "changed"
+    ]
+   ],
+   "marked": [
+    "scripts/check-hachidori-parser.cjs"
+   ],
    "files_gone": [],
-   "stars": 161
+   "stars": 163
   },
   "tabbi": {
    "read": "0c26aac",
@@ -274,8 +325,8 @@
    "stars": 63
   },
   "yomine": {
-   "read": "5258283",
-   "latest": "5258283",
+   "read": "a64f0dd",
+   "latest": "a64f0dd",
    "changed": [],
    "marked": [],
    "files_gone": [],
@@ -287,7 +338,7 @@
    "changed": [],
    "marked": [],
    "files_gone": [],
-   "stars": 3007
+   "stars": 3010
   }
  }
 }

@@ -14,18 +14,21 @@ CLIENT = {
     "about": "macOS dictionary and translator; adds looked-up words",
     "kind": "mining",  # its heading on the site: mining, sync or other
     "repo": "https://github.com/tisfeng/Easydict",
-    "commit": "8675051",
-    "read": "2026-12-23",
+    "commit": "4de29a7f",
+    "read": "2026-12-24",
     "files": [
         "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift",
-        "Easydict/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift",
-        "Easydict/Feature/Configuration/Defaults.Keys+Extension.swift",
+        "Easydict/Feature/AnkiConnect/AnkiFieldMapping.swift",
+        "Easydict/Feature/AnkiConnect/AnkiTemplateRenderer.swift",
+        "Easydict/View/Settings/Sheets/Anki/AnkiSettings.swift",
+        "Easydict/Configuration/Defaults/Defaults+Keys.swift",
         "Easydict/View/Query/Results/ResultRowState.swift",
     ],
     "uses": "Alamofire with validate() (non-2xx fails), timeout 8 s; params always sent",
     "notes": (
         "Off by default (enableAnkiConnect). Defaults: deck 'Default', note type 'Basic', "
-        "Word into Front and the full result into Back, tag 'easydict', duplicates refused. "
+        "Word into the first field and the full result into the second (Front and Back until the "
+        "fields are fetched), tag 'easydict', duplicates refused. "
         "Each Anki field is a template of Easydict variables; an empty variable leaves the field "
         "empty. The settings page asks modelFieldNames to fill the field mapping."
     ),
