@@ -1,10 +1,11 @@
 {
- "commit": "8675051",
+ "commit": "4de29a7f",
  "hints": {
   "multi": [],
   "port_8765": [
-   "Easydict/Feature/Configuration/Defaults.Keys+Extension.swift:164",
-   "Easydict/View/SettingView/Tabs/TabView/AnkiConnectSettingsView.swift:113"
+   "Easydict/Configuration/Defaults/Defaults+Keys.swift:163",
+   "Easydict/View/Settings/Sheets/Anki/AnkiSettings.swift:112",
+   "EasydictTests/Resources/OCRMergeCases.json:547"
   ],
   "version": [
    6
@@ -13,7 +14,7 @@
  "sites": {
   "addNote": [
    {
-    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:558",
+    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:64",
     "hash": "b0485b738f124446"
    },
    {
@@ -23,17 +24,17 @@
   ],
   "modelFieldNames": [
    {
-    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:595",
+    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:101",
     "hash": "775ce6c2c5e0d636"
    }
   ],
   "version": [
    {
-    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:559",
+    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:65",
     "hash": "44d6d6fbae951c1e"
    },
    {
-    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:596",
+    "at": "Easydict/Feature/AnkiConnect/AnkiConnectClient.swift:102",
     "hash": "460e32cede6dd828"
    }
   ]

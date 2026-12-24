@@ -17,8 +17,8 @@ CLIENT = {
         "files": ["src/anki/tsunagi.rs"],
     },
     "repo": "https://github.com/mcgrizzz/Yomine",
-    "commit": "5258283",
-    "read": "2026-12-23",
+    "commit": "a64f0dd",
+    "read": "2026-12-24",
     "files": [
         "src/anki/ankiconnect.rs",
         "src/anki/client.rs",
@@ -30,7 +30,8 @@ CLIENT = {
     ],
     "uses": "reqwest; version 6, params left out when None, key only when set; one new connection per request",
     "notes": "Reads result and error only, never the HTTP status. An error containing 'duplicate' is a "
-    "duplicate; one containing deck, model, note type, api key or permission is a setup error.",
+    "duplicate; one containing deck, model, note type, api key or permission is a setup error. "
+    "notesInfo's {} for a deleted note is skipped.",
 }
 
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
