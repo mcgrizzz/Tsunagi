@@ -146,10 +146,11 @@ class World:
             folder.mkdir(parents=True)
         self.script(bin_ / "gh", GH)
         self.script(bin_ / "claude", CLAUDE)
-        # The project's check, which tools/recheck_pr.sh runs with this Python.
+        # The project's check and the client tests, which tools/recheck_pr.sh runs with this Python.
         self.script(
             tmp / "venvs/anki2611/bin/python",
-            '#!/bin/sh\n[ "$1" = -c ] || exit "$(cat "$WORLD/check.txt")"\n',
+            '#!/bin/sh\ncase "$*" in\n-c*) ;;\n*pytest*tests/test_clients.py*) exit "$(cat "$WORLD/tests.txt")" ;;\n'
+            '*) exit "$(cat "$WORLD/check.txt")" ;;\nesac\n',
         )
         (patch / "sitecustomize.py").write_text(WEB)
         (home / ".gitconfig").write_text(
@@ -171,7 +172,7 @@ class World:
         }
         self.model({})
         self.claude("proposes")
-        self.checks(True)
+        self.checks()
         self.github = {
             "prs": [],
             "issue": {
@@ -204,8 +205,9 @@ class World:
     def claude(self, does):
         (self.at / "claude.txt").write_text(does)
 
-    def checks(self, pass_):
-        (self.at / "check.txt").write_text("0" if pass_ else "1")
+    def checks(self, failing=None):
+        for name in ("check", "tests"):
+            (self.at / f"{name}.txt").write_text("1" if name == failing else "0")
 
     @property
     def github(self):
@@ -540,11 +542,12 @@ def test_a_tool_claude_leaves_out_waits_with_its_reason(world):
     assert len(world.logged("claude")) == 1
 
 
-def test_no_pull_request_while_the_projects_check_fails(world):
+@pytest.mark.parametrize("failing", ["check", "tests"])
+def test_no_pull_request_while_the_check_or_the_client_tests_fail(world, failing):
     world.publish("sends")
     world.tool("sends", CHANGED)
     world.model({"sends": "request_changed"})
-    world.checks(False)
+    world.checks(failing)
     assert world.run() == 1, world.said
     assert world.states["sends"][0] == "failed" and world.github["prs"] == []
     assert "fix the above, commit and run this again" in (world.at / "recheck_pr.log").read_text()

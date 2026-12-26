@@ -265,13 +265,15 @@ Qt checks with this environment active.
   headless, in its own worktree (`dist/recheck`), it runs `/recheck-tool` on
   them, pushes a `recheck-<tools>` branch and opens a pull request for you
   to merge, a draft when it changes Tsunagi's own code, with anything only
-  you can do (a reference to record) in its description. It may only use
+  you can decide in its description. It may only use
   git, gh's PR and issue reads, the repo's own scripts, a few read-only
   shell commands and its file tools, and never runs a tool's code. Its
   report and what it used (turns, tokens, the cost at API prices) go to
   the run log; a recheck of one tool took about 35 turns and $0.30. It opens the
   pull request with `tools/recheck_pr.sh`, which runs `python tools/check.py`
-  on the commit first and opens nothing while that fails. A tool in an open
+  and the tested tools' tests on the commit first and opens nothing while one
+  fails. A tool that needs a reference recorded stays out of the pull request:
+  its work waits on a local branch, which the issue names. A tool in an open
   pull request isn't handed over again, and neither is one whose pull request
   you closed or that Claude gave a reason to leave out, until its code changes.
   A recheck that didn't finish is tried once more by the next run. Naming a
@@ -371,7 +373,9 @@ The [Release workflow](../.github/workflows/release.yml):
   tested tool's logo goes in `website/icons/<folder>.svg` or `.png` (64 px),
   with where it came from in `website/icons/sources.json`; a tool without one
   shows its name alone. Run it by hand with a tag to
-  publish an earlier release's reference. To see it locally:
+  publish an earlier release's reference. To see it locally (first
+  `python tools/check_clients.py --save website/data/tools-check.json` for the
+  tools' comparison and stars, which isn't committed):
   `python tools/build_site.py --out site`, then
   `python tools/build_api_reference.py --version 0.7.8 --out site/reference`
   and `python -m http.server -d site`. It needs, once, **Settings → Pages →

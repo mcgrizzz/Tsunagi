@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The unattended recheck's way to open its pull request (tools/recheck_held.sh):
-# only once the project's check passes on what's committed. Arguments go to
-# `gh pr create`.
+# only once the project's check and the tested tools' tests pass on what's
+# committed. Arguments go to `gh pr create`.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 branch=$(git branch --show-current)
@@ -18,7 +18,8 @@ PATH="${TSUNAGI_VENVS:-$HOME/.venvs/tsunagi}/anki2611/bin:$HOME/.local/bin:$PATH
 if [ ! -d lib/shared ]; then
   PYTHONPATH="${KISO_SRC:?}" python -c "import sys; sys.argv = ['kiso', 'vendor']; from kiso_dev.cli import main; main()"
 fi
-if ! python tools/check.py; then
+if ! python tools/check.py ||
+  ! PYTHONPATH="${KISO_SRC:?}" python -m pytest -q -p no:cacheprovider tests/test_clients.py tests/test_check_clients.py; then
   echo "No pull request yet: fix the above, commit and run this again." >&2
   exit 1
 fi
