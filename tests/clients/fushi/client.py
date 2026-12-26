@@ -23,8 +23,8 @@ CLIENT = {
     "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "cdde696a51",
-    "read": "2026-12-23",
+    "commit": "6da2a1be13",
+    "read": "2026-12-26",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
@@ -54,14 +54,18 @@ CLIENT = {
         "first sends fushiIdentify, without params or key, and takes any answer but its own instance id "
         "as 'not itself'. Its connection check tells a rejected key by version's exact 'valid api key must "
         "be provided'. Duplicates are asked with canAddNotesWithErrorDetail (the first field only, "
-        "checkAllModels true, 'deck root' scope as the root deck's name) and found by the exact "
-        "'cannot create note because it is a duplicate'; on 'unsupported action' it falls back to "
-        "findNotes on the first field. Overwriting a card reads notesInfo, then sends every field "
-        "(unmapped ones empty) and addTags. Swapping a made card's main definition to another "
-        "dictionary stores its images, reads notesInfo and writes only the definition fields, "
-        "without addTags; undoing writes the old values back. Media dedup reads getMediaDirPath, findNotes deck:* and "
-        "notesInfo in batches, then rewrites fields, templates and styling and deletes files in "
-        "multi batches of 100."
+        "checkAllModels true, 'deck root' scope as the root deck's name), up to 100 waiting checks "
+        "in one request, and found by the exact 'cannot create note because it is a duplicate'; on "
+        "'unsupported action' it falls back to findNotes on the first field. A card's media are "
+        "asked about and stored in multi when there are two files or more; refreshing the settings "
+        "reads deckNamesAndIds, modelNamesAndIds and every note type's fields in multi. An "
+        "'unsupported action' answer to multi itself makes it send the actions one by one. "
+        "Overwriting a card reads notesInfo, adds the tags, then sends every field (unmapped ones "
+        "empty). Writing a note's fields with an NSFW cover adds that tag first. Swapping a made "
+        "card's main definition to another dictionary stores its images, reads notesInfo and writes "
+        "only the definition fields; undoing writes the old values back. Media dedup reads "
+        "getMediaDirPath, findNotes deck:* and notesInfo in batches, then rewrites fields, templates "
+        "and styling and deletes files in multi batches of 100."
     ),
 }
 
@@ -93,7 +97,7 @@ SENDS = {
         ("result", "error"),
     ),
     "addTags": ([{"notes": [int], "tags": str}], ("result~present", "error")),
-    # isDuplicateForAdd: the first field only, no tags, allowDuplicate always false.
+    # duplicatesForAdd: up to 100 notes, the first field only, no tags, allowDuplicate always false.
     "canAddNotesWithErrorDetail": (
         [
             {
@@ -117,7 +121,7 @@ SENDS = {
                 ]
             },
         ],
-        ("result[0].canAdd", "result[0].error", "error"),
+        ("result[*].canAdd", "result[*].error", "error"),
     ),
     # Reordering new cards (listNewCards), in batches of 200.
     "cardsInfo": (
@@ -161,7 +165,7 @@ SENDS = {
     # writing a note and before addNote; 'unsupported action' reads as an empty profile.
     "getActiveProfile": ([{}], ("result", "error")),
     "getMediaDirPath": ([{}], ("result", "error")),
-    # mediaFileExists: the exact filename as the pattern, before each media upload.
+    # mediaFileExists: the exact filename as the pattern, for a card with one file.
     "getMediaFilesNames": ([{"pattern": str}], ("result", "error")),
     "modelFieldNames": ([{"modelName": str}], ("result", "error")),
     "modelNames": ([{}], ("result", "error")),
@@ -181,7 +185,15 @@ SENDS = {
             },
             # Media dedup.
             {"actions": [{"action": "updateNoteFields", **BATCHED}]},
+            # Media dedup, and removing a failed card's uploads.
             {"actions": [{"action": "deleteMediaFile", **BATCHED}]},
+            # A card's media when it has two files or more: asked about, then stored.
+            {"actions": [{"action": "getMediaFilesNames", **BATCHED}]},
+            {"actions": [{"action": "storeMediaFile", **BATCHED}]},
+            # Refreshing the settings, with two note types or more.
+            {"actions": [{"action": "modelFieldNames", **BATCHED}]},
+            # Several duplicate checks at once, without canAddNotesWithErrorDetail.
+            {"actions": [{"action": "findNotes", **BATCHED}]},
         ],
         ("result[*].result", "result[*].error", "error"),
     ),
