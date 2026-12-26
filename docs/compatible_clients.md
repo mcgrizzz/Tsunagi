@@ -40,7 +40,7 @@ as opening the Browser, isn't covered.
 | [LunaTranslator](https://github.com/HIllya51/LunaTranslator) | Visual novel translator; adds looked-up words | [`1cafa7b`](https://github.com/HIllya51/LunaTranslator/tree/1cafa7b), 2026-12-19 | 8 | Needs Tsunagi 0.7.5 or newer for all of its requests (it sends them as GET) |
 | [LUTE](https://github.com/LuteOrg/lute-v3) | Learning-through-reading app; exports terms as notes | [`933d084`](https://github.com/LuteOrg/lute-v3/tree/933d084), 2026-10-16 | 9 |  |
 | [Manatan](https://github.com/KolbyML/Manatan) | Immersion app for anime, manga and novels; mines words | [`9b0f75d`](https://github.com/KolbyML/Manatan/tree/9b0f75d), 2026-12-23 | 21 |  |
-| [MeguLit](https://github.com/ilynthn/MeguLit) | Visual-novel reader with lookups; mines words and reviews them in Anki | [`f3e5d74e`](https://github.com/ilynthn/MeguLit/tree/f3e5d74e), 2026-12-23 | 30 |  |
+| [MeguLit](https://github.com/ilynthn/MeguLit) | Visual-novel reader with lookups; mines words and reviews them in Anki | [`807b2943`](https://github.com/ilynthn/MeguLit/tree/807b2943), 2026-12-25 | 31 |  |
 | [Memento](https://github.com/ripose-jp/Memento) | Video player for learning Japanese; mines words | [`27b786b`](https://github.com/ripose-jp/Memento/tree/27b786b), 2026-11-30 | 12 |  |
 | [mokuro-reader](https://github.com/Gnathonic/mokuro-reader) | Manga reader; makes cards from page crops | [`c12d79b`](https://github.com/Gnathonic/mokuro-reader/tree/c12d79b), 2026-12-14 | 14 |  |
 | [mpvacious](https://github.com/Ajatt-Tools/mpvacious) | mpv script; makes cards from video | [`4ee90b3`](https://github.com/Ajatt-Tools/mpvacious/tree/4ee90b3), 2026-12-12 | 10 |  |
