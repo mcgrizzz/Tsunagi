@@ -270,8 +270,9 @@ Qt checks with this environment active.
     sign-in: no shell, no GitHub sign-in, no home folder. A `CLAUDE.md`, yours
     or a tool's, is never loaded as instructions. It gets each tool's code at both commits, as plain files.
   - The script takes back only those tools' `client.py` and catalog file, and
-    makes the generated ones itself. A `client.py` that could do more than hold
-    data (import, open or call something) is refused.
+    makes the generated ones itself. A `client.py` that imports, opens or calls
+    anything but its own functions and plain types is refused. What it says is still
+    Claude's word, so read it.
   - A catalog file can do anything Python can, so the project's check and the
     tested tools' tests run in the sandbox too, without a network. It could fake
     a pass, so they only find mistakes. When one fails, Claude gets

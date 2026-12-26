@@ -308,7 +308,7 @@ def look(checkout, call):
         elif call["function"]["name"] == "search":
             try:
                 pattern = re.compile(args["pattern"])
-            except re.error:
+            except (re.error, OverflowError, RecursionError):
                 pattern = re.compile(re.escape(args["pattern"]))
             found = []
             files = (

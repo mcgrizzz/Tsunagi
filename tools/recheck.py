@@ -34,8 +34,7 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from clients.support import clients  # noqa: E402
 
 from tools import jail  # noqa: E402
-from tools.check_clients import call_sites, changes, scope, site_lines  # noqa: E402
-from tools.scan_client import skipped  # noqa: E402
+from tools.check_clients import call_sites, changes, diff, scope, site_lines  # noqa: E402
 from tools.tool_outcomes import load, pin, plain  # noqa: E402
 
 TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -97,7 +96,8 @@ def fetch_tool(name, t, module, where):
     where.mkdir(parents=True)
     saved = json.loads((ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8"))
     skip = module.CLIENT.get("skip", ())
-    only = scope(saved["sites"], module.CLIENT.get("files", ()))
+    declared = module.CLIENT.get("files", ())
+    only = scope(saved["sites"], declared)
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
     with tempfile.TemporaryDirectory() as scratch:
         clone = Path(scratch) / name
@@ -118,13 +118,8 @@ def fetch_tool(name, t, module, where):
             git(tree, "checkout", "-qf", "--detach", sha, at=clone, env=env)
         log = ["log", "--name-only", "--no-renames", "--format=%n%h %ad %s", "--date=short"]
         (where / "log.txt").write_text(git(*log, f"{read}..{latest}", *paths, at=clone))
-        names = git("diff", "--name-only", "--no-renames", "-z", read, latest, *paths, at=clone)
-        kept = [n for n in names.split("\0") if n and not skipped(n, skip)]
-        diff = ["--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", read, latest, "--"]
-        batches = [kept[start : start + 200] for start in range(0, len(kept), 200)]
-        text = "\n".join(git(*diff, *batch, at=clone, env=env) for batch in batches)
-        (where / "changes.diff").write_text(text)
-        sites, hints = call_sites(where / "latest", saved["sites"], skip)
+        (where / "changes.diff").write_text(diff(clone, read, latest, only, skip=skip))
+        sites, hints = call_sites(where / "latest", saved["sites"], declared, skip)
         near = (site_lines(saved["sites"]), site_lines(sites))
         pieces = changes(clone, read, only, near, skip)
         (where / "pieces.json").write_text(json.dumps(pieces, indent=1))
@@ -209,7 +204,7 @@ def not_data(source):
     made = [name for node in tree.body for name in names(node)]
     if len(made) != len(set(made)):
         return "a name is given twice"
-    known = set(made)
+    known, unpacked = set(made), set()
     for node in ast.walk(tree):
         at = f"line {getattr(node, 'lineno', '?')}: "
         if not isinstance(node, DATA):
@@ -220,6 +215,13 @@ def not_data(source):
             return f"{at}only NOTE and PATH can be imported"
         if isinstance(node, ast.Call) and not isinstance(node.func, ast.Name):
             return f"{at}only a function by its name can be called"
+        if isinstance(node, ast.Starred):
+            unpacked.add(node.value)
+        if isinstance(node, ast.Call) and node.func.id in BUILT_IN:
+            unpacked.update(node.args)
+        # Read twice, a generator is empty the second time, and hides what's in it from a test.
+        if isinstance(node, ast.GeneratorExp) and node not in unpacked:
+            return f"{at}a generator has to be unpacked, or be a list"
         if isinstance(node, (ast.FunctionDef, ast.comprehension)):
             inner = node.args if isinstance(node, ast.FunctionDef) else node.target
             known |= {n.arg for n in ast.walk(inner) if isinstance(n, ast.arg)}
@@ -290,7 +292,9 @@ def checked(repo, base, files, where, lib):
 
 def fenced(text, longest=LONGEST):
     """Claude's words, shown but never acted on: no mention, closing keyword, link or image."""
-    text = plain(text[:longest]) + ("\n(cut here)" if len(text) > longest else "")
+    text = plain(text[:longest]).replace("\t", " ") + (
+        "\n(cut here)" if len(text) > longest else ""
+    )
     lines = [w for line in text.splitlines() for w in textwrap.wrap(line, 100) or [""]]
     return "```text\n" + "\n".join(lines).replace("```", "'''").strip() + "\n```"
 

@@ -166,20 +166,47 @@ def test_a_tools_links_and_tags_dont_choose_what_is_read(monkeypatch, tmp_path):
     assert "error" in cc.check("made_up", module, tmp_path / "again", saved)
 
 
-@pytest.mark.parametrize("name", ["with space.js", "with\ttab.js", 'quo"te.js', "名前.js"])
-def test_a_change_is_near_its_call_site_whatever_the_file_is_called(tmp_path, name):
+def two_versions(repo, name, line, attributes=""):
     def git(*args):
         who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
-        subprocess.run(["git", *who, *args], cwd=tmp_path, check=True, capture_output=True)
+        subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
 
     git("init", "-q")
+    (repo / ".gitattributes").write_text(attributes)
     for word in ("one", "two"):
-        (tmp_path / name).write_text(f"const word = '{word}';\n")
+        (repo / name).write_bytes(line.format(word=word).encode())
         git("add", ".")
         git("commit", "-qm", word)
+
+
+@pytest.mark.parametrize("name", ["with space.js", 'quo"te.js', "back\\slash.js", "名前.js"])
+def test_a_change_is_near_its_call_site_whatever_the_file_is_called(tmp_path, name):
+    two_versions(tmp_path, name, "const word = '{word}';\n")
     sites = {name: [(1, "addNote")]}
     found = cc.changes(tmp_path, "HEAD~1", None, (sites, sites))
     assert [(p["file"], p["near"]) for p in found] == [(name, ["addNote"])]
+
+
+@pytest.mark.parametrize("name", ["a\tb.js", "a\rb.js", "a\nb.js", "a\udcffb.js"])
+def test_a_file_whose_name_cant_be_shown_stops_the_check(tmp_path, name):
+    two_versions(tmp_path, name, "const word = '{word}';\n")
+    with pytest.raises(cc.OddName):
+        cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
+
+
+@pytest.mark.parametrize(
+    "line, attributes",
+    [
+        ("allowDuplicate = '{word}'\n", "*.js binary\n"),
+        ("// \0\nallowDuplicate = '{word}'\n", ""),
+        ("let a; // {word}\u2028allowDuplicate = '{word}'\n", ""),
+        ("let a; // {word}\rallowDuplicate = '{word}'\r", ""),
+    ],
+)
+def test_code_cant_hide_a_change_from_the_scan(tmp_path, line, attributes):
+    two_versions(tmp_path, "a.js", line, attributes)
+    found = cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
+    assert [p["marks"] for p in found] == [["request keys"]]
 
 
 def test_a_declared_file_outside_the_call_sites_folder_is_compared_too():
@@ -195,6 +222,15 @@ def test_another_function_with_an_actions_name_isnt_a_call_site(tmp_path):
     saved = {"loadProfile": [{"at": "src/anki/a.js:1"}]}
     sites, _hints = cc.call_sites(tmp_path, saved)
     assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1"]
+    sites, _hints = cc.call_sites(tmp_path, saved, ["src/other.js"])
+    assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1", "src/other.js:1"]
+
+
+@pytest.mark.parametrize("pattern", ["a{99999999999999999999}", "(" * 5000 + ")" * 5000, "("])
+def test_a_pattern_python_cant_read_is_searched_for_as_text(tmp_path, pattern):
+    (tmp_path / "a.js").write_text(pattern)
+    search = {"name": "search", "arguments": json.dumps({"pattern": pattern})}
+    assert rv.look(tmp_path, {"function": search}).startswith("a.js:1: ")
 
 
 def test_a_search_that_would_never_end_is_stopped(monkeypatch, tmp_path):

@@ -901,6 +901,8 @@ def test_every_declaration_is_data():
         "X = f'{().__class__}'",
         "X = (lambda: 1)()",
         "X = [1][0]",
+        "X = (n for n in (1,))",
+        "def f():\n    return (n for n in (1,))",
         "class X: pass",
         "CLIENT = {'commit': 'bbbbbbb'}",
         "def CLIENT():\n    return 1",
@@ -912,8 +914,14 @@ def test_every_declaration_is_data():
 )
 def test_a_declaration_that_could_do_more_is_refused(code):
     plain = DECLARATION.format(name="sends", commit="aaaaaaa")
-    assert recheck.not_data(plain) is None
+    assert (
+        recheck.not_data(f"{plain}\nX = [*(n for n in (1,))]\nY = tuple(n for n in (1,))\n") is None
+    )
     assert recheck.not_data(f"{plain}\n{code}\n")
+
+
+def test_notes_full_of_tabs_still_fit_in_a_pull_request():
+    assert len(recheck.fenced("a\t" * recheck.LONGEST)) < recheck.LONGEST * 1.1
 
 
 def test_a_declaration_is_judged_in_the_encoding_python_would_read_it_in(tmp_path):
