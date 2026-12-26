@@ -1,7 +1,7 @@
 """Catalog entries first sent by Fushi (https://github.com/hajisensai/Fushi at 0785cce):
 its requests that no other entry covers (tests/clients/fushi/client.py)."""
 
-from clients.support import case, named, note
+from clients.support import B64, case, named, note
 
 EVERYTHING = ("",)
 
@@ -110,6 +110,30 @@ ENTRIES = named(
                 ]
             },
             reads=MULTI_READS,
+        ),
+        # A card's media: which of its files are there, then each one stored.
+        case(
+            "multi getMediaFilesNames",
+            "multi",
+            {
+                "actions": [
+                    {"action": "getMediaFilesNames", "version": 6, "params": {"pattern": name}}
+                    for name in ("seed-1.txt", "nope.png")
+                ]
+            },
+            reads=MULTI_READS,
+        ),
+        case(
+            "multi storeMediaFile data",
+            "multi",
+            {
+                "actions": [
+                    {"action": "storeMediaFile", "version": 6, "params": {"filename": name, "data": B64}}
+                    for name in ("fushi-1.png", "fushi-2.png")
+                ]
+            },
+            reads=MULTI_READS,
+            effects=True,
         ),
         # Media dedup's deletes, one of them already gone.
         case(
