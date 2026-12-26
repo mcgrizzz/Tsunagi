@@ -47,5 +47,12 @@ jobs:
         run: npm --prefix packages/typescript ci
       - name: Project check
         run: python tools/check.py --client
+      - name: The unattended recheck's sandbox
+        # The other jobs skip these tests: a runner doesn't allow bubblewrap until told to.
+        run: |
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --unshare-all --ro-bind / / true
+          python -m pytest -q -rs tests/test_tool_checks_job.py
       - name: Against the server
         run: python -m pytest -q -rs tests/test_typescript_client.py

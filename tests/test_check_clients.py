@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import re
 import subprocess
 from types import SimpleNamespace
 
@@ -133,6 +134,170 @@ def test_a_change_in_another_encoding_is_read(tmp_path):
     found = cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
     assert [(p["file"], p["marks"]) for p in found] == [("anki.dart", ["cardsModTime"])]
     assert "+// 21\ufffdC" in found[0]["patch"]
+
+
+def test_a_tools_links_and_tags_dont_choose_what_is_read(monkeypatch, tmp_path):
+    repo, private = tmp_path / "repo", tmp_path / "private.js"
+    private.write_text('invoke("addNote"); // private')
+    repo.mkdir()
+
+    def git(*args):
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        command = ["git", *who, *args]
+        return subprocess.run(command, cwd=repo, check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q")
+    git("config", "uploadpack.allowAnySHA1InWant", "true")
+    (repo / "名前.js").write_text('invoke("deckNames");\n')
+    git("add", ".")
+    git("commit", "-qm", "read")
+    read = git("rev-parse", "HEAD").strip()
+    (repo / "名前.js").write_text('invoke("deckNames", {all: true});\n')
+    (repo / "link.js").symlink_to(private)
+    git("add", ".")
+    git("commit", "-qm", "latest")
+    latest = git("rev-parse", "HEAD").strip()
+    module = SimpleNamespace(CLIENT={"repo": repo.as_uri(), "shared_repo": True})
+    saved = {"commit": read[:7], "sites": {}}
+    monkeypatch.setattr(cc, "github", lambda repo, path="": {"sha": read})
+    r = cc.check("made_up", module, tmp_path / "scratch", saved)
+    assert not (tmp_path / "scratch/made_up/link.js").is_symlink()
+    assert [p["file"] for p in r["pieces"]] == ["名前.js"]
+    monkeypatch.setattr(cc, "github", lambda repo, path="": {"sha": latest})
+    assert "error" in cc.check("made_up", module, tmp_path / "again", saved)
+
+
+def two_versions(repo, name, line, attributes=""):
+    def git(*args):
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(["git", *who, *args], cwd=repo, check=True, capture_output=True)
+
+    git("init", "-q")
+    (repo / ".gitattributes").write_text(attributes)
+    for word in ("one", "two"):
+        (repo / name).write_bytes(line.format(word=word).encode())
+        git("add", ".")
+        git("commit", "-qm", word)
+
+
+@pytest.mark.parametrize("name", ["with space.js", 'quo"te.js', "back\\slash.js", "名前.js"])
+def test_a_change_is_near_its_call_site_whatever_the_file_is_called(tmp_path, name):
+    two_versions(tmp_path, name, "const word = '{word}';\n")
+    sites = {name: [(1, "addNote")]}
+    found = cc.changes(tmp_path, "HEAD~1", None, (sites, sites))
+    assert [(p["file"], p["near"]) for p in found] == [(name, ["addNote"])]
+
+
+@pytest.mark.parametrize("name", ["a\tb.js", "a\rb.js", "a\nb.js", "a\udcffb.js"])
+def test_a_file_whose_name_cant_be_shown_stops_the_check(tmp_path, name):
+    two_versions(tmp_path, name, "const word = '{word}';\n")
+    with pytest.raises(cc.OddName):
+        cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
+
+
+@pytest.mark.parametrize(
+    "line, attributes",
+    [
+        ("allowDuplicate = '{word}'\n", "*.js binary\n"),
+        ("// \0\nallowDuplicate = '{word}'\n", ""),
+        ("let a; // {word}\u2028allowDuplicate = '{word}'\n", ""),
+        ("let a; // {word}\rallowDuplicate = '{word}'\r", ""),
+    ],
+)
+def test_code_cant_hide_a_change_from_the_scan(tmp_path, line, attributes):
+    two_versions(tmp_path, "a.js", line, attributes)
+    found = cc.changes(tmp_path, "HEAD~1", None, ({}, {}))
+    assert [p["marks"] for p in found] == [["request keys"]]
+
+
+def test_a_declared_file_outside_the_call_sites_folder_is_compared_too():
+    sites = {"addNote": [{"at": "src/anki/a.js:1"}, {"at": "src/anki/b.js:1"}]}
+    assert cc.scope(sites, ["src/anki/a.js"]) == "src/anki"
+    assert cc.scope(sites, ["src/anki/a.js", "src/settings.js"]) is None
+
+
+def test_another_function_with_an_actions_name_isnt_a_call_site(tmp_path):
+    for path in ("src/anki/a.js", "src/other.js"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("it.loadProfile(1);\n")
+    saved = {"loadProfile": [{"at": "src/anki/a.js:1"}]}
+    sites, _hints = cc.call_sites(tmp_path, saved)
+    assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1"]
+    sites, _hints = cc.call_sites(tmp_path, saved, ["src/other.js"])
+    assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1", "src/other.js:1"]
+
+
+@pytest.mark.parametrize("end", ["\r", "\u2028", "\f"])
+def test_line_ends_git_doesnt_know_dont_move_a_change_away_from_its_call_site(tmp_path, end):
+    before = f"// {end * 55}\n"
+    two_versions(tmp_path, "a.js", before + "const all = '{word}';\n\ninvoke('deckNames', all);\n")
+    sites, _hints = cc.scan(tmp_path)
+    assert sites["deckNames"][0]["at"] == "a.js:4"
+    near = cc.site_lines(sites)
+    assert [p["near"] for p in cc.changes(tmp_path, "HEAD~1", None, (near, near))] == [
+        ["deckNames"]
+    ]
+
+
+def test_a_file_name_cant_take_a_changed_tool_out_of_the_daily_report(tmp_path):
+    changed = {"read": "a1", "latest": "b2", "changed": [], "pieces": [1]}
+    same = {"read": "a1", "latest": "a1", "changed": [], "marked": []}
+    lines = [
+        cc.line("changed", {**changed, "marked": ["x: a1 -> b2: no change"]}, ""),
+        cc.line("same", same, ""),
+        cc.line("elsewhere", {**same, "latest": "b2"}, ""),
+    ]
+    (tmp_path / "tools.txt").write_text("\n".join(lines) + "\n")
+    workflow = (cc.ROOT / ".github/workflows/tools.yml").read_text(encoding="utf-8")
+    command = re.search(r"report=\$\((grep .*)\)", workflow)[1]
+    ran = subprocess.run(
+        ["bash", "-c", command],
+        env={**os.environ, "RUNNER_TEMP": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert ran.stdout.splitlines() == lines[:1]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ['{"verdict": ["no_effect"]}', '{"verdict": {}}', "{" * 9, '{"a":' * 100_000, "-"],
+)
+def test_an_answer_of_another_shape_is_no_verdict(answer):
+    assert rv.parse(answer) is None
+
+
+def test_actions_of_another_shape_are_no_actions():
+    assert rv.parse('{"verdict": "unsure", "actions": 5}')["actions"] == []
+
+
+@pytest.mark.parametrize("arguments", ["[]", "[" * 100_000, '{"path": "a.js", "from_line": 1e999}'])
+def test_a_lookup_of_another_shape_is_answered(tmp_path, arguments):
+    (tmp_path / "a.js").write_text("a")
+    read = {"name": "read", "arguments": arguments}
+    assert rv.look(tmp_path, {"function": read}).startswith("Couldn't")
+
+
+@pytest.mark.parametrize("pattern", ["a{99999999999999999999}", "(" * 5000 + ")" * 5000, "("])
+def test_a_pattern_python_cant_read_is_searched_for_as_text(tmp_path, pattern):
+    (tmp_path / "a.js").write_text(pattern)
+    search = {"name": "search", "arguments": json.dumps({"pattern": pattern})}
+    assert rv.look(tmp_path, {"function": search}).startswith("a.js:1: ")
+
+
+def test_a_search_that_would_never_end_is_stopped(monkeypatch, tmp_path):
+    (tmp_path / "a.js").write_text("a" * 60 + "!")
+    monkeypatch.setattr(rv, "SEARCH_SECONDS", 1)
+    search = {"name": "search", "arguments": json.dumps({"pattern": "(a+)+$"})}
+    assert "took too long" in rv.look(tmp_path, {"function": search})
+
+
+def test_a_files_name_is_only_ever_a_name():
+    r = {"repo": "https://github.com/a/b", "read": "aaa", "latest": "bbb"}
+    v = {"file": "x`](u) ![](v).js", "line": 1, "side": "latest"}
+    place = "https://github.com/a/b/blob/bbb/x%60%5D%28u%29%20%21%5B%5D%28v%29.js#L1"
+    assert rv.link(r, v) == f"[`x'](u) ![](v).js:1`]({place})"
 
 
 def test_a_tool_can_leave_out_other_tools_code():
@@ -335,7 +500,7 @@ def test_the_report_puts_what_needs_a_person_first():
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
     assert (
         "[`a.js:12`](https://github.com/yomidevs/yomitan/blob/bbb/a.js#L12): **a new action** (`guiBrowse`). "
-        "It opens the Browser."
+        "`It opens the Browser.`"
     ) in text
     gone = {
         "file": "b.js",

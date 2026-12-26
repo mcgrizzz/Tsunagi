@@ -59,11 +59,13 @@ the commit read, the tool's code or the way of judging (judged_by) changes.
 
 import argparse
 import ast
+import contextlib
 import datetime
 import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -71,6 +73,7 @@ import time
 import urllib.request
 from http.client import HTTPException
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
@@ -79,7 +82,7 @@ from clients.support import clients  # noqa: E402
 
 from tools.check_clients import check, needs_reading  # noqa: E402
 from tools.scan_client import commit, scan  # noqa: E402
-from tools.tool_outcomes import pulls, same  # noqa: E402
+from tools.tool_outcomes import pulls, quoted, same  # noqa: E402
 
 STATE = Path.home() / ".cache/tsunagi/tool-checks.json"
 LOCK = Path.home() / ".cache/tsunagi/tool-checks.lock"
@@ -94,6 +97,7 @@ ENOUGH = (
 )
 LOOKUPS = 50
 LOOKUP_CHARS = 20000
+SEARCH_SECONDS = 20
 TOOLS = [
     {
         "type": "function",
@@ -226,12 +230,15 @@ def parse(answer):
     for start in (i for i, c in enumerate(answer) if c == "{"):
         try:
             v, _ = decoder.raw_decode(answer, start)
-        except ValueError:
+        except (ValueError, RecursionError):
             continue
-        if isinstance(v, dict) and v.get("verdict") in VERDICTS:
+        if isinstance(v, dict) and v.get("verdict") in list(VERDICTS):
+            actions = v.get("actions")
             found = {
                 "verdict": v["verdict"],
-                "actions": [a for a in v.get("actions") or [] if isinstance(a, str)],
+                "actions": [a for a in actions if isinstance(a, str)]
+                if isinstance(actions, list)
+                else [],
                 "why": str(v.get("why", "")),
             }
     return found
@@ -267,6 +274,21 @@ def ask(messages, tools=None):
     }
 
 
+@contextlib.contextmanager
+def at_most(seconds):
+    """Some patterns take years on the right line, which a tool's code could have."""
+
+    def stop(_signal, _frame):
+        raise ValueError("that search took too long; try a plainer pattern")
+
+    signal.signal(signal.SIGALRM, stop)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+
+
 def look(checkout, call):
     """The answer to one of the model's read or search calls, from the
     checkout's files read as text, cut to LOOKUP_CHARS."""
@@ -289,7 +311,7 @@ def look(checkout, call):
         elif call["function"]["name"] == "search":
             try:
                 pattern = re.compile(args["pattern"])
-            except re.error:
+            except (re.error, OverflowError, RecursionError):
                 pattern = re.compile(re.escape(args["pattern"]))
             found = []
             files = (
@@ -301,21 +323,22 @@ def look(checkout, call):
                     if f.is_file() and not {".git", "node_modules"} & set(f.parts)
                 )
             )
-            for f in files:
-                if f.stat().st_size > 1_000_000 or len(found) >= 50:
-                    continue
-                text = f.read_text(encoding="utf-8", errors="replace")
-                if "\0" in text[:1024]:
-                    continue  # not text
-                found += [
-                    f"{f.relative_to(root)}:{i}: {line.strip()[:200]}"
-                    for i, line in enumerate(text.splitlines(), 1)
-                    if pattern.search(line)
-                ]
+            with at_most(SEARCH_SECONDS):
+                for f in files:
+                    if f.stat().st_size > 1_000_000 or len(found) >= 50:
+                        continue
+                    text = f.read_text(encoding="utf-8", errors="replace")
+                    if "\0" in text[:1024]:
+                        continue  # not text
+                    found += [
+                        f"{f.relative_to(root)}:{i}: {line.strip()[:200]}"
+                        for i, line in enumerate(text.splitlines(), 1)
+                        if pattern.search(line)
+                    ]
             text = "\n".join(found[:50]) or "No matches."
         else:
             return "Only read and search are here."
-    except (ValueError, KeyError, TypeError, OSError) as e:
+    except Exception as e:
         return f"Couldn't: {e}"
     return (
         text
@@ -533,7 +556,7 @@ def review(name, module, packet, context, done, saved=lambda: None, log=None, ch
         }
         if log:
             log.parent.mkdir(parents=True, exist_ok=True)
-            with log.open("a", encoding="utf-8") as f:
+            with log.open("a", encoding="utf-8", errors="replace") as f:
                 f.write(
                     json.dumps(
                         {
@@ -612,9 +635,10 @@ def bump(name, module, checkout, latest):
 
 def link(r, v):
     if "line" not in v:
-        return f"`{v['file']}`"
+        return quoted(v["file"])
     commit = r["read"] if v["side"] == "read" else r["latest"]
-    return f"[`{v['file']}:{v['line']}`]({r['repo']}/blob/{commit}/{v['file']}#L{v['line']})"
+    place = quoted(f"{v['file']}:{v['line']}")
+    return f"[{place}]({r['repo']}/blob/{commit}/{quote(v['file'])}#L{v['line']})"
 
 
 def report(results, model, committed, entry=None, unsorted=(), stopped=None, rechecks=None):
@@ -654,8 +678,12 @@ def report(results, model, committed, entry=None, unsorted=(), stopped=None, rec
             )
         for v in r["verdicts"]:
             if v["verdict"] != "no_effect":
-                acts = f" ({', '.join(f'`{a}`' for a in v['actions'])})" if v["actions"] else ""
-                lines.append(f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
+                acts = (
+                    f" ({', '.join(quoted(a, 60) for a in v['actions'])})" if v["actions"] else ""
+                )
+                lines.append(
+                    f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {quoted(v['why'])}"
+                )
     if unsorted:
         lines += [
             f"- **Not sorted**: {', '.join(unsorted)}. {stopped}.",
@@ -800,7 +828,7 @@ def looked_at(name, module, scratch):
     """check(), where one tool that breaks it doesn't take the others down."""
     try:
         return check(name, module, scratch)
-    except (OSError, ValueError, LookupError, subprocess.SubprocessError) as e:
+    except Exception as e:
         return {"error": (str(e).splitlines() or [type(e).__name__])[0]}
 
 
