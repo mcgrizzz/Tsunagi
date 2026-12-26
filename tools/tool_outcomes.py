@@ -226,6 +226,8 @@ def ended(run, status):
     d = load(run) if run else {}
     if not d:
         return f"Claude stopped without a result (exit {status})"
+    if d.get("wrong"):
+        return d["wrong"]
     if status or d.get("is_error") or d.get("subtype") != "success":
         return f"Claude stopped early ({d.get('subtype') or 'no result'}, exit {status})"
     return None
@@ -305,7 +307,9 @@ def tell(held, found, text):
     if said and said[-1] == mark:
         print(f"#{issue} already says this.")
         return
-    post(issue, text[:LONGEST] + "\n" + marker(OUTCOMES, mark))
+    # The models' words are in it: they can't notify anyone, or pass for the marker read back above.
+    quiet = text[:LONGEST].replace("<!--", "&lt;!--").replace("@", "@\u200b")
+    post(issue, quiet + "\n" + marker(OUTCOMES, mark))
     print(f"Handed to the Tools verdict workflow for #{issue}.")
 
 

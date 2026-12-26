@@ -261,24 +261,32 @@ Qt checks with this environment active.
   its own settings there (Qwen's `--temp 1.0 --top-p 0.95 --top-k 20`),
   since greedy decoding makes it repeat itself.
 
-  The tools it holds for a person, or couldn't sort, go to Claude (`tools/recheck_held.sh`):
-  headless, in its own worktree (`dist/recheck`), it runs `/recheck-tool` on
-  them, pushes a `recheck-<tools>` branch and opens a pull request for you
-  to merge, a draft when it changes Tsunagi's own code, with anything only
-  you can decide in its description. It may only use
-  git, gh's PR and issue reads, the repo's own scripts, a few read-only
-  shell commands and its file tools, and never runs a tool's code. Its
-  report and what it used (turns, tokens, the cost at API prices) go to
-  the run log; a recheck of one tool took about 35 turns and $0.30. It opens the
-  pull request with `tools/recheck_pr.sh`, which runs `python tools/check.py`
-  and the tested tools' tests on the commit first and opens nothing while one
-  fails. A tool that needs a reference recorded stays out of the pull request:
-  its work waits on a local branch, which the issue names. A tool in an open
+  The tools it holds for a person, or couldn't sort, go to Claude
+  (`tools/recheck_held.sh`, `tools/recheck.py`), which updates their
+  declarations. A tool's code is anyone's, and could be written to instruct
+  Claude, so nothing that read it is trusted:
+
+  - Claude runs in a sandbox (`tools/jail.py`) with only file tools and its own
+    sign-in: no shell, no GitHub sign-in, no home folder, and no `CLAUDE.md`,
+    yours or a tool's. It gets each tool's code at both commits, as plain files.
+  - The script takes back only those tools' `client.py` and catalog file, and
+    makes the generated ones itself.
+  - Those files are Python, so the project's check and the tested tools' tests
+    run them in the sandbox too, without a network. When one fails, Claude gets
+    the output, twice at most. Nothing is opened while one fails.
+  - The script then pushes a `recheck-<time>` branch and opens the pull request.
+    Merging it runs those files on your computer, so read them as code.
+
+  A tool that needs a reference recorded, or an answer from Tsunagi that differs
+  from AnkiConnect's, stays out of the pull request. The issue says why, and its
+  work waits on the local branch it names. A tool in an open
   pull request isn't handed over again, and neither is one whose pull request
   you closed or that Claude gave a reason to leave out, until its code changes.
   A recheck that didn't finish is tried once more by the next run. Naming a
   tool, `tools/tool_checks.sh NAME`, tries it again anyway.
-  It needs a lasting sign-in: run `claude setup-token` and put the token in
+
+  It needs Linux on x86-64 with bubblewrap (`sudo apt install bubblewrap`), and
+  a lasting sign-in: run `claude setup-token` and put the token in
   `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
   `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
   `TSUNAGI_RECHECK_BUDGET` (dollars a run at API prices, default 5; on a
