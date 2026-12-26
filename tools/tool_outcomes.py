@@ -64,15 +64,10 @@ def same(a, b):
 def pin(source):
     """CLIENT["commit"] in a declaration's source, or None."""
     try:
-        tree = ast.parse(source)
-        for node in tree.body:
+        for node in ast.parse(source.encode()).body:
             if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "CLIENT":
-                return next(
-                    v.value
-                    for k, v in zip(node.value.keys, node.value.values, strict=True)
-                    if k.value == "commit"
-                )
-    except (SyntaxError, AttributeError, StopIteration):
+                return ast.literal_eval(node.value).get("commit")
+    except (SyntaxError, ValueError, AttributeError):
         pass
     return None
 
@@ -226,6 +221,8 @@ def ended(run, status):
     d = load(run) if run else {}
     if not d:
         return f"Claude stopped without a result (exit {status})"
+    if d.get("wrong"):
+        return d["wrong"]
     if status or d.get("is_error") or d.get("subtype") != "success":
         return f"Claude stopped early ({d.get('subtype') or 'no result'}, exit {status})"
     return None
@@ -268,13 +265,24 @@ def post(issue, body):
     )
 
 
+def quoted(text, longest=500):
+    """A model's words as inline code: no link, image or mention of theirs works in a comment."""
+    words = " ".join(plain(str(text)).split())[:longest] or "-"
+    return "`" + words.replace("`", "'") + "`"
+
+
+def plain(text):
+    """Without the control characters that could drive a terminal."""
+    return "".join(c for c in text if c.isprintable() or c in "\n\t")
+
+
 def settle(held, run=None, status=0, left=None):
     wrong = ended(run, status) if run else "Claude never started"
-    reasons = load(left) if left and not wrong else {}
+    reasons = load(left) if left else {}
     for name in held.get("started", ()):
         last = tried(name, held["tools"][name])
         if reasons.get(name):
-            last["left"] = " ".join(str(reasons[name]).split())[:500]
+            last["left"] = quoted(reasons[name])
         else:
             last["why"] = wrong or "Claude gave neither a pull request nor a reason"
         note(name, **last)
@@ -305,7 +313,11 @@ def tell(held, found, text):
     if said and said[-1] == mark:
         print(f"#{issue} already says this.")
         return
-    post(issue, text[:LONGEST] + "\n" + marker(OUTCOMES, mark))
+    # The models' words are in it: they can't notify anyone, or pass for the marker read back above.
+    if len(text) > LONGEST:
+        text = text[:LONGEST].rpartition("\n")[0] + "\n(cut here)\n"  # half a quote quotes nothing
+    quiet = text.replace("<!--", "&lt;!--").replace("@", "@\u200b")
+    post(issue, quiet + "\n" + marker(OUTCOMES, mark))
     print(f"Handed to the Tools verdict workflow for #{issue}.")
 
 

@@ -187,8 +187,8 @@ Qt checks with this environment active.
   one of its request keys (`deckName`, `duplicateScope`...), or building a
   request envelope, anywhere; and any code within 40 lines of a call site.
   Comment-only changes don't count. Not seen: actions named at run time, a
-  client library's upgrade, and, for a tool whose call sites share one
-  folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
+  client library's upgrade, and, for a tool whose call sites and declared files
+  share one folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
   code changed"; changes elsewhere report nothing. Then, on your computer,
   `tools/tool_checks.sh` has a local model sort each changed piece
   (`tools/review_tool_changes.py`). `/recheck-tool` (a Claude Code skill)
@@ -261,24 +261,39 @@ Qt checks with this environment active.
   its own settings there (Qwen's `--temp 1.0 --top-p 0.95 --top-k 20`),
   since greedy decoding makes it repeat itself.
 
-  The tools it holds for a person, or couldn't sort, go to Claude (`tools/recheck_held.sh`):
-  headless, in its own worktree (`dist/recheck`), it runs `/recheck-tool` on
-  them, pushes a `recheck-<tools>` branch and opens a pull request for you
-  to merge, a draft when it changes Tsunagi's own code, with anything only
-  you can decide in its description. It may only use
-  git, gh's PR and issue reads, the repo's own scripts, a few read-only
-  shell commands and its file tools, and never runs a tool's code. Its
-  report and what it used (turns, tokens, the cost at API prices) go to
-  the run log; a recheck of one tool took about 35 turns and $0.30. It opens the
-  pull request with `tools/recheck_pr.sh`, which runs `python tools/check.py`
-  and the tested tools' tests on the commit first and opens nothing while one
-  fails. A tool that needs a reference recorded stays out of the pull request:
-  its work waits on a local branch, which the issue names. A tool in an open
+  The tools it holds for a person, or couldn't sort, go to Claude
+  (`tools/recheck_held.sh`, `tools/recheck.py`), which updates their
+  declarations. A tool's code is anyone's, and could be written to instruct
+  Claude, so nothing that read it is trusted:
+
+  - Claude runs in a sandbox (`tools/jail.py`) with only file tools and its own
+    sign-in: no shell, no GitHub sign-in, no home folder. A `CLAUDE.md`, yours
+    or a tool's, is never loaded as instructions. It gets each tool's code at both commits, as plain files.
+  - The script takes back only those tools' `client.py` and catalog file, and
+    makes the generated ones itself. A `client.py` that could do more than hold
+    data (import, open or call something) is refused.
+  - A catalog file can do anything Python can, so the project's check and the
+    tested tools' tests run in the sandbox too, without a network. It could fake
+    a pass, so they only find mistakes. When one fails, Claude gets
+    the output, twice at most. Nothing is opened while one fails.
+  - The script then pushes a `recheck-<time>` branch and opens the pull request.
+    When it changes a catalog file it says so: merging runs that on your computer,
+    so read it as code.
+
+  A tool that needs a reference recorded, or an answer from Tsunagi that differs
+  from AnkiConnect's, stays out of the pull request. The issue says why, and its
+  work waits on the local branch it names. A tool in an open
   pull request isn't handed over again, and neither is one whose pull request
   you closed or that Claude gave a reason to leave out, until its code changes.
   A recheck that didn't finish is tried once more by the next run. Naming a
   tool, `tools/tool_checks.sh NAME`, tries it again anyway.
-  It needs a lasting sign-in: run `claude setup-token` and put the token in
+
+  The sandbox doesn't limit memory or disk: hostile code could slow the computer
+  until its step is stopped after 10 minutes. CI imports the files too, on GitHub's
+  runners, with a read-only token and no secrets.
+
+  It needs Linux on x86-64 with bubblewrap (`sudo apt install bubblewrap`), and
+  a lasting sign-in: run `claude setup-token` and put the token in
   `llm.env` as `CLAUDE_CODE_OAUTH_TOKEN`. `TSUNAGI_RECHECK=0` turns it off;
   `TSUNAGI_RECHECK_MODEL` (default `sonnet`; `opus` for harder changes) and
   `TSUNAGI_RECHECK_BUDGET` (dollars a run at API prices, default 5; on a

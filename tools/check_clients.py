@@ -29,6 +29,7 @@ GITHUB_TOKEN, when set, raises GitHub's limit of 60 requests an hour.
 """
 
 import argparse
+import ast
 import datetime
 import json
 import os
@@ -84,6 +85,25 @@ def folder(sites):
     return "/".join(common) if len(common) >= 2 else None
 
 
+def scope(sites, declared):
+    """The folder to compare, or None for the whole repository, as when a declared file is outside."""
+    only = folder(sites)
+    return only if only and all(f.startswith(f"{only}/") for f in declared) else None
+
+
+def call_sites(checkout, saved, skip=()):
+    """scan() of the newer code, where the saved call sites are: elsewhere in the repository, a
+    function of another kind can have an action's name."""
+    sites, hints = scan(checkout, skip)
+    only = folder(saved)
+    if only:
+        inside = {
+            a: [s for s in found if s["at"].startswith(f"{only}/")] for a, found in sites.items()
+        }
+        sites = {action: found for action, found in inside.items() if found}
+    return sites, hints
+
+
 def github(repo, path=""):
     if not repo.startswith("https://github.com/"):
         return None
@@ -101,8 +121,23 @@ def github(repo, path=""):
         return None
 
 
+def whole(repo, short):
+    """The whole hash of a commit, or None. GitHub, like git, takes a tag of that name first."""
+    sha = (github(repo, f"/commits/{short}") or {}).get("sha") or ""
+    return sha if sha.startswith(short) else None
+
+
 def stars(repo):
     return (github(repo) or {}).get("stargazers_count")
+
+
+def named(line):
+    """The path on a diff's ---/+++ line. Git ends one that has a space with a tab, and quotes one
+    that has a tab, a quote or a control character."""
+    path = line[4:].removesuffix("\t")
+    if path.startswith('"'):
+        path = ast.literal_eval(path)
+    return path[2:] if path.startswith(("a/", "b/")) else path
 
 
 def hunks(diff):
@@ -111,9 +146,9 @@ def hunks(diff):
         if line.startswith("diff --git "):
             old = file = None
         elif line.startswith("--- ") and file is None and old is None:
-            old = line[4:].removeprefix("a/")
+            old = named(line)
         elif line.startswith("+++ ") and file is None:
-            file = old if line[4:] == "/dev/null" else line[4:].removeprefix("b/")
+            file = old if line[4:] == "/dev/null" else named(line)
         elif line.startswith("@@") and file:
             out.append((file, line, []))
         elif out and file and line[:1] in " +-\\":
@@ -170,16 +205,20 @@ def changes(checkout, read, only, sites, skip=()):
     run = dict(capture_output=True, text=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(
-        ["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
+        ["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", "-z", read, "HEAD"]
+        + where,
         check=True,
         **run,
-    ).stdout.split("\n")
+    ).stdout.split("\0")
     kept = [n for n in names if n and not skipped(n, skip)]
     pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):
         diff = subprocess.run(
             [
                 "git",
+                "--literal-pathspecs",
+                "-c",
+                "core.quotePath=false",
                 "-C",
                 str(checkout),
                 "diff",
@@ -264,8 +303,10 @@ def check(name, module, scratch, saved=None, at=None):
         (ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8")
     )
     checkout = Path(scratch) / name
-    only = folder(saved["sites"])
+    only = scope(saved["sites"], module.CLIENT.get("files", ()))
     clone = ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none"]
+    # A link in a tool's code could point at a file here, which the local model would then read.
+    clone += ["-c", "core.symlinks=false"]
     run = dict(
         capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=600
     )
@@ -286,7 +327,7 @@ def check(name, module, scratch, saved=None, at=None):
     if cloned.returncode != 0:
         return {"error": (cloned.stderr.strip().splitlines() or ["git clone failed"])[-1]}
     if at:
-        sha = (github(module.CLIENT["repo"], f"/commits/{at}") or {}).get("sha")
+        sha = whole(module.CLIENT["repo"], at)
         if not sha:
             return {"error": f"GitHub doesn't know the commit {at}"}
         try:
@@ -298,8 +339,8 @@ def check(name, module, scratch, saved=None, at=None):
         except subprocess.CalledProcessError as e:
             return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     skip = module.CLIENT.get("skip", ())
-    sites, _hints = scan(checkout, skip)
-    read = (github(module.CLIENT["repo"], f"/commits/{saved['commit']}") or {}).get("sha")
+    sites, _hints = call_sites(checkout, saved["sites"], skip)
+    read = whole(module.CLIENT["repo"], saved["commit"])
     if not read:
         return {"error": f"GitHub doesn't know the commit read, {saved['commit']}"}
     try:
