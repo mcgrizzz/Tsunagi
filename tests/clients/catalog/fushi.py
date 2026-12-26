@@ -128,7 +128,11 @@ ENTRIES = named(
             "multi",
             {
                 "actions": [
-                    {"action": "storeMediaFile", "version": 6, "params": {"filename": name, "data": B64}}
+                    {
+                        "action": "storeMediaFile",
+                        "version": 6,
+                        "params": {"filename": name, "data": B64},
+                    }
                     for name in ("fushi-1.png", "fushi-2.png")
                 ]
             },
