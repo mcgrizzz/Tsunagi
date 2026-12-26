@@ -28,8 +28,8 @@ CLIENT = {
         "guiShowAnswer",
     ],  # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "f3e5d74e",
-    "read": "2026-12-23",
+    "commit": "807b2943",
+    "read": "2026-12-25",
     "files": [
         "core/anki.cjs",
         "core/study-anki.cjs",
@@ -49,7 +49,8 @@ CLIENT = {
         "keeps current (modelFieldAdd, updateModelTemplates, updateModelStyling; once, modelFieldRemove "
         "Reading after backing up modelTemplates and modelStyling). Mining finds its note by tag "
         "(megulit::<hash>) and updates it (updateNoteFields) or adds one, allowDuplicate true when the "
-        "same word with another reading is elsewhere; media first with storeMediaFile. Statistics send "
+        "same word with another reading is elsewhere; media first with storeMediaFile. A note found under "
+        "an old reading's tag also gets the new tag (addTags, its failure ignored). Statistics send "
         "getReviewsOfCards with the card ids as strings, which AnkiConnect answers with empty lists. "
         "The Learning page reviews in Anki's own reviewer: guiDeckReview, then guiCurrentCard (it reads "
         "cardId, question, answer, css, buttons, nextReviews, deckName, modelName, template and fields), "
@@ -146,6 +147,7 @@ SENDS = {
         ],
         READS,
     ),
+    "addTags": ([{"notes": [int], "tags": str}], DONE),
     # Practice skips a card whose Game field names a hidden game, or whose note is linked only to hidden
     # words (services/anki-review.cjs sourceHidden).
     "cardsInfo": (
