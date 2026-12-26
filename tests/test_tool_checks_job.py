@@ -902,6 +902,8 @@ def test_every_declaration_is_data():
         "X = (lambda: 1)()",
         "X = [1][0]",
         "X = (n for n in (1,))",
+        "def f():\n    def tuple(x):\n        return x\n    return tuple(n for n in (1,))",
+        "def f(x):\n    tuple = f\n    return tuple(n for n in (1,))",
         "def f():\n    return (n for n in (1,))",
         "class X: pass",
         "CLIENT = {'commit': 'bbbbbbb'}",

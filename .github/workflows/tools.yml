@@ -70,7 +70,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="A tested tool's code changed"
-          report=$(grep -v -e ": no change$" -e ": nothing it sends changed$" "$RUNNER_TEMP/tools.txt")
+          report=$(grep -vE '^\w+: \w+ -> \w+: (no change|nothing it sends changed)$' "$RUNNER_TEMP/tools.txt")
           # The same report isn't posted twice: its hash rides along, hidden.
           mark="<!-- tools-report: $(printf '%s' "$report" | sha256sum | cut -c1-16) -->"
           body="Changed code near what these tools send to Anki. The local AI check (\`tools/tool_checks.sh\`) sorts it and comments here; \`/recheck-tool\` updates a tool's declaration in tests/clients/.

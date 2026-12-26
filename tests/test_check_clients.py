@@ -1,6 +1,7 @@
 import io
 import json
 import os
+import re
 import subprocess
 from types import SimpleNamespace
 
@@ -224,6 +225,58 @@ def test_another_function_with_an_actions_name_isnt_a_call_site(tmp_path):
     assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1"]
     sites, _hints = cc.call_sites(tmp_path, saved, ["src/other.js"])
     assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1", "src/other.js:1"]
+
+
+@pytest.mark.parametrize("end", ["\r", "\u2028", "\f"])
+def test_line_ends_git_doesnt_know_dont_move_a_change_away_from_its_call_site(tmp_path, end):
+    before = f"// {end * 55}\n"
+    two_versions(tmp_path, "a.js", before + "const all = '{word}';\n\ninvoke('deckNames', all);\n")
+    sites, _hints = cc.scan(tmp_path)
+    assert sites["deckNames"][0]["at"] == "a.js:4"
+    near = cc.site_lines(sites)
+    assert [p["near"] for p in cc.changes(tmp_path, "HEAD~1", None, (near, near))] == [
+        ["deckNames"]
+    ]
+
+
+def test_a_file_name_cant_take_a_changed_tool_out_of_the_daily_report(tmp_path):
+    changed = {"read": "a1", "latest": "b2", "changed": [], "pieces": [1]}
+    same = {"read": "a1", "latest": "a1", "changed": [], "marked": []}
+    lines = [
+        cc.line("changed", {**changed, "marked": ["x: a1 -> b2: no change"]}, ""),
+        cc.line("same", same, ""),
+        cc.line("elsewhere", {**same, "latest": "b2"}, ""),
+    ]
+    (tmp_path / "tools.txt").write_text("\n".join(lines) + "\n")
+    workflow = (cc.ROOT / ".github/workflows/tools.yml").read_text(encoding="utf-8")
+    command = re.search(r"report=\$\((grep .*)\)", workflow)[1]
+    ran = subprocess.run(
+        ["bash", "-c", command],
+        env={**os.environ, "RUNNER_TEMP": str(tmp_path)},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert ran.stdout.splitlines() == lines[:1]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    ['{"verdict": ["no_effect"]}', '{"verdict": {}}', "{" * 9, '{"a":' * 100_000, "-"],
+)
+def test_an_answer_of_another_shape_is_no_verdict(answer):
+    assert rv.parse(answer) is None
+
+
+def test_actions_of_another_shape_are_no_actions():
+    assert rv.parse('{"verdict": "unsure", "actions": 5}')["actions"] == []
+
+
+@pytest.mark.parametrize("arguments", ["[]", "[" * 100_000, '{"path": "a.js", "from_line": 1e999}'])
+def test_a_lookup_of_another_shape_is_answered(tmp_path, arguments):
+    (tmp_path / "a.js").write_text("a")
+    read = {"name": "read", "arguments": arguments}
+    assert rv.look(tmp_path, {"function": read}).startswith("Couldn't")
 
 
 @pytest.mark.parametrize("pattern", ["a{99999999999999999999}", "(" * 5000 + ")" * 5000, "("])

@@ -154,13 +154,14 @@ def hunks(diff):
         elif line.startswith("@@") and file:
             out.append((file, line, []))
         elif line and out and file and line[0] in " +-\\":
-            # JavaScript, for one, also ends a line, and so a comment, at characters git doesn't.
-            out[-1][2].extend(line[0] + part for part in line[1:].splitlines() or [""])
+            out[-1][2].append(line.removesuffix("\r"))
     return out
 
 
 def code(lines, sign="+-"):
-    return [line[1:] for line in lines if line[:1] in sign and not COMMENT.match(line[1:])]
+    # JavaScript, for one, also ends a line, and so a comment, at characters git doesn't.
+    parts = (part for line in lines if line[:1] in sign for part in line[1:].splitlines())
+    return [part for part in parts if not COMMENT.match(part)]
 
 
 def numbers(at, lines):
@@ -258,12 +259,11 @@ def excerpt(lines, pattern):
     hit = [
         i
         for i, line in enumerate(lines)
-        if line[:1] in "+-"
-        and not COMMENT.match(line[1:])
-        and (
-            pattern.search(line)
-            or any(m.search(line) for m in MARKERS.values())
-            or all(part.search(line) for part in ENVELOPE)
+        if any(
+            pattern.search(part)
+            or any(m.search(part) for m in MARKERS.values())
+            or all(key.search(part) for key in ENVELOPE)
+            for part in code([line])
         )
     ]
     keep = sorted(

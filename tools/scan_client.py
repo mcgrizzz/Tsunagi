@@ -86,9 +86,11 @@ def files(checkout: Path, skip=()):
         if path.stat().st_size > 1_000_000:
             continue
         try:
-            yield rel.as_posix(), path.read_text(encoding="utf-8").splitlines()
+            text = path.read_bytes().decode("utf-8")
         except (UnicodeDecodeError, OSError):
             continue
+        # Git's lines, which the changes are numbered by: splitlines() ends one at more characters.
+        yield rel.as_posix(), text.replace("\r\n", "\n").removesuffix("\n").split("\n")
 
 
 def named_pattern():

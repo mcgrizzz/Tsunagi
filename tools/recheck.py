@@ -222,10 +222,12 @@ def not_data(source):
         # Read twice, a generator is empty the second time, and hides what's in it from a test.
         if isinstance(node, ast.GeneratorExp) and node not in unpacked:
             return f"{at}a generator has to be unpacked, or be a list"
-        if isinstance(node, (ast.FunctionDef, ast.comprehension)):
-            inner = node.args if isinstance(node, ast.FunctionDef) else node.target
-            known |= {n.arg for n in ast.walk(inner) if isinstance(n, ast.arg)}
-            known |= {n.id for n in ast.walk(inner) if isinstance(n, ast.Name)}
+        if isinstance(node, ast.FunctionDef):
+            known.add(node.name)
+        if isinstance(node, ast.arg):
+            known.add(node.arg)
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Store):
+            known.add(node.id)
     # One function's argument could be called open, and make open() elsewhere look known.
     if hidden := sorted(n for n in known if hasattr(builtins, n) or n.startswith("__")):
         return f"it can't give {', '.join(hidden)} another meaning"
