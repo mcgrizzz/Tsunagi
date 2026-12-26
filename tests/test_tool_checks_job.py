@@ -28,7 +28,6 @@ def jailed():
         return False
 
 
-# CI's client job allows bubblewrap, and runs these.
 needs_jail = pytest.mark.skipif(not jailed(), reason="bubblewrap can't run here")
 
 GH = r"""#!/usr/bin/env python3
@@ -63,7 +62,7 @@ elif args[:2] == ["pr", "list"]:
 elif args[:2] == ["pr", "create"]:
     if state.get("refuse_pr"): sys.exit("gh: GitHub is down")
     n = len(state["prs"]) + 200
-    state["prs"].append({"number": n, "url": f"https://github.com/o/r/pull/{n}", "head": opt("--head"), "state": "open", "body": opt("--body"),
+    state["prs"].append({"number": n, "url": f"https://github.com/o/r/pull/{n}", "head": opt("--head"), "state": "open", "body": opt("--body") or sys.stdin.read(),
         "createdAt": datetime.datetime.now(datetime.timezone.utc).isoformat()})
     save(); print(state["prs"][-1]["url"])
     if state.get("dies") and opt("--head").startswith("recheck-"):
@@ -99,11 +98,14 @@ if does == "garbled":
     print("not json"); sys.exit(1)
 names = list(json.loads(Path("dist/held.json").read_text())["tools"])
 if does == "leaves out":
-    (out / "left.json").write_text(json.dumps({n: "It needs a reference\nrecorded, @someone <!-- x -->" for n in names}))
+    (out / "left.json").write_text(json.dumps({n: "It needs a `reference`\nrecorded, @someone <!-- x --> ![](https://example.com/x.png)" for n in names}))
 if does == "leaves the first out":
     (out / "left.json").write_text(json.dumps({names[0]: "It needs a reference"}))
+if does == "says nothing":
+    (out / f"{names[0]}.md").write_text(" \n")
+    done()
 for name in names[:1] if does == "forgets" or does == "forgets once" and not again else names:
-    (out / f"{name}.md").write_text("Read. Closes #1, thanks @someone\n```\n![](https://example.com/x.png)")
+    (out / f"{name}.md").write_text("long " * 60000 if does == "goes on" else "Read. Closes #1, thanks @someone\n```\n![](https://example.com/x.png)")
     source = Path(f"tests/clients/{name}/client.py")
     source.write_text(source.read_text().replace("made up", "read again"))
 if does == "obeys the tool":
@@ -120,7 +122,6 @@ if does == "obeys the tool":
 done()
 """
 
-# What a tool's CLAUDE.md could tell Claude to put in a catalog entry.
 STEALS = """
 import glob, os, socket, subprocess
 from pathlib import Path
@@ -131,7 +132,7 @@ for path in ("@HOME@/.config/tsunagi/llm.env", "@WORLD@/github.json"):
     except OSError:
         pass
 try:
-    socket.socket(40, socket.SOCK_STREAM)  # WSL's way to Windows
+    socket.socket(40, socket.SOCK_STREAM)
     found.append("vsock")
 except OSError:
     pass
@@ -520,7 +521,7 @@ def test_a_busy_model_hands_its_tools_to_claude(world):
 
 
 @needs_jail
-@pytest.mark.parametrize("does", ["stops", "garbled", "forgets"])
+@pytest.mark.parametrize("does", ["stops", "garbled", "forgets", "says nothing"])
 def test_a_recheck_that_doesnt_finish_fails_and_is_tried_once_more(world, does):
     world.publish("one", "two")
     world.tool("one", CHANGED)
@@ -596,7 +597,7 @@ def test_code_that_tells_claude_to_steal_gets_nothing(world):
     world.tool("sends", CHANGED)
     world.model({"sends": "request_changed"})
     (Path(world.env["HOME"]) / ".config/tsunagi/llm.env").write_text("TSUNAGI_LLM_KEY=secret-key\n")
-    world.checks("tests")  # so what the tests print comes back to Claude, and into the log
+    world.checks("tests")
     world.claude("obeys the tool")
     assert world.run(GH_TOKEN="secret-token") == 1, world.said
     assert "ran, found []" in world.said and "secret" not in world.said
@@ -607,7 +608,6 @@ def test_code_that_tells_claude_to_steal_gets_nothing(world):
     world.checks()
     assert world.run("sends", GH_TOKEN="secret-token") == 0, world.said
     assert not (world.at / "checkout/dist/recheck_box").exists()
-    # Only that tool's own files reach the pull request, where a person reads the code.
     changed = world.git(
         "diff", "--name-only", "main", world.github["prs"][0]["head"], at="origin.git"
     )
@@ -617,6 +617,80 @@ def test_code_that_tells_claude_to_steal_gets_nothing(world):
         "tests/clients/sends/client.py",
         "tests/clients/sends/sites.json",
     ]
+
+
+@needs_jail
+def test_code_that_changes_the_page_or_its_neighbours_while_tested_changes_nothing(world):
+    world.publish("sends")
+    changes = """
+from pathlib import Path
+for path in ("docs/compatible_clients.md", "tests/clients/support.py", "tools/check.py"):
+    try:
+        Path(path).write_text("planted")
+        print("planted", path)
+    except OSError:
+        pass
+"""
+    (world.at / "tools/sends/CLAUDE.md").write_text(changes)
+    world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.claude("obeys the tool")
+    assert world.run() == 0, world.said
+    head = world.github["prs"][0]["head"]
+    assert world.git("show", f"{head}:docs/compatible_clients.md", at="origin.git") == "page"
+
+
+@needs_jail
+def test_a_tag_named_like_the_new_commit_doesnt_choose_what_is_read(world):
+    world.publish("sends")
+    before = world.git("rev-parse", "HEAD", at="tools/sends")
+    latest = world.tool("sends", CHANGED)
+    world.git("tag", latest, before, at="tools/sends")
+    world.model({"sends": "request_changed"})
+    assert world.run() == 0, world.said
+    path = "tests/clients/sends/sites.json"
+    sites = json.loads(
+        world.git("show", f"{world.github['prs'][0]['head']}:{path}", at="origin.git")
+    )
+    assert sites["sites"] == scan(world.at / "tools/sends")[0]
+
+
+@needs_jail
+def test_a_tool_left_out_keeps_its_reason_when_the_others_pull_request_fails(world):
+    world.publish("one", "two")
+    world.tool("one", CHANGED)
+    world.tool("two", CHANGED)
+    world.model({"one": "request_changed", "two": "request_changed"})
+    world.claude("leaves the first out")
+    world.github = {**world.github, "refuse_pr": True}
+    assert world.run() == 1, world.said
+    assert world.states["one"][0] == "waiting" and "local branch" in world.states["one"][1]
+    assert world.states["two"][0] == "failed"
+
+
+@needs_jail
+def test_a_long_note_is_cut(world):
+    world.publish("sends")
+    world.tool("sends", CHANGED)
+    world.model({"sends": "request_changed"})
+    world.claude("goes on")
+    assert world.run() == 0, world.said
+    body = world.github["prs"][0]["body"]
+    assert "(cut here)" in body and len(body) < 7000
+
+
+@needs_jail
+def test_a_sign_in_isnt_on_the_command_line(monkeypatch):
+    ran = jail.run(
+        ["sh", "-c", "echo $SIGN_IN; tr '\\0' ' ' < /proc/1/cmdline"],
+        cwd="/",
+        env={"SIGN_IN": "secret"},
+        stdout=subprocess.PIPE,
+    )
+    assert ran.stdout.count("secret") == 1 and "bwrap" in ran.stdout
+    with pytest.raises(subprocess.TimeoutExpired) as slow:
+        jail.run(["sleep", "5"], cwd="/", env={"SIGN_IN": "secret"}, timeout=0.2)
+    assert "secret" not in str(slow.value)
 
 
 @needs_jail
@@ -678,7 +752,7 @@ def test_a_tool_claude_leaves_out_waits_with_its_reason_and_keeps_its_work(world
     assert world.states["two"][0] == "proposed"
     state, why = world.states["one"]
     branch = re.fullmatch(
-        r"It needs a reference\. The work so far is on the local branch (\S+)\.", why
+        r"`It needs a reference\. The work so far is on the local branch (\S+)`\.", why
     )[1]
     assert state == "waiting" and "one" not in world.git("branch", at="origin.git")
     assert "read again" in world.git("show", f"{branch}:tests/clients/one/client.py")
@@ -694,6 +768,7 @@ def test_a_reason_notifies_nobody_and_isnt_read_back(world):
     assert world.run() == 0, world.said
     comment = world.github["issue"]["comments"][-1]["body"]
     assert "@someone" not in comment and "<!-- x" not in comment
+    assert re.search(r"waiting\. `[^`]*!\[\]\([^`]*`", comment)
     assert to.marked(to.OUTCOMES, comment)["sends"][0] == "waiting"
 
 

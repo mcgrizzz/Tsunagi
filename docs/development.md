@@ -272,7 +272,8 @@ Qt checks with this environment active.
   - The script takes back only those tools' `client.py` and catalog file, and
     makes the generated ones itself.
   - Those files are Python, so the project's check and the tested tools' tests
-    run them in the sandbox too, without a network. When one fails, Claude gets
+    run them in the sandbox too, without a network. (The files could fake a pass,
+    so that only finds mistakes.) When one fails, Claude gets
     the output, twice at most. Nothing is opened while one fails.
   - The script then pushes a `recheck-<time>` branch and opens the pull request.
     Merging it runs those files on your computer, so read them as code.
@@ -284,6 +285,10 @@ Qt checks with this environment active.
   you closed or that Claude gave a reason to leave out, until its code changes.
   A recheck that didn't finish is tried once more by the next run. Naming a
   tool, `tools/tool_checks.sh NAME`, tries it again anyway.
+
+  The sandbox doesn't limit memory or disk: hostile code could slow the computer
+  until its step is stopped after 10 minutes. CI imports the files too, on GitHub's
+  runners, with a read-only token and no secrets.
 
   It needs Linux on x86-64 with bubblewrap (`sudo apt install bubblewrap`), and
   a lasting sign-in: run `claude setup-token` and put the token in

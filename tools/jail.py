@@ -53,7 +53,7 @@ def run(command, *, cwd, read=(), write=(), env=None, net=False, timeout=600, **
     """subprocess.run of `command`. `read` and `write` are paths it sees, at the same place."""
     if os.uname().machine != "x86_64":
         raise OSError("tools/jail.py knows only x86-64's system calls")
-    args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv"]
+    args = ["bwrap", "--unshare-all", "--die-with-parent", "--new-session"]
     args += ["--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp", "--ro-bind", "/usr", "/usr"]
     for link in ("bin", "sbin", "lib", "lib64"):
         args += ["--symlink", f"usr/{link}", f"/{link}"]
@@ -65,14 +65,14 @@ def run(command, *, cwd, read=(), write=(), env=None, net=False, timeout=600, **
     for kind, paths in (("--ro-bind", read), ("--bind", write)):
         for path in paths:
             args += [kind, str(path), str(path)]
-    for name, value in {"PATH": "/usr/bin:/bin", "HOME": "/tmp", **(env or {})}.items():
-        args += ["--setenv", name, value]
     with tempfile.TemporaryFile() as rules:
         rules.write(seccomp())
         rules.seek(0)
         args += ["--seccomp", str(rules.fileno()), "--chdir", str(cwd), "--", *map(str, command)]
         return subprocess.run(
             args,
+            # Not --setenv: a sign-in on a command line is in the process list and any traceback.
+            env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", **(env or {})},
             pass_fds=[rules.fileno()],
             stdin=subprocess.DEVNULL,
             timeout=timeout,

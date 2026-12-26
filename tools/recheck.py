@@ -34,11 +34,12 @@ from clients.support import clients  # noqa: E402
 from tools import jail  # noqa: E402
 from tools.check_clients import changes, folder, site_lines  # noqa: E402
 from tools.scan_client import scan, skipped  # noqa: E402
-from tools.tool_outcomes import load, pin, same  # noqa: E402
+from tools.tool_outcomes import load, pin, plain  # noqa: E402
 
 TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
 ROUNDS = 3
 BIGGEST = 1_000_000
+LONGEST = 5000
 TESTS = ("tests/test_clients.py", "tests/test_check_clients.py")
 
 
@@ -46,12 +47,29 @@ class Stopped(Exception):
     """Why no pull request was opened, for the owner."""
 
 
-def git(*args, at, **kw):
+def git(*args, at, timeout=600, **kw):
     command = ["git", *map(str, args)]
     ran = subprocess.run(
-        command, cwd=at, check=True, stdout=subprocess.PIPE, text=True, errors="replace", **kw
+        command,
+        cwd=at,
+        check=True,
+        stdout=subprocess.PIPE,
+        text=True,
+        errors="replace",
+        timeout=timeout,
+        **kw,
     )
     return ran.stdout.strip()
+
+
+def whole(clone, short):
+    """The whole hash of the one commit that starts so. Given a short hash, git takes a tag or
+    branch of that name first, and a tool's owner can make one that points elsewhere."""
+    found = git("rev-parse", f"--disambiguate={short}", at=clone).split()
+    commits = [sha for sha in found if git("cat-file", "-t", sha, at=clone) == "commit"]
+    if len(commits) != 1:
+        raise Stopped(f"{len(commits)} of its commits start with {short}")
+    return commits[0]
 
 
 def export(repo, ref, where):
@@ -68,35 +86,37 @@ def fetch_tool(name, t, module, where):
     where.mkdir(parents=True)
     saved = json.loads((ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8"))
     only, skip = folder(saved["sites"]), module.CLIENT.get("skip", ())
+    if only and not all(f.startswith(f"{only}/") for f in module.CLIENT.get("files", ())):
+        only = None
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
     with tempfile.TemporaryDirectory() as scratch:
         clone = Path(scratch) / name
         # A link in a tool's code could point at a file here.
         plain = "-c core.symlinks=false -c gc.auto=0 --filter=blob:none --no-checkout".split()
         git("clone", "--quiet", *plain, module.CLIENT["repo"], clone, at=scratch, env=env)
+        read, latest = whole(clone, t["read"]), whole(clone, t["latest"])
         paths = ["--", only or "."]
         if only:
             git("config", "core.sparseCheckout", "true", at=clone)
             (clone / ".git/info/sparse-checkout").write_text(f"/{only}/\n")
-        for side in ("read", "latest"):
+        for side, sha in (("read", read), ("latest", latest)):
             (where / side).mkdir()
             # A whole commit's files are fetched at once, and one by one with a path. Without an
             # index, git writes the files the first commit had too.
             (clone / ".git/index").unlink(missing_ok=True)
             tree = f"--work-tree={where / side}"
-            git(tree, "checkout", "-qf", "--detach", t[side], at=clone, env=env)
-        span = f"{t['read']}..{t['latest']}"
+            git(tree, "checkout", "-qf", "--detach", sha, at=clone, env=env)
         log = ["log", "--name-only", "--no-renames", "--format=%n%h %ad %s", "--date=short"]
-        (where / "log.txt").write_text(git(*log, span, *paths, at=clone))
-        names = git("diff", "--name-only", "--no-renames", t["read"], "HEAD", *paths, at=clone)
-        kept = [n for n in names.splitlines() if not skipped(n, skip)]
-        diff = ["diff", "--no-ext-diff", "--no-textconv", t["read"], "HEAD", "--"]
+        (where / "log.txt").write_text(git(*log, f"{read}..{latest}", *paths, at=clone))
+        names = git("diff", "--name-only", "--no-renames", "-z", read, latest, *paths, at=clone)
+        kept = [n for n in names.split("\0") if n and not skipped(n, skip)]
+        diff = ["--literal-pathspecs", "diff", "--no-ext-diff", "--no-textconv", read, latest, "--"]
         batches = [kept[start : start + 200] for start in range(0, len(kept), 200)]
         text = "\n".join(git(*diff, *batch, at=clone, env=env) for batch in batches)
         (where / "changes.diff").write_text(text)
         sites, hints = scan(where / "latest", skip)
         near = (site_lines(saved["sites"]), site_lines(sites))
-        pieces = changes(clone, t["read"], only, near, skip)
+        pieces = changes(clone, read, only, near, skip)
         (where / "pieces.json").write_text(json.dumps(pieces, indent=1))
     for path in where.rglob("*"):
         if path.is_file() and path.parent != where and path.stat().st_size > BIGGEST:
@@ -105,7 +125,6 @@ def fetch_tool(name, t, module, where):
 
 
 def ask(box, home, prompt, session, budget):
-    """One round with Claude: its result."""
     claude = Path(shutil.which("claude") or Path.home() / ".local/bin/claude").resolve()
     command = [claude, "-p", prompt, "--safe-mode", "--strict-mcp-config"]
     command += ["--tools", "Read,Edit,Write,Glob,Grep", "--permission-mode", "dontAsk"]
@@ -132,7 +151,7 @@ def ask(box, home, prompt, session, budget):
     try:
         result = json.loads(ran.stdout)
     except ValueError:
-        print(ran.stdout)
+        print(plain(ran.stdout))
         raise Stopped(f"Claude stopped without a result (exit {ran.returncode})") from None
     if ran.returncode or result.get("is_error") or result.get("subtype") != "success":
         raise Stopped(f"Claude stopped early ({result.get('subtype')}, exit {ran.returncode})")
@@ -148,7 +167,6 @@ def taken(box, path):
 
 
 def written(box, name, t, sites):
-    """{path: text} of a tool's files, with its pin moved."""
     path = f"tests/clients/{name}/client.py"
     text = (taken(box, path) or "").replace(
         f'"commit": "{t["read"]}"', f'"commit": "{t["latest"]}"', 1
@@ -180,38 +198,47 @@ def checked(repo, base, files, where, lib):
     python, kiso = venv / "bin/python", Path(os.environ["KISO_SRC"]).resolve()
     tools = [Path(found).resolve() for t in ("ruff", "ty") if (found := shutil.which(t))]
     (where / "lib").symlink_to(lib)
-    env = {"PATH": f"{venv}/bin:/usr/bin:/bin", "PYTHONPATH": str(kiso)}
+    env = {
+        "PATH": f"{venv}/bin:/usr/bin:/bin",
+        "PYTHONPATH": str(kiso),
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
     if tools:
         env["PATH"] = ":".join([f"{venv}/bin", *{str(t.parent) for t in tools}, "/usr/bin:/bin"])
     read = [venv, python.resolve().parents[1], kiso, lib, *tools]
-    for command in (
-        ["tools/compatible_clients.py"],
-        ["tools/check.py"],
-        ["-m", "pytest", "-q", "-p", "no:cacheprovider", *TESTS],
+    page = None
+    # Each imports these files, which could change what the next one reads. So the page's step can
+    # write only next to it, the page is taken right after, and nothing is read after the tests.
+    for command, write in (
+        (["tools/compatible_clients.py"], [where / "docs"]),
+        (["tools/check.py"], []),
+        (["-m", "pytest", "-q", "-p", "no:cacheprovider", *TESTS], [where]),
     ):
         ran = jail.run(
             [python, *command],
             cwd=where,
-            read=[p for p in read if p.exists()],
-            write=[where],
+            read=[where, *(p for p in read if p.exists())],
+            write=write,
             env=env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
         )
         if ran.returncode:
-            return f"python {' '.join(command)} failed:\n\n{ran.stdout[-12000:]}", None
-    page = taken(where, "docs/compatible_clients.md")
-    return None if page else "tools/compatible_clients.py made no page", page
+            return f"python {' '.join(command)} failed:\n\n{plain(ran.stdout[-12000:])}", None
+        page = page or taken(where, "docs/compatible_clients.md")
+        if not page:
+            return "python tools/compatible_clients.py made no page", None
+    return None, page
 
 
 def fenced(text):
     """Claude's words, shown but never acted on: no mention, closing keyword, link or image."""
+    text = plain(text[:LONGEST]) + ("\n(cut here)" if len(text) > LONGEST else "")
     lines = [w for line in text.splitlines() for w in textwrap.wrap(line, 100) or [""]]
     return "```text\n" + "\n".join(lines).replace("```", "'''").strip() + "\n```"
 
 
 def commit(repo, base, branch, files, message):
-    """These files on a new branch of the main checkout's repository."""
     tree = repo / "dist/recheck"
     git("checkout", "-q", "-B", branch, base, at=tree)
     put(files, tree)
@@ -220,8 +247,8 @@ def commit(repo, base, branch, files, message):
     return tree
 
 
-def recheck(repo, held, names, stamp, work):
-    """(Claude's last result, {tool left out: why})."""
+def recheck(repo, held, names, stamp, work, kept):
+    """Claude's last result. Each tool it left out goes in `kept`, with why, once its work is saved."""
     base = git("rev-parse", "origin/main", at=repo)
     lib = repo / "dist/recheck/lib"
     box, home = work / "claude", work / "home"
@@ -250,12 +277,10 @@ def recheck(repo, held, names, stamp, work):
         files = {n: written(box, n, t, sites[n]) for n, t in tools.items()}
         going = {p: text for n in names if n not in left for p, text in files[n].items()}
         for name in (n for n in names if n not in left):
-            if not same(pin(files[name][f"tests/clients/{name}/client.py"]), tools[name]["latest"]):
+            if pin(files[name][f"tests/clients/{name}/client.py"]) != tools[name]["latest"]:
                 wrong = f'Put CLIENT["commit"] of {name} back to "{tools[name]["read"]}".'
-            elif taken(box, f"dist/out/{name}.md") is None:
-                wrong = (
-                    f"dist/out/{name}.md is missing: say what you found in {name}, or leave it out."
-                )
+            elif not (taken(box, f"dist/out/{name}.md") or "").strip():
+                wrong = f"dist/out/{name}.md is missing or empty: say what you found in {name}, or leave it out."
         if not wrong and going:
             wrong, page = checked(repo, base, going, work / "check", lib)
         if not wrong or budget <= 0:
@@ -264,7 +289,7 @@ def recheck(repo, held, names, stamp, work):
         prompt = (
             f"The pull request can't be opened yet. Fix this, or leave the tool out:\n\n{wrong}"
         )
-    notes = {n: taken(box, f"dist/out/{n}.md") or "(no notes)" for n in names}
+    notes = {n: taken(box, f"dist/out/{n}.md") or "" for n in names}
     secret = os.environ.get(TOKEN)
     if secret and any(secret in t for t in [*notes.values(), *left.values(), *going.values()]):
         raise Stopped(
@@ -278,7 +303,7 @@ def recheck(repo, held, names, stamp, work):
         branch = f"recheck-{stamp}-{name}"
         message = f"Tested tools: {name} at {tools[name]['latest']}, not finished{issue}"
         commit(repo, base, branch, files[name], message)
-        left[name] = (
+        kept[name] = (
             f"{left[name].rstrip('. ')[:350]}. The work so far is on the local branch {branch}"
         )
     if going:
@@ -289,18 +314,20 @@ def recheck(repo, held, names, stamp, work):
         body = [f"### {n}\n\n{fenced(notes[n])}" for n in inside]
         body.append(
             "Written by the unattended recheck (`tools/recheck.py`) after reading the tools' code; the "
-            "project's check and the client tests pass. The changed files are Python that runs on your "
-            "computer once merged: read them as code."
+            "project's check and the client tests passed in its sandbox. The changed files are Python: "
+            "they could fake that, and they run on your computer once merged. Read them as code."
         )
         body += [f"Part of #{held['issue']}."] if held.get("issue") else []
         git("push", "--quiet", "--set-upstream", "origin", f"recheck-{stamp}", at=tree)
         subprocess.run(
             ["gh", "pr", "create", "--base", "main", "--head", f"recheck-{stamp}"]
-            + ["--title", title + issue, "--body", "\n\n".join(body)],
+            + ["--title", title + issue, "--body-file", "-"],
             cwd=tree,
             check=True,
+            input="\n\n".join(body),
+            text=True,
         )
-    return result, left
+    return result
 
 
 def main():
@@ -313,18 +340,19 @@ def main():
     repo = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir", at=ROOT)).parent
     work = repo / "dist/recheck_box"
     shutil.rmtree(work, ignore_errors=True)
+    left = {}
     try:
-        result, left = recheck(repo, load(args.held), args.names, args.out.stem, work)
+        result = recheck(repo, load(args.held), args.names, args.out.stem, work, left)
     except Stopped as e:
-        result, left = {"wrong": str(e)}, {}
+        result = {"wrong": str(e)}
     except (OSError, ValueError, subprocess.SubprocessError):
         traceback.print_exc()  # the reason is posted on a public issue, so it only points here
-        result, left = {"wrong": "the recheck broke (its log says how)"}, {}
+        result = {"wrong": "the recheck broke (its log says how)"}
     finally:
         shutil.rmtree(work, ignore_errors=True)  # nobody's git or editor should open what's in it
     args.left.write_text(json.dumps(left), encoding="utf-8")
     args.out.write_text(json.dumps(result), encoding="utf-8")
-    print(result.get("result") or result.get("wrong") or "(no report)")
+    print(plain(result.get("result") or result.get("wrong") or "(no report)"))
     return 1 if result.get("wrong") else 0
 
 

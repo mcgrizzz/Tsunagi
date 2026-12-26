@@ -101,6 +101,12 @@ def github(repo, path=""):
         return None
 
 
+def whole(repo, short):
+    """The whole hash of a commit, or None. GitHub, like git, takes a tag of that name first."""
+    sha = (github(repo, f"/commits/{short}") or {}).get("sha") or ""
+    return sha if sha.startswith(short) else None
+
+
 def stars(repo):
     return (github(repo) or {}).get("stargazers_count")
 
@@ -170,16 +176,20 @@ def changes(checkout, read, only, sites, skip=()):
     run = dict(capture_output=True, text=True, timeout=600)
     where = ["--", only or "."]
     names = subprocess.run(
-        ["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", read, "HEAD"] + where,
+        ["git", "-C", str(checkout), "diff", "--name-only", "--no-renames", "-z", read, "HEAD"]
+        + where,
         check=True,
         **run,
-    ).stdout.split("\n")
+    ).stdout.split("\0")
     kept = [n for n in names if n and not skipped(n, skip)]
     pattern, pieces = named_pattern(), []
     for start in range(0, len(kept), 200):
         diff = subprocess.run(
             [
                 "git",
+                "--literal-pathspecs",
+                "-c",
+                "core.quotePath=false",
                 "-C",
                 str(checkout),
                 "diff",
@@ -266,6 +276,8 @@ def check(name, module, scratch, saved=None, at=None):
     checkout = Path(scratch) / name
     only = folder(saved["sites"])
     clone = ["git", "clone", "--quiet", "--depth", "1", "--filter=blob:none"]
+    # A link in a tool's code could point at a file here, which the local model would then read.
+    clone += ["-c", "core.symlinks=false"]
     run = dict(
         capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"}, timeout=600
     )
@@ -286,7 +298,7 @@ def check(name, module, scratch, saved=None, at=None):
     if cloned.returncode != 0:
         return {"error": (cloned.stderr.strip().splitlines() or ["git clone failed"])[-1]}
     if at:
-        sha = (github(module.CLIENT["repo"], f"/commits/{at}") or {}).get("sha")
+        sha = whole(module.CLIENT["repo"], at)
         if not sha:
             return {"error": f"GitHub doesn't know the commit {at}"}
         try:
@@ -299,7 +311,7 @@ def check(name, module, scratch, saved=None, at=None):
             return {"error": (e.stderr.strip().splitlines() or ["git failed"])[-1]}
     skip = module.CLIENT.get("skip", ())
     sites, _hints = scan(checkout, skip)
-    read = (github(module.CLIENT["repo"], f"/commits/{saved['commit']}") or {}).get("sha")
+    read = whole(module.CLIENT["repo"], saved["commit"])
     if not read:
         return {"error": f"GitHub doesn't know the commit read, {saved['commit']}"}
     try:

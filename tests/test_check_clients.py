@@ -135,6 +135,37 @@ def test_a_change_in_another_encoding_is_read(tmp_path):
     assert "+// 21\ufffdC" in found[0]["patch"]
 
 
+def test_a_tools_links_and_tags_dont_choose_what_is_read(monkeypatch, tmp_path):
+    repo, private = tmp_path / "repo", tmp_path / "private.js"
+    private.write_text('invoke("addNote"); // private')
+    repo.mkdir()
+
+    def git(*args):
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        command = ["git", *who, *args]
+        return subprocess.run(command, cwd=repo, check=True, capture_output=True, text=True).stdout
+
+    git("init", "-q")
+    git("config", "uploadpack.allowAnySHA1InWant", "true")
+    (repo / "名前.js").write_text('invoke("deckNames");\n')
+    git("add", ".")
+    git("commit", "-qm", "read")
+    read = git("rev-parse", "HEAD").strip()
+    (repo / "名前.js").write_text('invoke("deckNames", {all: true});\n')
+    (repo / "link.js").symlink_to(private)
+    git("add", ".")
+    git("commit", "-qm", "latest")
+    latest = git("rev-parse", "HEAD").strip()
+    module = SimpleNamespace(CLIENT={"repo": repo.as_uri(), "shared_repo": True})
+    saved = {"commit": read[:7], "sites": {}}
+    monkeypatch.setattr(cc, "github", lambda repo, path="": {"sha": read})
+    r = cc.check("made_up", module, tmp_path / "scratch", saved)
+    assert not (tmp_path / "scratch/made_up/link.js").is_symlink()
+    assert [p["file"] for p in r["pieces"]] == ["名前.js"]
+    monkeypatch.setattr(cc, "github", lambda repo, path="": {"sha": latest})
+    assert "error" in cc.check("made_up", module, tmp_path / "again", saved)
+
+
 def test_a_tool_can_leave_out_other_tools_code():
     skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
     assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)
@@ -335,7 +366,7 @@ def test_the_report_puts_what_needs_a_person_first():
     assert "- **jl**: couldn't check: the clone took over 10 minutes" in text
     assert (
         "[`a.js:12`](https://github.com/yomidevs/yomitan/blob/bbb/a.js#L12): **a new action** (`guiBrowse`). "
-        "It opens the Browser."
+        "`It opens the Browser.`"
     ) in text
     gone = {
         "file": "b.js",

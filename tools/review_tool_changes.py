@@ -79,7 +79,7 @@ from clients.support import clients  # noqa: E402
 
 from tools.check_clients import check, needs_reading  # noqa: E402
 from tools.scan_client import commit, scan  # noqa: E402
-from tools.tool_outcomes import pulls, same  # noqa: E402
+from tools.tool_outcomes import pulls, quoted, same  # noqa: E402
 
 STATE = Path.home() / ".cache/tsunagi/tool-checks.json"
 LOCK = Path.home() / ".cache/tsunagi/tool-checks.lock"
@@ -654,8 +654,12 @@ def report(results, model, committed, entry=None, unsorted=(), stopped=None, rec
             )
         for v in r["verdicts"]:
             if v["verdict"] != "no_effect":
-                acts = f" ({', '.join(f'`{a}`' for a in v['actions'])})" if v["actions"] else ""
-                lines.append(f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {v['why']}")
+                acts = (
+                    f" ({', '.join(quoted(a, 60) for a in v['actions'])})" if v["actions"] else ""
+                )
+                lines.append(
+                    f"  - {link(r, v)}: **{VERDICTS[v['verdict']]}**{acts}. {quoted(v['why'])}"
+                )
     if unsorted:
         lines += [
             f"- **Not sorted**: {', '.join(unsorted)}. {stopped}.",

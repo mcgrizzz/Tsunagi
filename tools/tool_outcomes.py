@@ -270,13 +270,24 @@ def post(issue, body):
     )
 
 
+def quoted(text, longest=500):
+    """A model's words as inline code: no link, image or mention of theirs works in a comment."""
+    words = " ".join(plain(str(text)).split())[:longest]
+    return "`" + words.replace("`", "'") + "`"
+
+
+def plain(text):
+    """Without the control characters that could drive a terminal."""
+    return "".join(c for c in text if c.isprintable() or c in "\n\t")
+
+
 def settle(held, run=None, status=0, left=None):
     wrong = ended(run, status) if run else "Claude never started"
-    reasons = load(left) if left and not wrong else {}
+    reasons = load(left) if left else {}
     for name in held.get("started", ()):
         last = tried(name, held["tools"][name])
         if reasons.get(name):
-            last["left"] = " ".join(str(reasons[name]).split())[:500]
+            last["left"] = quoted(reasons[name])
         else:
             last["why"] = wrong or "Claude gave neither a pull request nor a reason"
         note(name, **last)
