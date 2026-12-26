@@ -166,6 +166,51 @@ def test_a_tools_links_and_tags_dont_choose_what_is_read(monkeypatch, tmp_path):
     assert "error" in cc.check("made_up", module, tmp_path / "again", saved)
 
 
+@pytest.mark.parametrize("name", ["with space.js", "with\ttab.js", 'quo"te.js', "名前.js"])
+def test_a_change_is_near_its_call_site_whatever_the_file_is_called(tmp_path, name):
+    def git(*args):
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(["git", *who, *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    for word in ("one", "two"):
+        (tmp_path / name).write_text(f"const word = '{word}';\n")
+        git("add", ".")
+        git("commit", "-qm", word)
+    sites = {name: [(1, "addNote")]}
+    found = cc.changes(tmp_path, "HEAD~1", None, (sites, sites))
+    assert [(p["file"], p["near"]) for p in found] == [(name, ["addNote"])]
+
+
+def test_a_declared_file_outside_the_call_sites_folder_is_compared_too():
+    sites = {"addNote": [{"at": "src/anki/a.js:1"}, {"at": "src/anki/b.js:1"}]}
+    assert cc.scope(sites, ["src/anki/a.js"]) == "src/anki"
+    assert cc.scope(sites, ["src/anki/a.js", "src/settings.js"]) is None
+
+
+def test_another_function_with_an_actions_name_isnt_a_call_site(tmp_path):
+    for path in ("src/anki/a.js", "src/other.js"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / path).write_text("it.loadProfile(1);\n")
+    saved = {"loadProfile": [{"at": "src/anki/a.js:1"}]}
+    sites, _hints = cc.call_sites(tmp_path, saved)
+    assert [s["at"] for s in sites["loadProfile"]] == ["src/anki/a.js:1"]
+
+
+def test_a_search_that_would_never_end_is_stopped(monkeypatch, tmp_path):
+    (tmp_path / "a.js").write_text("a" * 60 + "!")
+    monkeypatch.setattr(rv, "SEARCH_SECONDS", 1)
+    search = {"name": "search", "arguments": json.dumps({"pattern": "(a+)+$"})}
+    assert "took too long" in rv.look(tmp_path, {"function": search})
+
+
+def test_a_files_name_is_only_ever_a_name():
+    r = {"repo": "https://github.com/a/b", "read": "aaa", "latest": "bbb"}
+    v = {"file": "x`](u) ![](v).js", "line": 1, "side": "latest"}
+    place = "https://github.com/a/b/blob/bbb/x%60%5D%28u%29%20%21%5B%5D%28v%29.js#L1"
+    assert rv.link(r, v) == f"[`x'](u) ![](v).js:1`]({place})"
+
+
 def test_a_tool_can_leave_out_other_tools_code():
     skip = rv.clients()["game_sentence_miner"].CLIENT["skip"]
     assert cc.skipped("GSM_Overlay/hachidori/anki-media.js", skip)

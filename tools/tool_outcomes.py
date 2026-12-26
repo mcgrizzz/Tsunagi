@@ -64,15 +64,10 @@ def same(a, b):
 def pin(source):
     """CLIENT["commit"] in a declaration's source, or None."""
     try:
-        tree = ast.parse(source)
-        for node in tree.body:
+        for node in ast.parse(source.encode()).body:
             if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", None) == "CLIENT":
-                return next(
-                    v.value
-                    for k, v in zip(node.value.keys, node.value.values, strict=True)
-                    if k.value == "commit"
-                )
-    except (SyntaxError, AttributeError, StopIteration):
+                return ast.literal_eval(node.value).get("commit")
+    except (SyntaxError, ValueError, AttributeError):
         pass
     return None
 
@@ -272,7 +267,7 @@ def post(issue, body):
 
 def quoted(text, longest=500):
     """A model's words as inline code: no link, image or mention of theirs works in a comment."""
-    words = " ".join(plain(str(text)).split())[:longest]
+    words = " ".join(plain(str(text)).split())[:longest] or "-"
     return "`" + words.replace("`", "'") + "`"
 
 
@@ -319,7 +314,9 @@ def tell(held, found, text):
         print(f"#{issue} already says this.")
         return
     # The models' words are in it: they can't notify anyone, or pass for the marker read back above.
-    quiet = text[:LONGEST].replace("<!--", "&lt;!--").replace("@", "@\u200b")
+    if len(text) > LONGEST:
+        text = text[:LONGEST].rpartition("\n")[0] + "\n(cut here)\n"  # half a quote quotes nothing
+    quiet = text.replace("<!--", "&lt;!--").replace("@", "@\u200b")
     post(issue, quiet + "\n" + marker(OUTCOMES, mark))
     print(f"Handed to the Tools verdict workflow for #{issue}.")
 

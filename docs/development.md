@@ -187,8 +187,8 @@ Qt checks with this environment active.
   one of its request keys (`deckName`, `duplicateScope`...), or building a
   request envelope, anywhere; and any code within 40 lines of a call site.
   Comment-only changes don't count. Not seen: actions named at run time, a
-  client library's upgrade, and, for a tool whose call sites share one
-  folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
+  client library's upgrade, and, for a tool whose call sites and declared files
+  share one folder, callers outside it. A change there opens the `weekly` issue "A tested tool's
   code changed"; changes elsewhere report nothing. Then, on your computer,
   `tools/tool_checks.sh` has a local model sort each changed piece
   (`tools/review_tool_changes.py`). `/recheck-tool` (a Claude Code skill)
@@ -267,16 +267,18 @@ Qt checks with this environment active.
   Claude, so nothing that read it is trusted:
 
   - Claude runs in a sandbox (`tools/jail.py`) with only file tools and its own
-    sign-in: no shell, no GitHub sign-in, no home folder, and no `CLAUDE.md`,
-    yours or a tool's. It gets each tool's code at both commits, as plain files.
+    sign-in: no shell, no GitHub sign-in, no home folder. A `CLAUDE.md`, yours
+    or a tool's, is never loaded as instructions. It gets each tool's code at both commits, as plain files.
   - The script takes back only those tools' `client.py` and catalog file, and
-    makes the generated ones itself.
-  - Those files are Python, so the project's check and the tested tools' tests
-    run them in the sandbox too, without a network. (The files could fake a pass,
-    so that only finds mistakes.) When one fails, Claude gets
+    makes the generated ones itself. A `client.py` that could do more than hold
+    data (import, open or call something) is refused.
+  - A catalog file can do anything Python can, so the project's check and the
+    tested tools' tests run in the sandbox too, without a network. It could fake
+    a pass, so they only find mistakes. When one fails, Claude gets
     the output, twice at most. Nothing is opened while one fails.
   - The script then pushes a `recheck-<time>` branch and opens the pull request.
-    Merging it runs those files on your computer, so read them as code.
+    When it changes a catalog file it says so: merging runs that on your computer,
+    so read it as code.
 
   A tool that needs a reference recorded, or an answer from Tsunagi that differs
   from AnkiConnect's, stays out of the pull request. The issue says why, and its

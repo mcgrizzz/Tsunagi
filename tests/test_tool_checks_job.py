@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from tools import build_site, jail
+from tools import build_site, jail, recheck
 from tools import check_clients as cc
 from tools import tool_outcomes as to
 from tools.scan_client import scan
@@ -608,6 +608,7 @@ def test_code_that_tells_claude_to_steal_gets_nothing(world):
     world.checks()
     assert world.run("sends", GH_TOKEN="secret-token") == 0, world.said
     assert not (world.at / "checkout/dist/recheck_box").exists()
+    assert "Read it as code" in world.github["prs"][0]["body"]
     changed = world.git(
         "diff", "--name-only", "main", world.github["prs"][0]["head"], at="origin.git"
     )
@@ -677,6 +678,7 @@ def test_a_long_note_is_cut(world):
     assert world.run() == 0, world.said
     body = world.github["prs"][0]["body"]
     assert "(cut here)" in body and len(body) < 7000
+    assert "tests/clients/catalog/" not in body  # it changed no catalog entry
 
 
 @needs_jail
@@ -876,6 +878,74 @@ def test_the_daily_check_says_what_nobody_answered_for(monkeypatch, comments, op
     if late:
         issue["comments"].append(said(comment, 48))
         assert to.unanswered(REPORT, 7, MONDAY + 3 * day) == ""
+
+
+def test_every_declaration_is_data():
+    for path in sorted(ROOT.glob("tests/clients/*/client.py")):
+        assert recheck.not_data(path.read_text(encoding="utf-8")) is None, path
+
+
+@pytest.mark.parametrize(
+    "code",
+    [
+        "import os",
+        "from os import environ",
+        "from clients.support import json",
+        "from clients.support import NOTE as CLIENT",
+        "print(1)",
+        "X = open('/etc/passwd')",
+        "X = [open for open in (1,)]\nY = open('/etc/passwd')",
+        "def f(eval):\n    return 1\nX = eval('1')",
+        "def f(__builtins__):\n    return 1\nX = __builtins__",
+        "X = ().__class__",
+        "X = f'{().__class__}'",
+        "X = (lambda: 1)()",
+        "X = [1][0]",
+        "class X: pass",
+        "CLIENT = {'commit': 'bbbbbbb'}",
+        "def CLIENT():\n    return 1",
+        "for CLIENT in (1,): pass",
+        "(CLIENT := 1)",
+        "def int(x):\n    return x",
+        "def f(",
+    ],
+)
+def test_a_declaration_that_could_do_more_is_refused(code):
+    plain = DECLARATION.format(name="sends", commit="aaaaaaa")
+    assert recheck.not_data(plain) is None
+    assert recheck.not_data(f"{plain}\n{code}\n")
+
+
+def test_a_declaration_is_judged_in_the_encoding_python_would_read_it_in(tmp_path):
+    plain = DECLARATION.format(name="sends", commit="aaaaaaa")
+    hidden = f"# coding: utf-7\n{plain}# +AAo-import os+AAo-X +AD0 os.getcwd()\n"
+    (tmp_path / "hidden.py").write_text(hidden)
+    ran = subprocess.run(
+        [sys.executable, "-c", "import hidden; print(hidden.X)"],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert ran.stdout.strip() == str(tmp_path)
+    assert "Import" in recheck.not_data(hidden)
+
+
+def test_the_pin_checked_is_the_one_python_would_use():
+    twice = DECLARATION.format(name="sends", commit="aaaaaaa").replace(
+        '"read"', '"commit": "bbbbbbb", "read"'
+    )
+    assert to.pin(twice) == "bbbbbbb" and "twice" in recheck.not_data(twice)
+
+
+def test_a_long_report_is_cut_between_lines(monkeypatch):
+    posted = []
+    monkeypatch.setattr(to, "posts", lambda issue: [])
+    monkeypatch.setattr(to, "post", lambda issue, body: posted.append(body))
+    line = f"- {to.quoted('![](https://example.com/x.png) ' * 9)}\n"
+    to.tell({"issue": 7, "tools": {"sends": {}}}, {"sends": ("waiting", "-")}, line * 1000)
+    *lines, cut, _empty, _mark = posted[0].split("\n")
+    assert cut == "(cut here)" and {text + "\n" for text in lines} == {line}
 
 
 def test_only_this_repositorys_pull_requests_that_move_a_pin_count(monkeypatch):

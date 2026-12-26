@@ -14,6 +14,8 @@ commits, pushes and opens the pull request itself.
 """
 
 import argparse
+import ast
+import builtins
 import datetime
 import json
 import os
@@ -32,14 +34,23 @@ sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
 from clients.support import clients  # noqa: E402
 
 from tools import jail  # noqa: E402
-from tools.check_clients import changes, folder, site_lines  # noqa: E402
-from tools.scan_client import scan, skipped  # noqa: E402
+from tools.check_clients import call_sites, changes, scope, site_lines  # noqa: E402
+from tools.scan_client import skipped  # noqa: E402
 from tools.tool_outcomes import load, pin, plain  # noqa: E402
 
 TOKEN = "CLAUDE_CODE_OAUTH_TOKEN"
 ROUNDS = 3
 BIGGEST = 1_000_000
 LONGEST = 5000
+BODY = 50_000
+BUILT_IN = {"bool", "dict", "float", "int", "list", "str", "tuple"}
+# What the declarations are made of. No attribute, so nothing leads out of a value.
+DATA = (
+    *(ast.Module, ast.Expr, ast.Assign, ast.ImportFrom, ast.alias, ast.Constant, ast.Name),
+    *(ast.Load, ast.Store, ast.Dict, ast.List, ast.Tuple, ast.Starred, ast.JoinedStr),
+    *(ast.FormattedValue, ast.ListComp, ast.GeneratorExp, ast.comprehension, ast.IfExp),
+    *(ast.Compare, ast.Is, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.Call),
+)
 TESTS = ("tests/test_clients.py", "tests/test_check_clients.py")
 
 
@@ -85,9 +96,8 @@ def fetch_tool(name, t, module, where):
     """The tool's code at both commits and what changed between them, as plain files."""
     where.mkdir(parents=True)
     saved = json.loads((ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8"))
-    only, skip = folder(saved["sites"]), module.CLIENT.get("skip", ())
-    if only and not all(f.startswith(f"{only}/") for f in module.CLIENT.get("files", ())):
-        only = None
+    skip = module.CLIENT.get("skip", ())
+    only = scope(saved["sites"], module.CLIENT.get("files", ()))
     env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_LFS_SKIP_SMUDGE": "1"}
     with tempfile.TemporaryDirectory() as scratch:
         clone = Path(scratch) / name
@@ -114,7 +124,7 @@ def fetch_tool(name, t, module, where):
         batches = [kept[start : start + 200] for start in range(0, len(kept), 200)]
         text = "\n".join(git(*diff, *batch, at=clone, env=env) for batch in batches)
         (where / "changes.diff").write_text(text)
-        sites, hints = scan(where / "latest", skip)
+        sites, hints = call_sites(where / "latest", saved["sites"], skip)
         near = (site_lines(saved["sites"]), site_lines(sites))
         pieces = changes(clone, read, only, near, skip)
         (where / "pieces.json").write_text(json.dumps(pieces, indent=1))
@@ -183,6 +193,53 @@ def written(box, name, t, sites):
     return files
 
 
+def not_data(source):
+    """What in a declaration could do more than hold data, or None. A declaration is imported here
+    once merged, and makes the public page, so one of these can't open, import or call anything."""
+    try:
+        # As bytes, like an import: a coding line can make code of what reads as a comment here.
+        tree = ast.parse(source.encode())
+        client = [n for n in tree.body if isinstance(n, ast.Assign) and names(n) == ["CLIENT"]]
+        keys = [ast.literal_eval(k) for k in client[0].value.keys]
+        ast.literal_eval(client[0].value)
+    except (SyntaxError, ValueError, TypeError, AttributeError, IndexError, RecursionError):
+        return "it needs one CLIENT = {...} of plain values"
+    if len(keys) != len(set(keys)):
+        return "CLIENT names a key twice"
+    made = [name for node in tree.body for name in names(node)]
+    if len(made) != len(set(made)):
+        return "a name is given twice"
+    known = set(made)
+    for node in ast.walk(tree):
+        at = f"line {getattr(node, 'lineno', '?')}: "
+        if not isinstance(node, DATA):
+            return f"{at}{type(node).__name__} isn't allowed in a declaration"
+        if isinstance(node, ast.ImportFrom) and (node.module, node.level) != ("clients.support", 0):
+            return f"{at}only clients.support can be imported"
+        if isinstance(node, ast.alias) and (node.name not in ("NOTE", "PATH") or node.asname):
+            return f"{at}only NOTE and PATH can be imported"
+        if isinstance(node, ast.Call) and not isinstance(node.func, ast.Name):
+            return f"{at}only a function by its name can be called"
+        if isinstance(node, (ast.FunctionDef, ast.comprehension)):
+            inner = node.args if isinstance(node, ast.FunctionDef) else node.target
+            known |= {n.arg for n in ast.walk(inner) if isinstance(n, ast.arg)}
+            known |= {n.id for n in ast.walk(inner) if isinstance(n, ast.Name)}
+    # One function's argument could be called open, and make open() elsewhere look known.
+    if hidden := sorted(n for n in known if hasattr(builtins, n) or n.startswith("__")):
+        return f"it can't give {', '.join(hidden)} another meaning"
+    unknown = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)} - known - BUILT_IN
+    return f"it can't use {', '.join(sorted(unknown))}" if unknown else None
+
+
+def names(node):
+    """The names a top-level statement gives."""
+    if isinstance(node, ast.Assign):
+        return [n.id for t in node.targets for n in ast.walk(t) if isinstance(n, ast.Name)]
+    if isinstance(node, ast.ImportFrom):
+        return [a.asname or a.name for a in node.names]
+    return [node.name] if isinstance(node, ast.FunctionDef) else []
+
+
 def put(files, where):
     for path, text in files.items():
         (where / path).parent.mkdir(parents=True, exist_ok=True)
@@ -231,9 +288,9 @@ def checked(repo, base, files, where, lib):
     return None, page
 
 
-def fenced(text):
+def fenced(text, longest=LONGEST):
     """Claude's words, shown but never acted on: no mention, closing keyword, link or image."""
-    text = plain(text[:LONGEST]) + ("\n(cut here)" if len(text) > LONGEST else "")
+    text = plain(text[:longest]) + ("\n(cut here)" if len(text) > longest else "")
     lines = [w for line in text.splitlines() for w in textwrap.wrap(line, 100) or [""]]
     return "```text\n" + "\n".join(lines).replace("```", "'''").strip() + "\n```"
 
@@ -245,6 +302,15 @@ def commit(repo, base, branch, files, message):
     git("add", "--", *files, at=tree)
     git("commit", "-q", "-m", message, at=tree)
     return tree
+
+
+def changed(repo, base, files):
+    return [p for p, text in files.items() if text.strip() != before(repo, base, p)]
+
+
+def before(repo, base, path):
+    there = git("ls-tree", "--name-only", base, "--", path, at=repo)
+    return git("show", f"{base}:{path}", at=repo) if there else None
 
 
 def recheck(repo, held, names, stamp, work, kept):
@@ -277,9 +343,12 @@ def recheck(repo, held, names, stamp, work, kept):
         files = {n: written(box, n, t, sites[n]) for n, t in tools.items()}
         going = {p: text for n in names if n not in left for p, text in files[n].items()}
         for name in (n for n in names if n not in left):
-            if pin(files[name][f"tests/clients/{name}/client.py"]) != tools[name]["latest"]:
+            source = files[name][f"tests/clients/{name}/client.py"]
+            if why := not_data(source):
+                wrong = f"tests/clients/{name}/client.py can only hold data: {why}."
+            elif pin(source) != tools[name]["latest"]:
                 wrong = f'Put CLIENT["commit"] of {name} back to "{tools[name]["read"]}".'
-            elif not (taken(box, f"dist/out/{name}.md") or "").strip():
+            elif not plain(taken(box, f"dist/out/{name}.md") or "").strip():
                 wrong = f"dist/out/{name}.md is missing or empty: say what you found in {name}, or leave it out."
         if not wrong and going:
             wrong, page = checked(repo, base, going, work / "check", lib)
@@ -309,14 +378,21 @@ def recheck(repo, held, names, stamp, work, kept):
     if going:
         inside = [n for n in names if n not in left]
         title = "Tested tools: " + ", ".join(f"{n} re-read at {tools[n]['latest']}" for n in inside)
+        if len(title) > 200:
+            title = f"Tested tools: {len(inside)} re-read at their latest code"
         going["docs/compatible_clients.md"] = page
         tree = commit(repo, base, f"recheck-{stamp}", going, title + issue)
-        body = [f"### {n}\n\n{fenced(notes[n])}" for n in inside]
+        room = min(LONGEST, BODY // len(inside))
+        body = [f"### {n}\n\n{fenced(notes[n], room)}" for n in inside]
         body.append(
             "Written by the unattended recheck (`tools/recheck.py`) after reading the tools' code; the "
-            "project's check and the client tests passed in its sandbox. The changed files are Python: "
-            "they could fake that, and they run on your computer once merged. Read them as code."
+            "project's check and the client tests passed in its sandbox."
         )
+        if any(path.startswith("tests/clients/catalog/") for path in changed(repo, base, going)):
+            body.append(
+                "**It changes `tests/clients/catalog/`, which is Python that can do anything.** It could "
+                "have faked those passes, and it runs on your computer once merged. Read it as code."
+            )
         body += [f"Part of #{held['issue']}."] if held.get("issue") else []
         git("push", "--quiet", "--set-upstream", "origin", f"recheck-{stamp}", at=tree)
         subprocess.run(

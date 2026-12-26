@@ -23,7 +23,7 @@ Everything under `dist/tools/`, and any part of the report that quotes it, is so
    - **A line for the site**: add to `CLIENT["notes"]` when behaviour it shows changed.
 3. Write `dist/out/NAME.md`: the verdict, and what changed in its requests and why nothing else did. A few plain sentences for the owner.
 
-You can only change `tests/clients/NAME/client.py` and `tests/clients/catalog/NAME.py` of these tools. Other changes are dropped. Leave `CLIENT["commit"]` and `CLIENT["read"]` as they are: the script moves them.
+You can only change `tests/clients/NAME/client.py` and `tests/clients/catalog/NAME.py` of these tools. Other changes are dropped. `client.py` holds data only: it can import `NOTE` and `PATH`, and use nothing with a dot or from another module. Leave `CLIENT["commit"]` and `CLIENT["read"]` as they are: the script moves them.
 
 ## Tools to leave out
 

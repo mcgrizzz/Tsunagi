@@ -59,11 +59,13 @@ the commit read, the tool's code or the way of judging (judged_by) changes.
 
 import argparse
 import ast
+import contextlib
 import datetime
 import hashlib
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -71,6 +73,7 @@ import time
 import urllib.request
 from http.client import HTTPException
 from pathlib import Path
+from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tests")]
@@ -94,6 +97,7 @@ ENOUGH = (
 )
 LOOKUPS = 50
 LOOKUP_CHARS = 20000
+SEARCH_SECONDS = 20
 TOOLS = [
     {
         "type": "function",
@@ -267,6 +271,21 @@ def ask(messages, tools=None):
     }
 
 
+@contextlib.contextmanager
+def at_most(seconds):
+    """Some patterns take years on the right line, which a tool's code could have."""
+
+    def stop(_signal, _frame):
+        raise ValueError("that search took too long; try a plainer pattern")
+
+    signal.signal(signal.SIGALRM, stop)
+    signal.alarm(seconds)
+    try:
+        yield
+    finally:
+        signal.alarm(0)
+
+
 def look(checkout, call):
     """The answer to one of the model's read or search calls, from the
     checkout's files read as text, cut to LOOKUP_CHARS."""
@@ -301,17 +320,18 @@ def look(checkout, call):
                     if f.is_file() and not {".git", "node_modules"} & set(f.parts)
                 )
             )
-            for f in files:
-                if f.stat().st_size > 1_000_000 or len(found) >= 50:
-                    continue
-                text = f.read_text(encoding="utf-8", errors="replace")
-                if "\0" in text[:1024]:
-                    continue  # not text
-                found += [
-                    f"{f.relative_to(root)}:{i}: {line.strip()[:200]}"
-                    for i, line in enumerate(text.splitlines(), 1)
-                    if pattern.search(line)
-                ]
+            with at_most(SEARCH_SECONDS):
+                for f in files:
+                    if f.stat().st_size > 1_000_000 or len(found) >= 50:
+                        continue
+                    text = f.read_text(encoding="utf-8", errors="replace")
+                    if "\0" in text[:1024]:
+                        continue  # not text
+                    found += [
+                        f"{f.relative_to(root)}:{i}: {line.strip()[:200]}"
+                        for i, line in enumerate(text.splitlines(), 1)
+                        if pattern.search(line)
+                    ]
             text = "\n".join(found[:50]) or "No matches."
         else:
             return "Only read and search are here."
@@ -612,9 +632,10 @@ def bump(name, module, checkout, latest):
 
 def link(r, v):
     if "line" not in v:
-        return f"`{v['file']}`"
+        return quoted(v["file"])
     commit = r["read"] if v["side"] == "read" else r["latest"]
-    return f"[`{v['file']}:{v['line']}`]({r['repo']}/blob/{commit}/{v['file']}#L{v['line']})"
+    place = quoted(f"{v['file']}:{v['line']}")
+    return f"[{place}]({r['repo']}/blob/{commit}/{quote(v['file'])}#L{v['line']})"
 
 
 def report(results, model, committed, entry=None, unsorted=(), stopped=None, rechecks=None):
