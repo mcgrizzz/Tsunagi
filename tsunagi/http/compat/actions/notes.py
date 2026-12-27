@@ -1,5 +1,5 @@
 """
-AnkiConnect's rules (git.sr.ht/~foosoft/anki-connect):
+AnkiConnect's rules (github.com/FooSoft/anki-connect):
 - createNote assigns fields CASE-INSENSITIVELY, unknown names dropped.
 - Media is attached BEFORE the duplicate check, so markup in the first field
   changes the dedup outcome.
