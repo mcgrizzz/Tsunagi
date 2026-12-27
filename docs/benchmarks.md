@@ -56,7 +56,8 @@ request and are not in it.
 - **AnkiConnect took about four minutes for anki-mcp-server's review
   history of all decks** (249 s), where both Tsunagi APIs took about 1 s, and
   41 s for Jiten's import of one deck's review history, where they took about
-  1 s or less.
+  1 s or less. These results predate AnkiConnect 26.12.25.0 (2026-12-25), which
+  [changed how it reads them](#review-history-before-ankiconnect-2612250).
 - **All three APIs gave the same answers** in every run of every workload,
   the first one included.
 - **Under load, both Tsunagi APIs answered every request.** AnkiConnect began
@@ -140,7 +141,7 @@ own, so the settings workload (`client_settings`) now counts for both.
   histories that was 220 to 410 ms for every API.
 - **AnkiConnect's review history of all decks** asks for every card's reviews
   in one `getReviewsOfCards` request. Before its October 2026 rewrite that took
-  1.2 s; now it takes 249 s for the same answer. Why hasn't been looked into.
+  1.2 s; in the version measured here it takes 249 s for the same answer.
   Jiten's import is slow for the same reason: of its 41 s, `cardsInfo` took
   0.46 s and `getReviewsOfCards`, for that one deck's cards, the rest.
 - **Review statistics (Tabbi):** the Tsunagi API counts today's reviews with
@@ -188,6 +189,15 @@ after each trial, outside the timed part. The run refuses to start if any
 already exist, and checks at the end that the note count is unchanged. Anki
 moves deleted media to its media trash; **Tools → Check Media → Empty Trash**
 clears it.
+
+### Review history before AnkiConnect 26.12.25.0
+
+The AnkiConnect measured here collected `getReviewsOfCards` and `cardReviews`
+answers 100 reviews at a time and checked every card ID again for each hundred.
+[AnkiConnect 26.12.25.0](https://github.com/FooSoft/anki-connect/releases/tag/26.12.25.0)
+(2026-12-25) reads them all at once. That version hasn't been measured here, so
+the AnkiConnect times for the goals that read review history (both
+anki-mcp-server ones, Tabbi and Jiten) don't describe it.
 
 ### Since the last run
 

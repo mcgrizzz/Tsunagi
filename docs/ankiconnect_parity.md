@@ -62,17 +62,31 @@ before the rewrite:
 | Request | AnkiConnect now | Tsunagi | Through Tsunagi's API |
 | --- | --- | --- | --- |
 | `notesInfo` with the note id `-1`, which Yomitan's duplicate check sent | Error: "Expected a positive signed 64-bit decimal ID." | `[{}]`, as for any note that doesn't exist | |
-| `setSpecificValueOfCard` on `due` or another scheduling column, as scripts that reorder new cards do | Error: "Use native scheduling commands for protected state." | Writes the value; the columns that needed `warning_check` still do | `POST /v1/cards:reposition` and `POST /v1/cards:set-due-date`, through Anki's own scheduler, with undo |
+| `setSpecificValueOfCard` on `due` of a card that isn't new, or on another scheduling column | Error: "Raw due writes only set new card positions outside filtered decks; use setDueDate.", or "Use native scheduling commands for protected state." It refused `due` of new cards too, which scripts that reorder them write, until 26.11.28.0 | Writes the value; the columns that needed `warning_check` still do | `POST /v1/cards:reposition` and `POST /v1/cards:set-due-date`, through Anki's own scheduler, with undo |
 | `updateNoteModel` to a note type with more cards, the new fields leaving one empty | Makes that card anyway, from the fields before the change: its front is blank | Writes the new fields first, so only cards with something on their front are made | |
-| `modelFieldNames` with an empty `modelName` | Error naming a parameter of AnkiConnect's new API | Error: "model was not found: " | |
+
+"AnkiConnect now" is release 26.12.25.0 (2026-12-25).
+
+## What newer AnkiConnect answers differently
+
+AnkiConnect changed these answers after the version Tsunagi is compared with
+([below](#how-this-list-is-checked)). Tsunagi hasn't followed them:
+
+| Request | AnkiConnect 26.12.25.0 | Tsunagi |
+| --- | --- | --- |
+| `areDue` for a suspended or buried new card | `false` | `true` |
+| A note field whose value is a number or a boolean | Saves it as text | Error: "bad argument type for built-in operation" |
+| Base64 media `data` without its trailing `=` | Stores the file | Error: "Incorrect padding" |
+| `replaceTags` and `replaceTagsInAllNotes` with a space in `tag_to_replace` | Replaces it on notes that have each of the tags | Changes nothing |
+| `addNote` whose field names match none of the note type's | "cannot create note because it is empty", then the unknown names | "cannot create note because it is empty" |
+| `addNote` without `modelName` or `deckName` | "Model name is required", "Deck name is required" | "'modelName'", "'deckName'" |
 
 ## How this list is checked
 
-- **Source:** AnkiConnect's *sourcehut* repository
-  (`git.sr.ht/~foosoft/anki-connect`) at commit `1f872f9` (2026-11-25). The
-  `FooSoft/anki-connect` mirror on GitHub is stale (2023) and disagrees with
-  it. Counts come from the `@util.api()` decorators in `plugin/__init__.py`,
-  not the README.
+- **Source:** AnkiConnect's repository, `FooSoft/anki-connect` on GitHub, at
+  commit `1f872f9` (2026-11-25). It moved there from SourceHut on 2026-12-06,
+  and the SourceHut copy no longer changes. Counts come from the
+  `@util.api()` decorators in `plugin/__init__.py`, not the README.
 - `GET /actions` returns the live list, and `tests/test_parity_doc.py` fails CI
   if an action is registered but not listed here, or listed but not
   registered.

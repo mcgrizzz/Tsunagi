@@ -247,7 +247,7 @@
     const notes = [
       run.conditions && `<p><b>Conditions:</b> ${esc(run.conditions)}</p>`,
       ...Object.entries(run.reused || {}).map(([label, when]) =>
-        `<p><b>${esc(label)} measured ${fmt.date(when)}:</b> its version, Anki, conditions, collection and benchmark haven't changed since.</p>`),
+        `<p><b>${esc(label)} measured ${fmt.date(when)}:</b> its version, Anki, conditions, collection and benchmark hadn't changed by this run.</p>`),
     ].filter(Boolean).join("");
     $("run").innerHTML = `<ul class="run-env">${env}</ul>` +
       (col ? `<ul class="run-col" aria-label="Collection size">${col}</ul>` : "") +
@@ -259,6 +259,7 @@
       ["The bar", `The middle of ${runsN} timed runs per API. One more run before them warms up and isn't counted.${fewer.length ? ` Fewer runs where one took minutes: ${fewer.join(" ")}` : ""}`],
       ["Same requests", "AnkiConnect and the shim get exactly what the tool sends. The Tsunagi API gets the same result the way an app would ask."],
       ["Same answers", "Each run's result is fingerprinted and compared across the three, so a faster answer isn't a different one."],
+      ["Review history", 'AnkiConnect 26.12.25.0 (25 December 2026) <a href="https://github.com/FooSoft/anki-connect/releases/tag/26.12.25.0">changed how it reads review history</a>. Its times for those workloads in runs before then don\'t describe it.'],
       ["Connections", run.limits.map(esc).join(" ")],
       ["No answer", "A request with no answer in time shows that instead of a time, and its workload is left out of the speed-ups."],
       ...(slower.length ? [["Slower", `The Tsunagi API is slower than AnkiConnect on ${slower.join(" and ")}. What's known about why is in <a href="https://github.com/mcgrizzz/Tsunagi/blob/main/docs/benchmarks.md">docs/benchmarks.md</a>.`]] : []),

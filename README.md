@@ -217,7 +217,7 @@ private note content first.
 ## Licence
 
 MIT ([LICENSE](LICENSE)). The AnkiConnect Shim reproduces
-[AnkiConnect](https://git.sr.ht/~foosoft/anki-connect)'s API, by Alex Yatskov
+[AnkiConnect](https://github.com/FooSoft/anki-connect)'s API, by Alex Yatskov
 (GPL-3.0): its actions, parameters and error messages, so tools built for it
 keep working. The libraries Tsunagi bundles keep their own licences, shipped
 beside them in `lib/shared/`. [Kiso](https://github.com/mcgrizzz/Kiso),
