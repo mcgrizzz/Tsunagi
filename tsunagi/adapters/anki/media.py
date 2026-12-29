@@ -5,6 +5,8 @@ OpChanges).
 
 import fnmatch
 import os
+import unicodedata
+import uuid
 from typing import List, Optional, Tuple
 
 from anki.collection import Collection
@@ -79,26 +81,64 @@ def store_media_bytes(col: Collection, filename: str, data: bytes) -> Tuple[str,
     return write_media(col, filename, data)
 
 
-@as_query_op
-def store_media_as_named(col: Collection, filename: str, data: bytes, delete_existing: bool) -> str:
+def _name_to_replace(col: Collection, name: str) -> Optional[str]:
+    """The name itself, or its lowercase form, which is how Anki stores a new name."""
+    if os.path.basename(name) != name:
+        return None
+    root = col.media.dir()
+    lower = name.lower()
+    files = [
+        n
+        for n in (name, lower)
+        if os.path.lexists(os.path.join(root, n)) and os.path.isfile(_contained_path(col, n))
+    ]
+    if not files:
+        return None
+    # The listing gives each name in its real case, and has no "a.png " when Windows opens a.png.
+    # macOS can list a decomposed name.
+    stored = {unicodedata.normalize("NFC", n) for n in os.listdir(root)}
+    if name in files and name in stored:
+        return name
+    return lower if lower in files and lower in {n.lower() for n in stored} else None
+
+
+def _replace_media(col: Collection, name: str, data: bytes) -> None:
+    """After a failed write, the old file is still in place or in Anki's trash."""
+    written = f"{col.media.dir()}.{uuid.uuid4().hex}.tmp"
+    try:
+        with open(written, "xb") as fh:
+            fh.write(data)
+        col.media.trash_files([name])
+        os.replace(written, os.path.join(col.media.dir(), name))
+    finally:
+        if os.path.exists(written):
+            os.remove(written)
+    # trash_files recorded a deletion to sync. Anki finds this content already stored under the
+    # name, and records that instead.
+    col.media.write_data(name, data)
+
+
+def write_media_as_sent(
+    col: Collection, filename: str, data: bytes, *, delete_existing: bool
+) -> str:
     """
-    AnkiConnect's storeMediaFile, which stores through Anki's legacy
-    writeData: the name's last path part (os.path.basename), then write_data
-    strips what it can't store (':' ...), instead of the name being refused.
-    delete_existing removes a file of that name first, only for a name that
-    is already a plain filename: trash_files joins the name onto the media
-    folder as given, and the folder is flat, so another name has nothing
-    there to delete.
+    AnkiConnect's storeMediaFile: Anki names a new file from the name's last path part, dropping
+    what it can't store. delete_existing replaces a stored file and keeps its name, so notes that
+    use it still find it. A name with folders replaces nothing: the media folder is flat.
     """
     if delete_existing:
-        try:
-            name = sanitize_media_filename(filename)
-        except ValidationError:
-            pass
-        else:
-            if os.path.isfile(_contained_path(col, name)):
-                col.media.trash_files([name])
+        existing = _name_to_replace(col, unicodedata.normalize("NFC", filename))
+        if existing is not None:
+            _replace_media(col, existing, data)
+            return existing
     return col.media.write_data(os.path.basename(filename), data)
+
+
+@as_query_op
+def store_media_as_sent(
+    col: Collection, filename: str, data: bytes, *, delete_existing: bool
+) -> str:
+    return write_media_as_sent(col, filename, data, delete_existing=delete_existing)
 
 
 @as_query_op

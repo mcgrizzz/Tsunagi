@@ -289,7 +289,7 @@ that operation. Requests containing media are checked one note at a time.
 | `getMediaDirPath` | implemented |  |
 | `getMediaFilesNames` | implemented |  |
 | `retrieveMediaFile` | implemented |  |
-| `storeMediaFile` | implemented | Deviation: `path` (a file on this computer) from a website, browser extension or other device needs the `local_files` permission, which only the Everything role has by default. Programs on this computer don't need it. A name with folders is stored under its last part, without characters Anki can't store (`sub/x.png` is stored as `x.png`), as in AnkiConnect; the Tsunagi API refuses such names. |
+| `storeMediaFile` | implemented | Deviation: `path` (a file on this computer) from a website, browser extension or other device needs the `local_files` permission, which only the Everything role has by default. Programs on this computer don't need it. A name with folders is stored under its last part, without characters Anki can't store (`sub/x.png` is stored as `x.png`), as in AnkiConnect; the Tsunagi API refuses such names. Deviation: with `deleteExisting` on, a file stored under exactly the sent name is replaced and keeps its name, capitals included, so notes that use it show the new content. AnkiConnect 26.12.28.0 replaces the file under Anki's lowercase form of the name and leaves the one with capitals, so on a file system that tells capitals apart those notes keep the old content. Without a file of exactly that name, both replace the lowercase one. |
 
 ### Miscellaneous Actions
 
