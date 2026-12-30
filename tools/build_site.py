@@ -14,6 +14,7 @@ checked against the API description.
 """
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -27,6 +28,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT)]
 import site_static  # noqa: E402
 
 from tools.check_clients import needs_reading  # noqa: E402
+from tools.compatible_clients import CLOSED  # noqa: E402
 from tools.tool_outcomes import same  # noqa: E402
 
 SITE = ROOT / "website"
@@ -187,7 +189,8 @@ def tools(groups):
                 "repo": c["repo"],
                 "commit": c["commit"],
                 "read": c["read"],
-                "note": c.get("note", ""),
+                "note": " ".join(filter(None, [c.get("note"), CLOSED if c.get("closed") else ""])),
+                "works": works(c),
                 "by": c.get("by"),
                 # Its own Tsunagi integration's files, when it has one.
                 "tsunagi": c.get("tsunagi"),
@@ -221,6 +224,13 @@ def tools(groups):
     return out
 
 
+def works(c):
+    if not c.get("closed"):
+        return "Works"
+    day = datetime.date.fromisoformat(c["closed"])
+    return f"Works in its last open-source code ({day.day} {day:%b %Y})"
+
+
 def compared(c, check, folder):
     """How one tool's latest code compares with the commit reviewed (tools/check_clients.py), and
     `says`, the site's words for it. Only the commit in the declaration was reviewed. A newer one is
@@ -228,6 +238,8 @@ def compared(c, check, folder):
     failed, wasn't made, or was about an earlier review never shows as clear."""
     r = check["tools"].get(folder)
     reviewed = f"reviewed at {c['commit'][:7]}"
+    if c.get("closed"):
+        return {"state": "closed", "date": None, "says": reviewed}
     if r is None or r["read"] != c["commit"] or "error" in r:
         date = check["checked"] if r and "error" in r else None
         return {"state": "unknown", "date": date, "says": f"{reviewed}, latest code not checked"}

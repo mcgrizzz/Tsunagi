@@ -200,6 +200,7 @@ Qt checks with this environment active.
   | The model finds no effect | Its pin moves in one pull request a week, for you to merge | reviewed at A, newer code awaiting review |
   | What it sends or reads changed, or a file or reference is missing | Its own pull request (below) | reviewed at A, newer code awaiting review |
   | It couldn't be checked | The next run tries again | reviewed at A, latest code not checked |
+  | It isn't public any more: `CLIENT["closed"]`, the day its public code last changed | Not compared again | works in its last open-source code, with that day |
 
   Only the commit in a declaration was reviewed. The scan has the blind spots
   above, so a commit it cleared is never called reviewed or tested. It always

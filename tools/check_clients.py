@@ -292,6 +292,15 @@ def site_lines(sites):
 
 
 def check(name, module, scratch, saved=None, at=None):
+    if module.CLIENT.get("closed"):
+        return {
+            "latest": module.CLIENT["commit"],
+            "changed": [],
+            "marked": [],
+            "pieces": [],
+            "files_gone": [],
+            "stars": stars(module.CLIENT["repo"]),
+        }
     saved = saved or json.loads(
         (ROOT / "tests/clients" / name / "sites.json").read_text(encoding="utf-8")
     )

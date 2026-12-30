@@ -8,6 +8,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from tools import build_site
 from tools import check_clients as cc
 from tools import eval_tool_checks as ev
 from tools import review_tool_changes as rv
@@ -324,6 +325,22 @@ def test_a_files_name_is_only_ever_a_name():
     v = {"file": "x`](u) ![](v).js", "line": 1, "side": "latest"}
     place = "https://github.com/a/b/blob/bbb/x%60%5D%28u%29%20%21%5B%5D%28v%29.js#L1"
     assert rv.link(r, v) == f"[`x'](u) ![](v).js:1`]({place})"
+
+
+def test_a_tool_gone_closed_source_isnt_compared_and_says_what_was_checked(monkeypatch, tmp_path):
+    module = SimpleNamespace(
+        CLIENT={"repo": "https://github.com/a/b", "commit": "a1", "closed": "2026-04-20"}
+    )
+    monkeypatch.setattr(cc, "stars", lambda repo: 5)
+    monkeypatch.setattr(cc.subprocess, "run", lambda *a, **k: pytest.fail("it was cloned"))
+    r = {"read": "a1", **cc.check("gone", module, tmp_path)}
+    assert not cc.needs_reading(r) and r["stars"] == 5
+    said = build_site.compared(
+        module.CLIENT, {"checked": "2026-12-30", "tools": {"gone": r}}, "gone"
+    )
+    assert said == {"state": "closed", "date": None, "says": "reviewed at a1"}
+    assert build_site.works(module.CLIENT) == "Works in its last open-source code (20 Apr 2026)"
+    assert build_site.works({}) == "Works"
 
 
 def test_a_tool_can_leave_out_other_tools_code():
