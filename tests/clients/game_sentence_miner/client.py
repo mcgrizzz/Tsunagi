@@ -13,8 +13,8 @@ CLIENT = {
     # the note's editor; setup can import a deck file.
     "untested": ["guiBrowse", "guiEditNote", "guiImportFile", "guiSelectedNotes"],
     "repo": "https://github.com/bpwhelan/GameSentenceMiner",
-    "commit": "b16b912",
-    "read": "2026-12-22",
+    "commit": "c8e299f",
+    "read": "2026-12-30",
     "files": [
         "src-tauri/src/anki_cards.rs",
         "src-tauri/src/anki_connect.rs",

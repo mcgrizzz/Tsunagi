@@ -1,10 +1,10 @@
 {
- "commit": "4de29a7f",
+ "commit": "f67d52c",
  "hints": {
   "multi": [],
   "port_8765": [
-   "Easydict/Configuration/Defaults/Defaults+Keys.swift:163",
-   "Easydict/View/Settings/Sheets/Anki/AnkiSettings.swift:112",
+   "Easydict/Configuration/Defaults/Defaults+Keys.swift:164",
+   "Easydict/View/Settings/Sheets/Anki/AnkiSettings.swift:79",
    "EasydictTests/Resources/OCRMergeCases.json:547"
   ],
   "version": [
@@ -18,7 +18,11 @@
     "hash": "b0485b738f124446"
    },
    {
-    "at": "Easydict/View/Query/Results/ResultRowState.swift:161",
+    "at": "Easydict/Feature/LocalAPI/LocalAPIService+CLIExtensions.swift:452",
+    "hash": "da14e2989426f08e"
+   },
+   {
+    "at": "Easydict/View/Query/Results/ResultRowState.swift:162",
     "hash": "34608a750b0f6706"
    }
   ],
