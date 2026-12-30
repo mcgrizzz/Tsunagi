@@ -63,6 +63,7 @@ jobs:
           fi
 
       - name: Open or update the issue
+        id: issue
         if: steps.check.outputs.drift == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -86,17 +87,17 @@ jobs:
           num=$(gh issue list --label weekly --state open --json number,title \
             --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
           if [ -z "$num" ]; then gh issue create --label weekly --title "$title" --body "$body"; exit 0; fi
+          echo "num=$num" >> "$GITHUB_OUTPUT"
           last=$(gh issue view "$num" --json body,comments \
             --jq '[.body] + [.comments[].body] | map(select(contains("tools-report"))) | last')
           case "$last" in *"$mark"*) echo "Same report as the last one: nothing posted." ;; *) gh issue comment "$num" --body "$body" ;; esac
 
       - name: Say which reported tools nobody answered for
-        if: steps.check.outputs.drift == 'true'
+        if: steps.issue.outputs.num
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          num: ${{ steps.issue.outputs.num }}
         run: |
-          num=$(gh issue list --label weekly --state open --json number,title \
-            --jq '.[] | select(.title == "A tested tool'"'"'s code changed") | .number' | head -n 1)
           python3 tools/tool_outcomes.py unanswered "$RUNNER_TEMP/tools.txt" "$num" > "$RUNNER_TEMP/unanswered.md"
           if [ -s "$RUNNER_TEMP/unanswered.md" ]; then gh issue comment "$num" --body-file "$RUNNER_TEMP/unanswered.md"; fi
