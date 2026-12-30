@@ -279,7 +279,7 @@ def tools(d):
                 (
                     "Tools that work",
                     f"{len(rows_)} of {len(rows_)}",
-                    "with every request in the code reviewed",
+                    "with every request they send",
                 ),
                 ("Requests checked", sum(requests.values()), "on every change to Tsunagi"),
                 (

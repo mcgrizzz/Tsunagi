@@ -146,7 +146,7 @@
   const known = new Set(all.map(a => a.name));
   const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)).filter(n => known.has(n)));
   $("stats").innerHTML = [
-    ["Tools that work", `${tools.length} of ${tools.length}`, "with every request in the code reviewed", true],
+    ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
     ["Requests checked", fmt.int(tools.reduce((n, t) => n + requests(t), 0)), "on every change to Tsunagi"],
     ["Different actions they send", sent.size, `of AnkiConnect's ${all.length}; <a href="parity.html">Tsunagi answers all ${all.length}</a>`],
     ["Automated check of newer code", compared ? fmt.date(compared) : "not yet",
