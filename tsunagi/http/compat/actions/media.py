@@ -12,7 +12,7 @@ from ....adapters.anki.media import (
     match_media_name,
     media_dir_path,
     resolve_media_path,
-    store_media_as_named,
+    store_media_as_sent,
 )
 from ....shared.compat_errors import MEDIA_NO_SOURCE
 from ....shared.compat_options import on_or_off
@@ -68,7 +68,7 @@ def ac_storeMediaFile(p: StoreMediaFileParams) -> Optional[str]:
 
         if replace and not isinstance(p.filename, str):
             raise TypeError("bad argument type for built-in operation")
-        return store_media_as_named(os.fspath(p.filename), data, replace)
+        return store_media_as_sent(os.fspath(p.filename), data, delete_existing=replace)
     except TypeError as exc:
         raise ValueError(str(exc)) from exc
 

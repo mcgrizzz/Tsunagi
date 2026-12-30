@@ -1,9 +1,12 @@
 import base64
+import contextlib
 import os
+import unicodedata
 
 import pytest
 
 from tsunagi.shared.compat_errors import (
+    ACTION_FAILED,
     DECK_NOT_FOUND,
     MODEL_NOT_FOUND,
     NOTE_DUPLICATE,
@@ -459,6 +462,33 @@ class TestNoteMedia:
         assert resp["error"] is None
 
 
+def put_media(col, name, content):
+    with open(os.path.join(col.media.dir(), name), "wb") as fh:
+        fh.write(content)
+
+
+def media_files(col):
+    found = {}
+    for name in os.listdir(col.media.dir()):
+        with open(os.path.join(col.media.dir(), name), "rb") as fh:
+            found[name] = fh.read()
+    return found
+
+
+def send_replacing(client, name, content, in_note=False):
+    """The stored name, or the error."""
+    media = {"filename": name, "data": base64.b64encode(content).decode()}
+    if not in_note:
+        answer = rpc(client, "storeMediaFile", media)
+        return answer["error"] or answer["result"]
+    picture = {**media, "fields": ["Back"], "deleteExisting": True}
+    note = {**note_spec(front=content.decode(), back=""), "picture": picture}
+    nid = rpc(client, "addNote", {"note": note})["result"]
+    (info,) = rpc(client, "notesInfo", {"notes": [nid]})["result"]
+    back = info["fields"]["Back"]["value"]
+    return back[len('<img src="') : -len('">')] if back.startswith("<img") else back
+
+
 class TestMediaActions:
     def test_store_and_retrieve_round_trip(self, client):
         assert (
@@ -539,6 +569,144 @@ class TestMediaActions:
             "error": None,
         }
         assert col.media.have(stored)
+
+    @pytest.mark.parametrize("in_note", [False, True])
+    def test_resent_media_replaces_the_file_notes_use(self, client, col, in_note):
+        name = "Pasted image 1.png"
+        put_media(col, name, b"old")
+        user = rpc(client, "addNote", {"note": note_spec(back=f'<img src="{name}">')})["result"]
+        for content in (b"new", b"newer"):
+            assert send_replacing(client, name, content, in_note) == name
+            assert media_files(col) == {name: content}
+        assert name in col.get_note(user)["Back"]
+        report = col.media.check()
+        assert not report.missing and not report.unused and "Renamed" not in report.report
+
+    @pytest.mark.parametrize("in_note", [False, True])
+    def test_resent_new_mixed_case_name_leaves_one_file(self, client, col, in_note):
+        for content in (b"first", b"second"):
+            assert send_replacing(client, "Mixed Case.PNG", content, in_note) == "mixed case.png"
+        assert media_files(col) == {"mixed case.png": b"second"}
+
+    @pytest.mark.parametrize("in_note", [False, True])
+    def test_a_name_with_dots_is_replaced(self, client, col, in_note):
+        for content in (b"first", b"second"):
+            assert send_replacing(client, "Wait... what.mp3", content, in_note) == (
+                "wait... what.mp3"
+            )
+        assert media_files(col) == {"wait... what.mp3": b"second"}
+
+    def test_only_the_file_with_the_exact_name_is_replaced(self, client, col):
+        put_media(col, "Shot.png", b"mixed")
+        put_media(col, "shot.png", b"lower")
+        if len(media_files(col)) < 2:
+            pytest.skip("this file system ignores case")
+        assert send_replacing(client, "Shot.png", b"new") == "Shot.png"
+        assert media_files(col) == {"Shot.png": b"new", "shot.png": b"lower"}
+        assert send_replacing(client, "SHOT.png", b"newer") == "shot.png"
+        assert media_files(col) == {"Shot.png": b"new", "shot.png": b"newer"}
+
+    @pytest.mark.parametrize(
+        "stored,sent,replaced",
+        [
+            ("mixed.png", "Mixed.png", "mixed.png"),
+            ("Mixed.png", "Mixed.png", "Mixed.png"),
+            ("Mixed.png", "mixed.png", "mixed.png"),
+            ("E\u0301.png", "\u00c9.png", "\u00c9.png"),
+            ("e\u0301.png", "\u00c9.png", "\u00e9.png"),
+        ],
+    )
+    def test_the_name_replaced_where_the_file_system_ignores_case(
+        self, col, monkeypatch, stored, sent, replaced
+    ):
+        from tsunagi.adapters.anki import media
+
+        def found(path):
+            return unicodedata.normalize("NFC", os.path.basename(path)).lower() == replaced.lower()
+
+        put_media(col, stored, b"old")
+        monkeypatch.setattr(media.os.path, "isfile", found)
+        monkeypatch.setattr(media.os.path, "lexists", found)
+        assert media._name_to_replace(col, sent) == replaced
+
+    def test_a_folder_is_never_replaced(self, client, col):
+        os.mkdir(os.path.join(col.media.dir(), "A.png"))
+        put_media(col, "a.png", b"old")
+        assert send_replacing(client, "A.png", b"new") == "a.png"
+        assert os.path.isdir(os.path.join(col.media.dir(), "A.png"))
+        with open(os.path.join(col.media.dir(), "a.png"), "rb") as fh:
+            assert fh.read() == b"new"
+
+    def test_a_replaced_file_syncs_as_its_new_content(self, client, col):
+        import hashlib
+        import sqlite3
+
+        col.media.write_data("shot.png", b"old")
+        assert send_replacing(client, "shot.png", b"new") == "shot.png"
+        with contextlib.closing(
+            sqlite3.connect(os.path.join(os.path.dirname(col.media.dir()), "collection.media.db2"))
+        ) as db:
+            rows = db.execute("select fname, csum, dirty from media").fetchall()
+        assert rows == [("shot.png", hashlib.sha1(b"new").hexdigest(), 1)]
+
+    def test_the_replaced_file_is_in_ankis_trash(self, client, col):
+        put_media(col, "Shot.png", b"old")
+        send_replacing(client, "Shot.png", b"new")
+        os.remove(os.path.join(col.media.dir(), "Shot.png"))
+        col.media.restore_trash()
+        assert media_files(col) == {"Shot.png": b"old"}
+
+    @pytest.mark.parametrize("in_note", [False, True])
+    def test_a_failed_write_keeps_the_old_file(self, client, col, monkeypatch, in_note):
+        import builtins
+        import errno
+
+        put_media(col, "Shot.png", b"old")
+        beside = sorted(os.listdir(os.path.dirname(col.media.dir())))
+        real = builtins.open
+
+        class FullDisk:
+            def __init__(self, file):
+                self.file = file
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                self.file.close()
+
+            def write(self, data):
+                self.file.write(data[:1])
+                raise OSError(errno.ENOSPC, "No space left on device")
+
+        def full(file, mode="r", *args, **kwargs):
+            opened = real(file, mode, *args, **kwargs)
+            return FullDisk(opened) if "x" in mode or "w" in mode else opened
+
+        monkeypatch.setattr(builtins, "open", full)
+        answer = send_replacing(client, "Shot.png", b"new", in_note)
+        monkeypatch.undo()
+        assert ("No space left" if in_note else ACTION_FAILED) in answer
+        assert media_files(col) == {"Shot.png": b"old"}
+        assert sorted(os.listdir(os.path.dirname(col.media.dir()))) == beside
+
+    @pytest.mark.parametrize("in_note", [False, True])
+    @pytest.mark.parametrize("content", [b"keep", None])
+    @pytest.mark.parametrize("sent", ["link.png", "LINK.png"])
+    def test_a_link_out_of_the_media_folder_is_not_followed(
+        self, client, col, in_note, content, sent
+    ):
+        outside = os.path.join(os.path.dirname(col.media.dir()), "outside.png")
+        if content is not None:
+            with open(outside, "wb") as fh:
+                fh.write(content)
+        os.symlink(outside, os.path.join(col.media.dir(), "link.png"))
+        assert "escapes the media folder" in send_replacing(client, sent, b"new", in_note)
+        if content is None:
+            assert not os.path.exists(outside)
+        else:
+            with open(outside, "rb") as fh:
+                assert fh.read() == content
 
     def test_note_media_names_are_basenames_too(self, client, col):
         note = {

@@ -26,7 +26,7 @@ from ...shared.sql_query import Column, ColumnSource
 from ..event_results import card_changes, note_result
 from ..ops import ValueWithChanges, as_collection_op, as_query_op
 from .id_queries import select_ids, select_rows
-from .media import write_media
+from .media import write_media, write_media_as_sent
 
 # note.fields_check() states (anki.notes.NoteFieldsCheckResult)
 NORMAL, EMPTY, DUPLICATE, MISSING_CLOZE, NOTETYPE_NOT_CLOZE, FIELD_NOT_CLOZE = 0, 1, 2, 3, 4, 5
@@ -860,7 +860,6 @@ def _ac_finish_check(
 
 def _ac_store_media(col: Collection, item: Mapping[str, Any]):
     from os import fspath
-    from os.path import basename
 
     try:
         if item.get("error") is not None:
@@ -871,11 +870,12 @@ def _ac_store_media(col: Collection, item: Mapping[str, Any]):
         if item.get("delete_existing") and not isinstance(item["filename"], str):
             # Upstream's deletion protobuf rejects the type before writeData.
             raise TypeError("bad argument type for built-in operation")
-        filename = fspath(item["filename"])
-        if item.get("delete_existing"):
-            col.media.trash_files([filename])
-        # As AnkiConnect's storeMediaFile, through Anki's legacy writeData.
-        stored = col.media.write_data(basename(filename), data)
+        stored = write_media_as_sent(
+            col,
+            fspath(item["filename"]),
+            data,
+            delete_existing=bool(item.get("delete_existing")),
+        )
         return {"filename": stored}
     except Exception as exc:
         return {"error": str(exc)}
