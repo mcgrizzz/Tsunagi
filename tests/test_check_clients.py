@@ -3,6 +3,7 @@ import json
 import os
 import re
 import subprocess
+import textwrap
 from types import SimpleNamespace
 
 import pytest
@@ -258,6 +259,31 @@ def test_a_file_name_cant_take_a_changed_tool_out_of_the_daily_report(tmp_path):
         check=True,
     )
     assert ran.stdout.splitlines() == lines[:1]
+
+
+@pytest.mark.parametrize("listed, outputs", [("", ""), ("7", "num=7\n")])
+def test_only_an_issue_that_was_there_is_asked_who_answered(tmp_path, listed, outputs):
+    workflow = (cc.ROOT / ".github/workflows/tools.yml").read_text(encoding="utf-8")
+    steps = {part.splitlines()[0]: part for part in workflow.split("      - name: ")[1:]}
+    script = textwrap.dedent(steps["Open or update the issue"].split("        run: |\n")[1])
+    gh = tmp_path / "gh"
+    gh.write_text(f'#!/bin/sh\n[ "$1 $2" = "issue list" ] && echo "{listed}"; exit 0\n')
+    gh.chmod(0o755)
+    (tmp_path / "tools.txt").write_text("easydict: a1 -> b2: 1 action changed\n")
+    (tmp_path / "output").touch()
+    subprocess.run(
+        ["bash", "-e", "-c", script],
+        env={
+            **os.environ,
+            "PATH": f"{tmp_path}:{os.environ['PATH']}",
+            "RUNNER_TEMP": str(tmp_path),
+            "GITHUB_OUTPUT": str(tmp_path / "output"),
+            "RUN_URL": "",
+        },
+        check=True,
+    )
+    assert (tmp_path / "output").read_text() == outputs
+    assert "if: steps.issue.outputs.num\n" in steps["Say which reported tools nobody answered for"]
 
 
 @pytest.mark.parametrize(
