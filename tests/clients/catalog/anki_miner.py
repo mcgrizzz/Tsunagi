@@ -61,6 +61,104 @@ def filtered_deck(col, ctx):
     col.decks.id("Filtered")
 
 
+def one_kind(c, kind, front="猫", **over):
+    """by_path for a note with only a screenshot, or only sentence audio."""
+    note = by_path(c, front, **over)
+    del note["audio" if kind == "picture" else "picture"]
+    return note
+
+
+# (name, the word, options): a new word, or a duplicate the options allow.
+PLAIN = ("", "猫", {})
+ALLOWED = (", duplicate allowed", "犬", {"options": ALLOW})
+IN_DECK = (", duplicate allowed in deck scope", "犬", {"options": ALLOW_IN_DECK})
+
+
+def one_kind_case(action, kind, variant):
+    name, front, over = variant
+
+    def params(c):
+        note = one_kind(c, kind, front, **over)
+        return {"notes": [note]} if action == "addNotes" else {"note": note}
+
+    return case(
+        f"{action} {kind} only by path{name}",
+        action,
+        params,
+        reads=WHOLE,
+        effects=True,
+        setup=clip,
+    )
+
+
+# Notes with one kind of media, duplicate options on addNote and the after-the-run
+# probe, and the deck scope on the checks that allow duplicates.
+VARIANTS = [
+    one_kind_case(action, kind, variant)
+    for action in ("addNotes", "addNote")
+    for kind in ("picture", "audio")
+    for variant in (PLAIN, ALLOWED, IN_DECK)
+]
+VARIANTS += [
+    case(
+        "addNotes duplicate allowed, no media",
+        "addNotes",
+        {"notes": [mined("犬", options=ALLOW)]},
+        reads=WHOLE,
+        effects=True,
+    )
+]
+for name, front, over in (ALLOWED, IN_DECK):
+    VARIANTS += [
+        case(
+            f"addNote no media{name}",
+            "addNote",
+            {"note": mined(front, **over)},
+            reads=WHOLE,
+            effects=True,
+        ),
+        case(
+            f"addNote picture and audio by path{name}",
+            "addNote",
+            lambda c, front=front, over=over: {"note": by_path(c, front, **over)},
+            reads=WHOLE,
+            effects=True,
+            setup=clip,
+        ),
+        case(
+            f"canAddNotesWithErrorDetail whole note{name}",
+            "canAddNotesWithErrorDetail",
+            {"notes": [mined(front, **over)]},
+            reads=WHOLE,
+        ),
+    ]
+VARIANTS += [
+    case(
+        "canAddNotesWithErrorDetail word field, duplicates allowed in deck scope",
+        "canAddNotesWithErrorDetail",
+        {"notes": [probe("犬", ALLOW_IN_DECK), probe("猫", ALLOW_IN_DECK)]},
+        reads=WHOLE,
+    ),
+    case(
+        "canAddNotes word field, duplicates allowed in deck scope",
+        "canAddNotes",
+        {"notes": [probe("犬", ALLOW_IN_DECK), probe("猫", ALLOW_IN_DECK)]},
+        reads=WHOLE,
+    ),
+    case(
+        "canAddNotes word field, deck scope",
+        "canAddNotes",
+        {
+            "notes": [
+                probe("犬", {"allowDuplicate": False, "duplicateScope": "deck"}),
+                probe("猫", {"allowDuplicate": False, "duplicateScope": "deck"}),
+            ]
+        },
+        reads=WHOLE,
+    ),
+]
+
+
 ENTRIES = named(
     "Anki Miner",
     [
@@ -161,5 +259,6 @@ ENTRIES = named(
             effects=True,
             setup=clip,
         ),
+        *VARIANTS,
     ],
 )

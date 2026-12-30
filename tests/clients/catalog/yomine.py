@@ -40,5 +40,17 @@ ENTRIES = named(
             mined({"Front": "猫", "Back": "cat"}, audio=[CLIP], picture=[SHOT]),
             effects=True,
         ),
+        case(
+            "addNote audio only",
+            "addNote",
+            mined({"Front": "猫", "Back": "cat"}, audio=[CLIP]),
+            effects=True,
+        ),
+        case(
+            "addNote picture only",
+            "addNote",
+            mined({"Front": "猫", "Back": "cat"}, picture=[SHOT]),
+            effects=True,
+        ),
     ],
 )

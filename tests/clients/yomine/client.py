@@ -34,6 +34,8 @@ CLIENT = {
     "notesInfo's {} for a deleted note is skipped.",
 }
 
+CLIP = [{"data": str, "fields": [str], "filename": str}]
+
 ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method": "POST"}
 
 # Each action its code sends: (each distinct request's shape, tests/clients/support.py;
@@ -41,15 +43,17 @@ ENVELOPE = {"version": 6, "params": "omit-when-empty", "key": "absent", "method"
 SENDS = {
     "addNote": (
         [
-            {"note": {**NOTE, "audio": [], "options": {"allowDuplicate": False}, "picture": []}},
             {
                 "note": {
                     **NOTE,
-                    "audio": [{"data": str, "fields": [str], "filename": str}],
+                    "audio": audio,
                     "options": {"allowDuplicate": False},
-                    "picture": [{"data": str, "fields": [str], "filename": str}],
-                },
-            },
+                    "picture": picture,
+                }
+            }
+            # One without the other: its field isn't mapped, or it couldn't be cut.
+            for audio in ([], CLIP)
+            for picture in ([], CLIP)
         ],
         ("result", "error"),
     ),
