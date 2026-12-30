@@ -1,5 +1,5 @@
 {
- "commit": "970eb79",
+ "commit": "e922150",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -408,7 +408,7 @@
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:4",
-    "hash": "bf9adc706d93d0c8"
+    "hash": "c941817613470776"
    },
    {
     "at": "extension/src/handlers/video/http-post-handler.ts:23",
