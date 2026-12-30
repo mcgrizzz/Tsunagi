@@ -28,8 +28,8 @@ CLIENT = {
         "guiShowAnswer",
     ],  # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "807b2943",
-    "read": "2026-12-25",
+    "commit": "f5175d3",
+    "read": "2026-12-27",
     "files": [
         "core/anki.cjs",
         "core/study-anki.cjs",

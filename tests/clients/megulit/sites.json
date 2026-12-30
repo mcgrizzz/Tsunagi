@@ -1,5 +1,5 @@
 {
- "commit": "807b2943",
+ "commit": "f5175d3",
  "hints": {
   "multi": [],
   "port_8765": [
@@ -13,6 +13,8 @@
    "native/megulithook/selftest/minoriinput-gate.cpp:152",
    "native/megulithook/selftest/minoriinput-gate.cpp:160",
    "native/megulithook/selftest/musica-basic.cpp:40",
+   "native/megulithook/selftest/nscriptertext-snippets.h:68",
+   "native/megulithook/selftest/ponscripterbody-snippets.h:108",
    "services/original-engines/cmvs-schemes.json:38",
    "services/original-engines/sys35-commands.json:1",
    "site/public/assets/js/i18n.js:259",
@@ -46,7 +48,7 @@
     "hash": "94391e35c9aea27b"
    },
    {
-    "at": "services/bridge.cjs:1113",
+    "at": "services/bridge.cjs:1152",
     "hash": "adec60754c062fdb"
    }
   ],
@@ -340,7 +342,7 @@
     "hash": "ac07da4357575d86"
    },
    {
-    "at": "services/reader.cjs:1109",
+    "at": "services/reader.cjs:1170",
     "hash": "4822234d5f1a8ddc"
    }
   ],
@@ -440,7 +442,7 @@
     "hash": "a76aebe6eb81e902"
    },
    {
-    "at": "services/reader.cjs:1100",
+    "at": "services/reader.cjs:1161",
     "hash": "a8bca9d26ea0ec8b"
    }
   ],
@@ -450,7 +452,7 @@
     "hash": "22ad48847b7947eb"
    },
    {
-    "at": "services/reader.cjs:1079",
+    "at": "services/reader.cjs:1140",
     "hash": "4ee5d382f1d43645"
    }
   ],
