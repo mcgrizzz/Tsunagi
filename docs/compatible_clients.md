@@ -19,7 +19,7 @@ as opening the Browser, isn't covered.
 
 | Tool | What it is | Checked | Requests checked | Notes |
 | --- | --- | --- | --- | --- |
-| [Anki Miner](https://github.com/0xzerolight/anki_miner) | Mines words from anime subtitles into cards | [`a250b77`](https://github.com/0xzerolight/anki_miner/tree/a250b77), 2026-12-23 | 35 |  |
+| [Anki Miner](https://github.com/0xzerolight/anki_miner) | Mines words from anime subtitles into cards | [`0275a46`](https://github.com/0xzerolight/anki_miner/tree/0275a46), 2026-12-30 | 59 |  |
 | [anki-editor](https://github.com/anki-editor/anki-editor) | Emacs mode; pushes Org-mode notes | [`5fe98f1`](https://github.com/anki-editor/anki-editor/tree/5fe98f1), 2026-12-23 | 29 |  |
 | [anki-mcp-server](https://github.com/ankimcp/anki-mcp-server) | Gives AI assistants tools to read and edit Anki (MCP) | [`b319216`](https://github.com/ankimcp/anki-mcp-server/tree/b319216), 2026-12-19 | 49 |  |
 | [anki.koplugin](https://github.com/Ajatt-Tools/anki.koplugin) | KOReader plugin; mines words while reading | [`55b07ed`](https://github.com/Ajatt-Tools/anki.koplugin/tree/55b07ed), 2026-10-16 | 7 |  |
@@ -53,7 +53,7 @@ as opening the Browser, isn't covered.
 | [SubMiner](https://github.com/ksyasuda/SubMiner) | mpv overlay with Yomitan; mines subtitles into cards | [`ef7ce20`](https://github.com/ksyasuda/SubMiner/tree/ef7ce20), 2026-12-30 | 15 |  |
 | [Tabbi](https://github.com/ethanwchen/tabbi) | macOS notch app showing due counts and streaks | [`0c26aac`](https://github.com/ethanwchen/tabbi/tree/0c26aac), 2026-11-28 | 8 |  |
 | [Yanki](https://github.com/kitschpatrol/yanki) | Syncs Markdown to Anki (command line and Obsidian) | [`0b20b4c`](https://github.com/kitschpatrol/yanki/tree/0b20b4c), 2026-12-10 | 27 |  |
-| [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`a64f0dd`](https://github.com/mcgrizzz/Yomine/tree/a64f0dd), 2026-12-24 | 13 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
+| [Yomine](https://github.com/mcgrizzz/Yomine) | Japanese immersion miner | [`a64f0dd`](https://github.com/mcgrizzz/Yomine/tree/a64f0dd), 2026-12-24 | 15 | Uses Tsunagi's own API when it's installed, AnkiConnect otherwise. The checks here cover its AnkiConnect mode. |
 | [Yomitan](https://github.com/yomidevs/yomitan) | Pop-up dictionary extension; mines words | [`93f66dd`](https://github.com/yomidevs/yomitan/tree/93f66dd), 2026-12-17 | 22 |  |
 
 Using another AnkiConnect tool? Try it, and [open an issue](https://github.com/mcgrizzz/Tsunagi/issues) to say how it went.
