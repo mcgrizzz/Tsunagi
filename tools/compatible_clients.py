@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGE = ROOT / "docs/compatible_clients.md"
 ISSUES = "https://github.com/mcgrizzz/Tsunagi/issues"
 
+CLOSED = "Now closed source, so newer versions can't be checked."
+
 INTRO = """\
 # Tested AnkiConnect tools
 
@@ -38,6 +40,9 @@ def render() -> str:
         needs = c.get("needs")
         notes = [
             f"Needs Tsunagi {needs[0]} or newer {needs[1]}" if needs else "",
+            f"Works in its last open-source code, from {c['closed']}. {CLOSED}"
+            if c.get("closed")
+            else "",
             c.get("note", ""),
         ]
         note = ". ".join(n for n in notes if n)

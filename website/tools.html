@@ -146,7 +146,7 @@
   const known = new Set(all.map(a => a.name));
   const sent = new Set(tools.flatMap(t => t.actions.map(a => a.name)).filter(n => known.has(n)));
   $("stats").innerHTML = [
-    ["Tools that work", `${tools.length} of ${tools.length}`, "with every request they send", true],
+    ["Tools that work", `${tools.length} of ${tools.length}`, "with every request in the code reviewed", true],
     ["Requests checked", fmt.int(tools.reduce((n, t) => n + requests(t), 0)), "on every change to Tsunagi"],
     ["Different actions they send", sent.size, `of AnkiConnect's ${all.length}; <a href="parity.html">Tsunagi answers all ${all.length}</a>`],
     ["Automated check of newer code", compared ? fmt.date(compared) : "not yet",
@@ -205,7 +205,8 @@
     const rows = [
       t.needs && ["Since", `Tsunagi ${esc(t.needs[0])}, ${esc(t.needs[1])}`],
       ["Code reviewed", `<a href="${esc(t.repo)}/tree/${esc(t.commit)}"><code>${esc(t.commit.slice(0, 7))}</code></a>, ${fmt.date(t.read)}`],
-      ["Latest code", c.state === "unknown" ? "Not checked"
+      ["Latest code", c.state === "closed" ? "Not public"
+        : c.state === "unknown" ? "Not checked"
         : c.state === "same" ? `The code reviewed (compared ${fmt.date(c.date)})`
         : `<a href="${esc(t.repo)}/compare/${esc(t.commit)}...${esc(c.latest)}"><code>${esc(c.latest.slice(0, 7))}</code></a>, ` + (c.state === "waiting"
           ? `awaiting review: ${c.changed.length ? c.changed.map(a => `<code>${esc(a)}</code>`).join(" ") : "code near what it sends"} changed (compared ${fmt.date(c.date)})`
@@ -237,7 +238,7 @@
         t.stars != null ? h("span", { class: "stars", title: `${fmt.int(t.stars)} stars on GitHub` }, `★ ${short(t.stars)}`) : null,
         t.by ? h("span", { class: "stars" }, `· by ${t.by}`) : null,
         h("span", { class: "about" }, t.about)),
-      h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}Works` }), speedup(t),
+      h("div", { class: "state" }, h("div", { class: "works", html: `${CHECK}${esc(t.works)}` }), speedup(t),
         t.note ? h("div", { class: "note", html: prose(t.note) }) : null, meta(t)),
       toggle, more);
     el.more = more; el.toggle = toggle;

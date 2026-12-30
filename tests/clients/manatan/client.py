@@ -19,6 +19,7 @@ CLIENT = {
     "kind": "mining",  # its heading on the site: mining, sync or other
     "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/KolbyML/Manatan",
+    "closed": "2026-04-20",  # its app's public code last changed then, and is gone since 24169cb
     "commit": "9b0f75d",
     "read": "2026-12-23",
     "files": [

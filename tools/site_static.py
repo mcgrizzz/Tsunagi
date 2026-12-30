@@ -264,7 +264,7 @@ def tools(d):
         unchecked = f" Sent, not checked: {', '.join(t['untested'])}." if t["untested"] else ""
         return (
             f'<article class="tool" id="tool-{t["id"]}"><div class="who">{icon}<a class="name" href="{esc(t["repo"])}">{esc(t["name"])}</a>'
-            f'<span class="about">{esc(t["about"])}</span></div><div class="state"><div class="works">Works</div>'
+            f'<span class="about">{esc(t["about"])}</span></div><div class="state"><div class="works">{t["works"]}</div>'
             + (f'<span class="speed">{fast}</span>' if fast else "")
             + (f'<div class="note">{prose(t["note"])}</div>' if t["note"] else "")
             + f'<div class="meta">{requests[t["id"]]} requests checked · {t["compared"]["says"]}</div></div>'
@@ -279,7 +279,7 @@ def tools(d):
                 (
                     "Tools that work",
                     f"{len(rows_)} of {len(rows_)}",
-                    "with every request they send",
+                    "with every request in the code reviewed",
                 ),
                 ("Requests checked", sum(requests.values()), "on every change to Tsunagi"),
                 (
