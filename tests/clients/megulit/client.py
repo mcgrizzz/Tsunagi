@@ -28,8 +28,8 @@ CLIENT = {
         "guiShowAnswer",
     ],  # actions it sends that aren't checked
     "repo": "https://github.com/ilynthn/MeguLit",
-    "commit": "f5175d3",
-    "read": "2026-12-27",
+    "commit": "9f06055",
+    "read": "2026-12-31",
     "files": [
         "core/anki.cjs",
         "core/study-anki.cjs",
@@ -46,8 +46,11 @@ CLIENT = {
     "uses": "fetch, version 6, params always ({} when empty), no key, Content-Type application/json",
     "notes": (
         "Defaults: http://127.0.0.1:8765, deck and note type MeguLit, which it creates (createModel) and "
-        "keeps current (modelFieldAdd, updateModelTemplates, updateModelStyling; once, modelFieldRemove "
-        "Reading after backing up modelTemplates and modelStyling). Mining finds its note by tag "
+        "keeps current (modelFieldAdd, updateModelTemplates, updateModelStyling), replacing only a front, "
+        "back or styling that is still its own text (read with modelTemplates and modelStyling), so your "
+        "edits stay. Its autoplay switch updates the back the same way, and the settings page says when "
+        "you have edited it. Once, after backing up modelTemplates and modelStyling, it removes the "
+        "Reading field (modelFieldRemove) unless a template uses it. Mining finds its note by tag "
         "(megulit::<hash>) and updates it (updateNoteFields) or adds one, allowDuplicate true when the "
         "same word with another reading is elsewhere; media first with storeMediaFile. A note found under "
         "an old reading's tag also gets the new tag (addTags, its failure ignored). Statistics send "
