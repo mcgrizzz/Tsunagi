@@ -23,12 +23,13 @@ CLIENT = {
     "serve: Fushi greys that option out, as it does with AnkiConnect before /api/v1.",
     "untested": ["guiBrowse"],  # actions it sends that aren't checked
     "repo": "https://github.com/hajisensai/Fushi",
-    "commit": "6da2a1be13",
-    "read": "2026-12-26",
+    "commit": "6e340d9",
+    "read": "2027-01-01",
     "files": [
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_service.dart",
         "packages/fushi_anki/lib/src/ankiconnect/ankiconnect_repository.dart",
         "packages/fushi_anki/lib/src/main_definition_swap.dart",
+        "packages/fushi_anki/lib/src/mined_note_overwrite.dart",
     ],
     # Not its AnkiConnect client (packages/fushi_anki/): the app's calls to its own repository and store, its
     # AnkiConnect-compatible server and engine, the AnkiDroid backend and bridge, native code and CI.
@@ -63,7 +64,10 @@ CLIENT = {
         "Overwriting a card reads notesInfo, adds the tags, then sends every field (unmapped ones "
         "empty). Writing a note's fields with an NSFW cover adds that tag first. Swapping a made "
         "card's main definition to another dictionary stores its images, reads notesInfo and writes "
-        "only the definition fields; undoing writes the old values back. Media dedup reads "
+        "only the definition fields; undoing writes the old values back. Undoing an overwrite, or "
+        "editing chosen fields, reads notesInfo around the write and sends only the fields that "
+        "change. A made card's note type, tags and decks are read with notesInfo, then getDecks on "
+        "its cards (findCards nid: first if notesInfo names none). Media dedup reads "
         "getMediaDirPath, findNotes deck:* and notesInfo in batches, then rewrites fields, templates "
         "and styling and deletes files in multi batches of 100."
     ),
@@ -164,6 +168,8 @@ SENDS = {
     # activeProfile: the note handle's collection identity (host:port/profile), asked before reading or
     # writing a note and before addNote; 'unsupported action' reads as an empty profile.
     "getActiveProfile": ([{}], ("result", "error")),
+    # noteMeta: a made card's deck names (the answer's keys), only when it has cards.
+    "getDecks": ([{"cards": [int]}], ("result~keys", "error")),
     "getMediaDirPath": ([{}], ("result", "error")),
     # mediaFileExists: the exact filename as the pattern, for a card with one file.
     "getMediaFilesNames": ([{"pattern": str}], ("result", "error")),
@@ -199,7 +205,14 @@ SENDS = {
     ),
     "notesInfo": (
         [{"notes": [int]}],
-        ("result[*].noteId", "result[*].modelName", "result[*].fields.*.value", "error"),
+        (
+            "result[*].noteId",
+            "result[*].modelName",
+            "result[*].tags",
+            "result[*].cards",
+            "result[*].fields.*.value",
+            "error",
+        ),
     ),
     "storeMediaFile": (
         [
@@ -218,8 +231,11 @@ SENDS = {
         [
             # Overwriting a card: every field, those not mapped empty; or only the fields chosen.
             # Swapping the main definition, or undoing it: only the definition fields.
+            # Undoing an overwrite, or editing chosen fields: only those that change.
             {"note": {"id": int, "fields": {str: (str, "")}}},
             {"note": {"id": int, "fields": {str: str}}},
+            # All of them emptied, or put back to empty.
+            {"note": {"id": int, "fields": {str: ""}}},
         ],
         ("result~present", "error"),
     ),
